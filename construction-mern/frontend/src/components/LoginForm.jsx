@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { InputField } from './InputField';
 import { Button } from './Button';
+import { InputField } from './InputField';
 
-export function LoginForm({ onSwitchToRegister }) {
+export function LoginForm({ onSwitchToRegister, onSwitchToForgot, onNeedsVerification }) {
   const { login, isLoading, error, clearError } = useAuth();
   const [formData, setFormData] = useState({
-    email: '',
+    identifier: '',
     password: '',
   });
   const [formErrors, setFormErrors] = useState({});
@@ -22,10 +22,8 @@ export function LoginForm({ onSwitchToRegister }) {
 
   const validateForm = () => {
     const errors = {};
-    if (!formData.email.trim()) {
-      errors.email = 'Email is required';
-    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      errors.email = 'Invalid email address';
+    if (!formData.identifier.trim()) {
+      errors.identifier = 'Email or mobile number is required';
     }
     if (!formData.password) {
       errors.password = 'Password is required';
@@ -38,9 +36,11 @@ export function LoginForm({ onSwitchToRegister }) {
     e.preventDefault();
     if (!validateForm()) return;
     try {
-      await login(formData.email, formData.password);
-    } catch {
-      // Handled in AuthContext
+      await login(formData.identifier.trim(), formData.password);
+    } catch (err) {
+      if (err.code === 'ACCOUNT_PENDING_VERIFICATION') {
+        onNeedsVerification?.();
+      }
     }
   };
 
@@ -53,14 +53,13 @@ export function LoginForm({ onSwitchToRegister }) {
       )}
 
       <InputField
-        id="login-email"
-        name="email"
-        label="Email"
-        type="email"
-        placeholder="Enter your email"
-        value={formData.email}
+        id="login-identifier"
+        name="identifier"
+        label="Email or Mobile Number"
+        placeholder="architect@studio.com or +919876543210"
+        value={formData.identifier}
         onChange={handleChange}
-        error={formErrors.email}
+        error={formErrors.identifier}
         required
       />
 
@@ -76,15 +75,21 @@ export function LoginForm({ onSwitchToRegister }) {
         required
       />
 
+      <div style={{ textAlign: 'right', marginBottom: '16px', marginTop: '-8px' }}>
+        <button type="button" className="text-link-btn" onClick={onSwitchToForgot}>
+          Forgot Password?
+        </button>
+      </div>
+
       <Button type="submit" variant="primary" loading={isLoading} fullWidth size="large">
         Sign In
       </Button>
 
       <div className="form-footer">
         <p>
-          Don't have an account?{' '}
+          New Architect?{' '}
           <button type="button" className="text-link-btn" onClick={onSwitchToRegister}>
-            Register
+            Register Architect Account
           </button>
         </p>
       </div>

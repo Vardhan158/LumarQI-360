@@ -9,6 +9,7 @@ export function Button({
   fullWidth = false,
   icon,
   className = '',
+  ...rest
 }) {
   return (
     <button
@@ -16,6 +17,7 @@ export function Button({
       onClick={onClick}
       disabled={disabled || loading}
       className={`btn btn-${variant} btn-${size} ${fullWidth ? 'btn-full-width' : ''} ${className}`}
+      {...rest}
     >
       {loading ? (
         <span className="btn-spinner-container">

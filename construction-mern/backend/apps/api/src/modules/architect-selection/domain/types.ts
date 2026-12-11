@@ -1,0 +1,331 @@
+export type ProjectRequestStatus =
+  | 'pending'
+  | 'accepted'
+  | 'declined'
+  | 'withdrawn'
+  | 'expired';
+
+export type EngagementOfferStatus =
+  | 'pending_customer_review'
+  | 'revision_requested'
+  | 'accepted'
+  | 'rejected'
+  | 'withdrawn'
+  | 'superseded'
+  | 'expired';
+
+export type ProjectEngagementStatus =
+  | 'active'
+  | 'replacement_pending'
+  | 'replaced'
+  | 'terminated'
+  | 'completed';
+
+export type ReplacementRequestType = 'replacement' | 'termination';
+
+export type ReplacementRequestStatus = 'pending_admin_review' | 'approved' | 'rejected';
+
+export type SelectionFeeStructure = 'fixed' | 'percentage' | 'milestone_based' | 'hourly';
+
+export interface ProjectRequestAttachment {
+  id: string;
+  title: string;
+  originalFileName: string;
+  storageKey: string;
+  mimeType: string;
+  sizeBytes: number;
+  sha256: string;
+  uploadedBy: string;
+  uploadedAt: Date;
+}
+
+export interface CustomerDisclosure {
+  displayName: string;
+  companyOrHousehold?: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  discloseContactDetails: boolean;
+}
+
+export interface ProjectBudgetInfo {
+  minAmount?: number;
+  maxAmount?: number;
+  currency: string;
+  notes?: string;
+}
+
+export interface ProjectRequestEntity {
+  id: string;
+  referenceCode: string;
+  tenantId: string;
+  projectId: string;
+  customerUserId: string;
+  architectUserId: string;
+  projectName: string;
+  location: string;
+  propertyType: string;
+  requirements: string;
+  scope: string;
+  budget: ProjectBudgetInfo;
+  expectedTimeline: string;
+  customerDisclosure: CustomerDisclosure;
+  attachments: ProjectRequestAttachment[];
+  status: ProjectRequestStatus;
+  expiresAt?: Date;
+  architectResponseNote?: string;
+  declineReason?: string;
+  respondedAt?: Date;
+  withdrawnReason?: string;
+  withdrawnAt?: Date;
+  latestOfferVersion: number;
+  activeOfferId?: string;
+  engagementId?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface ProfessionalFeeProposal {
+  applicable: boolean;
+  amount?: number;
+  currency?: string;
+  feeStructure?: SelectionFeeStructure;
+  feeNotes?: string;
+}
+
+export interface EngagementOfferEntity {
+  id: string;
+  requestId: string;
+  tenantId: string;
+  projectId: string;
+  architectUserId: string;
+  customerUserId: string;
+  versionNumber: number;
+  projectReference: string;
+  proposedServiceScope: string;
+  professionalFee: ProfessionalFeeProposal;
+  estimatedDuration: string;
+  deliverables: string[];
+  engagementTerms: string;
+  validUntil: Date;
+  additionalRemarks?: string;
+  status: EngagementOfferStatus;
+  customerFeedback?: string;
+  submittedAt: Date;
+  respondedAt?: Date;
+  withdrawnAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface ProjectEngagementEntity {
+  id: string;
+  engagementCode: string;
+  requestId: string;
+  offerId: string;
+  offerVersion: number;
+  tenantId: string;
+  projectId: string;
+  customerUserId: string;
+  architectUserId: string;
+  projectName: string;
+  location: string;
+  propertyType: string;
+  agreedScope: string;
+  agreedFee: ProfessionalFeeProposal;
+  agreedDeliverables: string[];
+  agreedTerms: string;
+  estimatedDuration: string;
+  status: ProjectEngagementStatus;
+  confirmedAt: Date;
+  replacedByEngagementId?: string;
+  supersededAt?: Date;
+  terminationOrReplacementReason?: string;
+  closedBy?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface ReplacementRequestEntity {
+  id: string;
+  engagementId: string;
+  tenantId: string;
+  projectId: string;
+  requestedByUserId: string;
+  requestedByRole: 'client' | 'admin';
+  currentArchitectUserId: string;
+  requestType: ReplacementRequestType;
+  reason: string;
+  proposedReplacementArchitectUserId?: string;
+  status: ReplacementRequestStatus;
+  reviewedByUserId?: string;
+  reviewerName?: string;
+  reviewNotes?: string;
+  reviewedAt?: Date;
+  resultingEngagementId?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export type SelectionAuditAction =
+  | 'request_created'
+  | 'request_attachment_uploaded'
+  | 'request_expired'
+  | 'request_withdrawn'
+  | 'request_declined'
+  | 'request_accepted'
+  | 'offer_submitted'
+  | 'offer_revised'
+  | 'offer_withdrawn'
+  | 'offer_rejected'
+  | 'offer_revision_requested'
+  | 'offer_expired'
+  | 'offer_accepted'
+  | 'engagement_confirmed'
+  | 'engagement_conflict_blocked'
+  | 'membership_granted'
+  | 'replacement_requested'
+  | 'replacement_approved'
+  | 'replacement_rejected'
+  | 'membership_revoked';
+
+export interface SelectionAuditEntity {
+  id: string;
+  tenantId: string;
+  projectId: string;
+  requestId?: string;
+  offerId?: string;
+  engagementId?: string;
+  replacementRequestId?: string;
+  action: SelectionAuditAction;
+  actorUserId: string;
+  actorRole: string;
+  reason?: string;
+  notes?: string;
+  metadata?: Record<string, unknown>;
+  occurredAt: Date;
+}
+
+export type SelectionNotificationType =
+  | 'PROJECT_REQUEST_RECEIVED'
+  | 'PROJECT_REQUEST_ACCEPTED'
+  | 'PROJECT_REQUEST_DECLINED'
+  | 'PROJECT_REQUEST_WITHDRAWN'
+  | 'PROJECT_REQUEST_EXPIRED'
+  | 'ENGAGEMENT_OFFER_SUBMITTED'
+  | 'ENGAGEMENT_OFFER_REVISION_REQUESTED'
+  | 'ENGAGEMENT_OFFER_REJECTED'
+  | 'ENGAGEMENT_OFFER_WITHDRAWN'
+  | 'ENGAGEMENT_CONFIRMED'
+  | 'REPLACEMENT_REQUESTED'
+  | 'REPLACEMENT_APPROVED'
+  | 'REPLACEMENT_REJECTED';
+
+export interface SelectionNotificationEntity {
+  id: string;
+  recipientUserId: string;
+  recipientRole: string;
+  type: SelectionNotificationType;
+  title: string;
+  message: string;
+  isRead: boolean;
+  readAt?: Date;
+  metadata?: Record<string, unknown>;
+  createdAt: Date;
+}
+
+export interface SelectionAccountSummary {
+  id: string;
+  name: string;
+  email: string;
+  mobileNumber?: string;
+  role: string;
+  status: string;
+}
+
+export interface EligibleArchitectCandidate {
+  architectUserId: string;
+  name: string;
+  headline?: string;
+  firmName?: string;
+  specializations: string[];
+  yearsOfExperience?: number;
+  serviceLocations: Array<{
+    city: string;
+    state?: string;
+    country: string;
+    serviceRadiusKm?: number;
+    remoteAvailable?: boolean;
+  }>;
+  availability: {
+    status: 'available' | 'limited' | 'unavailable';
+    maxConcurrentProjects?: number;
+    consultationModes: string[];
+    preferredProjectTypes: string[];
+  };
+  credentialStatus: string;
+  completionPercentage: number;
+  eligible: boolean;
+  eligibilityReasons: string[];
+}
+
+export interface ArchitectEligibilityCheckSnapshot {
+  account: SelectionAccountSummary;
+  credentialStatus: string;
+  availability: {
+    status: 'available' | 'limited' | 'unavailable';
+    availableFrom?: string;
+    maxConcurrentProjects?: number;
+    consultationModes: string[];
+    preferredProjectTypes: string[];
+    notes?: string;
+  };
+  eligibility: {
+    eligible: boolean;
+    reasons: string[];
+    credentialStatus: string;
+    accountStatus: string;
+    policyVersion: number;
+    statutoryDisclaimer: string;
+    expiry: {
+      hasExpiry: boolean;
+      licenseExpiryDate?: string;
+      daysUntilExpiry: number | null;
+      isExpired: boolean;
+      renewalReminderActive: boolean;
+      reminderMessage?: string;
+    };
+  };
+  completionPercentage: number;
+}
+
+export interface ProjectRequestDetailView {
+  request: ProjectRequestEntity;
+  offers: EngagementOfferEntity[];
+  engagement: ProjectEngagementEntity | null;
+  auditHistory: SelectionAuditEntity[];
+  architectSummary?: {
+    id: string;
+    name: string;
+    email?: string;
+  };
+  customerSummary?: {
+    id: string;
+    displayName: string;
+    companyOrHousehold?: string;
+    contactEmail?: string;
+    contactPhone?: string;
+  };
+}
+
+export interface ProjectEngagementDetailView {
+  engagement: ProjectEngagementEntity;
+  request: ProjectRequestEntity | null;
+  offers: EngagementOfferEntity[];
+  replacementRequests: ReplacementRequestEntity[];
+  auditHistory: SelectionAuditEntity[];
+  authorizedMembers: Array<{
+    subject: string;
+    permissions: string[];
+    active: boolean;
+  }>;
+}

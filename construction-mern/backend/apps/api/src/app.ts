@@ -2,58 +2,130 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import { rateLimit } from 'express-rate-limit';
-import pinoHttp from 'pino-http';
+import { pinoHttp } from 'pino-http';
 import mongoose from 'mongoose';
 import { config } from './config.js';
-import { authenticate } from './shared/security/auth.js';
+import { authenticate, setSessionValidator } from './shared/security/auth.js';
 import { moduleNames } from './modules/index.js';
-import { authorize } from './shared/security/access.js';
+import { authorize, type MembershipStore } from './shared/security/access.js';
 import { membershipStore } from './shared/persistence/membership.js';
-import { authRouter } from './modules/auth/presentation/authRoutes.js';
+import {
+  AuthService,
+  createAuthRouter,
+  defaultAuthService,
+} from './modules/auth/index.js';
+import {
+  ArchitectSelectionSummaryAdapter,
+  createAdminOnboardingRouter,
+  createArchitectOnboardingRouter,
+  createDefaultOnboardingService,
+  OnboardingService,
+} from './modules/onboarding/index.js';
+import {
+  ArchitectSelectionService,
+  createAdminSelectionRouter,
+  createArchitectEngagementRouter,
+  createArchitectSelectionDiscoveryRouter,
+  createCustomerSelectionRouter,
+  createDefaultArchitectSelectionService,
+} from './modules/architect-selection/index.js';
 
-export const app = express();
-app.disable('x-powered-by');
-app.use(
-  helmet(),
-  cors({ origin: config.WEB_ORIGIN }),
-  rateLimit({ windowMs: 60000, limit: 120 }),
-  pinoHttp({ redact: ['req.headers.authorization', 'req.headers.cookie'] }),
-  express.json({ limit: '128kb' })
-);
+export interface CreateAppOptions {
+  authService?: AuthService;
+  onboardingService?: OnboardingService;
+  architectSelectionService?: ArchitectSelectionService;
+  membershipVerifier?: MembershipStore;
+}
 
-app.get('/health/live', (_req, res) => {
-  res.json({ status: 'ok' });
-});
-
-app.get('/health/ready', (_req, res) => {
-  const ready = mongoose.connection.readyState === 1;
-  res.status(ready ? 200 : 503).json({ ready });
-});
-
-// Authentication routes
-app.use('/api/v1/auth', authRouter);
-
-app.get('/api/v1/modules', authenticate, (_req, res) => {
-  res.json(moduleNames.map((name) => ({ name, status: 'not-implemented' })));
-});
-
-app.get(
-  '/api/v1/tenants/:tenantId/projects/:projectId/access',
-  authenticate,
-  authorize(membershipStore, 'project:read'),
-  (_req, res) => {
-    res.json({ data: { authorized: true } });
+export function createApp(options: CreateAppOptions = {}) {
+  const authService = options.authService ?? defaultAuthService;
+  const onboardingService =
+    options.onboardingService ?? createDefaultOnboardingService(authService);
+  const architectSelectionService =
+    options.architectSelectionService ??
+    createDefaultArchitectSelectionService(authService, onboardingService);
+  if (options.architectSelectionService || !options.onboardingService) {
+    onboardingService.setEngagementSummaryPort(
+      new ArchitectSelectionSummaryAdapter(architectSelectionService)
+    );
   }
-);
+  setSessionValidator((claims) => authService.validateActiveSession(claims));
 
-app.use((_req, res) => {
-  res.status(404).json({ error: 'Not found' });
-});
+  const instance = express();
+  instance.disable('x-powered-by');
+  instance.use(
+    helmet(),
+    cors({
+      origin: config.WEB_ORIGIN,
+      exposedHeaders: ['Content-Disposition', 'Content-Type'],
+    }),
+    rateLimit({ windowMs: 60000, limit: 300 }),
+    pinoHttp({ redact: ['req.headers.authorization', 'req.headers.cookie'] }),
+    express.json({ limit: '512kb' })
+  );
 
-app.use(((err, _req, res, _next) => {
-  res
-    .status(
-      err.type === 'entity.parse.failed' ? 400 : err.type === 'entity.too.large' ? 413 : 500
-    )
-    .json({ error: 'Request failed' });
-}) as express.ErrorRequestHandler);
+  instance.get('/health/live', (_req, res) => {
+    res.json({ status: 'ok' });
+  });
+
+  instance.get('/health/ready', (_req, res) => {
+    const ready = mongoose.connection.readyState === 1;
+    res.status(ready ? 200 : 503).json({ ready });
+  });
+
+  // Authentication routes
+  instance.use('/api/v1/auth', createAuthRouter(authService));
+
+  // Architect selection, project requests, engagement offers & replacement governance routes
+  instance.use(
+    '/api/v1/architect-selection',
+    createArchitectSelectionDiscoveryRouter(architectSelectionService)
+  );
+  instance.use('/api/v1/customer', createCustomerSelectionRouter(architectSelectionService));
+  instance.use(
+    '/api/v1/architect',
+    createArchitectEngagementRouter(architectSelectionService, options.membershipVerifier)
+  );
+  instance.use('/api/v1/admin', createAdminSelectionRouter(architectSelectionService));
+
+  // Architect onboarding, dashboard & admin credential verification routes
+  instance.use('/api/v1/architect', createArchitectOnboardingRouter(onboardingService));
+  instance.use('/api/v1/admin', createAdminOnboardingRouter(onboardingService));
+
+  instance.get('/api/v1/modules', authenticate, (_req, res) => {
+    res.json(
+      moduleNames.map((name) => ({
+        name,
+        status:
+          name === 'onboarding' || name === 'architect-selection'
+            ? 'implemented'
+            : 'not-implemented',
+      }))
+    );
+  });
+
+  instance.get(
+    '/api/v1/tenants/:tenantId/projects/:projectId/access',
+    authenticate,
+    authorize(membershipStore, 'project:read'),
+    (_req, res) => {
+      res.json({ data: { authorized: true } });
+    }
+  );
+
+  instance.use((_req, res) => {
+    res.status(404).json({ error: 'Not found' });
+  });
+
+  instance.use(((err, _req, res, _next) => {
+    res
+      .status(
+        err.type === 'entity.parse.failed' ? 400 : err.type === 'entity.too.large' ? 413 : 500
+      )
+      .json({ error: 'Request failed' });
+  }) as express.ErrorRequestHandler);
+
+  return instance;
+}
+
+export const app = createApp();
