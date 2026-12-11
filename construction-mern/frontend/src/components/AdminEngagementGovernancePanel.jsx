@@ -9,9 +9,11 @@ function statusPillClass(status) {
     case 'active':
       return 'pill-green';
     case 'pending_admin_review':
+    case 'awaiting_architect_acceptance':
     case 'replacement_pending':
       return 'pill-amber';
     case 'rejected':
+    case 'architect_declined':
     case 'replaced':
     case 'terminated':
       return 'pill-red';
@@ -76,9 +78,13 @@ export function AdminEngagementGovernancePanel() {
         decision,
         notes: (notesByReqId[replacementRequestId] || '').trim() || undefined,
       });
+      const isAwaitingArch =
+        res.replacementRequest.status === 'awaiting_architect_acceptance';
       setFeedback(
         decision === 'approved'
-          ? `Approved ${res.replacementRequest.requestType} (${res.supersededEngagement.engagementCode} marked ${res.supersededEngagement.status}; prior architect access revoked).`
+          ? isAwaitingArch
+            ? `Approved replacement governance (${res.supersededEngagement.engagementCode} marked ${res.supersededEngagement.status}; prior architect access revoked). Awaiting explicit mutual acceptance of engagement terms by replacement architect.`
+            : `Approved ${res.replacementRequest.requestType} (${res.supersededEngagement.engagementCode} marked ${res.supersededEngagement.status}; prior architect access revoked).`
           : `Declined ${res.replacementRequest.requestType} request; engagement restored to active.`
       );
       await loadGovernance();
@@ -177,6 +183,14 @@ export function AdminEngagementGovernancePanel() {
                 ) : (
                   <div className="muted-note">
                     Reviewed by {rep.reviewerName || 'Admin'}: {rep.reviewNotes || '—'}
+                    {rep.status === 'awaiting_architect_acceptance' &&
+                      ' · Awaiting explicit terms acceptance from proposed replacement architect.'}
+                    {rep.status === 'approved' &&
+                      rep.replacementAcceptanceNotes &&
+                      ` · Replacement Architect: ${rep.replacementAcceptanceNotes}`}
+                    {rep.status === 'architect_declined' &&
+                      rep.replacementDeclineReason &&
+                      ` · Replacement Architect Declined: ${rep.replacementDeclineReason}`}
                   </div>
                 )}
               </div>

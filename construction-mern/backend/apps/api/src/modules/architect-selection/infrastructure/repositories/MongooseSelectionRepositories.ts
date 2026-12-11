@@ -167,6 +167,22 @@ function mapEngagement(doc: ProjectEngagementDocument): ProjectEngagementEntity 
   };
 }
 
+function buildMongoPatch(patch: Record<string, unknown>): Record<string, unknown> {
+  const $set: Record<string, unknown> = {};
+  const $unset: Record<string, 1> = {};
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined) {
+      $unset[key] = 1;
+    } else {
+      $set[key] = value;
+    }
+  }
+  const update: Record<string, unknown> = {};
+  if (Object.keys($set).length > 0) update.$set = $set;
+  if (Object.keys($unset).length > 0) update.$unset = $unset;
+  return update;
+}
+
 function mapReplacement(doc: ReplacementRequestDocument): ReplacementRequestEntity {
   return {
     id: String(doc._id),
@@ -184,6 +200,10 @@ function mapReplacement(doc: ReplacementRequestDocument): ReplacementRequestEnti
     reviewerName: doc.reviewerName,
     reviewNotes: doc.reviewNotes,
     reviewedAt: doc.reviewedAt,
+    replacementAcceptedAt: doc.replacementAcceptedAt,
+    replacementAcceptanceNotes: doc.replacementAcceptanceNotes,
+    replacementDeclinedAt: doc.replacementDeclinedAt,
+    replacementDeclineReason: doc.replacementDeclineReason,
     resultingEngagementId: doc.resultingEngagementId,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
@@ -302,11 +322,10 @@ export class MongooseProjectRequestRepository implements ProjectRequestRepositor
     requestId: string,
     patch: Partial<Omit<ProjectRequestEntity, 'id' | 'createdAt' | 'updatedAt'>>
   ): Promise<ProjectRequestEntity | null> {
-    const doc = await ProjectRequestModel.findByIdAndUpdate(
-      requestId,
-      { $set: patch },
-      { new: true }
-    ).catch(() => null);
+    const update = buildMongoPatch(patch as Record<string, unknown>);
+    const doc = await ProjectRequestModel.findByIdAndUpdate(requestId, update, {
+      new: true,
+    }).catch(() => null);
     return doc ? mapRequest(doc) : null;
   }
 
@@ -381,11 +400,10 @@ export class MongooseEngagementOfferRepository implements EngagementOfferReposit
     offerId: string,
     patch: Partial<Omit<EngagementOfferEntity, 'id' | 'createdAt' | 'updatedAt'>>
   ): Promise<EngagementOfferEntity | null> {
-    const doc = await EngagementOfferModel.findByIdAndUpdate(
-      offerId,
-      { $set: patch },
-      { new: true }
-    ).catch(() => null);
+    const update = buildMongoPatch(patch as Record<string, unknown>);
+    const doc = await EngagementOfferModel.findByIdAndUpdate(offerId, update, {
+      new: true,
+    }).catch(() => null);
     return doc ? mapOffer(doc) : null;
   }
 }
@@ -438,6 +456,14 @@ export class MongooseProjectEngagementRepository implements ProjectEngagementRep
     const query: Record<string, unknown> = { architectUserId };
     if (filter?.status) query.status = filter.status;
     const docs = await ProjectEngagementModel.find(query).sort({ confirmedAt: -1 });
+    return docs.map(mapEngagement);
+  }
+
+  async listActiveByArchitectOrdered(architectUserId: string): Promise<ProjectEngagementEntity[]> {
+    const docs = await ProjectEngagementModel.find({
+      architectUserId,
+      status: { $in: ['active', 'replacement_pending'] },
+    }).sort({ createdAt: 1, _id: 1 });
     return docs.map(mapEngagement);
   }
 
@@ -502,13 +528,26 @@ export class MongooseReplacementRequestRepository implements ReplacementRequestR
   async findPendingByEngagementId(engagementId: string): Promise<ReplacementRequestEntity | null> {
     const doc = await ReplacementRequestModel.findOne({
       engagementId,
-      status: 'pending_admin_review',
+      status: { $in: ['pending_admin_review', 'awaiting_architect_acceptance'] },
     });
     return doc ? mapReplacement(doc) : null;
   }
 
   async listByEngagementId(engagementId: string): Promise<ReplacementRequestEntity[]> {
     const docs = await ReplacementRequestModel.find({ engagementId }).sort({ createdAt: -1 });
+    return docs.map(mapReplacement);
+  }
+
+  async listByProposedReplacementArchitect(
+    architectUserId: string,
+    status?: ReplacementRequestStatus
+  ): Promise<ReplacementRequestEntity[]> {
+    const query: Record<string, unknown> = {
+      requestType: 'replacement',
+      proposedReplacementArchitectUserId: architectUserId,
+    };
+    if (status) query.status = status;
+    const docs = await ReplacementRequestModel.find(query).sort({ createdAt: -1 });
     return docs.map(mapReplacement);
   }
 
@@ -526,11 +565,23 @@ export class MongooseReplacementRequestRepository implements ReplacementRequestR
     expectedStatus: ReplacementRequestStatus,
     patch: Partial<Omit<ReplacementRequestEntity, 'id' | 'createdAt' | 'updatedAt'>>
   ): Promise<ReplacementRequestEntity | null> {
+    const update = buildMongoPatch(patch as Record<string, unknown>);
     const doc = await ReplacementRequestModel.findOneAndUpdate(
       { _id: replacementRequestId, status: expectedStatus },
-      { $set: patch },
+      update,
       { new: true }
     ).catch(() => null);
+    return doc ? mapReplacement(doc) : null;
+  }
+
+  async updateById(
+    replacementRequestId: string,
+    patch: Partial<Omit<ReplacementRequestEntity, 'id' | 'createdAt' | 'updatedAt'>>
+  ): Promise<ReplacementRequestEntity | null> {
+    const update = buildMongoPatch(patch as Record<string, unknown>);
+    const doc = await ReplacementRequestModel.findByIdAndUpdate(replacementRequestId, update, {
+      new: true,
+    }).catch(() => null);
     return doc ? mapReplacement(doc) : null;
   }
 }

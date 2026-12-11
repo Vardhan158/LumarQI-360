@@ -23,7 +23,12 @@ export type ProjectEngagementStatus =
 
 export type ReplacementRequestType = 'replacement' | 'termination';
 
-export type ReplacementRequestStatus = 'pending_admin_review' | 'approved' | 'rejected';
+export type ReplacementRequestStatus =
+  | 'pending_admin_review'
+  | 'awaiting_architect_acceptance'
+  | 'approved'
+  | 'rejected'
+  | 'architect_declined';
 
 export type SelectionFeeStructure = 'fixed' | 'percentage' | 'milestone_based' | 'hourly';
 
@@ -161,6 +166,10 @@ export interface ReplacementRequestEntity {
   reviewerName?: string;
   reviewNotes?: string;
   reviewedAt?: Date;
+  replacementAcceptedAt?: Date;
+  replacementAcceptanceNotes?: string;
+  replacementDeclinedAt?: Date;
+  replacementDeclineReason?: string;
   resultingEngagementId?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -181,9 +190,13 @@ export type SelectionAuditAction =
   | 'offer_expired'
   | 'offer_accepted'
   | 'engagement_confirmed'
+  | 'engagement_confirmation_rolled_back'
   | 'engagement_conflict_blocked'
   | 'membership_granted'
   | 'replacement_requested'
+  | 'replacement_awaiting_architect_acceptance'
+  | 'replacement_architect_accepted'
+  | 'replacement_architect_declined'
   | 'replacement_approved'
   | 'replacement_rejected'
   | 'membership_revoked';
@@ -217,6 +230,9 @@ export type SelectionNotificationType =
   | 'ENGAGEMENT_OFFER_WITHDRAWN'
   | 'ENGAGEMENT_CONFIRMED'
   | 'REPLACEMENT_REQUESTED'
+  | 'REPLACEMENT_ASSIGNMENT_INVITATION'
+  | 'REPLACEMENT_ARCHITECT_ACCEPTED'
+  | 'REPLACEMENT_ARCHITECT_DECLINED'
   | 'REPLACEMENT_APPROVED'
   | 'REPLACEMENT_REJECTED';
 
@@ -328,4 +344,15 @@ export interface ProjectEngagementDetailView {
     permissions: string[];
     active: boolean;
   }>;
+}
+
+export interface ReplacementAssignmentView {
+  replacementRequest: ReplacementRequestEntity;
+  supersededEngagement: ProjectEngagementEntity;
+  projectRequest: ProjectRequestEntity | null;
+  customerSummary?: {
+    id: string;
+    displayName: string;
+    companyOrHousehold?: string;
+  };
 }

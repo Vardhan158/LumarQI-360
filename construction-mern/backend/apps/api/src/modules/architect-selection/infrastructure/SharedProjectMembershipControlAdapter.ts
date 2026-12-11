@@ -19,6 +19,14 @@ export class SharedProjectMembershipControlAdapter implements ProjectMembershipC
     return membershipStore.revokeMembership(input);
   }
 
+  async removeMembership(input: {
+    tenantId: string;
+    projectId: string;
+    subject: string;
+  }): Promise<boolean> {
+    return membershipStore.removeMembership(input);
+  }
+
   async hasActivePermission(input: {
     tenantId: string;
     projectId: string;

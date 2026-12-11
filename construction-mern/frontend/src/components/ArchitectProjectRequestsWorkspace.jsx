@@ -61,6 +61,7 @@ export function ArchitectProjectRequestsWorkspace({ onNavigateToMyProjects, onBa
   const [searchQuery, setSearchQuery] = useState('');
   const [items, setItems] = useState([]);
   const [notifications, setNotifications] = useState([]);
+  const [pendingReplacements, setPendingReplacements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedDetail, setSelectedDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -93,12 +94,14 @@ export function ArchitectProjectRequestsWorkspace({ onNavigateToMyProjects, onBa
   const loadList = useCallback(async () => {
     setErrorMsg('');
     try {
-      const [reqRes, notifRes] = await Promise.all([
+      const [reqRes, notifRes, repRes] = await Promise.all([
         selectionService.architectListRequests({ status: statusFilter, search: searchQuery }),
         selectionService.architectListSelectionNotifications(),
+        selectionService.architectListReplacementAssignments('awaiting_architect_acceptance'),
       ]);
       setItems(reqRes.items || []);
       setNotifications(notifRes.notifications || []);
+      setPendingReplacements(repRes.items || []);
     } catch (err) {
       setErrorMsg(err.message || 'Failed to load project requests.');
     } finally {
@@ -111,11 +114,13 @@ export function ArchitectProjectRequestsWorkspace({ onNavigateToMyProjects, onBa
     Promise.all([
       selectionService.architectListRequests({ status: statusFilter, search: searchQuery }),
       selectionService.architectListSelectionNotifications(),
+      selectionService.architectListReplacementAssignments('awaiting_architect_acceptance'),
     ])
-      .then(([reqRes, notifRes]) => {
+      .then(([reqRes, notifRes, repRes]) => {
         if (!active) return;
         setItems(reqRes.items || []);
         setNotifications(notifRes.notifications || []);
+        setPendingReplacements(repRes.items || []);
       })
       .catch((err) => {
         if (active) setErrorMsg(err.message || 'Failed to load project requests.');
@@ -362,6 +367,23 @@ export function ArchitectProjectRequestsWorkspace({ onNavigateToMyProjects, onBa
       {errorMsg && (
         <div className="alert alert-danger" role="alert">
           <span>⚠️ {errorMsg}</span>
+        </div>
+      )}
+
+      {pendingReplacements.length > 0 && (
+        <div className="alert alert-info" role="status">
+          <div className="banner-alert-row" style={{ width: '100%' }}>
+            <span>
+              <strong>Replacement Engagement Invitation:</strong> You have{' '}
+              {pendingReplacements.length} admin-approved replacement assignment(s) awaiting your
+              explicit acceptance of engagement terms.
+            </span>
+            {onNavigateToMyProjects && (
+              <Button type="button" size="small" variant="primary" onClick={onNavigateToMyProjects}>
+                Review &amp; Accept in My Projects
+              </Button>
+            )}
+          </div>
         </div>
       )}
 

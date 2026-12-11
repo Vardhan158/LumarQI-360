@@ -1,5 +1,6 @@
 export { ArchitectSelectionService } from './application/ArchitectSelectionService.js';
 export type {
+  AcceptReplacementAssignmentInput,
   CreateProjectRequestInput,
   CreateReplacementRequestInput,
   DecideReplacementRequestInput,
@@ -21,6 +22,7 @@ export type {
   ProjectRequestDetailView,
   ProjectRequestEntity,
   ProjectRequestStatus,
+  ReplacementAssignmentView,
   ReplacementRequestEntity,
   ReplacementRequestStatus,
   ReplacementRequestType,

@@ -39,6 +39,11 @@ export interface ProjectMembershipControlPort {
     projectId: string;
     subject: string;
   }): Promise<boolean>;
+  removeMembership(input: {
+    tenantId: string;
+    projectId: string;
+    subject: string;
+  }): Promise<boolean>;
   hasActivePermission(input: {
     tenantId: string;
     projectId: string;
@@ -119,6 +124,7 @@ export interface ProjectEngagementRepository {
     architectUserId: string,
     filter?: { status?: ProjectEngagementStatus }
   ): Promise<ProjectEngagementEntity[]>;
+  listActiveByArchitectOrdered(architectUserId: string): Promise<ProjectEngagementEntity[]>;
   listByCustomer(
     customerUserId: string,
     filter?: { status?: ProjectEngagementStatus }
@@ -140,10 +146,18 @@ export interface ReplacementRequestRepository {
   findById(replacementRequestId: string): Promise<ReplacementRequestEntity | null>;
   findPendingByEngagementId(engagementId: string): Promise<ReplacementRequestEntity | null>;
   listByEngagementId(engagementId: string): Promise<ReplacementRequestEntity[]>;
+  listByProposedReplacementArchitect(
+    architectUserId: string,
+    status?: ReplacementRequestStatus
+  ): Promise<ReplacementRequestEntity[]>;
   list(filter?: { status?: ReplacementRequestStatus }): Promise<ReplacementRequestEntity[]>;
   atomicTransitionDecision(
     replacementRequestId: string,
     expectedStatus: ReplacementRequestStatus,
+    patch: Partial<Omit<ReplacementRequestEntity, 'id' | 'createdAt' | 'updatedAt'>>
+  ): Promise<ReplacementRequestEntity | null>;
+  updateById(
+    replacementRequestId: string,
     patch: Partial<Omit<ReplacementRequestEntity, 'id' | 'createdAt' | 'updatedAt'>>
   ): Promise<ReplacementRequestEntity | null>;
 }

@@ -440,6 +440,8 @@ class MemOffers implements EngagementOfferRepository {
 
 class MemEngagements implements ProjectEngagementRepository {
   records = new Map<string, ProjectEngagementEntity>();
+  private seq = new Map<string, number>();
+  private counter = 0;
   async create(data: Omit<ProjectEngagementEntity, 'id' | 'createdAt' | 'updatedAt'>) {
     const conflict = await this.findActiveByProject(data.tenantId, data.projectId);
     if (conflict && (data.status === 'active' || data.status === 'replacement_pending')) {
@@ -448,6 +450,7 @@ class MemEngagements implements ProjectEngagementRepository {
     }
     const rec: ProjectEngagementEntity = { ...data, id: crypto.randomUUID(), createdAt: new Date(), updatedAt: new Date() };
     this.records.set(rec.id, rec);
+    this.seq.set(rec.id, ++this.counter);
     return rec;
   }
   async findById(id: string) {
@@ -463,6 +466,15 @@ class MemEngagements implements ProjectEngagementRepository {
       .filter((e) => e.architectUserId === architectUserId && (!filter?.status || e.status === filter.status))
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }
+  async listActiveByArchitectOrdered(architectUserId: string) {
+    return [...this.records.values()]
+      .filter((e) => e.architectUserId === architectUserId && (e.status === 'active' || e.status === 'replacement_pending'))
+      .sort((a, b) => {
+        const dt = a.createdAt.getTime() - b.createdAt.getTime();
+        if (dt !== 0) return dt;
+        return (this.seq.get(a.id) ?? 0) - (this.seq.get(b.id) ?? 0);
+      });
+  }
   async listByCustomer(customerUserId: string, filter?: { status?: ProjectEngagementStatus }) {
     return [...this.records.values()]
       .filter((e) => e.customerUserId === customerUserId && (!filter?.status || e.status === filter.status))
@@ -472,7 +484,7 @@ class MemEngagements implements ProjectEngagementRepository {
     return [...this.records.values()].filter((e) => !filter?.status || e.status === filter.status);
   }
   async countActiveByArchitect(architectUserId: string) {
-    return [...this.records.values()].filter((e) => e.architectUserId === architectUserId && e.status === 'active').length;
+    return [...this.records.values()].filter((e) => e.architectUserId === architectUserId && (e.status === 'active' || e.status === 'replacement_pending')).length;
   }
   async atomicTransitionStatus(engagementId: string, expectedStatuses: ProjectEngagementStatus[], patch: Partial<Omit<ProjectEngagementEntity, 'id' | 'createdAt' | 'updatedAt'>>) {
     const cur = this.records.get(engagementId);
@@ -482,6 +494,7 @@ class MemEngagements implements ProjectEngagementRepository {
     return next;
   }
   async deleteById(engagementId: string) {
+    this.seq.delete(engagementId);
     return this.records.delete(engagementId);
   }
 }
@@ -497,10 +510,15 @@ class MemReplacements implements ReplacementRequestRepository {
     return this.records.get(id) ?? null;
   }
   async findPendingByEngagementId(engagementId: string) {
-    return [...this.records.values()].find((r) => r.engagementId === engagementId && r.status === 'pending_admin_review') ?? null;
+    return [...this.records.values()].find((r) => r.engagementId === engagementId && (r.status === 'pending_admin_review' || r.status === 'awaiting_architect_acceptance')) ?? null;
   }
   async listByEngagementId(engagementId: string) {
     return [...this.records.values()].filter((r) => r.engagementId === engagementId);
+  }
+  async listByProposedReplacementArchitect(architectUserId: string, status?: ReplacementRequestStatus) {
+    return [...this.records.values()]
+      .filter((r) => r.proposedReplacementArchitectUserId === architectUserId && (!status || r.status === status))
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }
   async list(filter?: { status?: ReplacementRequestStatus }) {
     return [...this.records.values()].filter((r) => !filter?.status || r.status === filter.status);
@@ -508,6 +526,13 @@ class MemReplacements implements ReplacementRequestRepository {
   async atomicTransitionDecision(id: string, expectedStatus: ReplacementRequestStatus, patch: Partial<Omit<ReplacementRequestEntity, 'id' | 'createdAt' | 'updatedAt'>>) {
     const cur = this.records.get(id);
     if (!cur || cur.status !== expectedStatus) return null;
+    const next = { ...cur, ...patch, updatedAt: new Date() };
+    this.records.set(id, next);
+    return next;
+  }
+  async updateById(id: string, patch: Partial<Omit<ReplacementRequestEntity, 'id' | 'createdAt' | 'updatedAt'>>) {
+    const cur = this.records.get(id);
+    if (!cur) return null;
     const next = { ...cur, ...patch, updatedAt: new Date() };
     this.records.set(id, next);
     return next;
@@ -585,6 +610,9 @@ class MemMemberships implements MembershipStore, ProjectMembershipPort, ProjectM
     cur.active = false;
     cur.permissions = [];
     return true;
+  }
+  async removeMembership(input: { tenantId: string; projectId: string; subject: string }) {
+    return this.records.delete(this.key(input.tenantId, input.projectId, input.subject));
   }
   async hasActivePermission(input: { tenantId: string; projectId: string; subject: string; permission: string }) {
     const perms = await this.permissions(input.subject, { tenantId: input.tenantId, projectId: input.projectId });
@@ -1055,18 +1083,58 @@ describe('Checkpoint 4: Project Requests & Engagement Management', () => {
     expect(repReq.status).toBe(201);
     const repId = repReq.body.replacementRequest.id as string;
 
-    // Admin approves replacement -> arch1 RBAC immediately revoked, history preserved
+    // Admin approval NEVER activates replacement architect directly: prior architect RBAC revoked,
+    // replacement enters awaiting_architect_acceptance until arch2 explicitly accepts engagement terms
     const approveRep = await request(app)
       .post(`/api/v1/admin/engagement-replacements/${repId}/decision`)
       .set('Authorization', `Bearer ${admin.token}`)
       .send({ decision: 'approved', notes: 'Approved formal architect transition.' });
     expect(approveRep.status).toBe(200);
     expect(approveRep.body.supersededEngagement.status).toBe('replaced');
+    expect(approveRep.body.replacementRequest.status).toBe('awaiting_architect_acceptance');
+    expect(approveRep.body.newEngagement).toBeNull();
 
     const revokedRbac = await request(app)
       .get(`/api/v1/architect/tenants/${tId}/projects/${pId}/engagement`)
       .set('Authorization', `Bearer ${arch1.token}`);
     expect(revokedRbac.status).toBe(403);
+
+    // Proposed replacement architect MUST NOT have RBAC access before explicit acceptance
+    const arch2PreAcceptRbac = await request(app)
+      .get(`/api/v1/architect/tenants/${tId}/projects/${pId}/engagement`)
+      .set('Authorization', `Bearer ${arch2.token}`);
+    expect(arch2PreAcceptRbac.status).toBe(403);
+
+    // Replacement architect reviews invitation and cannot accept without explicit terms confirmation
+    const arch2Invites = await request(app)
+      .get('/api/v1/architect/replacement-assignments')
+      .set('Authorization', `Bearer ${arch2.token}`);
+    expect(arch2Invites.status).toBe(200);
+    expect(arch2Invites.body.items).toHaveLength(1);
+    expect(arch2Invites.body.items[0].replacementRequest.status).toBe('awaiting_architect_acceptance');
+
+    const rejectWithoutConfirm = await request(app)
+      .post(`/api/v1/architect/replacement-assignments/${repId}/accept`)
+      .set('Authorization', `Bearer ${arch2.token}`)
+      .send({ acceptedTermsConfirmed: false });
+    expect(rejectWithoutConfirm.status).toBe(400);
+    expect(rejectWithoutConfirm.body.code).toBe('TERMS_ACCEPTANCE_REQUIRED');
+
+    // Replacement architect explicitly accepts engagement terms -> new active engagement & RBAC granted
+    const arch2Accept = await request(app)
+      .post(`/api/v1/architect/replacement-assignments/${repId}/accept`)
+      .set('Authorization', `Bearer ${arch2.token}`)
+      .send({ acceptedTermsConfirmed: true, notes: 'Reviewed terms & milestones; accepted.' });
+    expect(arch2Accept.status).toBe(200);
+    expect(arch2Accept.body.replacementRequest.status).toBe('approved');
+    expect(arch2Accept.body.engagement.status).toBe('active');
+    expect(arch2Accept.body.engagement.architectUserId).toBe(arch2.userId);
+
+    const arch2PostAcceptRbac = await request(app)
+      .get(`/api/v1/architect/tenants/${tId}/projects/${pId}/engagement`)
+      .set('Authorization', `Bearer ${arch2.token}`);
+    expect(arch2PostAcceptRbac.status).toBe(200);
+    expect(arch2PostAcceptRbac.body.authorized).toBe(true);
 
     const preservedDetail = await request(app)
       .get(`/api/v1/architect/engagements/${engagementId}`)
@@ -1180,5 +1248,166 @@ describe('Checkpoint 4: Project Requests & Engagement Management', () => {
       .send(projectRequestPayload(archOther.userId, { projectName: 'Expired Cred Check' }));
     expect(reqForExpired.status).toBe(403);
     expect(reqForExpired.body.code).toBe('ARCHITECT_NOT_ELIGIBLE');
+  });
+
+  it('rolls back engagement, offer acceptance, and memberships atomically if membership grant fails', async () => {
+    const arch = await createArchitect({
+      email: 'arch-rollback@example.com',
+      mobile: '+919810000031',
+      name: 'Ar. Rollback Guard',
+    });
+    const customer = await registerAndVerifyCustomer('cust-rollback@example.com', 'Meera Kapoor');
+
+    const reqRes = await request(app)
+      .post('/api/v1/customer/project-requests')
+      .set('Authorization', `Bearer ${customer.token}`)
+      .send(projectRequestPayload(arch.userId, { projectName: 'Atomic Rollback Villa' }));
+    expect(reqRes.status).toBe(201);
+    const reqId = reqRes.body.request.id as string;
+    const tId = reqRes.body.request.tenantId as string;
+    const pId = reqRes.body.request.projectId as string;
+
+    await request(app)
+      .post(`/api/v1/architect/project-requests/${reqId}/accept`)
+      .set('Authorization', `Bearer ${arch.token}`)
+      .send({});
+    const offerRes = await request(app)
+      .post(`/api/v1/architect/project-requests/${reqId}/offers`)
+      .set('Authorization', `Bearer ${arch.token}`)
+      .send(offerPayload());
+    const offerId = offerRes.body.offer.id as string;
+
+    // Simulate membership persistence failure on the 2nd grantMembership call (or 1st)
+    const origGrant = memberships.grantMembership.bind(memberships);
+    let callCount = 0;
+    memberships.grantMembership = async (input) => {
+      callCount += 1;
+      if (callCount === 2) {
+        throw new Error('Simulated MongoDB membership write timeout');
+      }
+      return origGrant(input);
+    };
+
+    const failAccept = await request(app)
+      .post(`/api/v1/customer/project-requests/${reqId}/offers/${offerId}/accept`)
+      .set('Authorization', `Bearer ${customer.token}`);
+    expect(failAccept.status).toBe(500);
+
+    // Verify clean rollback: no active engagement, no lingering memberships, offer back to pending_customer_review
+    expect(await engagementsRepo.findActiveByProject(tId, pId)).toBeNull();
+    expect(await memberships.hasActivePermission({ tenantId: tId, projectId: pId, subject: arch.userId, permission: 'project:read' })).toBe(false);
+    expect(await memberships.hasActivePermission({ tenantId: tId, projectId: pId, subject: customer.userId, permission: 'project:read' })).toBe(false);
+
+    const detailAfterRollback = await request(app)
+      .get(`/api/v1/customer/project-requests/${reqId}`)
+      .set('Authorization', `Bearer ${customer.token}`);
+    expect(detailAfterRollback.status).toBe(200);
+    expect(detailAfterRollback.body.request.engagementId).toBeUndefined();
+    expect(detailAfterRollback.body.offers[0].status).toBe('pending_customer_review');
+    expect(detailAfterRollback.body.auditHistory.some((a: { action: string }) => a.action === 'engagement_confirmation_rolled_back')).toBe(true);
+
+    // Restore membership grant and verify clean retry succeeds!
+    memberships.grantMembership = origGrant;
+    const retryAccept = await request(app)
+      .post(`/api/v1/customer/project-requests/${reqId}/offers/${offerId}/accept`)
+      .set('Authorization', `Bearer ${customer.token}`);
+    expect(retryAccept.status).toBe(200);
+    expect(retryAccept.body.engagement.status).toBe('active');
+  });
+
+  it('prevents concurrent multi-project acceptances from exceeding maxConcurrentProjects', async () => {
+    const arch = await createArchitect({
+      email: 'arch-cap-race@example.com',
+      mobile: '+919810000032',
+      name: 'Ar. Capacity Lock',
+      maxConcurrentProjects: 1,
+    });
+    const cust1 = await registerAndVerifyCustomer('cust-cap-1@example.com', 'Client One');
+    const cust2 = await registerAndVerifyCustomer('cust-cap-2@example.com', 'Client Two');
+
+    const r1 = await request(app)
+      .post('/api/v1/customer/project-requests')
+      .set('Authorization', `Bearer ${cust1.token}`)
+      .send(projectRequestPayload(arch.userId, { projectName: 'Concurrent Project 1' }));
+    const r2 = await request(app)
+      .post('/api/v1/customer/project-requests')
+      .set('Authorization', `Bearer ${cust2.token}`)
+      .send(projectRequestPayload(arch.userId, { projectName: 'Concurrent Project 2' }));
+
+    await request(app).post(`/api/v1/architect/project-requests/${r1.body.request.id}/accept`).set('Authorization', `Bearer ${arch.token}`).send({});
+    await request(app).post(`/api/v1/architect/project-requests/${r2.body.request.id}/accept`).set('Authorization', `Bearer ${arch.token}`).send({});
+
+    const o1 = await request(app).post(`/api/v1/architect/project-requests/${r1.body.request.id}/offers`).set('Authorization', `Bearer ${arch.token}`).send(offerPayload());
+    const o2 = await request(app).post(`/api/v1/architect/project-requests/${r2.body.request.id}/offers`).set('Authorization', `Bearer ${arch.token}`).send(offerPayload());
+
+    // Fire simultaneous offer acceptances for two distinct projects targeting same architect with cap=1
+    const [res1, res2] = await Promise.all([
+      request(app)
+        .post(`/api/v1/customer/project-requests/${r1.body.request.id}/offers/${o1.body.offer.id}/accept`)
+        .set('Authorization', `Bearer ${cust1.token}`),
+      request(app)
+        .post(`/api/v1/customer/project-requests/${r2.body.request.id}/offers/${o2.body.offer.id}/accept`)
+        .set('Authorization', `Bearer ${cust2.token}`),
+    ]);
+
+    const sorted = [res1.status, res2.status].sort();
+    expect(sorted).toEqual([200, 403]);
+    expect(await engagementsRepo.countActiveByArchitect(arch.userId)).toBe(1);
+  });
+
+  it('allows replacement architect to decline an invitation without activating engagement or membership', async () => {
+    const admin = await createAdmin();
+    const arch1 = await createArchitect({
+      email: 'arch-dec-1@example.com',
+      mobile: '+919810000033',
+      name: 'Ar. Original One',
+    });
+    const arch2 = await createArchitect({
+      email: 'arch-dec-2@example.com',
+      mobile: '+919810000034',
+      name: 'Ar. Candidate Two',
+    });
+    const customer = await registerAndVerifyCustomer('cust-rep-dec@example.com', 'Sonal Jain');
+
+    const reqRes = await request(app)
+      .post('/api/v1/customer/project-requests')
+      .set('Authorization', `Bearer ${customer.token}`)
+      .send(projectRequestPayload(arch1.userId, { projectName: 'Replacement Decline Case' }));
+    const reqId = reqRes.body.request.id as string;
+    const tId = reqRes.body.request.tenantId as string;
+    const pId = reqRes.body.request.projectId as string;
+
+    await request(app).post(`/api/v1/architect/project-requests/${reqId}/accept`).set('Authorization', `Bearer ${arch1.token}`).send({});
+    const oRes = await request(app).post(`/api/v1/architect/project-requests/${reqId}/offers`).set('Authorization', `Bearer ${arch1.token}`).send(offerPayload());
+    const cRes = await request(app).post(`/api/v1/customer/project-requests/${reqId}/offers/${oRes.body.offer.id}/accept`).set('Authorization', `Bearer ${customer.token}`);
+    const engId = cRes.body.engagement.id as string;
+
+    const repRes = await request(app)
+      .post(`/api/v1/customer/engagements/${engId}/replacement-requests`)
+      .set('Authorization', `Bearer ${customer.token}`)
+      .send({
+        requestType: 'replacement',
+        reason: 'Need local site presence in Pune.',
+        proposedReplacementArchitectUserId: arch2.userId,
+      });
+    const repId = repRes.body.replacementRequest.id as string;
+
+    await request(app)
+      .post(`/api/v1/admin/engagement-replacements/${repId}/decision`)
+      .set('Authorization', `Bearer ${admin.token}`)
+      .send({ decision: 'approved' });
+
+    const decRes = await request(app)
+      .post(`/api/v1/architect/replacement-assignments/${repId}/decline`)
+      .set('Authorization', `Bearer ${arch2.token}`)
+      .send({ reason: 'Current studio bandwidth cannot accommodate site visits.' });
+    expect(decRes.status).toBe(200);
+    expect(decRes.body.replacementRequest.status).toBe('architect_declined');
+
+    expect(await engagementsRepo.findActiveByProject(tId, pId)).toBeNull();
+    const rbacCheck = await request(app)
+      .get(`/api/v1/architect/tenants/${tId}/projects/${pId}/engagement`)
+      .set('Authorization', `Bearer ${arch2.token}`);
+    expect(rbacCheck.status).toBe(403);
   });
 });

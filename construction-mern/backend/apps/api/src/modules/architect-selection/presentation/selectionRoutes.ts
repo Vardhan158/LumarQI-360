@@ -114,6 +114,11 @@ const replacementDecisionSchema = z.object({
   notes: z.string().trim().max(1500).optional(),
 });
 
+const acceptReplacementSchema = z.object({
+  acceptedTermsConfirmed: z.boolean().optional(),
+  notes: z.string().trim().max(1500).optional(),
+});
+
 const uploadMetaSchema = z.object({
   title: z.string().trim().min(2, 'Attachment title is required').max(160),
 });
@@ -742,6 +747,84 @@ export function createArchitectEngagementRouter(
         scope: res.locals.scope,
         authorized: true,
       });
+    }
+  );
+
+  // Replacement architect explicit mutual acceptance workflow
+  router.get(
+    '/replacement-assignments',
+    authenticate,
+    requireRole('architect'),
+    async (req: Request, res: Response): Promise<void> => {
+      try {
+        const status =
+          typeof req.query.status === 'string' && req.query.status.trim()
+            ? (req.query.status.trim() as ReplacementRequestStatus)
+            : undefined;
+        const items = await service.listReplacementAssignmentsForArchitect(
+          res.locals.subject as string,
+          status
+        );
+        res.status(200).json({ status: 'success', items });
+      } catch (err) {
+        handleSelectionError(res, err, 'Failed to load replacement assignments');
+      }
+    }
+  );
+
+  router.post(
+    '/replacement-assignments/:replacementRequestId/accept',
+    authenticate,
+    requireRole('architect'),
+    async (req: Request, res: Response): Promise<void> => {
+      try {
+        const parsed = acceptReplacementSchema.safeParse(req.body || {});
+        if (!parsed.success) {
+          res.status(400).json({ error: 'Invalid replacement acceptance payload', code: 'VALIDATION_ERROR' });
+          return;
+        }
+        const result = await service.acceptReplacementAssignment(
+          res.locals.subject as string,
+          getParam(req, 'replacementRequestId'),
+          {
+            acceptedTermsConfirmed: parsed.data.acceptedTermsConfirmed === true,
+            notes: parsed.data.notes,
+          }
+        );
+        res.status(200).json({
+          status: 'success',
+          message: 'Replacement engagement terms explicitly accepted and project access activated',
+          ...result,
+        });
+      } catch (err) {
+        handleSelectionError(res, err, 'Failed to accept replacement assignment');
+      }
+    }
+  );
+
+  router.post(
+    '/replacement-assignments/:replacementRequestId/decline',
+    authenticate,
+    requireRole('architect'),
+    async (req: Request, res: Response): Promise<void> => {
+      try {
+        const parsed = reasonSchema.safeParse(req.body);
+        if (!parsed.success) {
+          res.status(400).json({
+            error: parsed.error.errors.map((e) => e.message).join(', '),
+            code: 'DECLINE_REASON_REQUIRED',
+          });
+          return;
+        }
+        const replacementRequest = await service.declineReplacementAssignment(
+          res.locals.subject as string,
+          getParam(req, 'replacementRequestId'),
+          parsed.data.reason
+        );
+        res.status(200).json({ status: 'success', replacementRequest });
+      } catch (err) {
+        handleSelectionError(res, err, 'Failed to decline replacement assignment');
+      }
     }
   );
 

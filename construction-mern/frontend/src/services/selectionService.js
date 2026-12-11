@@ -144,6 +144,39 @@ export const selectionService = {
     return parseResponse(response, 'Failed to load project engagement detail.');
   },
 
+  async architectListReplacementAssignments(status = '') {
+    const qs = status ? `?status=${encodeURIComponent(status)}` : '';
+    const response = await fetch(`${API_BASE_URL}/architect/replacement-assignments${qs}`, {
+      method: 'GET',
+      headers: jsonHeaders(),
+    });
+    return parseResponse(response, 'Failed to load replacement assignment invitations.');
+  },
+
+  async architectAcceptReplacementAssignment(replacementRequestId, payload) {
+    const response = await fetch(
+      `${API_BASE_URL}/architect/replacement-assignments/${replacementRequestId}/accept`,
+      {
+        method: 'POST',
+        headers: jsonHeaders(),
+        body: JSON.stringify(payload),
+      }
+    );
+    return parseResponse(response, 'Failed to accept replacement engagement terms.');
+  },
+
+  async architectDeclineReplacementAssignment(replacementRequestId, reason) {
+    const response = await fetch(
+      `${API_BASE_URL}/architect/replacement-assignments/${replacementRequestId}/decline`,
+      {
+        method: 'POST',
+        headers: jsonHeaders(),
+        body: JSON.stringify({ reason }),
+      }
+    );
+    return parseResponse(response, 'Failed to decline replacement assignment.');
+  },
+
   async architectListSelectionNotifications() {
     const response = await fetch(`${API_BASE_URL}/architect/selection-notifications`, {
       method: 'GET',

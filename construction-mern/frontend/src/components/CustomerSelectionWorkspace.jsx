@@ -16,15 +16,19 @@ const REQUEST_STATUS_OPTIONS = [
 function statusPillClass(status) {
   switch (status) {
     case 'accepted':
+    case 'approved':
     case 'active':
       return 'pill-green';
     case 'pending':
     case 'pending_customer_review':
+    case 'pending_admin_review':
+    case 'awaiting_architect_acceptance':
     case 'revision_requested':
     case 'replacement_pending':
       return 'pill-amber';
     case 'declined':
     case 'rejected':
+    case 'architect_declined':
     case 'expired':
     case 'replaced':
     case 'terminated':
@@ -1036,6 +1040,33 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
                     Submit Replacement / Termination Request
                   </Button>
                 </form>
+              )}
+
+              {(selectedEngagementDetail.replacementRequests || []).length > 0 && (
+                <>
+                  <h4 className="subsection-heading">Replacement &amp; Transition Requests</h4>
+                  <div className="admin-users-list" style={{ marginBottom: '16px' }}>
+                    {selectedEngagementDetail.replacementRequests.map((rep) => (
+                      <div key={rep.id} className="admin-user-row">
+                        <div className="doc-title-row">
+                          <strong className="text-capitalize">{rep.requestType}</strong>
+                          <span className={`status-pill ${statusPillClass(rep.status)}`}>
+                            {rep.status}
+                          </span>
+                        </div>
+                        <div className="admin-user-meta">
+                          Reason: {rep.reason}
+                          {rep.status === 'awaiting_architect_acceptance' &&
+                            ' · Admin approved transition; waiting for replacement architect to explicitly accept engagement terms.'}
+                          {rep.replacementAcceptanceNotes &&
+                            ` · Replacement Acceptance: ${rep.replacementAcceptanceNotes}`}
+                          {rep.replacementDeclineReason &&
+                            ` · Replacement Declined: ${rep.replacementDeclineReason}`}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
               )}
 
               <h4 className="subsection-heading">Governance &amp; Audit History</h4>
