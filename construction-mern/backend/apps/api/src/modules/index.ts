@@ -1,0 +1,1 @@
+export const moduleNames = ["onboarding", "project-requirements", "architect-selection", "contractor-selection", "consultation-planning", "quotation-contracts", "government-approvals", "material-procurement", "construction-execution", "quality-inspection", "interior-design", "payments-documentation", "handover-warranty"] as const;
