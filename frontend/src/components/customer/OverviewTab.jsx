@@ -200,7 +200,9 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Architect</span>
             <div className="text-base font-extrabold text-slate-900 truncate max-w-[160px]">
-              {architects.find((architect) => architect.id === project.selectedArchitectId)?.name || 'Unavailable'}
+              {project.selectedArchitectId
+                ? (architects.find((architect) => architect.id === project.selectedArchitectId)?.name || 'Architect assigned')
+                : 'Not assigned'}
             </div>
             <span className="text-xs text-slate-500">M03 Architect Selection</span>
           </div>
@@ -211,7 +213,9 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Contractor</span>
             <div className="text-base font-extrabold text-slate-900 truncate max-w-[160px]">
-              {contractors.find((contractor) => contractor.id === project.selectedContractorId)?.name || 'Unavailable'}
+              {project.selectedContractorId
+                ? (contractors.find((contractor) => contractor.id === project.selectedContractorId)?.name || 'Contractor assigned')
+                : 'Not assigned'}
             </div>
             <span className="text-xs text-slate-500">M04 Contractor Selection</span>
           </div>
