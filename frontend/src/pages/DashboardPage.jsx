@@ -838,7 +838,7 @@ export function DashboardPage() {
       <div className={`md:hidden fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm transition-opacity ${sidebarOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} onClick={() => setSidebarOpen(false)}></div>
 
       {/* Sidebar */}
-      <aside className={`absolute md:sticky top-0 z-50 h-full bg-white border-r border-slate-200 flex flex-col transition-all duration-300 ease-in-out shrink-0 ${sidebarOpen ? 'w-64 translate-x-0' : 'w-64 -translate-x-full md:w-20 md:translate-x-0'}`}>
+      <aside className={`fixed md:relative inset-y-0 left-0 z-50 h-full bg-white border-r border-slate-200 flex flex-col transition-all duration-300 ease-in-out shrink-0 ${sidebarOpen ? 'w-64 translate-x-0' : '-translate-x-full w-64 md:translate-x-0 md:w-20'}`}>
         {/* Sidebar Toggle Area */}
         <div className="flex h-14 min-h-14 items-center justify-between border-b border-slate-100 shrink-0" style={{ paddingLeft: '24px', paddingRight: '16px' }}>
           <span className={`font-bold text-slate-800 text-sm tracking-tight transition-opacity duration-300 ${!sidebarOpen && 'md:opacity-0 md:w-0 overflow-hidden'}`}>Menu</span>
