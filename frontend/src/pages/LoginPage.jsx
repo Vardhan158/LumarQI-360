@@ -22,11 +22,11 @@ export function LoginPage() {
   };
 
   return (
-    <div className="w-full flex items-center justify-center font-sans mx-auto my-auto">
+    <div className="w-full flex items-center justify-center font-sans mx-auto my-auto py-8">
       <div className="max-w-[1100px] w-full grid grid-cols-1 md:grid-cols-12 bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden mx-auto">
 
         {/* Left Construction-Specific Branding Panel */}
-        <div className="hidden md:flex md:col-span-5 bg-slate-900 text-white flex-col justify-between relative overflow-hidden h-full" style={{ padding: '40px' }}>
+        <div className="hidden md:flex md:col-span-5 bg-slate-900 text-white p-[40px] flex-col justify-between relative overflow-hidden h-full" style={{ padding: '40px' }}>
           <div className="absolute inset-0 bg-gradient-to-br from-blue-950 via-slate-900 to-slate-950 z-0"></div>
           <div className="absolute -bottom-20 -right-20 w-80 h-80 bg-blue-600/20 rounded-full blur-3xl"></div>
 
