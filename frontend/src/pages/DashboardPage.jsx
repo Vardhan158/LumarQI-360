@@ -20,7 +20,7 @@ import { NotificationsPanel } from '../components/customer/NotificationsPanel';
 import { Button } from '../components/Button';
 import { InputField } from '../components/InputField';
 import { AREA_UNITS, DIMENSION_UNITS, INTENDED_USES, OWNERSHIP_TYPES, PLOT_SHAPES, PROPERTY_TYPES } from '../config/projectCategories';
-import { Grid2x2, Building2, Handshake, ClipboardCheck, CreditCard, Folder, Bell, Headset, UserRound, ClipboardList, ChevronLeft, Menu, X } from 'lucide-react';
+import { Grid2x2, Building2, Handshake, ClipboardCheck, CreditCard, Folder, Bell, Headset, UserRound, ClipboardList, ChevronLeft, Menu, X, ChevronDown, Check } from 'lucide-react';
 
 function DashboardIcon({ name }) {
   const iconMap = {
@@ -241,6 +241,7 @@ function PlotFields({ value, onChange, errors = {} }) {
 export function DashboardPage() {
   const { user } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(() => typeof window === 'undefined' || window.innerWidth >= 768);
+  const [projectDropdownOpen, setProjectDropdownOpen] = useState(false);
   const [projects, setProjects] = useState([]);
   const [projectsLoaded, setProjectsLoaded] = useState(false);
   const [projectsError, setProjectsError] = useState(null);
@@ -901,20 +902,62 @@ export function DashboardPage() {
                 </p>
               </div>
               <div className="flex items-center gap-3">
-                {activeNav === 'my_projects' && (
-                  <div className="flex items-center gap-2">
-                    <select
-                      className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      value={selectedProjectId || ''}
-                      onChange={(e) => handleSelectProject(e.target.value)}
+                {activeNav === 'my_projects' && projects.length > 0 && (
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setProjectDropdownOpen(!projectDropdownOpen)}
+                      className="flex items-center gap-2.5 px-3.5 py-2 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-sm font-semibold text-slate-900 shadow-xs transition-all cursor-pointer"
+                      aria-expanded={projectDropdownOpen}
                       aria-label="Select Project"
                     >
-                      {projects.map((p) => (
-                        <option key={p._id} value={p._id}>
-                          {p.name} ({p.propertyType})
-                        </option>
-                      ))}
-                    </select>
+                      <Building2 size={16} className="text-blue-600 shrink-0" />
+                      <span className="font-bold truncate max-w-[160px] sm:max-w-[200px]">{activeProject?.name || 'Select Project'}</span>
+                      {activeProject?.propertyType && (
+                        <span className="hidden sm:inline-block px-2 py-0.5 bg-blue-50 text-blue-700 text-[10px] font-bold rounded-md uppercase tracking-wider border border-blue-200/60 shrink-0">
+                          {activeProject.propertyType}
+                        </span>
+                      )}
+                      <ChevronDown size={16} className={`text-slate-400 shrink-0 transition-transform duration-200 ${projectDropdownOpen ? 'rotate-180' : ''}`} />
+                    </button>
+
+                    {projectDropdownOpen && (
+                      <>
+                        <div className="fixed inset-0 z-40" onClick={() => setProjectDropdownOpen(false)}></div>
+                        <div className="absolute right-0 mt-2 w-72 bg-white rounded-xl border border-slate-200 shadow-xl z-50 py-1.5 overflow-hidden">
+                          <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100">
+                            Switch Project Workspace
+                          </div>
+                          <div className="max-h-60 overflow-y-auto py-1 space-y-0.5">
+                            {projects.map((p) => {
+                              const isSelected = p._id === (selectedProjectId || activeProject?._id);
+                              return (
+                                <button
+                                  key={p._id}
+                                  type="button"
+                                  className={`w-full flex items-center justify-between px-3 py-2 text-left text-xs transition-colors cursor-pointer ${
+                                    isSelected ? 'bg-blue-50/80 text-blue-900 font-bold' : 'hover:bg-slate-50 text-slate-700 font-medium'
+                                  }`}
+                                  onClick={() => {
+                                    handleSelectProject(p._id);
+                                    setProjectDropdownOpen(false);
+                                  }}
+                                >
+                                  <div className="flex items-center gap-2 truncate">
+                                    <Building2 size={14} className={isSelected ? 'text-blue-600 shrink-0' : 'text-slate-400 shrink-0'} />
+                                    <span className="truncate">{p.name}</span>
+                                    <span className="px-1.5 py-0.5 bg-slate-100 text-slate-600 text-[9px] font-bold rounded uppercase shrink-0">
+                                      {p.propertyType}
+                                    </span>
+                                  </div>
+                                  {isSelected && <Check size={14} className="text-blue-600 shrink-0 ml-2" />}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </>
+                    )}
                   </div>
                 )}
                 <Button variant="primary" size="medium" onClick={handleOpenCreateModal} className="!px-7 min-w-[176px] whitespace-nowrap">
