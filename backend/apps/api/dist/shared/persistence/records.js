@@ -1,0 +1,14 @@
+import mongoose, { Schema } from 'mongoose';
+const scope = { tenantId: { type: String, required: true, immutable: true }, projectId: { type: String, required: true, immutable: true } };
+const membership = new Schema({ ...scope, subject: { type: String, required: true }, permissions: { type: [String], default: [] }, active: { type: Boolean, default: false } }, { strict: 'throw', timestamps: true });
+membership.index({ tenantId: 1, projectId: 1, subject: 1 }, { unique: true });
+export const Membership = mongoose.model('Membership', membership);
+const audit = new Schema({ ...scope, actor: { type: String, required: true }, action: { type: String, required: true }, target: { type: String, required: true }, occurredAt: { type: Date, required: true } }, { strict: 'throw' });
+audit.index({ tenantId: 1, projectId: 1, occurredAt: 1 });
+export const Audit = mongoose.model('Audit', audit);
+const outbox = new Schema({ ...scope, eventId: { type: String, required: true, unique: true }, eventType: { type: String, required: true }, payload: { type: Schema.Types.Mixed, required: true }, publishedAt: Date }, { strict: 'throw', timestamps: true });
+outbox.index({ publishedAt: 1, createdAt: 1 });
+export const Outbox = mongoose.model('Outbox', outbox);
+const idempotency = new Schema({ ...scope, actor: { type: String, required: true }, operation: { type: String, required: true }, key: { type: String, required: true }, requestHash: { type: String, required: true }, result: { type: Schema.Types.Mixed, required: true } }, { strict: 'throw', timestamps: true });
+idempotency.index({ tenantId: 1, projectId: 1, actor: 1, operation: 1, key: 1 }, { unique: true });
+export const Idempotency = mongoose.model('Idempotency', idempotency);

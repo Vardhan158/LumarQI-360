@@ -1,0 +1,127 @@
+import { Router } from 'express';
+import { authenticate, requireRole } from '../../../shared/security/auth.js';
+import { GovernmentApprovalsDomainError } from '../domain/errors.js';
+function handleControllerError(res, err, defaultMessage) {
+    // Handle MongoDB E11000 Duplicate Key Error specifically for receiptStorageKey (090)
+    if (err && typeof err === 'object' && err.code === 11000 && String(err.errmsg || err.message || '').includes('receiptStorageKey')) {
+        res.status(409).json({
+            error: 'Duplicate receipt evidence detected: Receipt storage key has already been processed for another application.',
+            code: 'DUPLICATE_RECEIPT_PROCESSING',
+        });
+        return;
+    }
+    if (err instanceof GovernmentApprovalsDomainError || (err && typeof err === 'object' && err.name === 'GovernmentApprovalsDomainError')) {
+        const domainErr = err;
+        res.status(domainErr.statusCode || 400).json({
+            error: domainErr.message,
+            code: domainErr.code,
+            details: domainErr.details,
+        });
+        return;
+    }
+    const msg = err instanceof Error ? err.message : defaultMessage;
+    res.status(500).json({ error: msg });
+}
+export function createGovernmentApprovalsRouter(service) {
+    const router = Router();
+    router.use(authenticate);
+    // 087 Statutory Checklist & Applications
+    router.get('/projects/:projectId/checklist', async (req, res) => {
+        try {
+            const userId = res.locals.subject;
+            const projectId = req.params.projectId;
+            const data = await service.getStatutoryChecklist(userId, projectId);
+            res.json({ status: 'success', data });
+        }
+        catch (err) {
+            handleControllerError(res, err, 'Failed to load statutory checklist.');
+        }
+    });
+    // 088 Upload Application Document
+    router.post('/applications/:applicationId/documents', async (req, res) => {
+        try {
+            const userId = res.locals.subject;
+            const applicationId = req.params.applicationId;
+            const updated = await service.uploadApplicationDocument(userId, applicationId, req.body);
+            res.status(201).json({ status: 'success', message: 'Supporting document uploaded.', data: updated });
+        }
+        catch (err) {
+            handleControllerError(res, err, 'Failed to upload document.');
+        }
+    });
+    // 090 Fee Payment Record
+    router.post('/applications/:applicationId/pay-fee', async (req, res) => {
+        try {
+            const userId = res.locals.subject;
+            const applicationId = req.params.applicationId;
+            const updated = await service.recordFeePayment(userId, applicationId, req.body);
+            res.json({ status: 'success', message: 'Statutory fee payment recorded.', data: updated });
+        }
+        catch (err) {
+            handleControllerError(res, err, 'Failed to record fee payment.');
+        }
+    });
+    // 092 Request Correction (Restricted to Government Assistant / Admin)
+    router.post('/applications/:applicationId/request-correction', requireRole('government_assistant', 'admin'), async (req, res) => {
+        try {
+            const userId = res.locals.subject;
+            const applicationId = req.params.applicationId;
+            const { remarks } = req.body || {};
+            const updated = await service.requestApplicationCorrection(userId, applicationId, remarks);
+            res.json({ status: 'success', message: 'Correction requested for statutory application.', data: updated });
+        }
+        catch (err) {
+            handleControllerError(res, err, 'Failed to request correction.');
+        }
+    });
+    // 093 Resubmit Application (Restricted to Government Assistant / Admin)
+    router.post('/applications/:applicationId/resubmit', requireRole('government_assistant', 'admin'), async (req, res) => {
+        try {
+            const userId = res.locals.subject;
+            const applicationId = req.params.applicationId;
+            const updated = await service.resubmitApplication(userId, applicationId);
+            res.json({ status: 'success', message: 'Application resubmitted to government authority.', data: updated });
+        }
+        catch (err) {
+            handleControllerError(res, err, 'Failed to resubmit application.');
+        }
+    });
+    // 094 Verified Permit Issuance (Restricted to Government Assistant / Admin)
+    router.post('/applications/:applicationId/issue-permit', requireRole('government_assistant', 'admin'), async (req, res) => {
+        try {
+            const userId = res.locals.subject;
+            const applicationId = req.params.applicationId;
+            const updated = await service.issueVerifiedPermit(userId, applicationId, req.body);
+            res.json({ status: 'success', message: 'Official government permit verified and issued.', data: updated });
+        }
+        catch (err) {
+            handleControllerError(res, err, 'Failed to issue permit.');
+        }
+    });
+    // 096 Work Hold & Construction Authorization Status
+    router.get('/projects/:projectId/work-hold-status', async (req, res) => {
+        try {
+            const userId = res.locals.subject;
+            const projectId = req.params.projectId;
+            const report = await service.getWorkHoldStatus(userId, projectId);
+            res.json({ status: 'success', data: report });
+        }
+        catch (err) {
+            handleControllerError(res, err, 'Failed to load work hold status.');
+        }
+    });
+    // 097 Statutory Approval Revalidation
+    router.post('/projects/:projectId/revalidate', async (req, res) => {
+        try {
+            const userId = res.locals.subject;
+            const projectId = req.params.projectId;
+            const { designRevisionRequestId } = req.body || {};
+            const result = await service.revalidateStatutoryApprovals(userId, projectId, designRevisionRequestId);
+            res.json({ status: 'success', message: 'Statutory approvals revalidated.', data: result });
+        }
+        catch (err) {
+            handleControllerError(res, err, 'Failed to revalidate statutory approvals.');
+        }
+    });
+    return router;
+}
