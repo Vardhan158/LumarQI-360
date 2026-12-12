@@ -16,8 +16,8 @@ export function Navbar() {
   };
 
   return (
-    <header className="bg-white/90 backdrop-blur-md sticky top-0 z-50 border-b border-slate-200 px-4 sm:px-8 py-3 shadow-xs h-[64px] flex flex-col justify-center">
-      <div className="max-w-[1600px] w-full mx-auto flex items-center justify-between">
+    <header className="bg-white/90 backdrop-blur-md sticky top-0 z-50 border-b border-slate-200 px-4 sm:px-8 shadow-xs" style={{ height: '72px' }}>
+      <div className="max-w-[1600px] w-full mx-auto flex items-center justify-between h-full">
 
         {/* Brand & Logo - Clicking navigates to Login */}
         <Link to="/" className="flex items-center gap-3 cursor-pointer group">
