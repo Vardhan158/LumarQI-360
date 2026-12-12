@@ -30,7 +30,7 @@ export function InputField({
       )}
 
       <div className="relative flex items-center">
-        {icon && <span className="absolute left-4 text-slate-400">{icon}</span>}
+        {icon && <span className="absolute left-4 text-slate-400 z-10">{icon}</span>}
 
         {type === 'select' ? (
           <select
@@ -40,7 +40,7 @@ export function InputField({
             onChange={onChange}
             disabled={disabled}
             className={`w-full h-12 bg-slate-50/80 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all disabled:opacity-50 ${error ? 'border-red-500 bg-red-50/50' : ''}`}
-            style={{ paddingLeft: '16px', paddingRight: '16px' }}
+            style={{ paddingLeft: '20px', paddingRight: '40px' }}
             required={required}
           >
             {options.map((opt) => (
@@ -59,8 +59,8 @@ export function InputField({
             disabled={disabled}
             required={required}
             rows={3}
-            className={`w-full py-3.5 bg-slate-50/80 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all disabled:opacity-50 ${error ? 'border-red-500 bg-red-50/50' : ''}`}
-            style={{ paddingLeft: '16px', paddingRight: '16px' }}
+            className={`w-full bg-slate-50/80 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all disabled:opacity-50 ${error ? 'border-red-500 bg-red-50/50' : ''}`}
+            style={{ paddingLeft: '20px', paddingRight: '20px', paddingTop: '12px', paddingBottom: '12px' }}
           />
         ) : (
           <input
@@ -74,15 +74,18 @@ export function InputField({
             required={required}
             multiple={multiple}
             accept={accept}
-            className={`w-full h-12 bg-slate-50/80 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all disabled:opacity-50 ${icon ? 'pl-11' : ''} ${isPassword ? 'pr-11' : ''} ${error ? 'border-red-500 bg-red-50/50' : ''}`}
-            style={{ paddingLeft: '16px', paddingRight: '16px' }}
+            className={`w-full h-12 bg-slate-50/80 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all disabled:opacity-50 ${error ? 'border-red-500 bg-red-50/50' : ''}`}
+            style={{
+              paddingLeft: icon ? '48px' : '20px',
+              paddingRight: isPassword ? '48px' : '20px',
+            }}
           />
         )}
 
         {isPassword && (
           <button
             type="button"
-            className="absolute right-3.5 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer p-1"
+            className="absolute right-4 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer p-1"
             onClick={() => setShowPassword(!showPassword)}
             tabIndex={-1}
             aria-label={showPassword ? 'Hide password' : 'Show password'}
