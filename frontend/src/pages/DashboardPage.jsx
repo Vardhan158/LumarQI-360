@@ -821,15 +821,15 @@ export function DashboardPage() {
   if (user?.role === 'admin') navMenuItems.push({ id: 'review_queue', label: 'Feasibility & Revisions', desc: 'Review project briefs and approved scope revisions' });
 
   const lifecycleTabs = [
-    { id: 'overview', label: 'Overview' },
-    { id: 'requirements', label: 'Scope (M01/02)' },
-    { id: 'bidding', label: 'Bids (M03/04)' },
-    { id: 'plans', label: 'Plans & BOQ (M05/06)' },
-    { id: 'approvals_module', label: 'Permits (M07/08)' },
-    { id: 'execution', label: 'Site & QA (M09/10)' },
-    { id: 'interior', label: 'Interior (M11)' },
-    { id: 'financials', label: 'Payments (M12)' },
-    { id: 'handover', label: 'Handover (M13)' },
+    { id: 'overview', step: '1', label: 'Overview' },
+    { id: 'requirements', step: '2', label: 'Scope Brief', code: 'M01/02' },
+    { id: 'bidding', step: '3', label: 'Bids & Contracting', code: 'M03/04' },
+    { id: 'plans', step: '4', label: 'Plans & BOQ', code: 'M05/06' },
+    { id: 'approvals_module', step: '5', label: 'Permits & Procurement', code: 'M07/08' },
+    { id: 'execution', step: '6', label: 'Site & QA', code: 'M09/10' },
+    { id: 'interior', step: '7', label: 'Interior Design', code: 'M11' },
+    { id: 'financials', step: '8', label: 'Payments & Billing', code: 'M12' },
+    { id: 'handover', step: '9', label: 'Handover & Warranty', code: 'M13' },
   ];
 
   return (
@@ -958,21 +958,31 @@ export function DashboardPage() {
         {/* 2. My Projects (Complete Construction Lifecycle inside Selected Project) */}
         {activeNav === 'my_projects' && (
           <div className="flex flex-col" style={{ gap: '24px' }}>
-            {/* Sub-navigation tabs for complete project lifecycle inside selected project */}
-            <div className="flex bg-slate-200/60 rounded-xl overflow-x-auto text-sm font-semibold text-slate-600" style={{ padding: '8px', gap: '8px', height: '56px' }}>
-              {lifecycleTabs.map((t) => (
-                <button
-                  key={t.id}
-                  className={`flex items-center px-4 rounded-lg transition-all whitespace-nowrap cursor-pointer h-full ${
-                    activeLifecycleSubtab === t.id
-                      ? 'bg-white text-slate-900 font-bold shadow-xs'
-                      : 'hover:text-slate-900'
-                  }`}
-                  onClick={() => setActiveLifecycleSubtab(t.id)}
-                >
-                  {t.label}
-                </button>
-              ))}
+            {/* High-Contrast Stepper Sub-Navigation for Construction Lifecycle */}
+            <div className="flex bg-white rounded-2xl border border-slate-200 p-2 shadow-xs overflow-x-auto gap-2 text-xs" role="tablist" aria-label="Project lifecycle steps">
+              {lifecycleTabs.map((t) => {
+                const isActive = activeLifecycleSubtab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    className={`flex items-center gap-2.5 px-3.5 py-2 rounded-xl transition-all whitespace-nowrap cursor-pointer shrink-0 border ${
+                      isActive
+                        ? 'bg-blue-600 text-white font-bold border-blue-600 shadow-md shadow-blue-600/20'
+                        : 'bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-900 font-semibold border-slate-200/80'
+                    }`}
+                    onClick={() => setActiveLifecycleSubtab(t.id)}
+                    role="tab"
+                    aria-selected={isActive}
+                  >
+                    <span className={`w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-bold ${
+                      isActive ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-600'
+                    }`}>
+                      {t.step}
+                    </span>
+                    <span>{t.label}</span>
+                  </button>
+                );
+              })}
             </div>
 
             {activeLifecycleSubtab === 'overview' && (
