@@ -146,10 +146,10 @@ export function CustomerDashboardView({
 
   return (
     <div className="customer-dashboard-view flex flex-col gap-6">
-      <div className="dashboard-section-grid grid grid-cols-1 gap-6 xl:grid-cols-3">
+      <div className="dashboard-section-grid grid grid-cols-1 gap-6 xl:grid-cols-3 items-start">
         {/* My Projects Section */}
-        <div className="xl:col-span-2 h-full">
-          <Card title="My Projects" className="h-full">
+        <div className="xl:col-span-2">
+          <Card title="My Projects">
             {projectsError && <RetryState error={projectsError} stale={projectsLoaded} loading={projectsLoading} onRetry={onRetryProjects} />}
             {!projectsLoaded && projectsLoading ? (
               <div className="dashboard-empty-state flex min-h-[200px] items-center justify-center p-6 text-sm text-slate-500">Loading projects...</div>
@@ -250,8 +250,8 @@ export function CustomerDashboardView({
         </div>
 
         {/* Pending Actions Section */}
-        <div className="h-full">
-          <Card title="Pending Actions" className="h-full">
+        <div>
+          <Card title="Pending Actions">
             {approvalsError && <RetryState error={approvalsError} stale={approvalsLoaded} loading={approvalsLoading} onRetry={onRetryApprovals} />}
             {approvalsLoading && !approvalsLoaded ? (
               <div className="dashboard-empty-state flex min-h-[200px] items-center justify-center p-6 text-slate-500 text-xs font-medium">Loading approvals...</div>
@@ -367,8 +367,8 @@ export function CustomerDashboardView({
         </div>
       </div>
 
-      <div className="dashboard-section-grid grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <Card title="Upcoming Activities & Delays" className="h-full">
+      <div className="dashboard-section-grid grid grid-cols-1 gap-6 xl:grid-cols-2 items-start">
+        <Card title="Upcoming Activities & Delays">
           {projectsError && <RetryState error={projectsError} stale={projectsLoaded} loading={projectsLoading} onRetry={onRetryProjects} />}
           {projectsLoaded && projects.some((project) => !Array.isArray(project?.milestones)) && (
             <p className="mb-3 text-xs text-amber-800">Some project milestone schedule data is unavailable.</p>
@@ -405,10 +405,10 @@ export function CustomerDashboardView({
           )}
         </Card>
 
-        <Card title="Recent Activity" className="h-full">
+        <Card title="Recent Activity">
           {recentActivitiesError && <RetryState error={recentActivitiesError} stale={recentActivitiesLoaded} loading={recentActivitiesLoading} onRetry={onRetryRecentActivities} />}
           {recentActivitiesLoading && !recentActivitiesLoaded ? (
-            <div className="dashboard-empty-state flex min-h-[200px] items-center justify-center p-6 text-sm text-slate-500">Loading recent activityâ€¦</div>
+            <div className="dashboard-empty-state flex min-h-[200px] items-center justify-center p-6 text-sm text-slate-500">Loading recent activity...</div>
           ) : !recentActivitiesLoaded ? null : recentActivities.length === 0 ? (
             <div className="dashboard-empty-state flex min-h-[200px] items-center justify-center p-6 text-center text-sm text-slate-500 bg-slate-50/50 rounded-xl border border-slate-200 border-dashed">
               No recent project activity yet.
