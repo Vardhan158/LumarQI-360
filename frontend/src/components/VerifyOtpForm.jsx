@@ -18,7 +18,11 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '' }) {
     try {
       await verifyAccount(email.trim(), otpCode.trim());
       setIsVerified(true);
-      setSuccessMsg('Account verified and activated successfully! You may now sign in.');
+      setSuccessMsg('Account verified and activated successfully! You will be redirected to the dashboard momentarily.');
+      // Automatically redirect to the protected dashboard path upon successful account activation
+      setTimeout(() => {
+        window.location.href = '/dashboard';
+      }, 1500);
     } catch {
       // Handled in AuthContext
     }
@@ -42,8 +46,8 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '' }) {
           <div className="text-2xl">✅</div>
           <p>{successMsg}</p>
         </div>
-        <Button variant="primary" onClick={onBackToLogin} fullWidth size="large">
-          Proceed to Sign In →
+        <Button variant="primary" onClick={() => window.location.href = '/dashboard'} fullWidth size="large">
+          Proceed to Dashboard →
         </Button>
       </div>
     );
