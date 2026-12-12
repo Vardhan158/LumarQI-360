@@ -196,24 +196,14 @@ export function CustomerDashboardView({
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* My Projects Section */}
         <div className="xl:col-span-2">
-          <Card
-            title="My Projects"
-            headerAction={
-              <Button variant="primary" size="small" onClick={onOpenCreateModal}>
-                + Create Project
-              </Button>
-            }
-          >
+          <Card title="My Projects">
             {projectsError && <RetryState error={projectsError} stale={projectsLoaded} loading={projectsLoading} onRetry={onRetryProjects} />}
             {!projectsLoaded && projectsLoading ? (
               <p className="text-center py-8 text-sm text-slate-500">Loading projects…</p>
             ) : !projectsLoaded ? null : projects.length === 0 ? (
               <div className="text-center py-8 text-slate-500 space-y-2">
                 <p className="font-semibold text-slate-700">No projects created yet</p>
-                <p className="text-xs">Click "+ Create Project" to start defining your property requirements.</p>
-                <Button variant="primary" size="small" onClick={onOpenCreateModal}>
-                  + Create Project
-                </Button>
+                <p className="text-xs">Use the "+ Create Project" button at the top of the workspace to start defining your property requirements.</p>
               </div>
             ) : (
               <div className="space-y-3">
