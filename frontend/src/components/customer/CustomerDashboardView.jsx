@@ -561,32 +561,32 @@ export function CustomerDashboardView({
 
         <div className="dashboard-kpi-panels flex flex-col gap-5">
         <div className="dashboard-kpi-grid dashboard-kpi-grid--overview grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-          <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-t-[3px] border-slate-200 border-t-blue-500 shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg" style={{ padding: '24px' }}>
-            <KpiLabel icon={Folder} colorClass="bg-blue-50 text-blue-600">Active Projects</KpiLabel>
+          <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
+            <KpiLabel icon={Folder} colorClass="bg-slate-100 text-slate-700">Active Projects</KpiLabel>
             <div className="dashboard-kpi__value text-2xl font-semibold tracking-tight text-slate-900 mt-1 mb-2">{activeProjectsCount ?? 'Unavailable'}</div>
             <span className="text-xs text-slate-500 font-medium mt-auto">Projects currently in progress</span>
           </div>
 
-          <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-t-[3px] border-slate-200 border-t-emerald-500 shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg" style={{ padding: '24px' }}>
-            <KpiLabel icon={CircleCheck} colorClass="bg-emerald-50 text-emerald-600">Completed Projects</KpiLabel>
+          <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
+            <KpiLabel icon={CircleCheck} colorClass="bg-slate-100 text-slate-700">Completed Projects</KpiLabel>
             <div className="dashboard-kpi__value text-2xl font-semibold tracking-tight text-slate-900 mt-1 mb-2">{completedProjectsCount ?? 'Unavailable'}</div>
             <span className="text-xs text-slate-500 font-medium mt-auto">Projects through handover</span>
           </div>
 
-          <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-t-[3px] border-slate-200 border-t-slate-400 shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg" style={{ padding: '24px' }}>
+          <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
             <KpiLabel icon={Layers3} colorClass="bg-slate-100 text-slate-700">Total Projects</KpiLabel>
             <div className="dashboard-kpi__value text-2xl font-semibold tracking-tight text-slate-900 mt-1 mb-2">{totalProjectsCount ?? 'Unavailable'}</div>
             <span className="text-xs text-slate-500 font-medium mt-auto">All your projects</span>
           </div>
 
-          <div className={`dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-t-[3px] border-slate-200 ${approvalsLoaded && pendingApprovalsCount > 0 ? 'border-t-amber-500' : 'border-t-slate-300'} shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg`} style={{ padding: '24px' }}>
-            <KpiLabel icon={ClipboardCheck} colorClass={approvalsLoaded && pendingApprovalsCount > 0 ? 'bg-amber-50 text-amber-600' : 'bg-slate-100 text-slate-400'}>Pending Approvals</KpiLabel>
+          <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
+            <KpiLabel icon={ClipboardCheck} colorClass={approvalsLoaded && pendingApprovalsCount > 0 ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-700'}>Pending Approvals</KpiLabel>
             <div className={`dashboard-kpi__value text-2xl font-semibold tracking-tight mt-1 mb-2 ${approvalsLoaded && pendingApprovalsCount > 0 ? 'text-amber-600' : 'text-slate-900'}`}>{approvalsLoaded ? pendingApprovalsCount : 'Unavailable'}</div>
             <span className={`text-xs font-medium mt-auto ${approvalsLoaded && pendingApprovalsCount > 0 ? 'text-amber-700' : 'text-slate-500'}`}>{!approvalsLoaded ? 'Approval status unavailable' : pendingApprovalsCount === 0 ? 'No approvals to review' : 'Requires owner sign-off'}</span>
           </div>
 
-          <div className={`dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-t-[3px] border-slate-200 ${overallProgress != null ? 'border-t-emerald-500' : 'border-t-slate-300'} shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg md:col-span-2 xl:col-span-2`} style={{ padding: '24px' }}>
-            <KpiLabel icon={ChartNoAxesCombined} colorClass={overallProgress != null ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-400'}>
+          <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs md:col-span-2 xl:col-span-2" style={{ padding: '24px' }}>
+            <KpiLabel icon={ChartNoAxesCombined} colorClass={overallProgress != null ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-700'}>
               {activeProject ? `${activeProject.name || 'Project name'} Milestone Progress` : 'Milestone Progress'}
             </KpiLabel>
             {overallProgress == null ? (
@@ -607,20 +607,20 @@ export function CustomerDashboardView({
         <section className="dashboard-financial-group" aria-labelledby="dashboard-financial-heading">
           <h3 id="dashboard-financial-heading" className="mb-3 text-[13px] font-semibold text-slate-700">Financial Summary</h3>
           <div className="dashboard-kpi-grid dashboard-kpi-grid--financial grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
-          <div className={`dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-t-[3px] border-slate-200 ${hasEstimatedBudget ? 'border-t-indigo-500' : 'border-t-slate-300'} shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg`} style={{ padding: '24px' }}>
-            <KpiLabel icon={Wallet} colorClass={hasEstimatedBudget ? 'bg-indigo-50 text-indigo-600' : 'bg-slate-100 text-slate-400'}>Initial Estimated Budget</KpiLabel>
+          <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
+            <KpiLabel icon={Wallet} colorClass="bg-slate-100 text-slate-700">Initial Estimated Budget</KpiLabel>
             <div className={`dashboard-kpi__value text-xl font-semibold tracking-tight mt-1 mb-2 ${hasEstimatedBudget ? 'text-slate-900' : 'text-slate-500'}`}>{projectDataUnavailable ? 'Unavailable' : formatTotals(estimatedBudgetByCurrency, 'No project budgets yet')}</div>
             <span className="text-xs text-slate-500 font-medium mt-auto">Estimated budget set during project creation</span>
           </div>
 
-          <div className={`dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-t-[3px] border-slate-200 ${hasApprovedCost ? 'border-t-blue-600' : 'border-t-slate-300'} shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg`} style={{ padding: '24px' }}>
-            <KpiLabel icon={BadgeDollarSign} colorClass={hasApprovedCost ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-400'}>Approved Project Cost</KpiLabel>
+          <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
+            <KpiLabel icon={BadgeDollarSign} colorClass="bg-slate-100 text-slate-700">Approved Project Cost</KpiLabel>
             <div className={`dashboard-kpi__value text-xl font-semibold tracking-tight mt-1 mb-2 ${hasApprovedCost ? 'text-slate-900' : 'text-slate-500'}`}>{projectDataUnavailable ? 'Unavailable' : formatTotals(approvedCostByCurrency, 'No approved project costs yet')}</div>
             <span className="text-xs text-slate-500 font-medium mt-auto">Agreed contractor cost including approved changes</span>
           </div>
 
-          <div className={`dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-t-[3px] border-slate-200 ${hasPaidAmount ? 'border-t-emerald-600' : 'border-t-slate-300'} shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg`} style={{ padding: '24px' }}>
-            <KpiLabel icon={CircleDollarSign} colorClass={hasPaidAmount ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-400'}>Total Paid</KpiLabel>
+          <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
+            <KpiLabel icon={CircleDollarSign} colorClass="bg-slate-100 text-slate-700">Total Paid</KpiLabel>
             <div className={`dashboard-kpi__value text-xl font-semibold tracking-tight mt-1 mb-2 ${hasPaidAmount ? 'text-emerald-600' : 'text-slate-500'}`}>
               {financialPaid}
             </div>
@@ -628,8 +628,8 @@ export function CustomerDashboardView({
             {financialSummaryError && <RetryState error={financialSummaryError} stale={financialSummaryLoaded} loading={financialSummaryLoading} onRetry={onRetryFinancialSummary} />}
           </div>
 
-          <div className={`dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-t-[3px] border-slate-200 ${hasOutstandingAmount ? 'border-t-amber-600' : 'border-t-slate-300'} shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg`} style={{ padding: '24px' }}>
-            <KpiLabel icon={CreditCard} colorClass={hasOutstandingAmount ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-400'}>Outstanding Amount</KpiLabel>
+          <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
+            <KpiLabel icon={CreditCard} colorClass="bg-slate-100 text-slate-700">Outstanding Amount</KpiLabel>
             <div className={`dashboard-kpi__value text-xl font-semibold tracking-tight mt-1 mb-2 ${hasOutstandingAmount ? 'text-amber-700' : 'text-slate-500'}`}>
               {financialOutstanding}
             </div>
