@@ -152,11 +152,11 @@ export function CustomerDashboardView({
           <Card title="My Projects">
             {projectsError && <RetryState error={projectsError} stale={projectsLoaded} loading={projectsLoading} onRetry={onRetryProjects} />}
             {!projectsLoaded && projectsLoading ? (
-              <div className="dashboard-empty-state flex min-h-[200px] items-center justify-center p-6 text-sm text-slate-500">Loading projects...</div>
+              <div className="flex items-center justify-center p-6 text-sm text-slate-500">Loading projects...</div>
             ) : !projectsLoaded ? null : projects.length === 0 ? (
-              <div className="dashboard-empty-state flex min-h-[200px] flex-col items-center justify-center p-6 text-center text-slate-500 space-y-2 bg-slate-50/50 rounded-xl border border-slate-200 border-dashed">
-                <p className="font-semibold text-slate-700">No projects created yet</p>
-                <p className="text-xs max-w-sm">Use the "+ Create Project" button at the top of the workspace to start defining your property requirements.</p>
+              <div className="flex flex-col items-center justify-center p-6 text-center text-slate-500 space-y-1 bg-slate-50/60 rounded-xl border border-slate-200/80 border-dashed">
+                <p className="font-semibold text-slate-700 text-sm">No projects created yet</p>
+                <p className="text-xs text-slate-400 max-w-sm">Use the "+ Create Project" button at the top of the workspace to start defining your property requirements.</p>
               </div>
             ) : (
               <div className="space-y-4">
@@ -254,10 +254,11 @@ export function CustomerDashboardView({
           <Card title="Pending Actions">
             {approvalsError && <RetryState error={approvalsError} stale={approvalsLoaded} loading={approvalsLoading} onRetry={onRetryApprovals} />}
             {approvalsLoading && !approvalsLoaded ? (
-              <div className="dashboard-empty-state flex min-h-[200px] items-center justify-center p-6 text-slate-500 text-xs font-medium">Loading approvals...</div>
+              <div className="flex items-center justify-center p-4 text-slate-500 text-xs font-medium">Loading approvals...</div>
             ) : !approvalsLoaded ? null : pendingApprovalsCount === 0 ? (
-              <div className="dashboard-empty-state flex min-h-[200px] items-center justify-center p-6 text-center text-slate-500 text-xs font-medium bg-slate-50/50 rounded-xl border border-slate-200 border-dashed">
-                No approvals currently require your action.
+              <div className="flex flex-col items-center justify-center p-4 text-center text-xs text-slate-500 bg-slate-50/60 rounded-lg border border-slate-200/80 border-dashed py-6">
+                <span className="font-semibold text-slate-700">No pending approvals</span>
+                <span className="text-[11px] text-slate-400 mt-0.5">All actions are up to date</span>
               </div>
             ) : (
               <div className="space-y-3 text-xs">
@@ -374,10 +375,13 @@ export function CustomerDashboardView({
             <p className="mb-3 text-xs text-amber-800">Some project milestone schedule data is unavailable.</p>
           )}
           {!projectsLoaded && projectsLoading ? (
-            <div className="dashboard-empty-state flex min-h-[200px] items-center justify-center p-6 text-sm text-slate-500">Loading scheduled activities...</div>
+            <div className="flex items-center justify-center p-6 text-sm text-slate-500">Loading scheduled activities...</div>
           ) : !projectsLoaded ? null : upcomingActivities.length === 0 ? (
-            <div className="dashboard-empty-state flex min-h-[200px] items-center justify-center p-6 text-center text-sm text-slate-500 bg-slate-50/50 rounded-xl border border-slate-200 border-dashed">
-              {projects.some((project) => !Array.isArray(project?.milestones)) ? 'Some milestone schedule data is unavailable.' : 'No scheduled activities are available.'}
+            <div className="flex flex-col items-center justify-center p-4 text-center text-xs text-slate-500 bg-slate-50/60 rounded-lg border border-slate-200/80 border-dashed py-6">
+              <span className="font-semibold text-slate-700">No scheduled activities</span>
+              <span className="text-[11px] text-slate-400 mt-0.5">
+                {projects.some((project) => !Array.isArray(project?.milestones)) ? 'Some milestone schedule data is unavailable.' : 'Upcoming milestones will appear here'}
+              </span>
             </div>
           ) : (
             <div className="space-y-4">
@@ -408,10 +412,11 @@ export function CustomerDashboardView({
         <Card title="Recent Activity">
           {recentActivitiesError && <RetryState error={recentActivitiesError} stale={recentActivitiesLoaded} loading={recentActivitiesLoading} onRetry={onRetryRecentActivities} />}
           {recentActivitiesLoading && !recentActivitiesLoaded ? (
-            <div className="dashboard-empty-state flex min-h-[200px] items-center justify-center p-6 text-sm text-slate-500">Loading recent activity...</div>
+            <div className="flex items-center justify-center p-6 text-sm text-slate-500">Loading recent activity...</div>
           ) : !recentActivitiesLoaded ? null : recentActivities.length === 0 ? (
-            <div className="dashboard-empty-state flex min-h-[200px] items-center justify-center p-6 text-center text-sm text-slate-500 bg-slate-50/50 rounded-xl border border-slate-200 border-dashed">
-              No recent project activity yet.
+            <div className="flex flex-col items-center justify-center p-4 text-center text-xs text-slate-500 bg-slate-50/60 rounded-lg border border-slate-200/80 border-dashed py-6">
+              <span className="font-semibold text-slate-700">No recent activity</span>
+              <span className="text-[11px] text-slate-400 mt-0.5">Project updates will be logged here</span>
             </div>
           ) : (
             <div className="space-y-4">
