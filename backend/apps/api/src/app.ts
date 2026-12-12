@@ -4,7 +4,7 @@ import cors from 'cors';
 import { rateLimit } from 'express-rate-limit';
 import { pinoHttp } from 'pino-http';
 import mongoose from 'mongoose';
-import { config } from './config.js';
+import { config, webOrigins } from './config.js';
 import { authenticate } from './shared/security/auth.js';
 import { moduleNames } from './modules/index.js';
 import { authorize } from './shared/security/access.js';
@@ -16,7 +16,7 @@ export const app = express();
 app.disable('x-powered-by');
 app.use(
   helmet(),
-  cors({ origin: config.WEB_ORIGIN, credentials: true }),
+  cors({ origin: webOrigins, credentials: true }),
   rateLimit({ windowMs: 60000, limit: 120 }),
   pinoHttp({ redact: ['req.headers.authorization', 'req.headers.cookie'] }),
   express.json({ limit: '128kb' })
