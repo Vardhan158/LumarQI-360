@@ -1,7 +1,7 @@
 import { Card } from '../Card';
 import { Button } from '../Button';
 import { getProjectMilestoneProgress, getUpcomingProjectActivities } from '../../utils/milestoneProgress';
-import { MapPin, Folder, CircleCheck, Layers3, ClipboardCheck, Wallet, BadgeDollarSign, CircleDollarSign, CreditCard, ChartNoAxesCombined, ArrowRight } from 'lucide-react';
+import { MapPin, Folder, CircleCheck, Layers3, ClipboardCheck, Wallet, BadgeDollarSign, CircleDollarSign, CreditCard, ChartNoAxesCombined, ArrowRight, Building2 } from 'lucide-react';
 
 function KpiLabel({ children, icon: Icon, muted = false }) {
   return (
@@ -166,31 +166,66 @@ export function CustomerDashboardView({
                     <div
                       key={p._id}
                       style={{ padding: '20px' }}
-                      className={`rounded-xl border transition-all flex flex-wrap items-center justify-between gap-4 ${
-                        isSelected ? 'border-blue-500 bg-blue-50/40 shadow-xs' : 'border-slate-200 bg-slate-50/50 hover:bg-white'
+                      className={`rounded-xl border transition-all flex flex-col gap-4 ${
+                        isSelected ? 'border-blue-500 bg-blue-50/40 shadow-xs' : 'border-slate-200 bg-slate-50/50 hover:bg-white shadow-xs'
                       }`}
                     >
-                      <div>
-                        <div className="flex items-center gap-2 mb-1">
-                          <h4 className="font-bold text-slate-900 text-sm">{p.name || 'Project name unavailable'}</h4>
-                          <span className="px-2 py-0.5 bg-blue-100 text-blue-800 text-[10px] font-bold rounded">
-                            {p.propertyType || 'Property type unavailable'}
-                          </span>
-                          {String(p.status || '').toLowerCase() === 'draft' && <span className="px-2 py-0.5 bg-amber-100 text-amber-800 text-[10px] font-bold rounded">Draft · Continue brief</span>}
+                      {/* Title & Status Badges */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/60">
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-lg bg-blue-100/80 text-blue-700 flex items-center justify-center font-bold text-xs shrink-0">
+                            <Building2 size={18} />
+                          </div>
+                          <div>
+                            <h4 className="font-bold text-slate-900 text-base leading-snug">{p.name || 'Project name unavailable'}</h4>
+                            <div className="flex flex-wrap items-center gap-2 mt-1">
+                              <span className="px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold rounded-md uppercase tracking-wider">
+                                {p.propertyType || 'Property type unavailable'}
+                              </span>
+                              {String(p.status || '').toLowerCase() === 'draft' && (
+                                <span className="px-2 py-0.5 bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold rounded-md">
+                                  Draft · Continue brief
+                                </span>
+                              )}
+                            </div>
+                          </div>
                         </div>
-                        <p className="text-xs text-slate-500 flex items-center gap-1"><MapPin size={14} className="shrink-0" />{p.location || 'Location unavailable'} · Phase: <span className="capitalize font-semibold text-slate-700">{p.currentPhase || 'Unavailable'}</span></p>
                       </div>
 
-                      <div className="flex items-center gap-4">
-                        <span className="text-sm font-bold text-slate-900">
-                          {p.totalBudget === null || p.totalBudget === undefined || p.totalBudget === '' || !Number.isFinite(Number(p.totalBudget))
-                            ? 'Amount unavailable'
-                            : formatCurrency(Number(p.totalBudget), p.currency || null)}
+                      {/* Structured Metadata Details */}
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 py-1 text-xs">
+                        <div className="flex flex-col gap-1">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Location</span>
+                          <div className="flex items-center gap-1.5 font-medium text-slate-700">
+                            <MapPin size={14} className="text-slate-400 shrink-0" />
+                            <span className="truncate">{p.location || 'Location unavailable'}</span>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col gap-1">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Current Phase</span>
+                          <span className="font-semibold text-slate-800 capitalize">{p.currentPhase || 'Unavailable'}</span>
+                        </div>
+
+                        <div className="flex flex-col gap-1 sm:items-end">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Estimated Budget</span>
+                          <span className="font-black text-slate-900 text-sm">
+                            {p.totalBudget === null || p.totalBudget === undefined || p.totalBudget === '' || !Number.isFinite(Number(p.totalBudget))
+                              ? 'Amount unavailable'
+                              : formatCurrency(Number(p.totalBudget), p.currency || null)}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Action Bar */}
+                      <div className="pt-3 border-t border-slate-200/60 flex items-center justify-between gap-4">
+                        <span className="text-xs text-slate-500 font-medium hidden sm:inline-block">
+                          {isSelected ? 'Currently active workspace project' : 'Select project to view complete lifecycle'}
                         </span>
                         <Button
                           variant={isSelected ? 'primary' : 'outline'}
                           size="small"
-                          className="whitespace-nowrap px-4 shrink-0"
+                          className="whitespace-nowrap px-4 shrink-0 ml-auto"
                           onClick={() => {
                             onSelectProject(p._id);
                             onNavigateNav('my_projects');
