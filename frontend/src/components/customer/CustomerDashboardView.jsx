@@ -172,6 +172,8 @@ export function CustomerDashboardView({
               <div className="space-y-4">
                 {projects.map((p) => {
                   const isSelected = activeProject?._id === p._id;
+                  const isDraft = String(p.status || '').toLowerCase() === 'draft' || String(p.currentPhase || '').toLowerCase() === 'onboarding';
+
                   return (
                     <div
                       key={p._id}
@@ -192,7 +194,7 @@ export function CustomerDashboardView({
                               <span className="px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold rounded-md uppercase tracking-wider">
                                 {p.propertyType || 'Property type unavailable'}
                               </span>
-                              {String(p.status || '').toLowerCase() === 'draft' && (
+                              {isDraft && (
                                 <span className="px-2 py-0.5 bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold rounded-md">
                                   Draft · Continue brief
                                 </span>
@@ -229,11 +231,15 @@ export function CustomerDashboardView({
 
                       {/* Action Bar */}
                       <div className="pt-3 border-t border-slate-200/60 flex items-center justify-between gap-4">
-                        <span className="text-xs text-slate-500 font-medium hidden sm:inline-block">
-                          {isSelected ? 'Currently active workspace project' : 'Select project to view complete lifecycle'}
+                        <span className="text-xs font-medium hidden sm:inline-block text-slate-500">
+                          {isDraft
+                            ? 'Draft brief pending completion — click to complete scope'
+                            : isSelected
+                            ? 'Currently active workspace project'
+                            : 'Select project to view complete lifecycle'}
                         </span>
                         <Button
-                          variant={isSelected ? 'primary' : 'outline'}
+                          variant={isDraft ? 'primary' : isSelected ? 'primary' : 'outline'}
                           size="small"
                           className="whitespace-nowrap px-4 shrink-0 ml-auto"
                           onClick={() => {
@@ -241,14 +247,10 @@ export function CustomerDashboardView({
                             onNavigateNav('my_projects');
                           }}
                         >
-                          {isSelected ? (
-                            <span className="flex items-center gap-1.5">
-                              <span>Open Lifecycle View</span>
-                              <ArrowRight size={14} className="shrink-0" />
-                            </span>
-                          ) : (
-                            'Select Project'
-                          )}
+                          <span className="flex items-center gap-1.5">
+                            <span>{isDraft ? 'Continue Project Brief' : isSelected ? 'Open Lifecycle View' : 'Select Project'}</span>
+                            <ArrowRight size={14} className="shrink-0" />
+                          </span>
                         </Button>
                       </div>
                     </div>
