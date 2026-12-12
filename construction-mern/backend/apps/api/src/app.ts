@@ -25,15 +25,21 @@ import {
   ArchitectSelectionService,
   createAdminSelectionRouter,
   createArchitectEngagementRouter,
+  createArchitectRequirementsReviewRouter,
   createArchitectSelectionDiscoveryRouter,
   createCustomerSelectionRouter,
   createDefaultArchitectSelectionService,
+  createDefaultRequirementsReviewService,
+  type ProjectBriefReadPort,
+  RequirementsReviewService,
 } from './modules/architect-selection/index.js';
 
 export interface CreateAppOptions {
   authService?: AuthService;
   onboardingService?: OnboardingService;
   architectSelectionService?: ArchitectSelectionService;
+  requirementsReviewService?: RequirementsReviewService;
+  projectBriefReadPort?: ProjectBriefReadPort;
   membershipVerifier?: MembershipStore;
 }
 
@@ -44,6 +50,9 @@ export function createApp(options: CreateAppOptions = {}) {
   const architectSelectionService =
     options.architectSelectionService ??
     createDefaultArchitectSelectionService(authService, onboardingService);
+  const requirementsReviewService =
+    options.requirementsReviewService ??
+    createDefaultRequirementsReviewService(authService, options.projectBriefReadPort);
   if (options.architectSelectionService || !options.onboardingService) {
     onboardingService.setEngagementSummaryPort(
       new ArchitectSelectionSummaryAdapter(architectSelectionService)
@@ -85,6 +94,10 @@ export function createApp(options: CreateAppOptions = {}) {
   instance.use(
     '/api/v1/architect',
     createArchitectEngagementRouter(architectSelectionService, options.membershipVerifier)
+  );
+  instance.use(
+    '/api/v1/architect',
+    createArchitectRequirementsReviewRouter(requirementsReviewService, options.membershipVerifier)
   );
   instance.use('/api/v1/admin', createAdminSelectionRouter(architectSelectionService));
 

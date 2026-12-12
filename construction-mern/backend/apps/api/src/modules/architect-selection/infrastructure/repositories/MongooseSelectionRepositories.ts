@@ -4,6 +4,7 @@ import type {
   ProjectEngagementRepository,
   ProjectRequestRepository,
   ReplacementRequestRepository,
+  RequirementsReviewObservationRepository,
   SelectionAuditRepository,
   SelectionNotificationRepository,
 } from '../../domain/ports.js';
@@ -17,9 +18,14 @@ import type {
   ProjectRequestStatus,
   ReplacementRequestEntity,
   ReplacementRequestStatus,
+  RequirementsReviewObservationEntity,
   SelectionAuditEntity,
   SelectionNotificationEntity,
 } from '../../domain/types.js';
+import {
+  RequirementsReviewObservationModel,
+  type RequirementsReviewObservationDocument,
+} from '../models/RequirementsReviewObservationModel.js';
 import {
   EngagementOfferModel,
   type EngagementOfferDocument,
@@ -633,3 +639,66 @@ export class MongooseSelectionNotificationRepository implements SelectionNotific
     return doc ? mapNotification(doc) : null;
   }
 }
+
+function mapObservation(
+  doc: RequirementsReviewObservationDocument
+): RequirementsReviewObservationEntity {
+  return {
+    id: String(doc._id),
+    tenantId: doc.tenantId,
+    projectId: doc.projectId,
+    engagementId: doc.engagementId,
+    briefId: doc.briefId,
+    reviewedBriefVersion: doc.reviewedBriefVersion,
+    architectUserId: doc.architectUserId,
+    observationType: doc.observationType,
+    targetSection: doc.targetSection,
+    missingFields: [...(doc.missingFields || [])],
+    summary: doc.summary,
+    details: doc.details,
+    requestedCorrection: doc.requestedCorrection,
+    status: doc.status,
+    createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt,
+  };
+}
+
+export class MongooseRequirementsReviewObservationRepository
+  implements RequirementsReviewObservationRepository
+{
+  async create(
+    data: Omit<RequirementsReviewObservationEntity, 'id' | 'createdAt' | 'updatedAt'>
+  ): Promise<RequirementsReviewObservationEntity> {
+    const doc = await RequirementsReviewObservationModel.create(data);
+    return mapObservation(doc);
+  }
+
+  async findById(observationId: string): Promise<RequirementsReviewObservationEntity | null> {
+    const doc = await RequirementsReviewObservationModel.findById(observationId).catch(() => null);
+    return doc ? mapObservation(doc) : null;
+  }
+
+  async listByProject(
+    tenantId: string,
+    projectId: string
+  ): Promise<RequirementsReviewObservationEntity[]> {
+    const docs = await RequirementsReviewObservationModel.find({ tenantId, projectId }).sort({
+      createdAt: -1,
+    });
+    return docs.map(mapObservation);
+  }
+
+  async listByProjectAndVersion(
+    tenantId: string,
+    projectId: string,
+    reviewedBriefVersion: number
+  ): Promise<RequirementsReviewObservationEntity[]> {
+    const docs = await RequirementsReviewObservationModel.find({
+      tenantId,
+      projectId,
+      reviewedBriefVersion,
+    }).sort({ createdAt: -1 });
+    return docs.map(mapObservation);
+  }
+}
+

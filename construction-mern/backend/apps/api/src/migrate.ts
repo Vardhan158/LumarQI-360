@@ -5,6 +5,7 @@ import {
   ProjectEngagementModel,
   ProjectRequestModel,
   ReplacementRequestModel,
+  RequirementsReviewObservationModel,
   SelectionAuditModel,
   SelectionNotificationModel,
 } from './modules/architect-selection/index.js';
@@ -45,6 +46,7 @@ try {
     EngagementOfferModel,
     ProjectEngagementModel,
     ReplacementRequestModel,
+    RequirementsReviewObservationModel,
     SelectionAuditModel,
     SelectionNotificationModel,
   ]) {

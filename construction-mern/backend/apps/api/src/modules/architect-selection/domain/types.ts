@@ -199,7 +199,14 @@ export type SelectionAuditAction =
   | 'replacement_architect_declined'
   | 'replacement_approved'
   | 'replacement_rejected'
-  | 'membership_revoked';
+  | 'membership_revoked'
+  | 'requirements_review_viewed'
+  | 'requirements_observation_recorded'
+  | 'requirements_clarification_requested'
+  | 'requirements_correction_requested'
+  | 'requirements_document_reviewed'
+  | 'requirements_access_denied'
+  | 'requirements_mutation_blocked';
 
 export interface SelectionAuditEntity {
   id: string;
@@ -234,7 +241,9 @@ export type SelectionNotificationType =
   | 'REPLACEMENT_ARCHITECT_ACCEPTED'
   | 'REPLACEMENT_ARCHITECT_DECLINED'
   | 'REPLACEMENT_APPROVED'
-  | 'REPLACEMENT_REJECTED';
+  | 'REPLACEMENT_REJECTED'
+  | 'REQUIREMENTS_CLARIFICATION_REQUESTED'
+  | 'REQUIREMENTS_CORRECTION_REQUESTED';
 
 export interface SelectionNotificationEntity {
   id: string;
@@ -356,3 +365,190 @@ export interface ReplacementAssignmentView {
     companyOrHousehold?: string;
   };
 }
+
+// =========================================================================
+// Checkpoint 5: Canonical Project Requirements Review (R02 Consumer Layer)
+// =========================================================================
+
+export interface StructuredPropertyAddress {
+  addressLine1: string;
+  addressLine2?: string;
+  landmark?: string;
+  city: string;
+  district?: string;
+  state: string;
+  postalCode: string;
+  country: string;
+}
+
+export interface PlotDetailsSnapshot {
+  shape: string;
+  dimensions: {
+    length?: number;
+    width?: number;
+    frontage?: number;
+    depth?: number;
+    sidesDescription?: string;
+    unit: string;
+  };
+  area: {
+    value: number;
+    unit: string;
+  };
+  roadFacing?: string;
+  setbacks?: string;
+}
+
+export interface OwnershipReadinessSummary {
+  ownershipType: string;
+  verificationStatus: 'not_required' | 'pending' | 'partially_verified' | 'verified' | 'rejected';
+  coOwnersApplicable: boolean;
+  coOwnerCount?: number;
+  coOwnerVerificationStatus?: 'not_applicable' | 'pending' | 'verified' | 'rejected';
+  readinessSummary: string;
+}
+
+export interface ConstructionRequirementsSnapshot {
+  summary: string;
+  constructionType?: string;
+  floorsPlanned?: number;
+  builtUpAreaTarget?: {
+    value: number;
+    unit: string;
+  };
+  structuralPreferences?: string[];
+  sustainabilityGoals?: string[];
+  specialSiteConstraints?: string;
+}
+
+export interface ArchitecturalPreferencesSnapshot {
+  stylePreferences: string[];
+  amenities: string[];
+  functionalRequirements: string[];
+  vastuOrOrientationNotes?: string;
+  accessibilityRequirements?: string[];
+  additionalNotes?: string;
+}
+
+export interface BriefSupportingDocumentSummary {
+  documentId: string;
+  title: string;
+  category: string;
+  mimeType: string;
+  sizeBytes: number;
+  uploadedAt: string;
+  requiredPermission: string;
+  accessibleToArchitect: boolean;
+  downloadPath?: string;
+}
+
+export interface BriefCustomerResponseSnapshot {
+  responseId: string;
+  observationId?: string;
+  briefVersionAtResponse: number;
+  resultingBriefVersion?: number;
+  respondedByUserId: string;
+  respondedAt: string;
+  message: string;
+  revisedFields?: string[];
+}
+
+export interface BriefVersionHistoryEntry {
+  version: number;
+  updatedAt: string;
+  updatedByUserId: string;
+  changeSummary: string;
+  customerApprovalStatus: 'draft' | 'submitted' | 'revision_requested' | 'approved';
+}
+
+export interface CanonicalProjectBriefSnapshot {
+  tenantId: string;
+  projectId: string;
+  briefId: string;
+  currentVersion: number;
+  customerApprovalStatus: 'draft' | 'submitted' | 'revision_requested' | 'approved';
+  approvedAt?: string;
+  projectName: string;
+  propertyAddress: StructuredPropertyAddress;
+  plot: PlotDetailsSnapshot;
+  propertyType: string;
+  intendedUse: string;
+  ownershipReadiness: OwnershipReadinessSummary;
+  constructionRequirements: ConstructionRequirementsSnapshot;
+  architecturalPreferences: ArchitecturalPreferencesSnapshot;
+  estimatedBudget: ProjectBudgetInfo;
+  expectedTimeline: {
+    targetStartWindow?: string;
+    expectedDuration: string;
+    targetCompletionDate?: string;
+    notes?: string;
+  };
+  supportingDocuments: BriefSupportingDocumentSummary[];
+  customerResponses: BriefCustomerResponseSnapshot[];
+  versionHistory: BriefVersionHistoryEntry[];
+  lastUpdatedAt: string;
+}
+
+export type ProjectBriefReadResult =
+  | {
+      available: true;
+      brief: CanonicalProjectBriefSnapshot;
+    }
+  | {
+      available: false;
+      blockerCode: 'R01_PROJECT_REQUIREMENTS_UNAVAILABLE' | 'PROJECT_BRIEF_NOT_FOUND';
+      reason: string;
+      moduleStatus: 'not-implemented' | 'missing-brief';
+    };
+
+export type RequirementsObservationType =
+  | 'missing_requirement'
+  | 'incomplete_requirement'
+  | 'observation'
+  | 'clarification_request'
+  | 'correction_request';
+
+export type RequirementsReviewSection =
+  | 'address'
+  | 'plot'
+  | 'ownership_readiness'
+  | 'construction_requirements'
+  | 'architectural_preferences'
+  | 'budget_timeline'
+  | 'supporting_documents'
+  | 'general';
+
+export type RequirementsObservationStatus = 'open' | 'customer_responded' | 'resolved';
+
+export interface RequirementsReviewObservationEntity {
+  id: string;
+  tenantId: string;
+  projectId: string;
+  engagementId: string;
+  briefId: string;
+  reviewedBriefVersion: number;
+  architectUserId: string;
+  observationType: RequirementsObservationType;
+  targetSection: RequirementsReviewSection;
+  missingFields: string[];
+  summary: string;
+  details: string;
+  requestedCorrection?: string;
+  status: RequirementsObservationStatus;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface RequirementsReviewWorkspaceView {
+  engagement: ProjectEngagementEntity;
+  architectPermissions: string[];
+  brief: CanonicalProjectBriefSnapshot;
+  observations: RequirementsReviewObservationEntity[];
+  activityLogs: SelectionAuditEntity[];
+  readOnlyProtections: {
+    canModifyRequirements: false;
+    canModifyOwnershipVerification: false;
+    canModifyCustomerApprovalStatus: false;
+  };
+}
+

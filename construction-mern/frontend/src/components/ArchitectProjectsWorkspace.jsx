@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { selectionService } from '../services/selectionService';
+import { ArchitectRequirementsReviewPanel } from './ArchitectRequirementsReviewPanel';
 import { Button } from './Button';
 import { Card } from './Card';
 
@@ -509,6 +510,10 @@ export function ArchitectProjectsWorkspace({ onNavigateToRequests, onBackToDashb
             ))}
           </div>
         </Card>
+      )}
+
+      {selectedDetail && !detailLoading && (
+        <ArchitectRequirementsReviewPanel engagement={selectedDetail.engagement} />
       )}
     </div>
   );

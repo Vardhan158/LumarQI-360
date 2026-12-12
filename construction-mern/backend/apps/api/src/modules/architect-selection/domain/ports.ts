@@ -3,6 +3,7 @@ import type {
   EligibleArchitectCandidate,
   EngagementOfferEntity,
   EngagementOfferStatus,
+  ProjectBriefReadResult,
   ProjectEngagementEntity,
   ProjectEngagementStatus,
   ProjectRequestAttachment,
@@ -10,6 +11,7 @@ import type {
   ProjectRequestStatus,
   ReplacementRequestEntity,
   ReplacementRequestStatus,
+  RequirementsReviewObservationEntity,
   SelectionAccountSummary,
   SelectionAuditEntity,
   SelectionNotificationEntity,
@@ -50,6 +52,11 @@ export interface ProjectMembershipControlPort {
     subject: string;
     permission: string;
   }): Promise<boolean>;
+  getActivePermissions(input: {
+    tenantId: string;
+    projectId: string;
+    subject: string;
+  }): Promise<string[]>;
   listProjectMembers(scope: {
     tenantId: string;
     projectId: string;
@@ -197,3 +204,42 @@ export interface RequestDocumentStorage {
   readFile(storageKey: string): Promise<Buffer>;
   deleteFile(storageKey: string): Promise<void>;
 }
+
+// =========================================================================
+// Checkpoint 5: Anti-Corruption Read Port & Review Observation Repository
+// =========================================================================
+
+export interface ProjectBriefReadPort {
+  getProjectBriefByScope(input: {
+    tenantId: string;
+    projectId: string;
+    architectPermissions: readonly string[];
+  }): Promise<ProjectBriefReadResult>;
+  getSupportingDocumentContent?(input: {
+    tenantId: string;
+    projectId: string;
+    documentId: string;
+    architectPermissions: readonly string[];
+  }): Promise<{
+    fileName: string;
+    mimeType: string;
+    buffer: Buffer;
+  } | null>;
+}
+
+export interface RequirementsReviewObservationRepository {
+  create(
+    data: Omit<RequirementsReviewObservationEntity, 'id' | 'createdAt' | 'updatedAt'>
+  ): Promise<RequirementsReviewObservationEntity>;
+  findById(observationId: string): Promise<RequirementsReviewObservationEntity | null>;
+  listByProject(
+    tenantId: string,
+    projectId: string
+  ): Promise<RequirementsReviewObservationEntity[]>;
+  listByProjectAndVersion(
+    tenantId: string,
+    projectId: string,
+    reviewedBriefVersion: number
+  ): Promise<RequirementsReviewObservationEntity[]>;
+}
+

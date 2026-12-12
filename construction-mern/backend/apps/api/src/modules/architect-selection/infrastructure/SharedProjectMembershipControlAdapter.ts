@@ -40,6 +40,18 @@ export class SharedProjectMembershipControlAdapter implements ProjectMembershipC
     return perms.includes(input.permission);
   }
 
+  async getActivePermissions(input: {
+    tenantId: string;
+    projectId: string;
+    subject: string;
+  }): Promise<string[]> {
+    const perms = await membershipStore.permissions(input.subject, {
+      tenantId: input.tenantId,
+      projectId: input.projectId,
+    });
+    return [...perms];
+  }
+
   async listProjectMembers(scope: {
     tenantId: string;
     projectId: string;

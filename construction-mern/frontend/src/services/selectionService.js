@@ -196,6 +196,63 @@ export const selectionService = {
     return parseResponse(response, 'Failed to mark notification as read.');
   },
 
+  // Checkpoint 5: Canonical Project Requirements Review (via ProjectBriefReadPort)
+  async architectGetRequirementsReview(tenantId, projectId) {
+    const response = await fetch(
+      `${API_BASE_URL}/architect/tenants/${encodeURIComponent(tenantId)}/projects/${encodeURIComponent(projectId)}/requirements-review`,
+      {
+        method: 'GET',
+        headers: jsonHeaders(),
+      }
+    );
+    return parseResponse(response, 'Failed to load canonical project requirements review.');
+  },
+
+  async architectCreateRequirementsObservation(tenantId, projectId, payload) {
+    const response = await fetch(
+      `${API_BASE_URL}/architect/tenants/${encodeURIComponent(tenantId)}/projects/${encodeURIComponent(projectId)}/requirements-review/observations`,
+      {
+        method: 'POST',
+        headers: jsonHeaders(),
+        body: JSON.stringify(payload),
+      }
+    );
+    return parseResponse(response, 'Failed to record requirements review observation.');
+  },
+
+  async architectFetchBriefSupportingDocumentBlob(
+    tenantId,
+    projectId,
+    documentId,
+    { inline = false } = {}
+  ) {
+    const query = inline ? '?inline=1' : '';
+    const response = await fetch(
+      `${API_BASE_URL}/architect/tenants/${encodeURIComponent(tenantId)}/projects/${encodeURIComponent(projectId)}/requirements-review/documents/${encodeURIComponent(documentId)}/download${query}`,
+      {
+        method: 'GET',
+        headers: authOnlyHeaders(),
+      }
+    );
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      const err = new Error(data.error || 'Failed to retrieve supporting document.');
+      err.code = data.code;
+      err.status = response.status;
+      throw err;
+    }
+    const blob = await response.blob();
+    const contentType =
+      response.headers.get('Content-Type') || blob.type || 'application/octet-stream';
+    const disposition = response.headers.get('Content-Disposition') || '';
+    const match = /filename="([^"]+)"/.exec(disposition);
+    return {
+      blob,
+      contentType,
+      fileName: match?.[1] || 'supporting-document',
+    };
+  },
+
   // Customer Endpoints
   async customerListRequests({ status = '', search = '' } = {}) {
     const params = new URLSearchParams();
