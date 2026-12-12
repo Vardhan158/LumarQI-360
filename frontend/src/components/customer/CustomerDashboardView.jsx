@@ -137,43 +137,43 @@ export function CustomerDashboardView({
         {projectsError && projectsLoaded && <p className="mb-4 text-xs text-amber-800">Project summary data may be outdated until it refreshes successfully.</p>}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
+          <div className="p-6 bg-slate-50 rounded-xl border border-slate-200">
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Active Projects</span>
             <div className="text-2xl font-black text-slate-900 mt-1">{activeProjectsCount ?? 'Unavailable'}</div>
             <span className="text-xs text-slate-500 font-medium">Authorized projects in progress</span>
           </div>
 
-          <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
+          <div className="p-6 bg-slate-50 rounded-xl border border-slate-200">
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Completed Projects</span>
             <div className="text-2xl font-black text-slate-900 mt-1">{completedProjectsCount ?? 'Unavailable'}</div>
             <span className="text-xs text-slate-500 font-medium">Projects through handover</span>
           </div>
 
-          <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
+          <div className="p-6 bg-slate-50 rounded-xl border border-slate-200">
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Projects</span>
             <div className="text-2xl font-black text-slate-900 mt-1">{totalProjectsCount ?? 'Unavailable'}</div>
             <span className="text-xs text-slate-500 font-medium">All authorized projects</span>
           </div>
 
-          <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
+          <div className="p-6 bg-slate-50 rounded-xl border border-slate-200">
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Pending Approvals</span>
             <div className="text-2xl font-black text-amber-600 mt-1">{approvalsLoaded ? pendingApprovalsCount : 'Unavailable'}</div>
             <span className="text-xs text-amber-700 font-medium">Requires owner sign-off</span>
           </div>
 
-          <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 lg:col-span-2">
+          <div className="p-6 bg-slate-50 rounded-xl border border-slate-200 lg:col-span-2">
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Initial Estimated Budget</span>
             <div className="text-lg font-black text-slate-900 mt-1">{projectDataUnavailable ? 'Unavailable' : formatTotals(estimatedBudgetByCurrency, 'No project budgets yet')}</div>
             <span className="text-xs text-slate-500 font-medium">Customer estimates from saved projects</span>
           </div>
 
-          <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 lg:col-span-2">
+          <div className="p-6 bg-slate-50 rounded-xl border border-slate-200 lg:col-span-2">
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Approved Project Cost</span>
             <div className="text-lg font-black text-slate-900 mt-1">{projectDataUnavailable ? 'Unavailable' : formatTotals(approvedCostByCurrency, 'No approved project costs yet')}</div>
             <span className="text-xs text-slate-500 font-medium">Signed contractor quote plus approved changes</span>
           </div>
 
-          <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 lg:col-span-2">
+          <div className="p-6 bg-slate-50 rounded-xl border border-slate-200 lg:col-span-2">
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Paid</span>
             <div className="text-lg font-black text-emerald-600 mt-1">
               {financialPaid}
@@ -182,7 +182,7 @@ export function CustomerDashboardView({
             {financialSummaryError && <RetryState error={financialSummaryError} stale={financialSummaryLoaded} loading={financialSummaryLoading} onRetry={onRetryFinancialSummary} />}
           </div>
 
-          <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 lg:col-span-2">
+          <div className="p-6 bg-slate-50 rounded-xl border border-slate-200 lg:col-span-2">
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Outstanding Amount</span>
             <div className="text-lg font-black text-blue-600 mt-1">
               {financialOutstanding}
