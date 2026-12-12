@@ -22,65 +22,111 @@ function AppRoutes() {
     );
   }
 
-  if (isAuthenticated) {
-    return (
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6">
-        {user?.role === 'architect' ? (
-          <FeasibilityReviewPanel role="architect" />
-        ) : ['client', 'admin'].includes(user?.role) ? (
-          <DashboardPage />
-        ) : (
-          <section className="max-w-xl mx-auto mt-12 rounded-xl border border-amber-200 bg-amber-50 p-6 text-center">
-            <h1 className="text-lg font-bold text-slate-900">Access Denied</h1>
-            <p className="mt-2 text-sm text-slate-600">Your account does not have access to the Customer Workspace.</p>
-          </section>
-        )}
-      </main>
-    );
-  }
+  const renderDashboard = () => (
+    <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6">
+      {user?.role === 'architect' ? (
+        <FeasibilityReviewPanel role="architect" />
+      ) : ['client', 'admin'].includes(user?.role) ? (
+        <DashboardPage />
+      ) : (
+        <section className="max-w-xl mx-auto mt-12 rounded-xl border border-amber-200 bg-amber-50 p-6 text-center">
+          <h1 className="text-lg font-bold text-slate-900">Access Denied</h1>
+          <p className="mt-2 text-sm text-slate-600">Your account does not have access to the Customer Workspace.</p>
+        </section>
+      )}
+    </main>
+  );
 
   return (
-    <main className="flex-1 w-full mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-72px)] py-10 px-4 sm:px-6 lg:px-8">
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route
-          path="/login"
-          element={
-            <LoginPage
-              onSwitchToRegister={() => navigate('/register')}
-              onForgotPassword={() => navigate('/forgot-password')}
-              onVerifyOtp={() => navigate('/verify')}
-            />
-          }
-        />
-        <Route
-          path="/register"
-          element={
-            <RegisterPage
-              onSwitchToLogin={() => navigate('/login')}
-              onRegistrationSuccess={(email) => navigate('/verify', { state: { email } })}
-            />
-          }
-        />
-        <Route
-          path="/verify"
-          element={
-            <VerifyOtpPage
-              onBackToLogin={() => navigate('/login')}
-            />
-          }
-        />
-        <Route
-          path="/forgot-password"
-          element={
-            <ForgotPasswordPage
-              onBackToLogin={() => navigate('/login')}
-            />
-          }
-        />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </main>
+    <Routes>
+      {/* Public Routes */}
+      <Route
+        path="/"
+        element={
+          isAuthenticated ? (
+            <Navigate to="/dashboard" replace />
+          ) : (
+            <main className="flex-1 w-full mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-72px)] py-10 px-4 sm:px-6 lg:px-8">
+              <LandingPage />
+            </main>
+          )
+        }
+      />
+      <Route
+        path="/login"
+        element={
+          isAuthenticated ? (
+            <Navigate to="/dashboard" replace />
+          ) : (
+            <main className="flex-1 w-full mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-72px)] py-10 px-4 sm:px-6 lg:px-8">
+              <LoginPage
+                onSwitchToRegister={() => navigate('/register')}
+                onForgotPassword={() => navigate('/forgot-password')}
+                onVerifyOtp={() => navigate('/verify')}
+              />
+            </main>
+          )
+        }
+      />
+      <Route
+        path="/register"
+        element={
+          isAuthenticated ? (
+            <Navigate to="/dashboard" replace />
+          ) : (
+            <main className="flex-1 w-full mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-72px)] py-10 px-4 sm:px-6 lg:px-8">
+              <RegisterPage
+                onSwitchToLogin={() => navigate('/login')}
+                onRegistrationSuccess={(email) => navigate('/verify', { state: { email } })}
+              />
+            </main>
+          )
+        }
+      />
+      <Route
+        path="/verify"
+        element={
+          isAuthenticated ? (
+            <Navigate to="/dashboard" replace />
+          ) : (
+            <main className="flex-1 w-full mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-72px)] py-10 px-4 sm:px-6 lg:px-8">
+              <VerifyOtpPage
+                onBackToLogin={() => navigate('/login')}
+              />
+            </main>
+          )
+        }
+      />
+      <Route
+        path="/forgot-password"
+        element={
+          isAuthenticated ? (
+            <Navigate to="/dashboard" replace />
+          ) : (
+            <main className="flex-1 w-full mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-72px)] py-10 px-4 sm:px-6 lg:px-8">
+              <ForgotPasswordPage
+                onBackToLogin={() => navigate('/login')}
+              />
+            </main>
+          )
+        }
+      />
+
+      {/* Protected Dashboard Route */}
+      <Route
+        path="/dashboard"
+        element={
+          isAuthenticated ? (
+            renderDashboard()
+          ) : (
+            <Navigate to="/login" replace />
+          )
+        }
+      />
+
+      {/* Catch-all */}
+      <Route path="*" element={<Navigate to={isAuthenticated ? "/dashboard" : "/"} replace />} />
+    </Routes>
   );
 }
 
