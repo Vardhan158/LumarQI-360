@@ -23,7 +23,7 @@ function AppRoutes() {
   }
 
   const renderDashboard = () => (
-    <main className="flex-1 max-w-7xl w-full mx-auto p-6 sm:p-8 lg:p-10">
+    <main className="flex-1 max-w-[1600px] w-full mx-auto px-6 sm:px-8 lg:px-12 py-6 sm:py-8">
       {user?.role === 'architect' ? (
         <FeasibilityReviewPanel role="architect" />
       ) : ['client', 'admin'].includes(user?.role) ? (
