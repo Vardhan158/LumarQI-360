@@ -1,5 +1,5 @@
 import { getProjectMilestoneProgress } from '../../utils/milestoneProgress';
-import { MapPin, Wallet, Building2, Landmark, HardHat, Zap, Check } from 'lucide-react';
+import { MapPin, Wallet, Building2, Landmark, HardHat, Zap, Check, ClipboardCheck, Handshake, Folder, CreditCard, ArrowRight } from 'lucide-react';
 
 export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRequestProjectDetailsRevision }) {
   if (!project) return null;
@@ -223,101 +223,158 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
       </div>
 
       {/* Shortcuts Grid */}
-      <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
-        <h3 className="text-base font-bold text-slate-900 mb-4 flex items-center gap-2"><Zap size={18} className="text-amber-500" />Customer Action Items & Module Shortcuts</h3>
+      <div className="bg-white rounded-xl border border-slate-200 shadow-xs" style={{ padding: '24px' }}>
+        <h3 className="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+          <Zap size={18} className="text-amber-500 shrink-0" />
+          <span>Customer Action Items & Module Shortcuts</span>
+        </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div
-            className="p-4 bg-slate-50 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-white hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
+            style={{ padding: '20px' }}
+            className="group bg-slate-50/70 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-white hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col justify-between hover:-translate-y-0.5"
             onClick={() => onNavigateTab('requirements')}
           >
             <div>
-              <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">M01 - M02</span>
-              <h4 className="text-sm font-bold text-slate-900 mt-1">Scope & Feasibility Approval</h4>
-              <p className="text-xs text-slate-500 mt-1 mb-3">Review site survey title evidence and approve brief {project.scopeVersion}.</p>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">M01 - M02</span>
+                <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
+                  <ClipboardCheck size={14} />
+                </div>
+              </div>
+              <h4 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors">Scope & Feasibility Approval</h4>
+              <p className="text-xs text-slate-500 mt-1 mb-4">Review site survey title evidence and approve brief {project.scopeVersion}.</p>
             </div>
-            <div>
-              <span className={`inline-block text-xs px-2.5 py-1 rounded-md font-semibold ${project.scopeApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+            <div className="pt-3 border-t border-slate-200/60 flex items-center justify-between">
+              <span className={`inline-block text-[10px] px-2.5 py-1 rounded-md font-bold uppercase tracking-wider ${project.scopeApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
                 {project.scopeApproved ? 'Approved' : 'Action Required'}
+              </span>
+              <span className="text-xs font-bold text-blue-600 group-hover:translate-x-1 transition-transform flex items-center gap-1">
+                Open <ArrowRight size={12} className="shrink-0" />
               </span>
             </div>
           </div>
 
           <div
-            className="p-4 bg-slate-50 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-white hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
+            style={{ padding: '20px' }}
+            className="group bg-slate-50/70 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-white hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col justify-between hover:-translate-y-0.5"
             onClick={() => onNavigateTab('bidding')}
           >
             <div>
-              <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">M03 - M04</span>
-              <h4 className="text-sm font-bold text-slate-900 mt-1">Architect & Contractor Bids</h4>
-              <p className="text-xs text-slate-500 mt-1 mb-3">Compare proposals, insurance & rates for master engagement.</p>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">M03 - M04</span>
+                <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
+                  <Handshake size={14} />
+                </div>
+              </div>
+              <h4 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors">Architect & Contractor Bids</h4>
+              <p className="text-xs text-slate-500 mt-1 mb-4">Compare proposals, insurance & rates for master engagement.</p>
             </div>
-            <div>
-              <span className="inline-block text-xs px-2.5 py-1 rounded-md font-semibold bg-blue-100 text-blue-800">
+            <div className="pt-3 border-t border-slate-200/60 flex items-center justify-between">
+              <span className="inline-block text-[10px] px-2.5 py-1 rounded-md font-bold uppercase tracking-wider bg-blue-100 text-blue-800">
                 {project.selectedContractorId ? 'Contractor Assigned' : 'Bids Available'}
+              </span>
+              <span className="text-xs font-bold text-blue-600 group-hover:translate-x-1 transition-transform flex items-center gap-1">
+                Open <ArrowRight size={12} className="shrink-0" />
               </span>
             </div>
           </div>
 
           <div
-            className="p-4 bg-slate-50 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-white hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
+            style={{ padding: '20px' }}
+            className="group bg-slate-50/70 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-white hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col justify-between hover:-translate-y-0.5"
             onClick={() => onNavigateTab('plans')}
           >
             <div>
-              <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">M05 - M06</span>
-              <h4 className="text-sm font-bold text-slate-900 mt-1">Plans, BOQ & Contract Sign-off</h4>
-              <p className="text-xs text-slate-500 mt-1 mb-3">Review drawings, RFIs, BOQ cost breakdown and execute contract.</p>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">M05 - M06</span>
+                <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
+                  <Folder size={14} />
+                </div>
+              </div>
+              <h4 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors">Plans, BOQ & Contract Sign-off</h4>
+              <p className="text-xs text-slate-500 mt-1 mb-4">Review drawings, RFIs, BOQ cost breakdown and execute contract.</p>
             </div>
-            <div>
-              <span className={`inline-block text-xs px-2.5 py-1 rounded-md font-semibold ${project.contractSigned ? 'bg-emerald-100 text-emerald-800' : 'bg-purple-100 text-purple-800'}`}>
+            <div className="pt-3 border-t border-slate-200/60 flex items-center justify-between">
+              <span className={`inline-block text-[10px] px-2.5 py-1 rounded-md font-bold uppercase tracking-wider ${project.contractSigned ? 'bg-emerald-100 text-emerald-800' : 'bg-purple-100 text-purple-800'}`}>
                 {project.contractSigned ? 'Contract Signed' : 'Sign Pending'}
+              </span>
+              <span className="text-xs font-bold text-blue-600 group-hover:translate-x-1 transition-transform flex items-center gap-1">
+                Open <ArrowRight size={12} className="shrink-0" />
               </span>
             </div>
           </div>
 
           <div
-            className="p-4 bg-slate-50 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-white hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
+            style={{ padding: '20px' }}
+            className="group bg-slate-50/70 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-white hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col justify-between hover:-translate-y-0.5"
             onClick={() => onNavigateTab('approvals')}
           >
             <div>
-              <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">M07 - M08</span>
-              <h4 className="text-sm font-bold text-slate-900 mt-1">Government Permits & Materials</h4>
-              <p className="text-xs text-slate-500 mt-1 mb-3">Track municipal building approvals & approve material orders.</p>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">M07 - M08</span>
+                <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
+                  <HardHat size={14} />
+                </div>
+              </div>
+              <h4 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors">Government Permits & Materials</h4>
+              <p className="text-xs text-slate-500 mt-1 mb-4">Track municipal building approvals & approve material orders.</p>
             </div>
-            <div>
-              <span className="inline-block text-xs px-2.5 py-1 rounded-md font-semibold bg-teal-100 text-teal-800">
+            <div className="pt-3 border-t border-slate-200/60 flex items-center justify-between">
+              <span className="inline-block text-[10px] px-2.5 py-1 rounded-md font-bold uppercase tracking-wider bg-teal-100 text-teal-800">
                 {(Array.isArray(project.permits) ? project.permits.filter((permit) => permit?.status === 'approved').length : 'Unavailable')} Permits Approved
+              </span>
+              <span className="text-xs font-bold text-blue-600 group-hover:translate-x-1 transition-transform flex items-center gap-1">
+                Open <ArrowRight size={12} className="shrink-0" />
               </span>
             </div>
           </div>
 
           <div
-            className="p-4 bg-slate-50 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-white hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
+            style={{ padding: '20px' }}
+            className="group bg-slate-50/70 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-white hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col justify-between hover:-translate-y-0.5"
             onClick={() => onNavigateTab('execution')}
           >
             <div>
-              <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">M09 - M10</span>
-              <h4 className="text-sm font-bold text-slate-900 mt-1">Construction Logs & QA/QC</h4>
-              <p className="text-xs text-slate-500 mt-1 mb-3">Inspect daily site reports, milestone progression & Non-Conformance certs.</p>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">M09 - M10</span>
+                <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
+                  <Building2 size={14} />
+                </div>
+              </div>
+              <h4 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors">Construction Logs & QA/QC</h4>
+              <p className="text-xs text-slate-500 mt-1 mb-4">Inspect daily site reports, milestone progression & Non-Conformance certs.</p>
             </div>
-            <div>
-              <span className="inline-block text-xs px-2.5 py-1 rounded-md font-semibold bg-indigo-100 text-indigo-800">
+            <div className="pt-3 border-t border-slate-200/60 flex items-center justify-between">
+              <span className="inline-block text-[10px] px-2.5 py-1 rounded-md font-bold uppercase tracking-wider bg-indigo-100 text-indigo-800">
                 {project.dailyLogs?.length || 0} Daily Logs
+              </span>
+              <span className="text-xs font-bold text-blue-600 group-hover:translate-x-1 transition-transform flex items-center gap-1">
+                Open <ArrowRight size={12} className="shrink-0" />
               </span>
             </div>
           </div>
 
           <div
-            className="p-4 bg-slate-50 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-white hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
+            style={{ padding: '20px' }}
+            className="group bg-slate-50/70 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-white hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col justify-between hover:-translate-y-0.5"
             onClick={() => onNavigateTab('financials')}
           >
             <div>
-              <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">M12</span>
-              <h4 className="text-sm font-bold text-slate-900 mt-1">Milestone Billing & Payments</h4>
-              <p className="text-xs text-slate-500 mt-1 mb-3">Reconcile financial billing events and execute payments.</p>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">M12</span>
+                <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
+                  <CreditCard size={14} />
+                </div>
+              </div>
+              <h4 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors">Milestone Billing & Payments</h4>
+              <p className="text-xs text-slate-500 mt-1 mb-4">Reconcile financial billing events and execute payments.</p>
             </div>
-            <div>
-              <span className="inline-block text-xs px-2.5 py-1 rounded-md font-bold bg-amber-100 text-amber-800">
+            <div className="pt-3 border-t border-slate-200/60 flex items-center justify-between">
+              <span className="inline-block text-[10px] px-2.5 py-1 rounded-md font-bold uppercase tracking-wider bg-amber-100 text-amber-800">
                 {pendingPayments == null ? 'Pending amount unavailable' : `${formatCurrency(pendingPayments, project.currency)} Pending`}
+              </span>
+              <span className="text-xs font-bold text-blue-600 group-hover:translate-x-1 transition-transform flex items-center gap-1">
+                Open <ArrowRight size={12} className="shrink-0" />
               </span>
             </div>
           </div>
