@@ -427,6 +427,12 @@ export function SiteAssessmentPanel({
       selectedAssessment.status
     );
 
+  const defaultTimezone = projectContext?.configurationStatus?.defaultTimezone || 'Asia/Kolkata';
+  const significantThresholdPct = Number(
+    projectContext?.discrepancyPolicy?.significantThresholdPercent ?? 5
+  );
+  const advisoryOnlyDiscrepancy = projectContext?.discrepancyPolicy?.advisoryOnly ?? true;
+
   // Live preview of customer vs surveyed area variance
   const livePlotComparison = useMemo(() => {
     const cust =
@@ -450,9 +456,15 @@ export function SiteAssessmentPanel({
     const diffPct = (Math.abs(survSqFt - custSqFt) / custSqFt) * 100;
     return {
       diffPct: diffPct.toFixed(2),
-      significant: diffPct >= 5,
+      significant: diffPct >= significantThresholdPct,
     };
-  }, [draftForm.areaUnit, draftForm.surveyedArea, projectContext, selectedAssessment]);
+  }, [
+    draftForm.areaUnit,
+    draftForm.surveyedArea,
+    projectContext,
+    selectedAssessment,
+    significantThresholdPct,
+  ]);
 
   // Handlers
   const handleScheduleVisit = async (e) => {
@@ -477,7 +489,7 @@ export function SiteAssessmentPanel({
         visitDate: '',
         startTime: '10:00',
         endTime: '11:30',
-        timezone: 'Asia/Kolkata',
+        timezone: defaultTimezone,
         assignedAssessorName: '',
         siteLocation: '',
       });
@@ -544,7 +556,7 @@ export function SiteAssessmentPanel({
         proposedDate: draft.proposedDate,
         proposedStartTime: draft.proposedStartTime,
         proposedEndTime: draft.proposedEndTime,
-        proposedTimezone: visit.timezone || 'Asia/Kolkata',
+        proposedTimezone: visit.timezone || defaultTimezone,
         proposedMode: 'site_visit',
         reason: draft.reason,
       };
@@ -2072,7 +2084,11 @@ export function SiteAssessmentPanel({
               >
                 <span>
                   Area variance vs customer-provided brief: <strong>{livePlotComparison.diffPct}%</strong>
-                  {livePlotComparison.significant ? ' (Significant variance — consider routing an R01 requirements revision)' : ''}
+                  {livePlotComparison.significant
+                    ? advisoryOnlyDiscrepancy
+                      ? ` (Advisory: exceeds configurable ${significantThresholdPct}% review threshold — consider routing an R01 requirements revision)`
+                      : ` (Exceeds ${significantThresholdPct}% threshold — consider routing an R01 requirements revision)`
+                    : ''}
                 </span>
               </div>
             )}

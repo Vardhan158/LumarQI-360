@@ -264,6 +264,14 @@ describe('R02 Checkpoint 7 — Site Assessment & Survey (Checklist Items 01-35)'
           createdAt: new Date(),
         },
       ],
+      drawings: [
+        {
+          id: 'drw-1',
+          title: 'Initial Concept Plan',
+          version: 'v1',
+          status: 'pending',
+        },
+      ],
       status: 'in_progress',
       currentPhase: 'onboarding',
     });
@@ -349,6 +357,13 @@ describe('R02 Checkpoint 7 — Site Assessment & Survey (Checklist Items 01-35)'
     expect(ctxRes.body.project.customerPlot.plotShape).toBe('Rectangular');
     expect(ctxRes.body.project.customerPlot.totalPlotArea).toBe(2400);
     expect(ctxRes.body.feasibility.status).toBe('under_review');
+    expect(ctxRes.body.discrepancyPolicy.advisoryOnly).toBe(true);
+    expect(ctxRes.body.discrepancyPolicy.significantThresholdPercent).toBe(
+      config.SITE_ASSESSMENT_DISCREPANCY_SIGNIFICANT_PCT
+    );
+    expect(ctxRes.body.configurationStatus.defaultTimezone).toBe(
+      config.SITE_ASSESSMENT_DEFAULT_TIMEZONE
+    );
 
     // Unassigned architect blocked (Item 01, 34)
     const unauthCtx = await request(app)
@@ -411,13 +426,51 @@ describe('R02 Checkpoint 7 — Site Assessment & Survey (Checklist Items 01-35)'
         timezone: 'Asia/Kolkata',
       });
     expect(conflictRes.status).toBe(409);
+    expect(conflictRes.body.code).toBe('CONSULTATION_SLOT_CONFLICT');
 
-    // Customer notification received (Item 06)
+    // Verify CP6 activeMinutes unique multikey index exists and concurrent overlapping bookings race safely (Closure Item 7)
+    const indexes = await ConsultationAppointmentModel.collection.indexes();
+    const slotIndex = indexes.find((idx) => idx.name === 'uniq_active_architect_consultation_slot');
+    expect(slotIndex).toBeTruthy();
+    expect(slotIndex?.unique).toBe(true);
+    expect(slotIndex?.key).toEqual({ architectUserId: 1, activeMinutes: 1 });
+
+    const [concA, concB] = await Promise.all([
+      request(app)
+        .post('/api/v1/architect/site-visits')
+        .set('Cookie', architectSession.cookies)
+        .set('x-csrf-token', architectSession.csrf)
+        .send({
+          projectId,
+          purpose: 'Concurrent visit A',
+          visitDate: '2028-06-21',
+          startTime: '14:00',
+          endTime: '15:30',
+          timezone: 'Asia/Kolkata',
+        }),
+      request(app)
+        .post('/api/v1/architect/site-visits')
+        .set('Cookie', architectSession.cookies)
+        .set('x-csrf-token', architectSession.csrf)
+        .send({
+          projectId,
+          purpose: 'Concurrent visit B',
+          visitDate: '2028-06-21',
+          startTime: '15:00',
+          endTime: '16:00',
+          timezone: 'Asia/Kolkata',
+        }),
+    ]);
+    expect([concA.status, concB.status].sort((a, b) => a - b)).toEqual([201, 409]);
+    const concConflict = concA.status === 409 ? concA : concB;
+    expect(concConflict.body.code).toBe('CONSULTATION_SLOT_CONFLICT');
+
+    // Customer notification received (Item 06) — 1 original + 1 winning concurrent visit = 2 upcoming
     const custVisitsRes = await request(app)
       .get('/api/v1/customer/consultation-planning/site-visits')
       .set('Cookie', customerSession.cookies);
     expect(custVisitsRes.status).toBe(200);
-    expect(custVisitsRes.body.upcoming.length).toBe(1);
+    expect(custVisitsRes.body.upcoming.length).toBe(2);
     expect(
       custVisitsRes.body.notifications.some((n: { type: string }) => n.type === 'SITE_VISIT_SCHEDULED')
     ).toBe(true);
@@ -438,7 +491,7 @@ describe('R02 Checkpoint 7 — Site Assessment & Survey (Checklist Items 01-35)'
       .set('Cookie', architectSession.cookies);
     expect(archBuckets.status).toBe(200);
     expect(archBuckets.body.completed.length).toBe(1);
-    expect(archBuckets.body.upcoming.length).toBe(0);
+    expect(archBuckets.body.upcoming.length).toBe(1);
   }, 30000);
 
   it('Items 09-24 & 33: supports surveyed measurements, discrepancy detection without mutating R01 requirements, observations, missing info, specialist requests, private uploads, draft/submit & tamper guards', async () => {
@@ -754,7 +807,7 @@ describe('R02 Checkpoint 7 — Site Assessment & Survey (Checklist Items 01-35)'
     expect(cpWithRevReq?.projectDetailRevisionRequests?.length).toBeGreaterThanOrEqual(1);
     expect(cpWithRevReq?.totalPlotArea).toBe(2400); // Unchanged!
 
-    // 6. Architect & Customer BLOCKED from certifying specialist investigation (Item 29)
+    // 6. Architect, independent reviewer (without specialist:certify), & Customer BLOCKED from certifying specialist investigation (Item 29, Closure Item 11)
     const archCertAttempt = await request(app)
       .patch(`/api/v1/architect/site-assessments/${rev2Id}/investigations/${investigationId}`)
       .set('Cookie', architectSession.cookies)
@@ -763,6 +816,14 @@ describe('R02 Checkpoint 7 — Site Assessment & Survey (Checklist Items 01-35)'
     expect(archCertAttempt.status).toBe(403);
     expect(archCertAttempt.body.code).toBe('FORBIDDEN_SPECIALIST_CERTIFICATION');
 
+    const reviewerCertAttempt = await request(app)
+      .patch(`/api/v1/architect/site-assessments/${rev2Id}/investigations/${investigationId}`)
+      .set('Cookie', reviewerSession.cookies)
+      .set('x-csrf-token', reviewerSession.csrf)
+      .send({ status: 'completed', findingsSummary: 'Reviewer without specialist:certify perm' });
+    expect(reviewerCertAttempt.status).toBe(403);
+    expect(reviewerCertAttempt.body.code).toBe('FORBIDDEN_SPECIALIST_CERTIFICATION');
+
     const custCertAttempt = await request(app)
       .patch(`/api/v1/customer/consultation-planning/site-assessments/${rev2Id}/investigations/${investigationId}`)
       .set('Cookie', customerSession.cookies)
@@ -770,7 +831,7 @@ describe('R02 Checkpoint 7 — Site Assessment & Survey (Checklist Items 01-35)'
       .send({ status: 'completed', findingsSummary: 'Customer trying to certify' });
     expect(custCertAttempt.status).toBe(403);
 
-    // 7. Progression check BLOCKED (409) while specialist investigation & feasibility unresolved (Item 30)
+    // 7. Progression check AND actual dependent R01 backend operation (approve-drawing) BLOCKED (409) while specialist investigation & feasibility unresolved (Item 30, Closure Item 8)
     const blockedProg = await request(app)
       .post(`/api/v1/architect/site-assessments/projects/${projectId}/progression-check`)
       .set('Cookie', architectSession.cookies)
@@ -779,7 +840,15 @@ describe('R02 Checkpoint 7 — Site Assessment & Survey (Checklist Items 01-35)'
     expect(blockedProg.status).toBe(409);
     expect(blockedProg.body.code).toBe('PROJECT_PROGRESSION_BLOCKED');
 
-    // 8. Admin certifies completed specialist investigation, then records authorized R01 feasibility decision (Items 25, 29, 30)
+    const blockedDrawingApprove1 = await request(app)
+      .post(`/api/v1/customer/projects/${customerProjectId}/approve-drawing`)
+      .set('Cookie', customerSession.cookies)
+      .set('x-csrf-token', customerSession.csrf)
+      .send({ drawingId: 'drw-1' });
+    expect(blockedDrawingApprove1.status).toBe(409);
+    expect(blockedDrawingApprove1.body.code).toBe('PROJECT_PROGRESSION_BLOCKED');
+
+    // 8. Admin certifies completed specialist investigation; dependent backend operation STILL blocked until authorized R01 feasibility decision is recorded (Items 25, 29, 30, Closure Item 8)
     const adminCertRes = await request(app)
       .patch(`/api/v1/admin/site-assessments/${rev2Id}/investigations/${investigationId}`)
       .set('Cookie', adminSession.cookies)
@@ -790,6 +859,14 @@ describe('R02 Checkpoint 7 — Site Assessment & Survey (Checklist Items 01-35)'
       });
     expect(adminCertRes.status).toBe(200);
     expect(adminCertRes.body.assessment.specialistInvestigations[0].certifiedByRole).toBe('admin');
+
+    const blockedDrawingApprove2 = await request(app)
+      .post(`/api/v1/customer/projects/${customerProjectId}/approve-drawing`)
+      .set('Cookie', customerSession.cookies)
+      .set('x-csrf-token', customerSession.csrf)
+      .send({ drawingId: 'drw-1' });
+    expect(blockedDrawingApprove2.status).toBe(409);
+    expect(blockedDrawingApprove2.body.code).toBe('PROJECT_PROGRESSION_BLOCKED');
 
     // Authorized R01 feasibility decision via customer feasibility-review endpoint
     const feasRes = await request(app)
@@ -802,7 +879,7 @@ describe('R02 Checkpoint 7 — Site Assessment & Survey (Checklist Items 01-35)'
       });
     expect(feasRes.status).toBe(200);
 
-    // Progression check now PASSES (200)
+    // Progression check AND dependent R01 backend operation (approve-drawing) now PASS (200)
     const allowedProg = await request(app)
       .post(`/api/v1/architect/site-assessments/projects/${projectId}/progression-check`)
       .set('Cookie', architectSession.cookies)
@@ -810,6 +887,16 @@ describe('R02 Checkpoint 7 — Site Assessment & Survey (Checklist Items 01-35)'
       .send({});
     expect(allowedProg.status).toBe(200);
     expect(allowedProg.body.allowed).toBe(true);
+
+    const allowedDrawingApprove = await request(app)
+      .post(`/api/v1/customer/projects/${customerProjectId}/approve-drawing`)
+      .set('Cookie', customerSession.cookies)
+      .set('x-csrf-token', customerSession.csrf)
+      .send({ drawingId: 'drw-1' });
+    expect(allowedDrawingApprove.status).toBe(200);
+    expect(
+      allowedDrawingApprove.body.data.drawings.find((d: { id: string }) => d.id === 'drw-1')?.status
+    ).toBe('approved');
 
     // 9. Access revocation after architect termination / replacement (Item 34)
     await ProjectEngagementModel.updateOne(
@@ -839,5 +926,70 @@ describe('R02 Checkpoint 7 — Site Assessment & Survey (Checklist Items 01-35)'
       .get('/api/v1/customer/consultation-planning/site-assessments')
       .set('Cookie', customerSession.cookies);
     expect(afterLogout.status).toBe(401);
+  }, 30000);
+
+  it('Closure Items 10 & 11: supports configurable discrepancy thresholds without blocking and explicit specialist:certify RBAC authorization', async () => {
+    // Re-activate engagement & grant explicit specialist:certify to reviewerArchitect for isolated verification
+    await ProjectEngagementModel.updateOne({ _id: engagementId }, { $set: { status: 'active' } });
+    await membershipStore.grantMembership({
+      tenantId,
+      projectId,
+      subject: architectId,
+      permissions: ['project:read', 'requirements:read', 'consultation:write'],
+    });
+    await membershipStore.grantMembership({
+      tenantId,
+      projectId,
+      subject: reviewerArchitectId,
+      permissions: ['project:read', 'specialist:certify'],
+    });
+
+    const customService = createDefaultSiteAssessmentService({
+      uploadDir: tmpUploadDir,
+      maxDocumentBytes: 2 * 1024 * 1024,
+      discrepancyDetectionPercent: 0.1,
+      discrepancySignificantPercent: 15,
+      discrepancyStandardsApprovalRef: '',
+    });
+
+    // ~7.39% variance should classify as 'minor' (advisory) when significantThresholdPercent=15
+    const customDraft = await customService.createDraftSiteAssessment(architectId, {
+      projectId,
+      surveyedMeasurements: {
+        plotShape: 'Rectangular',
+        surveyedLength: 17.5,
+        surveyedWidth: 11.8,
+        dimensionUnit: 'Metres',
+        surveyedArea: 206.5,
+        areaUnit: 'Square Metres',
+      },
+      assessmentSummary: 'Configurable threshold check draft.',
+    });
+    const areaDisc = customDraft.measurementDiscrepancies.find((d) => d.field === 'totalPlotArea');
+    expect(areaDisc).toBeTruthy();
+    expect(areaDisc?.severity).toBe('minor');
+    expect(areaDisc?.note).toContain('advisory comparison');
+
+    const customInvDraft = await customService.requestSpecialistInvestigation(
+      architectId,
+      customDraft.id,
+      {
+        discipline: 'structural',
+        title: 'Column Footing Inspection',
+        reason: 'Verify adjacent foundation depth.',
+        requiredBeforeProgression: true,
+      }
+    );
+    const invId = customInvDraft.specialistInvestigations[0].id;
+
+    // Reviewer with explicit specialist:certify RBAC permission succeeds
+    const certified = await customService.resolveSpecialistInvestigation(
+      reviewerArchitectId,
+      customDraft.id,
+      invId,
+      { status: 'completed', findingsSummary: 'Certified with explicit RBAC permission.' }
+    );
+    expect(certified.specialistInvestigations[0].status).toBe('completed');
+    expect(certified.specialistInvestigations[0].certifiedByUserId).toBe(reviewerArchitectId);
   }, 30000);
 });

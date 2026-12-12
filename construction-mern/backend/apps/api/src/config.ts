@@ -47,6 +47,11 @@ export const config = z
     CONDITIONAL_PROJECT_REQUIREMENTS: z.string().default(''),
     CONDITIONAL_PROJECT_REQUIREMENT_VISIBILITY: z.string().default(''),
     PROJECT_REQUIREMENTS_APPROVAL_REFERENCE: z.string().default('R01-CP03-BD-001'),
+    // M05 Site Assessment & Survey configurable policies (CP7)
+    SITE_ASSESSMENT_DISCREPANCY_DETECTION_PCT: z.coerce.number().min(0).max(100).default(0.1),
+    SITE_ASSESSMENT_DISCREPANCY_SIGNIFICANT_PCT: z.coerce.number().min(0).max(100).default(5),
+    SITE_ASSESSMENT_DISCREPANCY_STANDARDS_APPROVAL_REF: z.string().default(''),
+    SITE_ASSESSMENT_DEFAULT_TIMEZONE: z.string().min(1).default('Asia/Kolkata'),
   })
   .parse(process.env);
 

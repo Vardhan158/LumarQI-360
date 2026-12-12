@@ -130,11 +130,21 @@ function toMetres(length: number, unit?: string): number {
   return unit === 'Feet' ? length * 0.3048 : length;
 }
 
+interface DiscrepancyPolicyOptions {
+  detectionPercent: number;
+  significantPercent: number;
+  standardsApprovalRef: string;
+}
+
 function computeMeasurementDiscrepancies(
   customerPlot: CanonicalSiteAssessmentProjectContext['customerPlot'],
-  surveyed: SurveyedPlotMeasurements
+  surveyed: SurveyedPlotMeasurements,
+  policy: DiscrepancyPolicyOptions
 ): MeasurementDiscrepancyEntry[] {
   const entries: MeasurementDiscrepancyEntry[] = [];
+  const advisorySuffix = policy.standardsApprovalRef
+    ? ''
+    : ' (advisory comparison; configurable threshold, not an approved engineering standard)';
 
   if (
     customerPlot.plotShape &&
@@ -146,7 +156,7 @@ function computeMeasurementDiscrepancies(
       customerValue: customerPlot.plotShape,
       surveyedValue: surveyed.plotShape,
       severity: 'significant',
-      note: 'Surveyed plot shape differs from customer-provided plot configuration.',
+      note: `Surveyed plot shape differs from customer-provided plot configuration${advisorySuffix}.`,
     });
   }
 
@@ -165,14 +175,14 @@ function computeMeasurementDiscrepancies(
         ? surveyed.normalizedAreaSqFt
         : toSqFt(surveyed.surveyedArea, surveyed.areaUnit);
     const diffPct = Math.abs(survSqFt - custSqFt) / custSqFt * 100;
-    if (diffPct > 0.1) {
+    if (diffPct > policy.detectionPercent) {
       entries.push({
         field: 'totalPlotArea',
         customerValue: `${customerPlot.totalPlotArea} ${customerPlot.areaUnit || 'Square Feet'}`,
         surveyedValue: `${surveyed.surveyedArea} ${surveyed.areaUnit || 'Square Feet'}`,
         variancePercent: Number(diffPct.toFixed(2)),
-        severity: diffPct >= 5 ? 'significant' : 'minor',
-        note: `Surveyed area differs by ${diffPct.toFixed(2)}% from customer-provided plot area.`,
+        severity: diffPct >= policy.significantPercent ? 'significant' : 'minor',
+        note: `Surveyed area differs by ${diffPct.toFixed(2)}% from customer-provided plot area${advisorySuffix}.`,
       });
     }
   }
@@ -186,13 +196,13 @@ function computeMeasurementDiscrepancies(
     const custM = toMetres(customerPlot.plotLength, customerPlot.dimensionUnit);
     const survM = toMetres(surveyed.surveyedLength, surveyed.dimensionUnit);
     const diffPct = Math.abs(survM - custM) / custM * 100;
-    if (diffPct > 0.1) {
+    if (diffPct > policy.detectionPercent) {
       entries.push({
         field: 'plotLength',
         customerValue: `${customerPlot.plotLength} ${customerPlot.dimensionUnit || 'Feet'}`,
         surveyedValue: `${surveyed.surveyedLength} ${surveyed.dimensionUnit || 'Feet'}`,
         variancePercent: Number(diffPct.toFixed(2)),
-        severity: diffPct >= 5 ? 'significant' : 'minor',
+        severity: diffPct >= policy.significantPercent ? 'significant' : 'minor',
       });
     }
   }
@@ -206,13 +216,13 @@ function computeMeasurementDiscrepancies(
     const custM = toMetres(customerPlot.plotWidth, customerPlot.dimensionUnit);
     const survM = toMetres(surveyed.surveyedWidth, surveyed.dimensionUnit);
     const diffPct = Math.abs(survM - custM) / custM * 100;
-    if (diffPct > 0.1) {
+    if (diffPct > policy.detectionPercent) {
       entries.push({
         field: 'plotWidth',
         customerValue: `${customerPlot.plotWidth} ${customerPlot.dimensionUnit || 'Feet'}`,
         surveyedValue: `${surveyed.surveyedWidth} ${surveyed.dimensionUnit || 'Feet'}`,
         variancePercent: Number(diffPct.toFixed(2)),
-        severity: diffPct >= 5 ? 'significant' : 'minor',
+        severity: diffPct >= policy.significantPercent ? 'significant' : 'minor',
       });
     }
   }
@@ -293,7 +303,21 @@ export interface UpdateSiteAssessmentDraftInput {
   applicableConditions?: string[];
 }
 
+export interface SiteAssessmentServiceOptions {
+  discrepancyDetectionPercent?: number;
+  discrepancySignificantPercent?: number;
+  discrepancyStandardsApprovalRef?: string;
+  defaultTimezone?: string;
+  maxDocumentBytes?: number;
+}
+
 export class SiteAssessmentService {
+  private readonly discrepancyDetectionPercent: number;
+  private readonly discrepancySignificantPercent: number;
+  private readonly discrepancyStandardsApprovalRef: string;
+  private readonly defaultTimezone: string;
+  private readonly maxDocumentBytes: number;
+
   constructor(
     private readonly assessmentRepo: SiteAssessmentRepositoryPort,
     private readonly consultationRepo: ConsultationAppointmentRepositoryPort,
@@ -302,8 +326,23 @@ export class SiteAssessmentService {
     private readonly availabilityPort: ArchitectAvailabilityPort,
     private readonly auditPort: ConsultationAuditPort,
     private readonly notificationPort: ConsultationNotificationPort,
-    private readonly documentStorage: ConsultationDocumentStoragePort
-  ) {}
+    private readonly documentStorage: ConsultationDocumentStoragePort,
+    options: SiteAssessmentServiceOptions = {}
+  ) {
+    this.discrepancyDetectionPercent = options.discrepancyDetectionPercent ?? 0.1;
+    this.discrepancySignificantPercent = options.discrepancySignificantPercent ?? 5;
+    this.discrepancyStandardsApprovalRef = (options.discrepancyStandardsApprovalRef ?? '').trim();
+    this.defaultTimezone = (options.defaultTimezone || 'Asia/Kolkata').trim();
+    this.maxDocumentBytes = options.maxDocumentBytes ?? 5 * 1024 * 1024;
+  }
+
+  private getDiscrepancyPolicy(): DiscrepancyPolicyOptions {
+    return {
+      detectionPercent: this.discrepancyDetectionPercent,
+      significantPercent: this.discrepancySignificantPercent,
+      standardsApprovalRef: this.discrepancyStandardsApprovalRef,
+    };
+  }
 
   private validateAndNormalizeSurveyedMeasurements(
     raw: SurveyedPlotMeasurements | undefined,
@@ -614,6 +653,36 @@ export class SiteAssessmentService {
       },
       feasibility: canonical.feasibility,
       readiness,
+      discrepancyPolicy: {
+        detectionThresholdPercent: this.discrepancyDetectionPercent,
+        significantThresholdPercent: this.discrepancySignificantPercent,
+        standardsApproved: Boolean(this.discrepancyStandardsApprovalRef),
+        approvalReference: this.discrepancyStandardsApprovalRef || null,
+        advisoryOnly: !this.discrepancyStandardsApprovalRef,
+      },
+      configurationStatus: {
+        defaultTimezone: this.defaultTimezone,
+        timezoneExplicitlyConfigured: Boolean(process.env.SITE_ASSESSMENT_DEFAULT_TIMEZONE),
+        maxDocumentBytes: this.maxDocumentBytes,
+        uploadSizeExplicitlyConfigured: Boolean(process.env.MAX_DOCUMENT_BYTES),
+        pendingDecisions: [
+          ...(!process.env.SITE_ASSESSMENT_DEFAULT_TIMEZONE
+            ? [
+                `Default site visit timezone is using fallback "${this.defaultTimezone}" pending explicit SITE_ASSESSMENT_DEFAULT_TIMEZONE configuration.`,
+              ]
+            : []),
+          ...(!process.env.MAX_DOCUMENT_BYTES
+            ? [
+                `Site assessment upload limit is using fallback ${this.maxDocumentBytes} bytes pending explicit MAX_DOCUMENT_BYTES configuration.`,
+              ]
+            : []),
+          ...(!this.discrepancyStandardsApprovalRef
+            ? [
+                'Discrepancy variance thresholds are advisory only pending SITE_ASSESSMENT_DISCREPANCY_STANDARDS_APPROVAL_REF sign-off.',
+              ]
+            : []),
+        ],
+      },
       revisionRequests: canonical.revisionRequests,
       siteVisits: visibleVisits,
       assessments: visibleAssessments,
@@ -660,7 +729,7 @@ export class SiteAssessmentService {
       );
     }
 
-    const timezone = assertValidTimezone(input.timezone || 'Asia/Kolkata');
+    const timezone = assertValidTimezone(input.timezone || this.defaultTimezone);
     const purpose = (input.purpose || '').trim();
     if (purpose.length < 3) {
       throw new ConsultationPlanningDomainError(
@@ -1091,7 +1160,8 @@ export class SiteAssessmentService {
     );
     const discrepancies = computeMeasurementDiscrepancies(
       canonical.customerPlot,
-      surveyedMeasurements
+      surveyedMeasurements,
+      this.getDiscrepancyPolicy()
     );
     const observations = this.normalizeObservations(input.observations);
     const identifiedRisks = this.normalizeRisks(input.identifiedRisks);
@@ -1274,7 +1344,11 @@ export class SiteAssessmentService {
       plotSizeSqFt: assessment.projectSnapshot.customerPlotSizeSqFt,
     };
 
-    const discrepancies = computeMeasurementDiscrepancies(customerPlot, surveyedMeasurements);
+    const discrepancies = computeMeasurementDiscrepancies(
+      customerPlot,
+      surveyedMeasurements,
+      this.getDiscrepancyPolicy()
+    );
     const observations =
       input.observations !== undefined
         ? this.normalizeObservations(input.observations, assessment.observations)

@@ -272,7 +272,12 @@ async function rejectProtectedAssessmentMutation(
 export function createDefaultSiteAssessmentService(options?: {
   uploadDir?: string;
   maxDocumentBytes?: number;
+  discrepancyDetectionPercent?: number;
+  discrepancySignificantPercent?: number;
+  discrepancyStandardsApprovalRef?: string;
+  defaultTimezone?: string;
 }): SiteAssessmentService {
+  const maxDocumentBytes = options?.maxDocumentBytes ?? config.MAX_DOCUMENT_BYTES;
   return new SiteAssessmentService(
     new MongooseSiteAssessmentRepository(),
     new MongooseConsultationAppointmentRepository(),
@@ -283,8 +288,19 @@ export function createDefaultSiteAssessmentService(options?: {
     new SelectionConsultationNotificationAdapter(),
     new LocalConsultationDocumentStorage(
       options?.uploadDir ?? config.UPLOAD_DIR,
-      options?.maxDocumentBytes ?? config.MAX_DOCUMENT_BYTES
-    )
+      maxDocumentBytes
+    ),
+    {
+      discrepancyDetectionPercent:
+        options?.discrepancyDetectionPercent ?? config.SITE_ASSESSMENT_DISCREPANCY_DETECTION_PCT,
+      discrepancySignificantPercent:
+        options?.discrepancySignificantPercent ?? config.SITE_ASSESSMENT_DISCREPANCY_SIGNIFICANT_PCT,
+      discrepancyStandardsApprovalRef:
+        options?.discrepancyStandardsApprovalRef ??
+        config.SITE_ASSESSMENT_DISCREPANCY_STANDARDS_APPROVAL_REF,
+      defaultTimezone: options?.defaultTimezone ?? config.SITE_ASSESSMENT_DEFAULT_TIMEZONE,
+      maxDocumentBytes,
+    }
   );
 }
 
