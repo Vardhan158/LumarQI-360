@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './components/Navbar';
 import { LoginPage } from './pages/LoginPage';
@@ -8,10 +8,9 @@ import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { FeasibilityReviewPanel } from './components/customer/FeasibilityReviewPanel';
 
-function MainContent() {
+function AppRoutes() {
   const { isAuthenticated, isLoading, user } = useAuth();
-  const [authView, setAuthView] = useState('login'); // 'login' | 'register' | 'verify' | 'forgot'
-  const [verificationEmail, setVerificationEmail] = useState('');
+  const navigate = useNavigate();
 
   if (isLoading) {
     return (
@@ -22,68 +21,92 @@ function MainContent() {
     );
   }
 
-  const renderAuthView = () => {
-    switch (authView) {
-      case 'register':
-        return (
-          <RegisterPage
-            onSwitchToLogin={() => setAuthView('login')}
-            onRegistrationSuccess={(email) => {
-              setVerificationEmail(email);
-              setAuthView('verify');
-            }}
-          />
-        );
-      case 'verify':
-        return (
-          <VerifyOtpPage
-            initialEmail={verificationEmail}
-            onBackToLogin={() => setAuthView('login')}
-          />
-        );
-      case 'forgot':
-        return (
-          <ForgotPasswordPage
-            onBackToLogin={() => setAuthView('login')}
-          />
-        );
-      case 'login':
-      default:
-        return (
-          <LoginPage
-            onSwitchToRegister={() => setAuthView('register')}
-            onForgotPassword={() => setAuthView('forgot')}
-            onVerifyOtp={() => setAuthView('verify')}
-          />
-        );
-    }
-  };
+  if (isAuthenticated) {
+    return (
+      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6">
+        {user?.role === 'architect' ? (
+          <FeasibilityReviewPanel role="architect" />
+        ) : ['client', 'admin'].includes(user?.role) ? (
+          <DashboardPage />
+        ) : (
+          <section className="max-w-xl mx-auto mt-12 rounded-xl border border-amber-200 bg-amber-50 p-6 text-center">
+            <h1 className="text-lg font-bold text-slate-900">Access Denied</h1>
+            <p className="mt-2 text-sm text-slate-600">Your account does not have access to the Customer Workspace.</p>
+          </section>
+        )}
+      </main>
+    );
+  }
 
+  return (
+    <main className="flex-1 w-full mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-72px)] py-10 px-4 sm:px-6 lg:px-8">
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <LoginPage
+              onSwitchToRegister={() => navigate('/register')}
+              onForgotPassword={() => navigate('/forgot-password')}
+              onVerifyOtp={() => navigate('/verify')}
+            />
+          }
+        />
+        <Route
+          path="/login"
+          element={
+            <LoginPage
+              onSwitchToRegister={() => navigate('/register')}
+              onForgotPassword={() => navigate('/forgot-password')}
+              onVerifyOtp={() => navigate('/verify')}
+            />
+          }
+        />
+        <Route
+          path="/register"
+          element={
+            <RegisterPage
+              onSwitchToLogin={() => navigate('/login')}
+              onRegistrationSuccess={(email) => navigate('/verify', { state: { email } })}
+            />
+          }
+        />
+        <Route
+          path="/verify"
+          element={
+            <VerifyOtpPage
+              onBackToLogin={() => navigate('/login')}
+            />
+          }
+        />
+        <Route
+          path="/forgot-password"
+          element={
+            <ForgotPasswordPage
+              onBackToLogin={() => navigate('/login')}
+            />
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </main>
+  );
+}
+
+function MainContent() {
   return (
     <div className="min-h-screen flex flex-col bg-slate-100 font-sans">
       <Navbar />
-      <main className={`flex-1 w-full mx-auto ${!isAuthenticated ? 'flex flex-col items-center justify-center min-h-[calc(100vh-72px)] py-10 px-4 sm:px-6 lg:px-8' : 'max-w-7xl p-4 sm:p-6'}`}>
-        {isAuthenticated ? (
-          user?.role === 'architect' ? (
-            <FeasibilityReviewPanel role="architect" />
-          ) : ['client', 'admin'].includes(user?.role) ? (
-            <DashboardPage />
-          ) : (
-            <section className="max-w-xl mx-auto mt-12 rounded-xl border border-amber-200 bg-amber-50 p-6 text-center">
-              <h1 className="text-lg font-bold text-slate-900">Access Denied</h1>
-              <p className="mt-2 text-sm text-slate-600">Your account does not have access to the Customer Workspace.</p>
-            </section>
-          )
-        ) : renderAuthView()}
-      </main>
+      <AppRoutes />
     </div>
   );
 }
 
 export default function App() {
   return (
-    <AuthProvider>
-      <MainContent />
-    </AuthProvider>
+    <BrowserRouter>
+      <AuthProvider>
+        <MainContent />
+      </AuthProvider>
+    </BrowserRouter>
   );
 }

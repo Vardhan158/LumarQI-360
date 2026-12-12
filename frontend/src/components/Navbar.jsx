@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Button } from './Button';
 
@@ -17,9 +18,9 @@ export function Navbar() {
     <header className="bg-white/90 backdrop-blur-md sticky top-0 z-50 border-b border-slate-200 px-4 sm:px-8 py-3.5 shadow-xs">
       <div className="max-w-7xl mx-auto flex items-center justify-between">
 
-        {/* Brand & Logo */}
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-blue-600/20 text-lg">
+        {/* Brand & Logo - Clicking navigates to Login */}
+        <Link to="/" className="flex items-center gap-3 cursor-pointer group">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-blue-600/20 text-lg group-hover:scale-105 transition-transform">
             🏗️
           </div>
           <div className="flex flex-col">
@@ -35,7 +36,7 @@ export function Navbar() {
               Enterprise Construction & AI Governance Platform
             </span>
           </div>
-        </div>
+        </Link>
 
         {/* Right Status & User Profile */}
         <div className="flex items-center gap-4 sm:gap-6">

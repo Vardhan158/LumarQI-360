@@ -1,7 +1,11 @@
+import { useLocation } from 'react-router-dom';
 import { AuthLayout } from '../components/AuthLayout';
 import { VerifyOtpForm } from '../components/VerifyOtpForm';
 
-export function VerifyOtpPage({ onBackToLogin, initialEmail }) {
+export function VerifyOtpPage({ onBackToLogin, initialEmail = '' }) {
+  const location = useLocation();
+  const emailToUse = location.state?.email || initialEmail;
+
   return (
     <AuthLayout
       title="Account Verification"
@@ -9,7 +13,7 @@ export function VerifyOtpPage({ onBackToLogin, initialEmail }) {
     >
       <VerifyOtpForm
         onBackToLogin={onBackToLogin}
-        initialEmail={initialEmail}
+        initialEmail={emailToUse}
       />
     </AuthLayout>
   );
