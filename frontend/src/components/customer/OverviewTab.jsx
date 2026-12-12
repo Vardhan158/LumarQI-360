@@ -36,13 +36,13 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
       : 'Not provided';
 
   const phases = [
-    { key: 'onboarding', label: 'M01/M02 Onboarding & Scope', done: project.scopeApproved },
-    { key: 'design', label: 'M03/M05 Design & Drawings', done: !!project.selectedArchitectId },
-    { key: 'contracting', label: 'M04/M06 Contractor & Contract', done: project.contractSigned },
-    { key: 'approvals', label: 'M07 Govt Approvals', done: Array.isArray(project.permits) && project.permits.some((permit) => permit?.status === 'approved') },
-    { key: 'procurement', label: 'M08 Materials', done: Array.isArray(project.materialRequisitions) && project.materialRequisitions.some((material) => material?.status === 'delivered') },
-    { key: 'construction', label: 'M09/M10 Execution & Quality', done: overallProgress != null && overallProgress > 50 },
-    { key: 'handover', label: 'M11-M13 Interior & Handover', done: project.handoverAccepted },
+    { key: 'onboarding', label: 'Onboarding & Scope', done: project.scopeApproved },
+    { key: 'design', label: 'Design & Drawings', done: !!project.selectedArchitectId },
+    { key: 'contracting', label: 'Contractor & Contract', done: project.contractSigned },
+    { key: 'approvals', label: 'Govt Approvals', done: Array.isArray(project.permits) && project.permits.some((permit) => permit?.status === 'approved') },
+    { key: 'procurement', label: 'Materials', done: Array.isArray(project.materialRequisitions) && project.materialRequisitions.some((material) => material?.status === 'delivered') },
+    { key: 'construction', label: 'Execution & Quality', done: overallProgress != null && overallProgress > 50 },
+    { key: 'handover', label: 'Interior & Handover', done: project.handoverAccepted },
   ];
 
   return (
@@ -204,7 +204,7 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
                 ? (architects.find((architect) => architect.id === project.selectedArchitectId)?.name || 'Architect assigned')
                 : 'Not assigned'}
             </div>
-            <span className="text-xs text-slate-500">M03 Architect Selection</span>
+            <span className="text-xs text-slate-500">Architect Selection</span>
           </div>
         </div>
 
@@ -217,7 +217,7 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
                 ? (contractors.find((contractor) => contractor.id === project.selectedContractorId)?.name || 'Contractor assigned')
                 : 'Not assigned'}
             </div>
-            <span className="text-xs text-slate-500">M04 Contractor Selection</span>
+            <span className="text-xs text-slate-500">Contractor Selection</span>
           </div>
         </div>
       </div>
@@ -236,7 +236,7 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
           >
             <div>
               <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">M01 - M02</span>
+                <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">Scope & Brief</span>
                 <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
                   <ClipboardCheck size={14} />
                 </div>
@@ -261,7 +261,7 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
           >
             <div>
               <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">M03 - M04</span>
+                <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">Service Bids</span>
                 <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
                   <Handshake size={14} />
                 </div>
@@ -286,7 +286,7 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
           >
             <div>
               <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">M05 - M06</span>
+                <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">Plans & Contract</span>
                 <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
                   <Folder size={14} />
                 </div>
@@ -311,7 +311,7 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
           >
             <div>
               <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">M07 - M08</span>
+                <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">Permits & Materials</span>
                 <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
                   <HardHat size={14} />
                 </div>
@@ -336,7 +336,7 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
           >
             <div>
               <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">M09 - M10</span>
+                <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">Construction & QA</span>
                 <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
                   <Building2 size={14} />
                 </div>
@@ -361,7 +361,7 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
           >
             <div>
               <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">M12</span>
+                <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">Payments & Invoices</span>
                 <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
                   <CreditCard size={14} />
                 </div>

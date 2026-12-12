@@ -7,14 +7,14 @@ export function ApprovalsProcurementTab({ project, onApproveMaterial }) {
   return (
     <div className="space-y-6">
       <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
-        <h2 className="text-xl font-extrabold text-slate-900">M07 & M08 • Approvals & Material Procurement</h2>
+        <h2 className="text-xl font-extrabold text-slate-900">Government Approvals & Material Procurement</h2>
         <p className="text-sm text-slate-500 mt-1">
           Monitor municipal permit clearances and approve material requisition purchase orders.
         </p>
       </div>
 
-      {/* M07 Government Approvals */}
-      <Card title="M07 | Government Building Permits & Municipal Clearances">
+      {/* Government Approvals */}
+      <Card title="Government Building Permits & Municipal Clearances">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {project.permits?.map((p) => (
             <div key={p.id} className="p-4 bg-white border border-slate-200 rounded-xl space-y-3 shadow-xs">
@@ -48,8 +48,8 @@ export function ApprovalsProcurementTab({ project, onApproveMaterial }) {
         </div>
       </Card>
 
-      {/* M08 Material Procurement */}
-      <Card title="M08 | Material Requisitions, POs & Delivery Receipts">
+      {/* Material Procurement */}
+      <Card title="Material Requisitions, Purchase Orders & Delivery Receipts">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>

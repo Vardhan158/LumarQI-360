@@ -7,7 +7,7 @@ export function InteriorDesignTab({ project, onApproveRoomSpec }) {
   return (
     <div className="space-y-6">
       <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
-        <h2 className="text-xl font-extrabold text-slate-900">M11 • Interior Design & Finish Selections</h2>
+        <h2 className="text-xl font-extrabold text-slate-900">Interior Design & Finish Selections</h2>
         <p className="text-sm text-slate-500 mt-1">
           Approve room-by-room architectural specifications, review finishes, and manage snagging resolutions.
         </p>

@@ -68,7 +68,7 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
   return (
     <div className="space-y-6">
       <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
-        <h2 className="text-xl font-extrabold text-slate-900">M01 & M02 • Customer Onboarding & Project Scope</h2>
+        <h2 className="text-xl font-extrabold text-slate-900">Customer Onboarding & Project Scope</h2>
         <p className="text-sm text-slate-500 mt-1">
           Verify site ownership evidence, review architect feasibility brief and formally authorize versioned project scope.
         </p>
@@ -81,8 +81,8 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
       </Card>}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* M01 Onboarding & Identity */}
-        <Card title="M01 | Property & Identity Verification">
+        {/* Property & Identity Verification */}
+        <Card title="Property & Identity Verification">
           <div className="divide-y divide-slate-100 text-sm">
             <div className="flex justify-between items-center py-2.5">
               <span className="text-slate-500 font-medium">Property Title Deed:</span>
@@ -117,8 +117,8 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
           </div>
         </Card>
 
-        {/* M02 Scope & Feasibility */}
-        <Card title="M02 | Project Brief & Scope Approval">
+        {/* Scope & Feasibility */}
+        <Card title="Project Brief & Scope Approval">
           <div className="divide-y divide-slate-100 text-sm mb-4">
             <div className="flex justify-between items-center py-2.5">
               <span className="text-slate-500 font-medium">Scope Version:</span>

@@ -33,7 +33,7 @@ export function PlansAndContractsTab({
   return (
     <div className="space-y-6">
       <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
-        <h2 className="text-xl font-extrabold text-slate-900">M05, M06, M08, M09 & M10 • Complete Project Lifecycle & Quality Inspection</h2>
+        <h2 className="text-xl font-extrabold text-slate-900">Project Design, Contracts & Construction Workspace</h2>
         <p className="text-sm text-slate-500 mt-1">
           Review consultation feasibility, design packages, master contracts, BOQ, purchase orders, deliveries, material substitutions, construction progress, and quality inspection tracking.
         </p>
@@ -48,7 +48,7 @@ export function PlansAndContractsTab({
             subTabMode === 'consultation' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
           }`}
         >
-          Consultation & Design (M05)
+          Consultation & Design
         </button>
         <button
           type="button"
@@ -57,7 +57,7 @@ export function PlansAndContractsTab({
             subTabMode === 'boq_contract' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
           }`}
         >
-          BOQ & Contracts (M06)
+          BOQ & Contracts
         </button>
         <button
           type="button"
@@ -66,7 +66,7 @@ export function PlansAndContractsTab({
             subTabMode === 'procurement' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
           }`}
         >
-          Material Procurement (M08)
+          Material Procurement
         </button>
         <button
           type="button"
@@ -75,7 +75,7 @@ export function PlansAndContractsTab({
             subTabMode === 'construction' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
           }`}
         >
-          Construction Progress (M09)
+          Construction Progress
         </button>
         <button
           type="button"
@@ -84,16 +84,16 @@ export function PlansAndContractsTab({
             subTabMode === 'quality' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
           }`}
         >
-          Quality Inspection (M10)
+          Quality Inspection
         </button>
       </div>
 
-      {/* M05 Canonical Consultation & Design Workspace */}
+      {/* Consultation & Design Workspace */}
       {subTabMode === 'consultation' && (
         <CustomerConsultationWorkspace project={project} />
       )}
 
-      {/* M06 Bill of Quantities (BOQ) & Contracts */}
+      {/* Bill of Quantities (BOQ) & Contracts */}
       {subTabMode === 'boq_contract' && (
         <>
           <Card title="M06 | Versioned Bill of Quantities (BOQ)">

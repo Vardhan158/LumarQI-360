@@ -42,7 +42,7 @@ export function SupportHub({ project, onAcceptHandover, onSubmitWarrantyClaim })
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Handover Signoff */}
-        <Card title="M13 | Property Handover Acceptance">
+        <Card title="Property Handover Acceptance">
           <p className="text-xs text-slate-600 mb-4">
             Verify occupancy permits, final QA inspection certificates, and accept formal turnkey property handover.
           </p>

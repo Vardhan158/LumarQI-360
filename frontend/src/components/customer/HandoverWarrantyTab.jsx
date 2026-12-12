@@ -34,15 +34,15 @@ export function HandoverWarrantyTab({ project, onAcceptHandover, onSubmitWarrant
   return (
     <div className="space-y-6">
       <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
-        <h2 className="text-xl font-extrabold text-slate-900">M13 • Turnkey Handover & Warranty Support</h2>
+        <h2 className="text-xl font-extrabold text-slate-900">Turnkey Handover & Warranty Support</h2>
         <p className="text-sm text-slate-500 mt-1">
           Formally accept property handover, receive digital asset records, and manage long-term warranty defect claims.
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* M13 Handover Acceptance */}
-        <Card title="M13 | Turnkey Handover & Asset Transfer">
+        {/* Handover Acceptance */}
+        <Card title="Turnkey Handover & Asset Transfer">
           <div className="space-y-3 mb-6">
             <p className="text-sm text-slate-600">
               {project.handoverAccepted

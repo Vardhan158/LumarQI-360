@@ -11,7 +11,7 @@ export function BiddingTab({ project, onSelectArchitect, onSelectContractor }) {
   return (
     <div className="space-y-6">
       <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
-        <h2 className="text-xl font-extrabold text-slate-900">M03 & M04 • Architect & Contractor Selection Workspace</h2>
+        <h2 className="text-xl font-extrabold text-slate-900">Architect & Contractor Selection Workspace</h2>
         <p className="text-sm text-slate-500 mt-1">
           Review verified credentials, compare competitive proposals, invite service providers, and approve mutual master engagements.
         </p>
@@ -26,7 +26,7 @@ export function BiddingTab({ project, onSelectArchitect, onSelectContractor }) {
             activeTabMode === 'architects' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
           }`}
         >
-          Canonical Architect Selection (M03)
+          Architect Proposals
         </button>
         <button
           type="button"
@@ -35,20 +35,20 @@ export function BiddingTab({ project, onSelectArchitect, onSelectContractor }) {
             activeTabMode === 'contractors' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
           }`}
         >
-          Canonical Contractor Selection (M04)
+          Contractor Bids
         </button>
       </div>
 
-      {/* Canonical Architect Selection Workspace */}
+      {/* Architect Selection Workspace */}
       {activeTabMode === 'architects' && (
-        <Card title="M03 | Architect Selection & Mutual Engagements">
+        <Card title="Architect Proposals & Mutual Engagements">
           <CustomerSelectionWorkspace mode="requests" />
         </Card>
       )}
 
-      {/* Canonical Contractor Selection Workspace */}
+      {/* Contractor Selection Workspace */}
       {activeTabMode === 'contractors' && (
-        <Card title="M04 | General Contractor Selection & Mutual Engagements">
+        <Card title="General Contractor Bids & Mutual Engagements">
           <CustomerContractorSelectionWorkspace project={project} />
         </Card>
       )}

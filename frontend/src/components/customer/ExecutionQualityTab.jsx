@@ -10,14 +10,14 @@ export function ExecutionQualityTab({ project }) {
   return (
     <div className="space-y-6">
       <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
-        <h2 className="text-xl font-extrabold text-slate-900">M09 & M10 • Execution Progress & Quality QA/QC</h2>
+        <h2 className="text-xl font-extrabold text-slate-900">Construction Progress & Quality Inspections</h2>
         <p className="text-sm text-slate-500 mt-1">
           Track site milestone progress, review daily construction logs, and inspect independent QA/QC certificates.
         </p>
       </div>
 
-      {/* M09 Execution Milestones */}
-      <Card title="M09 | Work Breakdown Structure (WBS) & Milestones">
+      {/* Execution Milestones */}
+      <Card title="Work Breakdown Structure & Milestones">
         <div className="space-y-4">
           {milestones.length === 0 ? (
             <p className="text-sm text-slate-500 text-center py-8">{Array.isArray(project.milestones) ? 'No milestone records yet.' : 'Milestone data unavailable.'}</p>
@@ -71,8 +71,8 @@ export function ExecutionQualityTab({ project }) {
           </div>
         </Card>
 
-        {/* M10 Quality Inspection Reports */}
-        <Card title="M10 | Independent QA/QC Inspection Reports">
+        {/* Quality Inspection Reports */}
+        <Card title="Independent Quality Inspection Reports">
           <div className="space-y-3">
             {inspections.map((insp, index) => (
               <div key={insp.id || `inspection-${index}`} className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg text-xs space-y-1.5">
