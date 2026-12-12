@@ -307,11 +307,14 @@ export function CustomerDashboardView({
         </div>
       </div>
 
-      {/* Wireframe Metric Headers */}
-      <div className="bg-white p-[24px] rounded-2xl border border-slate-200 shadow-xs">
-        <p className="text-sm text-slate-500 mb-6">
-          Your project summary, finances, and upcoming actions.
-        </p>
+      {/* Metric Headers Container */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm" style={{ padding: '24px' }}>
+        <div className="mb-6">
+          <h3 className="text-base font-bold text-slate-900">Project Metrics & Financial Overview</h3>
+          <p className="text-sm text-slate-500 mt-1">
+            Real-time summary of your construction projects, finances, and active milestones.
+          </p>
+        </div>
         {projectsError && projectsLoaded && <p className="mb-4 text-xs text-amber-800">Project summary data may be outdated until it refreshes successfully.</p>}
 
         <div className="dashboard-kpi-panels flex flex-col gap-5">
