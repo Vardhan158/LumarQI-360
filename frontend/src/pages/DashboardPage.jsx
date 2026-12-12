@@ -850,25 +850,30 @@ export function DashboardPage() {
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto py-4 px-4 space-y-1" role="tablist">
-          {navMenuItems.map((item) => (
-            <button
-              key={item.id}
-              className={`w-full min-h-[48px] flex items-center gap-3 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                !sidebarOpen ? 'md:justify-center md:px-0' : ''
-              } ${
-                activeNav === item.id
-                  ? 'bg-blue-50 text-blue-700'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-              }`}
-              style={{ paddingLeft: '16px', paddingRight: '16px' }}
-              onClick={() => { setActiveNav(item.id); if (window.innerWidth < 768) setSidebarOpen(false); }}
-              title={!sidebarOpen ? item.label : undefined}
-            >
-              <DashboardIcon name={item.icon || 'clipboard-list'} />
-              <span className={`truncate transition-opacity duration-300 ${!sidebarOpen && 'md:opacity-0 md:w-0 overflow-hidden'}`}>{item.label}</span>
-            </button>
-          ))}
+        <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1.5" role="tablist" aria-label="Customer workspace modules">
+          {navMenuItems.map((item) => {
+            const isActive = activeNav === item.id;
+            return (
+              <button
+                key={item.id}
+                className={`w-full min-h-[44px] flex items-center gap-3.5 rounded-xl text-sm transition-all whitespace-nowrap cursor-pointer ${
+                  !sidebarOpen ? 'md:justify-center md:px-0' : ''
+                } ${
+                  isActive
+                    ? 'bg-blue-600 text-white font-bold shadow-md shadow-blue-600/20'
+                    : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 font-semibold'
+                }`}
+                style={{ paddingLeft: '16px', paddingRight: '16px', paddingTop: '10px', paddingBottom: '10px' }}
+                onClick={() => { setActiveNav(item.id); if (window.innerWidth < 768) setSidebarOpen(false); }}
+                title={!sidebarOpen ? item.label : undefined}
+                role="tab"
+                aria-selected={isActive}
+              >
+                <DashboardIcon name={item.icon || 'clipboard-list'} />
+                <span className={`truncate tracking-tight transition-opacity duration-300 ${!sidebarOpen && 'md:opacity-0 md:w-0 overflow-hidden'}`}>{item.label}</span>
+              </button>
+            );
+          })}
         </nav>
       </aside>
 
