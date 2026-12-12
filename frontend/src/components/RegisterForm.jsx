@@ -12,7 +12,6 @@ export function RegisterForm({ onSwitchToLogin }) {
     phone: '',
     password: '',
     confirmPassword: '',
-    role: 'client',
   });
   const [verificationCode, setVerificationCode] = useState('');
   const [formErrors, setFormErrors] = useState({});
@@ -28,12 +27,6 @@ export function RegisterForm({ onSwitchToLogin }) {
     }
     return () => clearInterval(timer);
   }, [cooldown]);
-
-  const roleOptions = [
-    { value: 'client', label: 'Client / Property Owner (R01)' },
-    { value: 'contractor', label: 'General Contractor' },
-    { value: 'architect', label: 'Architect / Designer' },
-  ];
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -90,7 +83,7 @@ export function RegisterForm({ onSwitchToLogin }) {
         formData.email,
         formData.phone,
         formData.password,
-        formData.role
+        'client'
       );
       if (data.requireVerification) {
         setStep('verification');
@@ -237,16 +230,6 @@ export function RegisterForm({ onSwitchToLogin }) {
         onChange={handleChange}
         error={formErrors.phone}
         required
-      />
-
-      <InputField
-        id="register-role"
-        name="role"
-        label="Account Role"
-        type="select"
-        options={roleOptions}
-        value={formData.role}
-        onChange={handleChange}
       />
 
       <InputField
