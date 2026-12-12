@@ -324,7 +324,6 @@ export function createAuthRouter(authService: AuthService): Router {
         status: 'success',
         requiresVerification: false,
         message: 'Identity provider authentication successful',
-        token: result.session.token,
         csrfToken,
         sessionId: result.session.sessionId,
         user: result.session.user,
@@ -348,7 +347,6 @@ export function createAuthRouter(authService: AuthService): Router {
       res.status(200).json({
         status: 'success',
         message: 'OTP verified and account activated',
-        token: session.token,
         csrfToken,
         sessionId: session.sessionId,
         user: session.user,
@@ -398,7 +396,6 @@ export function createAuthRouter(authService: AuthService): Router {
       res.status(200).json({
         status: 'success',
         message: 'Login successful',
-        token: session.token,
         csrfToken,
         sessionId: session.sessionId,
         user: session.user,

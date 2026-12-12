@@ -106,3 +106,23 @@ export {
   createCustomerArchitecturalDesignRouter,
   createDefaultArchitecturalDesignService,
 } from './presentation/architecturalDesignRoutes.js';
+
+export {
+  CoordinationService,
+} from './application/CoordinationService.js';
+export type {
+  CoordinationDiscipline,
+  CoordinationDocumentCategory,
+  CoordinationIssueDiscipline,
+  CoordinationIssuePriority,
+  CoordinationIssueStatus,
+  SpecialistAssignmentStatus,
+} from './domain/coordinationTypes.js';
+export { StructuralMepCoordinationModel } from './infrastructure/models/StructuralMepCoordinationModel.js';
+export {
+  createAdminCoordinationRouter,
+  createArchitectCoordinationRouter,
+  createCustomerCoordinationRouter,
+  createDefaultCoordinationService,
+} from './presentation/coordinationRoutes.js';
+

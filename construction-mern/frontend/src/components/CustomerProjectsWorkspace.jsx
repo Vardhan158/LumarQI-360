@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { customerService } from '../services/customerService';
 import { ArchitecturalDesignPanel } from './ArchitecturalDesignPanel';
+import { CoordinationWorkspacePanel } from './CoordinationWorkspacePanel';
 import { Button } from './Button';
 import { Card } from './Card';
 import { InputField } from './InputField';
@@ -61,6 +62,7 @@ export function CustomerProjectsWorkspace({ onSelectForArchitectRequest }) {
   const [busy, setBusy] = useState(false);
   const [showSiteAssessments, setShowSiteAssessments] = useState(false);
   const [showArchitecturalDesigns, setShowArchitecturalDesigns] = useState(false);
+  const [showCoordination, setShowCoordination] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -525,6 +527,16 @@ export function CustomerProjectsWorkspace({ onSelectForArchitectRequest }) {
                 ? 'Hide Architectural Design & Drawings'
                 : 'Architectural Design & Drawings (M05)'}
             </Button>
+            <Button
+              type="button"
+              variant={showCoordination ? 'primary' : 'outline'}
+              onClick={() => setShowCoordination((p) => !p)}
+              data-testid="toggle-r01-coordination-btn"
+            >
+              {showCoordination
+                ? 'Hide Structural & MEP Coordination'
+                : 'Structural & MEP Coordination (M05)'}
+            </Button>
           </div>
 
           {showSiteAssessments && (
@@ -536,6 +548,12 @@ export function CustomerProjectsWorkspace({ onSelectForArchitectRequest }) {
           {showArchitecturalDesigns && (
             <div style={{ marginBottom: '18px' }}>
               <ArchitecturalDesignPanel mode="customer" initialProjectId={selectedProject.id} />
+            </div>
+          )}
+
+          {showCoordination && (
+            <div style={{ marginBottom: '18px' }}>
+              <CoordinationWorkspacePanel mode="customer" initialProjectId={selectedProject.id} />
             </div>
           )}
 

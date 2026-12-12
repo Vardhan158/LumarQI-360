@@ -10,6 +10,7 @@ import type {
   ResolvedConsultationProjectContext,
 } from '../../domain/ports.js';
 import type { ArchitectAuthorizedConsultationProject } from '../../domain/types.js';
+import { StructuralMepCoordinationModel } from '../models/StructuralMepCoordinationModel.js';
 
 export class CanonicalConsultationProjectContextAdapter
   implements ConsultationProjectContextPort
@@ -120,6 +121,143 @@ export class CanonicalConsultationProjectContextAdapter
     });
   }
 
+  async listAuthorizedCoordinationProjects(
+    userId: string
+  ): Promise<ArchitectAuthorizedConsultationProject[]> {
+    const primaryProjects = await this.listAuthorizedArchitectProjects(userId);
+    const byScope = new Map(
+      primaryProjects.map((item) => [`${item.tenantId}:${item.projectId}`, item])
+    );
+
+    const specialistCoordinations = await StructuralMepCoordinationModel.find({
+      specialistAssignments: {
+        $elemMatch: {
+          specialistUserId: userId,
+          status: { $ne: 'revoked' },
+        },
+      },
+    })
+      .select('tenantId projectId engagementId')
+      .lean();
+
+    const memberProjects = await membershipStore.listAuthorizedProjects(userId);
+    const extraScopes = new Map<string, { tenantId: string; projectId: string }>();
+
+    for (const coord of specialistCoordinations) {
+      const key = `${coord.tenantId}:${coord.projectId}`;
+      if (!byScope.has(key)) {
+        extraScopes.set(key, { tenantId: coord.tenantId, projectId: coord.projectId });
+      }
+    }
+    for (const mp of memberProjects) {
+      const key = `${mp.tenantId}:${mp.projectId}`;
+      if (
+        !byScope.has(key) &&
+        mp.permissions.includes('project:read') &&
+        mp.permissions.some(
+          (p) =>
+            p === 'coordination:read' ||
+            p.startsWith('coordination:') ||
+            p === 'specialist:certify'
+        )
+      ) {
+        extraScopes.set(key, { tenantId: mp.tenantId, projectId: mp.projectId });
+      }
+    }
+
+    if (extraScopes.size === 0) {
+      return primaryProjects;
+    }
+
+    const extraProjectIds = [...extraScopes.values()].map((s) => s.projectId);
+    const engagements = await ProjectEngagementModel.find({
+      projectId: { $in: extraProjectIds },
+      status: 'active',
+    }).lean();
+
+    const authorizedPairs: Array<{
+      engagement: (typeof engagements)[number];
+      permissions: string[];
+    }> = [];
+
+    for (const eng of engagements) {
+      const key = `${eng.tenantId}:${eng.projectId}`;
+      if (!extraScopes.has(key) || byScope.has(key)) continue;
+      const perms = await membershipStore.permissions(userId, {
+        tenantId: eng.tenantId,
+        projectId: eng.projectId,
+      });
+      if (
+        perms.includes('project:read') &&
+        perms.some(
+          (p) =>
+            p === 'coordination:read' ||
+            p.startsWith('coordination:') ||
+            p === 'specialist:certify'
+        )
+      ) {
+        authorizedPairs.push({ engagement: eng, permissions: [...perms] });
+      }
+    }
+
+    if (authorizedPairs.length === 0) {
+      return primaryProjects;
+    }
+
+    const mappings = await ProjectScopeMappingModel.find({
+      projectId: { $in: authorizedPairs.map((p) => p.engagement.projectId) },
+    }).lean();
+    const mappingByScope = new Map(mappings.map((m) => [`${m.tenantId}:${m.projectId}`, m]));
+
+    const customerProjectIds = mappings
+      .map((m) => m.customerProjectId)
+      .filter((id) => mongoose.isValidObjectId(id));
+    const customerIds = [
+      ...new Set(authorizedPairs.map((item) => item.engagement.customerUserId)),
+    ].filter((id) => mongoose.isValidObjectId(id));
+
+    const [customerProjects, customerUsers] = await Promise.all([
+      customerProjectIds.length
+        ? CustomerProject.find({ _id: { $in: customerProjectIds } }).lean()
+        : Promise.resolve([]),
+      customerIds.length
+        ? UserModel.find({ _id: { $in: customerIds } }).select('name').lean()
+        : Promise.resolve([]),
+    ]);
+
+    const cpById = new Map(customerProjects.map((cp) => [String(cp._id), cp]));
+    const userById = new Map(customerUsers.map((u) => [String(u._id), u]));
+
+    for (const { engagement, permissions } of authorizedPairs) {
+      const key = `${engagement.tenantId}:${engagement.projectId}`;
+      const mapping = mappingByScope.get(key);
+      const cp = mapping ? cpById.get(mapping.customerProjectId) : undefined;
+      const customerUser = userById.get(engagement.customerUserId);
+      const location =
+        cp?.location?.trim() ||
+        (cp?.address ? formatProjectAddress(cp.address as Record<string, string>) : '') ||
+        engagement.location;
+
+      byScope.set(key, {
+        tenantId: engagement.tenantId,
+        projectId: engagement.projectId,
+        customerProjectId: mapping?.customerProjectId || engagement.projectId,
+        engagementId: String(engagement._id),
+        engagementCode: engagement.engagementCode,
+        customerUserId: engagement.customerUserId,
+        customerName: customerUser?.name ? String(customerUser.name) : 'Project Owner',
+        architectUserId: engagement.architectUserId,
+        projectName: cp?.name || engagement.projectName,
+        location,
+        propertyType: cp?.propertyType || engagement.propertyType,
+        currentRequirementsVersion: Math.max(1, Number(cp?.requirementsVersion) || 1),
+        architectPermissions: permissions,
+      });
+    }
+
+    return [...byScope.values()];
+  }
+
   async listAuthorizedCustomerProjects(customerUserId: string) {
     const activeEngagements = await ProjectEngagementModel.find({
       customerUserId,
@@ -197,6 +335,7 @@ export class CanonicalConsultationProjectContextAdapter
     engagementIdHint?: string;
     requireActiveForMutation: boolean;
     allowFeasibilityReviewer?: boolean;
+    allowAssignedSpecialist?: boolean;
   }): Promise<ResolvedConsultationProjectContext> {
     const actor = await this.resolveUserAccount(input.actorUserId);
     if (!actor || actor.status !== 'active') {
@@ -363,9 +502,58 @@ export class CanonicalConsultationProjectContextAdapter
         Boolean(customerProject?.feasibilityReviewerId) &&
         customerProject?.feasibilityReviewerId === actor.id;
 
-      if (engagement.architectUserId !== actor.id && !isAssignedFeasibilityReviewer) {
+      let isAssignedSpecialist = false;
+      let specialistWasRevoked = false;
+      if (Boolean(input.allowAssignedSpecialist) && engagement.architectUserId !== actor.id) {
+        const hasCoordPermission = perms.some(
+          (p) =>
+            p === 'coordination:read' ||
+            p.startsWith('coordination:') ||
+            p === 'specialist:certify'
+        );
+        const [activeCoord, revokedCoord] = await Promise.all([
+          StructuralMepCoordinationModel.exists({
+            tenantId,
+            projectId,
+            specialistAssignments: {
+              $elemMatch: {
+                specialistUserId: actor.id,
+                status: { $ne: 'revoked' },
+              },
+            },
+          }),
+          StructuralMepCoordinationModel.exists({
+            tenantId,
+            projectId,
+            specialistAssignments: {
+              $elemMatch: {
+                specialistUserId: actor.id,
+                status: 'revoked',
+              },
+            },
+          }),
+        ]);
+        if (hasCoordPermission || Boolean(activeCoord)) {
+          isAssignedSpecialist = true;
+        } else if (Boolean(revokedCoord)) {
+          specialistWasRevoked = true;
+        }
+      }
+
+      if (
+        engagement.architectUserId !== actor.id &&
+        !isAssignedFeasibilityReviewer &&
+        !isAssignedSpecialist
+      ) {
+        if (specialistWasRevoked) {
+          throw new ConsultationPlanningDomainError(
+            'Specialist coordination access has been revoked for this project.',
+            403,
+            'SPECIALIST_ACCESS_REVOKED'
+          );
+        }
         throw new ConsultationPlanningDomainError(
-          'Forbidden: you are not the assigned architect for this project.',
+          'Forbidden: you are not the assigned architect or authorized specialist for this project.',
           403,
           'FORBIDDEN_PROJECT_ACCESS'
         );

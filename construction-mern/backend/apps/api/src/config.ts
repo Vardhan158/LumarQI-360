@@ -3,19 +3,21 @@ import path from 'node:path';
 import { z } from 'zod';
 import { INTENDED_USES, PROPERTY_TYPES } from './modules/customer/domain/projectCategories.js';
 
-export const config = z
+// Development-only fallbacks. They are public in source control and are rejected in production.
+const DEV_ONLY_JWT_SECRET = 'super-secret-jwt-key-construction-mern-2025';
+const DEV_ONLY_OTP_SECRET = 'super-secret-otp-key-construction-mern-2025';
+
+const configSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().positive().default(4000),
     MONGO_URI: z
-      .string()
-      .min(1)
-      .default(
-        'mongodb+srv://harshavardhandevang_db_user:WidTX3FijxB03ePR@cluster0.rtgs8it.mongodb.net/exam-portal'
-      ),
+      .string({ required_error: 'MONGO_URI must be set in the environment (see .env.example).' })
+      .trim()
+      .min(1, 'MONGO_URI must not be empty.'),
     WEB_ORIGIN: z.string().url().default('http://localhost:5173'),
-    JWT_SECRET: z.string().min(1).default('super-secret-jwt-key-construction-mern-2025'),
-    OTP_SECRET: z.string().min(1).default('super-secret-otp-key-construction-mern-2025'),
+    JWT_SECRET: z.string().min(1).default(DEV_ONLY_JWT_SECRET),
+    OTP_SECRET: z.string().min(1).default(DEV_ONLY_OTP_SECRET),
     OTP_TTL_MINUTES: z.coerce.number().int().positive().default(10),
     OTP_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
     SESSION_TTL_HOURS: z.coerce.number().int().positive().default(24),
@@ -71,8 +73,72 @@ export const config = z
       .int()
       .positive()
       .default(15 * 1024 * 1024),
+    // M05 Structural & MEP Coordination configurable policies (CP9)
+    COORDINATION_REQUIRED_DISCIPLINES: z
+      .string()
+      .default('structural,mechanical,electrical,plumbing'),
+    COORDINATION_DISCIPLINE_POLICY_APPROVAL_REF: z.string().default(''),
+    COORDINATION_SPECIALIST_ELIGIBILITY_APPROVAL_REF: z.string().default(''),
+    COORDINATION_SIGN_OFF_RULES_APPROVAL_REF: z.string().default(''),
+    COORDINATION_REQUIRE_VERIFIED_CREDENTIALS: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((v) => v === 'true'),
+    COORDINATION_ENFORCE_INDEPENDENT_SIGN_OFF: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((v) => v === 'true'),
+    COORDINATION_SPECIALIST_UPLOAD_PERMISSIONS: z
+      .string()
+      .default(
+        'structural:coordination:structural:upload;mechanical:coordination:mechanical:upload;electrical:coordination:electrical:upload;plumbing:coordination:plumbing:upload'
+      ),
+    COORDINATION_SPECIALIST_SIGNOFF_PERMISSIONS: z
+      .string()
+      .default(
+        'structural:coordination:structural:signoff;mechanical:coordination:mechanical:signoff;electrical:coordination:electrical:signoff;plumbing:coordination:plumbing:signoff'
+      ),
+    COORDINATION_CERTIFY_PERMISSION: z.string().default('specialist:certify'),
+    COORDINATION_ALLOWED_FORMATS: z
+      .string()
+      .default('pdf,png,jpg,webp,dwg,dxf'),
+    COORDINATION_MAX_FILE_BYTES: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(15 * 1024 * 1024),
   })
-  .parse(process.env);
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV !== 'production') return;
+    if (env.JWT_SECRET === DEV_ONLY_JWT_SECRET) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['JWT_SECRET'],
+        message: 'JWT_SECRET must be set to a private value in production.',
+      });
+    }
+    if (env.OTP_SECRET === DEV_ONLY_OTP_SECRET) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['OTP_SECRET'],
+        message: 'OTP_SECRET must be set to a private value in production.',
+      });
+    }
+  });
+
+function loadConfig() {
+  const parsed = configSchema.safeParse(process.env);
+  if (!parsed.success) {
+    // Report only variable names and reasons — never the configured values.
+    const problems = parsed.error.issues
+      .map((issue) => `  - ${issue.path.join('.') || '(root)'}: ${issue.message}`)
+      .join('\n');
+    throw new Error(`Invalid or missing environment configuration:\n${problems}`);
+  }
+  return parsed.data;
+}
+
+export const config = loadConfig();
 
 export const ownershipDocumentTypes = config.OWNERSHIP_DOCUMENT_TYPES.split(',')
   .map((type) => type.trim())

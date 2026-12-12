@@ -37,6 +37,14 @@ import { OtpChallengeModel } from '../src/modules/auth/infrastructure/models/Otp
 import { SessionModel } from '../src/modules/auth/infrastructure/models/SessionModel.js';
 import { UserModel } from '../src/modules/auth/infrastructure/models/UserModel.js';
 
+// Session JWTs are delivered only via the HttpOnly auth_token cookie (never the JSON body).
+function authCookieToken(res: { headers: Record<string, unknown> }): string {
+  const raw = res.headers['set-cookie'];
+  const list = Array.isArray(raw) ? (raw as string[]) : raw ? [String(raw)] : [];
+  const cookie = list.find((c) => c.startsWith('auth_token='));
+  return cookie ? decodeURIComponent(cookie.split(';')[0].slice('auth_token='.length)) : '';
+}
+
 class InMemoryUserRepository implements UserRepository {
   public records = new Map<string, UserEntity>();
 
@@ -349,7 +357,7 @@ describe('Checkpoint 1 — Architect Registration & Authentication', () => {
       identifier: 'admin@build360.dev',
       password: 'AdminPass!123',
     });
-    return { adminId: admin.id, token: loginRes.body.token };
+    return { adminId: admin.id, token: authCookieToken(loginRes) };
   }
 
   async function registerAndActivateArchitect(overrides: Record<string, unknown> = {}) {
@@ -466,7 +474,8 @@ describe('Checkpoint 1 — Architect Registration & Authentication', () => {
       otp,
     });
     expect(verified.status).toBe(200);
-    expect(verified.body.token).toBeDefined();
+    expect(verified.body.token).toBeUndefined();
+    expect(authCookieToken(verified)).not.toBe('');
     expect(verified.body.user.status).toBe('active');
     expect(verified.body.user.mobileVerified).toBe(true);
 
@@ -477,7 +486,8 @@ describe('Checkpoint 1 — Architect Registration & Authentication', () => {
     });
     expect(idpLogin.status).toBe(200);
     expect(idpLogin.body.requiresVerification).toBe(false);
-    expect(idpLogin.body.token).toBeDefined();
+    expect(idpLogin.body.token).toBeUndefined();
+    expect(authCookieToken(idpLogin)).not.toBe('');
   });
 
   it('enforces duplicate email and duplicate mobile number validation', async () => {
@@ -584,7 +594,7 @@ describe('Checkpoint 1 — Architect Registration & Authentication', () => {
       password: 'StrongPassword!1',
     });
     expect(loginRes.status).toBe(200);
-    const token = loginRes.body.token as string;
+    const token = authCookieToken(loginRes);
 
     const meBeforeLogout = await request(app)
       .get('/api/v1/auth/me')
@@ -610,7 +620,7 @@ describe('Checkpoint 1 — Architect Registration & Authentication', () => {
       email: 'recover@build360.dev',
       mobileNumber: '+919876543233',
     });
-    const oldSessionToken = verifyRes.body.token as string;
+    const oldSessionToken = authCookieToken(verifyRes);
 
     const forgotRes = await request(app).post('/api/v1/auth/forgot-password').send({
       identifier: 'recover@build360.dev',
@@ -665,7 +675,7 @@ describe('Checkpoint 1 — Architect Registration & Authentication', () => {
       mobileNumber: '+919876543244',
     });
 
-    const architectToken = verifyRes.body.token as string;
+    const architectToken = authCookieToken(verifyRes);
     const architectId = verifyRes.body.user.id as string;
 
     const activeCheck = await request(app)
@@ -747,7 +757,7 @@ describe('Checkpoint 1 — Architect Registration & Authentication', () => {
       email: 'normal.arch@build360.dev',
       mobileNumber: '+919876543258',
     });
-    const archToken = verifyRes.body.token as string;
+    const archToken = authCookieToken(verifyRes);
     const archId = verifyRes.body.user.id as string;
 
     const patchRole = await request(app)

@@ -50,6 +50,11 @@ import {
   createDefaultConsultationPlanningService,
   createDefaultSiteAssessmentService,
   SiteAssessmentService,
+  CoordinationService,
+  createAdminCoordinationRouter,
+  createArchitectCoordinationRouter,
+  createCustomerCoordinationRouter,
+  createDefaultCoordinationService,
 } from './modules/consultation-planning/index.js';
 
 export interface CreateAppOptions {
@@ -60,6 +65,7 @@ export interface CreateAppOptions {
   consultationPlanningService?: ConsultationPlanningService;
   siteAssessmentService?: SiteAssessmentService;
   architecturalDesignService?: ArchitecturalDesignService;
+  coordinationService?: CoordinationService;
   projectBriefReadPort?: ProjectBriefReadPort;
   membershipVerifier?: MembershipStore;
 }
@@ -80,6 +86,9 @@ export function createApp(options: CreateAppOptions = {}) {
     options.siteAssessmentService ?? createDefaultSiteAssessmentService();
   const architecturalDesignService =
     options.architecturalDesignService ?? createDefaultArchitecturalDesignService();
+  const coordinationService =
+    options.coordinationService ??
+    createDefaultCoordinationService({ architecturalDesignService });
   if (options.architectSelectionService || !options.onboardingService) {
     onboardingService.setEngagementSummaryPort(
       new ArchitectSelectionSummaryAdapter(architectSelectionService)
@@ -128,7 +137,6 @@ export function createApp(options: CreateAppOptions = {}) {
     '/api/v1/customer/consultation-planning',
     createCustomerConsultationRouter(consultationPlanningService)
   );
-  instance.use('/api/v1/customer', createCustomerConsultationRouter(consultationPlanningService));
   instance.use(
     '/api/v1/customer/consultation-planning',
     createCustomerSiteAssessmentRouter(siteAssessmentService)
@@ -142,8 +150,17 @@ export function createApp(options: CreateAppOptions = {}) {
     '/api/v1/customer',
     createCustomerArchitecturalDesignRouter(architecturalDesignService)
   );
+  // M05 Structural & MEP Coordination (CP9) — R01 read-only customer view
+  instance.use(
+    '/api/v1/customer/consultation-planning',
+    createCustomerCoordinationRouter(coordinationService)
+  );
   // R01 Customer Project Creation, Ownership & Feasibility routes
   instance.use('/api/v1/customer', customerRouter);
+  // Legacy consultation alias is mounted AFTER the canonical R01 router so it can no longer
+  // shadow R01 GET /customer/projects (the consultation list lives at
+  // /customer/consultation-planning/projects, which the frontend uses).
+  instance.use('/api/v1/customer', createCustomerConsultationRouter(consultationPlanningService));
   instance.use(
     '/api/v1/architect',
     createArchitectEngagementRouter(architectSelectionService, options.membershipVerifier)
@@ -158,9 +175,11 @@ export function createApp(options: CreateAppOptions = {}) {
     '/api/v1/architect',
     createArchitectArchitecturalDesignRouter(architecturalDesignService)
   );
+  instance.use('/api/v1/architect/coordination', createArchitectCoordinationRouter(coordinationService));
   instance.use('/api/v1/admin', createAdminSelectionRouter(architectSelectionService));
   instance.use('/api/v1/admin', createAdminSiteAssessmentRouter(siteAssessmentService));
   instance.use('/api/v1/admin', createAdminArchitecturalDesignRouter(architecturalDesignService));
+  instance.use('/api/v1/admin/coordination', createAdminCoordinationRouter(coordinationService));
 
   // Architect onboarding, dashboard & admin credential verification routes
   instance.use('/api/v1/architect', createArchitectOnboardingRouter(onboardingService));

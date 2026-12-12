@@ -31,7 +31,7 @@ export class SelectionConsultationNotificationAdapter implements ConsultationNot
       recipientUserId,
       type: {
         $regex:
-          /^(CONSULTATION_|SITE_VISIT_|SITE_ASSESSMENT_|ARCHITECTURAL_DESIGN_|ARCHITECTURAL_DRAWING_)/,
+          /^(CONSULTATION_|SITE_VISIT_|SITE_ASSESSMENT_|ARCHITECTURAL_DESIGN_|ARCHITECTURAL_DRAWING_|COORDINATION_|SPECIALIST_)/,
       },
     })
       .sort({ createdAt: -1 })

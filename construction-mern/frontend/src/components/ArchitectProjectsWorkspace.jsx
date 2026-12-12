@@ -4,6 +4,7 @@ import { ArchitecturalDesignPanel } from './ArchitecturalDesignPanel';
 import { ArchitectRequirementsReviewPanel } from './ArchitectRequirementsReviewPanel';
 import { Button } from './Button';
 import { Card } from './Card';
+import { CoordinationWorkspacePanel } from './CoordinationWorkspacePanel';
 import { SiteAssessmentPanel } from './SiteAssessmentPanel';
 
 const ENGAGEMENT_STATUS_FILTERS = [
@@ -48,6 +49,8 @@ export function ArchitectProjectsWorkspace({ onNavigateToRequests, onBackToDashb
   const [detailLoading, setDetailLoading] = useState(false);
   const [showSiteAssessment, setShowSiteAssessment] = useState(false);
   const [showArchitecturalDesign, setShowArchitecturalDesign] = useState(false);
+  const [showCoordination, setShowCoordination] = useState(false);
+  const [showSpecialistCoordination, setShowSpecialistCoordination] = useState(false);
 
   const [termsConfirmedByRepId, setTermsConfirmedByRepId] = useState({});
   const [notesByRepId, setNotesByRepId] = useState({});
@@ -162,6 +165,19 @@ export function ArchitectProjectsWorkspace({ onNavigateToRequests, onBackToDashb
 
   return (
     <div className="workspace-stack" data-testid="architect-projects-workspace">
+      <div className="action-row">
+        <Button
+          type="button"
+          variant={showSpecialistCoordination ? 'primary' : 'outline'}
+          onClick={() => setShowSpecialistCoordination((p) => !p)}
+          data-testid="toggle-specialist-coordination-btn"
+        >
+          {showSpecialistCoordination
+            ? 'Hide My Specialist Coordination Assignments'
+            : 'My Specialist Coordination Assignments (CP9)'}
+        </Button>
+      </div>
+      {showSpecialistCoordination && <CoordinationWorkspacePanel mode="architect" />}
       <div className="overview-header" style={{ marginBottom: 0 }}>
         <div>
           <div className="eyebrow-label">Checkpoint 4 · Assigned Projects</div>
@@ -537,6 +553,16 @@ export function ArchitectProjectsWorkspace({ onNavigateToRequests, onBackToDashb
               ? 'Hide Architectural Design & Drawings (CP8)'
               : 'Open Architectural Design & Drawings (CP8)'}
           </Button>
+          <Button
+            type="button"
+            variant={showCoordination ? 'primary' : 'outline'}
+            onClick={() => setShowCoordination((p) => !p)}
+            data-testid="toggle-architect-cp9-coordination-btn"
+          >
+            {showCoordination
+              ? 'Hide Structural & MEP Coordination (CP9)'
+              : 'Open Structural & MEP Coordination (CP9)'}
+          </Button>
         </div>
       )}
 
@@ -549,6 +575,13 @@ export function ArchitectProjectsWorkspace({ onNavigateToRequests, onBackToDashb
 
       {selectedDetail && !detailLoading && showArchitecturalDesign && (
         <ArchitecturalDesignPanel
+          mode="architect"
+          initialProjectId={selectedDetail.engagement.projectId}
+        />
+      )}
+
+      {selectedDetail && !detailLoading && showCoordination && (
+        <CoordinationWorkspacePanel
           mode="architect"
           initialProjectId={selectedDetail.engagement.projectId}
         />

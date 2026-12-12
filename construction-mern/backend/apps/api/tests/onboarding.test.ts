@@ -56,6 +56,14 @@ import type {
 import { AuthModuleAccountLookup } from '../src/modules/onboarding/infrastructure/AuthModuleAccountLookup.js';
 import { LocalSecureDocumentStorage } from '../src/modules/onboarding/infrastructure/LocalSecureDocumentStorage.js';
 
+// Session JWTs are delivered only via the HttpOnly auth_token cookie (never the JSON body).
+function authCookieToken(res: { headers: Record<string, unknown> }): string {
+  const raw = res.headers['set-cookie'];
+  const list = Array.isArray(raw) ? (raw as string[]) : raw ? [String(raw)] : [];
+  const cookie = list.find((c) => c.startsWith('auth_token='));
+  return cookie ? decodeURIComponent(cookie.split(';')[0].slice('auth_token='.length)) : '';
+}
+
 // Minimal test-only repository harnesses for unit-level API tests
 class MemUsers implements UserRepository {
   records = new Map<string, UserEntity>();
@@ -383,7 +391,7 @@ describe('Checkpoint 2: Architect Professional Profile & Credential Verification
       otp: reg.body.verification.devOtp,
     });
     expect(verify.status).toBe(200);
-    return { token: verify.body.token as string, userId: verify.body.user.id as string };
+    return { token: authCookieToken(verify), userId: verify.body.user.id as string };
   }
 
   async function createAdminToken(email = 'admin@build360.test') {
@@ -403,7 +411,7 @@ describe('Checkpoint 2: Architect Professional Profile & Credential Verification
       password: 'AdminPass@123',
     });
     expect(login.status).toBe(200);
-    return { token: login.body.token as string, userId: adminUser.id };
+    return { token: authCookieToken(login), userId: adminUser.id };
   }
 
   function fullProfilePayload(expiryDate = '2028-12-31') {
@@ -712,7 +720,7 @@ describe('Checkpoint 2: Architect Professional Profile & Credential Verification
     // Non-architect roles rejected
     const clientForbidden = await request(app)
       .get('/api/v1/architect/dashboard')
-      .set('Authorization', `Bearer ${clientVerify.body.token}`);
+      .set('Authorization', `Bearer ${authCookieToken(clientVerify)}`);
     expect(clientForbidden.status).toBe(403);
 
     const adminForbidden = await request(app)

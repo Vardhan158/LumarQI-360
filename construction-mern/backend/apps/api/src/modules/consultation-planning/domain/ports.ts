@@ -1,6 +1,12 @@
 import type { CanonicalProjectBriefDTO } from '../../project-requirements/domain/types.js';
 import type { ArchitecturalDesignPackageEntity } from './architecturalDesignTypes.js';
 import type {
+  CoordinationDiscipline,
+  CoordinationIssueDiscipline,
+  SpecialistCredentialSnapshot,
+  StructuralMepCoordinationEntity,
+} from './coordinationTypes.js';
+import type {
   SiteAssessmentEntity,
   SiteAssessmentFeasibilityContext,
   SiteAssessmentProgressionBlocker,
@@ -167,6 +173,9 @@ export interface ConsultationProjectContextPort {
   listAuthorizedArchitectProjects(
     architectUserId: string
   ): Promise<ArchitectAuthorizedConsultationProject[]>;
+  listAuthorizedCoordinationProjects(
+    userId: string
+  ): Promise<ArchitectAuthorizedConsultationProject[]>;
   listAuthorizedCustomerProjects(customerUserId: string): Promise<
     Array<{
       tenantId: string;
@@ -188,6 +197,7 @@ export interface ConsultationProjectContextPort {
     engagementIdHint?: string;
     requireActiveForMutation: boolean;
     allowFeasibilityReviewer?: boolean;
+    allowAssignedSpecialist?: boolean;
   }): Promise<ResolvedConsultationProjectContext>;
 }
 
@@ -226,6 +236,11 @@ export interface ConsultationAuditPort {
     tenantId: string,
     projectId: string,
     designPackageId: string
+  ): Promise<ConsultationAuditLogEntry[]>;
+  listByCoordination?(
+    tenantId: string,
+    projectId: string,
+    coordinationId: string
   ): Promise<ConsultationAuditLogEntry[]>;
 }
 
@@ -323,3 +338,139 @@ export interface ArchitecturalDesignRepositoryPort {
     status?: string;
   }): Promise<ArchitecturalDesignPackageEntity[]>;
 }
+
+export interface EligibleSpecialistCandidate {
+  userId: string;
+  name: string;
+  email: string;
+  role: string;
+  authorizedDisciplines: CoordinationDiscipline[];
+  credentialStatus: string;
+  licenseNumber?: string;
+  licensingAuthority?: string;
+  licenseExpiryDate?: string;
+  specializations: string[];
+  verifiedAt?: Date;
+  credentialDocumentsCount: number;
+  eligible: boolean;
+  ineligibilityReason?: string;
+}
+
+export interface CoordinationCanonicalAdapterPort {
+  listEligibleSpecialists(input: {
+    discipline?: CoordinationDiscipline;
+    requireVerifiedCredentials: boolean;
+    /** When given, discipline eligibility requires an explicit project-level grant. */
+    projectScope?: { tenantId: string; projectId: string };
+    uploadPermissions: Record<CoordinationDiscipline, string>;
+    excludeUserIds?: string[];
+  }): Promise<EligibleSpecialistCandidate[]>;
+  getProjectPermissions(input: {
+    tenantId: string;
+    projectId: string;
+    userId: string;
+  }): Promise<string[]>;
+  verifySpecialistCandidate(input: {
+    userId: string;
+    discipline: CoordinationDiscipline;
+    requireVerifiedCredentials: boolean;
+  }): Promise<{
+    userId: string;
+    name: string;
+    email: string;
+    role: string;
+    credentialSnapshot: SpecialistCredentialSnapshot;
+  }>;
+  grantProjectSpecialistPermissions(input: {
+    tenantId: string;
+    projectId: string;
+    userId: string;
+    grantPermissions: string[];
+  }): Promise<string[]>;
+  revokeProjectSpecialistPermissions(input: {
+    tenantId: string;
+    projectId: string;
+    userId: string;
+    revokePermissions: string[];
+    isPrimaryArchitect: boolean;
+    remainingActiveAssignmentsCount: number;
+  }): Promise<string[]>;
+  setProjectCoordinationPermissions(input: {
+    tenantId: string;
+    projectId: string;
+    userId: string;
+    grantPermissions?: string[];
+    revokePermissions?: string[];
+  }): Promise<string[]>;
+  routeIssueToArchitecturalDesign(input: {
+    tenantId: string;
+    projectId: string;
+    designPackageId: string;
+    issueId: string;
+    issueReference: string;
+    issueTitle: string;
+    discipline: CoordinationIssueDiscipline;
+    actorUserId: string;
+    actorName: string;
+    actorRole: string;
+    remarks: string;
+  }): Promise<{
+    designPackageId: string;
+    packageReference: string;
+    packageVersion: number;
+    status: string;
+  }>;
+  routeIssueToRequirements(input: {
+    tenantId: string;
+    projectId: string;
+    actorUserId: string;
+    actorRole: string;
+    coordinationId: string;
+    coordinationReference: string;
+    issueId: string;
+    issueReference: string;
+    summary: string;
+    reason: string;
+    impact: string;
+    proposedChanges?: Record<string, unknown>;
+  }): Promise<{
+    requestId: string;
+    customerProjectId: string;
+    status: string;
+    currentRequirementsVersion: number;
+    scopeVersion: string;
+    scopeApproved: boolean;
+  }>;
+}
+
+export interface CoordinationRepositoryPort {
+  create(
+    input: Omit<
+      StructuralMepCoordinationEntity,
+      'id' | 'concurrencyVersion' | 'createdAt' | 'updatedAt'
+    >
+  ): Promise<StructuralMepCoordinationEntity>;
+  findById(coordinationId: string): Promise<StructuralMepCoordinationEntity | null>;
+  findByDesignPackage(
+    tenantId: string,
+    projectId: string,
+    designPackageId: string
+  ): Promise<StructuralMepCoordinationEntity | null>;
+  save(
+    entity: StructuralMepCoordinationEntity
+  ): Promise<StructuralMepCoordinationEntity>;
+  listByProject(
+    tenantId: string,
+    projectId: string
+  ): Promise<StructuralMepCoordinationEntity[]>;
+  listByArchitectOrSpecialist(
+    userId: string,
+    filters?: { projectId?: string; discipline?: string }
+  ): Promise<StructuralMepCoordinationEntity[]>;
+  listByCustomer(
+    customerUserId: string,
+    filters?: { projectId?: string }
+  ): Promise<StructuralMepCoordinationEntity[]>;
+  listAll(filters?: { projectId?: string }): Promise<StructuralMepCoordinationEntity[]>;
+}
+

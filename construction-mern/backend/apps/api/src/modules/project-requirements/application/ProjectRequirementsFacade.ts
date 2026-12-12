@@ -1241,6 +1241,157 @@ export class ProjectRequirementsFacade {
       scopeApproved: isScopeApproved,
     };
   }
+
+  async routeCoordinationRequirementsRevision(input: {
+    tenantId: string;
+    projectId: string;
+    actorUserId: string;
+    actorRole: string;
+    coordinationId: string;
+    coordinationReference: string;
+    issueId: string;
+    issueReference: string;
+    summary: string;
+    reason: string;
+    impact: string;
+    proposedChanges?: Record<string, unknown>;
+  }): Promise<SiteAssessmentRevisionRouteResult> {
+    const mapping = await ProjectScopeMappingModel.findOne({
+      tenantId: input.tenantId,
+      projectId: input.projectId,
+    });
+    if (!mapping || !mongoose.isValidObjectId(mapping.customerProjectId)) {
+      throw new ProjectRequirementsFacadeError(
+        'Canonical R01 CustomerProject is not bound to this project scope.',
+        404,
+        'PROJECT_BRIEF_NOT_FOUND'
+      );
+    }
+
+    const project = await CustomerProject.findById(mapping.customerProjectId);
+    if (!project || project.ownerId !== mapping.ownerId) {
+      throw new ProjectRequirementsFacadeError(
+        'Bound canonical CustomerProject not found.',
+        404,
+        'CANONICAL_PROJECT_NOT_FOUND'
+      );
+    }
+
+    const reason = input.reason?.trim() || '';
+    const impact = input.impact?.trim() || '';
+    const summary = input.summary?.trim() || '';
+    if (reason.length < 10) {
+      throw new ProjectRequirementsFacadeError(
+        'Revision referral reason must be at least 10 characters.',
+        400,
+        'REVISION_REASON_REQUIRED'
+      );
+    }
+    if (impact.length < 10) {
+      throw new ProjectRequirementsFacadeError(
+        'Revision impact description must be at least 10 characters.',
+        400,
+        'REVISION_IMPACT_REQUIRED'
+      );
+    }
+
+    let validatedChanges: Record<string, unknown> = {};
+    if (input.proposedChanges && Object.keys(input.proposedChanges).length > 0) {
+      const protectedErrors = validateNoProtectedFields(input.proposedChanges);
+      const { value, fields } = validateProjectBrief(
+        input.proposedChanges,
+        true,
+        project.currency
+      );
+      if (Object.keys(protectedErrors).length > 0 || Object.keys(fields).length > 0) {
+        throw new ProjectRequirementsFacadeError(
+          'Invalid proposed requirement revision fields.',
+          400,
+          'VALIDATION_ERROR',
+          { fields: { ...fields, ...protectedErrors } }
+        );
+      }
+      validatedChanges = value;
+    }
+
+    const now = new Date();
+    const requestId = randomUUID();
+    const isScopeApproved = Boolean(
+      project.scopeApproved || project.scopeApprovalStatus === 'approved'
+    );
+    const currentRequirementsVersion = Math.max(1, Number(project.requirementsVersion) || 1);
+
+    project.projectDetailRevisionRequests ||= [];
+    project.projectDetailRevisionRequests.push({
+      id: requestId,
+      status: 'pending',
+      source: 'structural_mep_coordination',
+      stage: isScopeApproved ? 'post_scope_approval' : 'pre_scope_approval',
+      coordinationId: input.coordinationId,
+      coordinationReference: input.coordinationReference,
+      issueId: input.issueId,
+      issueReference: input.issueReference,
+      summary: summary || reason,
+      changes: validatedChanges,
+      previousValue: snapshotProjectBrief(project),
+      reason,
+      impact,
+      baseScopeVersion: project.scopeVersion || 'v1.0',
+      proposedRequirementsVersion: currentRequirementsVersion + 1,
+      requestedBy: input.actorUserId,
+      requestedByRole: input.actorRole || 'architect',
+      requestedAt: now,
+    });
+    project.markModified('projectDetailRevisionRequests');
+
+    if (isScopeApproved) {
+      project.scopeVersions ||= [];
+      project.scopeVersions.push({
+        id: randomUUID(),
+        revisionRequestId: requestId,
+        scopeVersion: project.scopeVersion || 'v1.0',
+        requirementsVersion: currentRequirementsVersion + 1,
+        changes: validatedChanges,
+        status: 'revision_pending',
+        source: 'structural_mep_coordination',
+        coordinationReference: input.coordinationReference,
+        issueReference: input.issueReference,
+        reason,
+        impact,
+        requestedBy: input.actorUserId,
+        requestedAt: now,
+      });
+      project.markModified('scopeVersions');
+    }
+
+    project.notifications ||= [];
+    project.notifications.push({
+      id: randomUUID(),
+      type: 'project_revision_requested',
+      message: `Structural & MEP coordination issue ${input.issueReference} (${input.coordinationReference}) routed a requirements/scope revision request: ${summary || reason}`,
+      recipientId: project.ownerId,
+      createdAt: now,
+      readAt: null,
+    });
+
+    appendProjectActivity(
+      project,
+      input.actorUserId,
+      'Coordination requirements revision referral created',
+      `Coordination issue ${input.issueReference} routed a scope/requirements revision (${requestId}) without overwriting approved requirements v${currentRequirementsVersion}. Reason: ${reason}`
+    );
+
+    await project.save();
+
+    return {
+      requestId,
+      customerProjectId: project._id.toString(),
+      status: 'pending',
+      currentRequirementsVersion,
+      scopeVersion: project.scopeVersion || 'v1.0',
+      scopeApproved: isScopeApproved,
+    };
+  }
 }
 
 export const defaultProjectRequirementsFacade = new ProjectRequirementsFacade();

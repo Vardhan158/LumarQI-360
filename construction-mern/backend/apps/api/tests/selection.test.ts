@@ -83,6 +83,14 @@ import { LocalRequestDocumentStorage } from '../src/modules/architect-selection/
 import { OnboardingEligibilityAdapter } from '../src/modules/architect-selection/infrastructure/OnboardingEligibilityAdapter.js';
 import type { MembershipStore, Scope } from '../src/shared/security/access.js';
 
+// Session JWTs are delivered only via the HttpOnly auth_token cookie (never the JSON body).
+function authCookieToken(res: { headers: Record<string, unknown> }): string {
+  const raw = res.headers['set-cookie'];
+  const list = Array.isArray(raw) ? (raw as string[]) : raw ? [String(raw)] : [];
+  const cookie = list.find((c) => c.startsWith('auth_token='));
+  return cookie ? decodeURIComponent(cookie.split(';')[0].slice('auth_token='.length)) : '';
+}
+
 // Test-only in-memory repository implementations
 class MemUsers implements UserRepository {
   records = new Map<string, UserEntity>();
@@ -718,7 +726,7 @@ describe('Checkpoint 4: Project Requests & Engagement Management', () => {
       otp: reg.body.verification.devOtp,
     });
     expect(ver.status).toBe(200);
-    return { token: ver.body.token as string, userId: ver.body.user.id as string };
+    return { token: authCookieToken(ver), userId: ver.body.user.id as string };
   }
 
   async function createAdmin(email = 'admin@build360.test') {
@@ -734,7 +742,7 @@ describe('Checkpoint 4: Project Requests & Engagement Management', () => {
       authProvider: 'local',
     });
     const login = await request(app).post('/api/v1/auth/login').send({ identifier: email, password: 'AdminPass@123' });
-    return { token: login.body.token as string, userId: u.id };
+    return { token: authCookieToken(login), userId: u.id };
   }
 
   async function createArchitect(options: {
@@ -760,7 +768,7 @@ describe('Checkpoint 4: Project Requests & Engagement Management', () => {
       channel: 'email',
       otp: reg.body.verification.devOtp,
     });
-    const token = ver.body.token as string;
+    const token = authCookieToken(ver);
     const userId = ver.body.user.id as string;
 
     const saveRes = await request(app)

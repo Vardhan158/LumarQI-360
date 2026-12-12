@@ -58,7 +58,25 @@ export type ConsultationAuditAction =
   | 'architectural_drawing_deleted'
   | 'architectural_design_submitted'
   | 'architectural_design_requirements_revision_routed'
-  | 'architectural_design_tamper_blocked';
+  | 'architectural_design_tamper_blocked'
+  | 'coordination_initiated'
+  | 'coordination_specialist_requested'
+  | 'coordination_specialist_assigned'
+  | 'coordination_specialist_revoked'
+  | 'coordination_specialist_permissions_updated'
+  | 'coordination_document_uploaded'
+  | 'coordination_document_revision_uploaded'
+  | 'coordination_issue_created'
+  | 'coordination_issue_updated'
+  | 'coordination_issue_resolution_submitted'
+  | 'coordination_issue_verified'
+  | 'coordination_issue_resolved'
+  | 'coordination_issue_routed_to_design'
+  | 'coordination_issue_routed_to_requirements'
+  | 'coordination_signoff_recorded'
+  | 'coordination_signoff_invalidated'
+  | 'coordination_tamper_blocked'
+  | 'coordination_package_version_advanced';
 
 export type ConsultationNotificationType =
   | 'CONSULTATION_REQUESTED'
@@ -81,7 +99,21 @@ export type ConsultationNotificationType =
   | 'SITE_ASSESSMENT_INVESTIGATION_REQUESTED'
   | 'SITE_ASSESSMENT_INVESTIGATION_UPDATED'
   | 'ARCHITECTURAL_DESIGN_SUBMITTED'
-  | 'ARCHITECTURAL_DRAWING_REVISION_UPLOADED';
+  | 'ARCHITECTURAL_DRAWING_REVISION_UPLOADED'
+  | 'COORDINATION_INITIATED'
+  | 'SPECIALIST_ASSIGNED'
+  | 'SPECIALIST_ASSIGNMENT_REVOKED'
+  | 'COORDINATION_DELIVERABLE_SUBMITTED'
+  | 'COORDINATION_ISSUE_RESOLUTION_SUBMITTED'
+  | 'COORDINATION_ISSUE_RESOLVED'
+  | 'COORDINATION_SPECIALIST_ASSIGNED'
+  | 'COORDINATION_SPECIALIST_REVOKED'
+  | 'COORDINATION_DELIVERABLE_UPLOADED'
+  | 'COORDINATION_ISSUE_ASSIGNED'
+  | 'COORDINATION_ISSUE_UPDATED'
+  | 'COORDINATION_SIGN_OFF_RECORDED'
+  | 'COORDINATION_SIGN_OFF_RE_REVIEW_REQUIRED'
+  | 'COORDINATION_ARCHITECTURAL_REVISION_REQUIRED';
 
 export interface ConsultationRescheduleHistoryEntry {
   version: number;
