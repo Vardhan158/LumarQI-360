@@ -5,7 +5,7 @@ import { rateLimit } from 'express-rate-limit';
 import { pinoHttp } from 'pino-http';
 import mongoose from 'mongoose';
 import { config } from './config.js';
-import { authenticate, setSessionValidator } from './shared/security/auth.js';
+import { authenticate, setSessionValidator, verifyCsrf } from './shared/security/auth.js';
 import { moduleNames } from './modules/index.js';
 import { authorize, type MembershipStore } from './shared/security/access.js';
 import { membershipStore } from './shared/persistence/membership.js';
@@ -35,12 +35,19 @@ import {
   type ProjectBriefReadPort,
   RequirementsReviewService,
 } from './modules/architect-selection/index.js';
+import {
+  ConsultationPlanningService,
+  createArchitectConsultationRouter,
+  createCustomerConsultationRouter,
+  createDefaultConsultationPlanningService,
+} from './modules/consultation-planning/index.js';
 
 export interface CreateAppOptions {
   authService?: AuthService;
   onboardingService?: OnboardingService;
   architectSelectionService?: ArchitectSelectionService;
   requirementsReviewService?: RequirementsReviewService;
+  consultationPlanningService?: ConsultationPlanningService;
   projectBriefReadPort?: ProjectBriefReadPort;
   membershipVerifier?: MembershipStore;
 }
@@ -55,6 +62,8 @@ export function createApp(options: CreateAppOptions = {}) {
   const requirementsReviewService =
     options.requirementsReviewService ??
     createDefaultRequirementsReviewService(authService, options.projectBriefReadPort);
+  const consultationPlanningService =
+    options.consultationPlanningService ?? createDefaultConsultationPlanningService();
   if (options.architectSelectionService || !options.onboardingService) {
     onboardingService.setEngagementSummaryPort(
       new ArchitectSelectionSummaryAdapter(architectSelectionService)
@@ -68,11 +77,13 @@ export function createApp(options: CreateAppOptions = {}) {
     helmet(),
     cors({
       origin: config.WEB_ORIGIN,
+      credentials: true,
       exposedHeaders: ['Content-Disposition', 'Content-Type'],
     }),
     rateLimit({ windowMs: 60000, limit: 300 }),
     pinoHttp({ redact: ['req.headers.authorization', 'req.headers.cookie'] }),
-    express.json({ limit: '512kb' })
+    express.json({ limit: '512kb' }),
+    verifyCsrf
   );
 
   instance.get('/health/live', (_req, res) => {
@@ -96,6 +107,12 @@ export function createApp(options: CreateAppOptions = {}) {
     createArchitectSelectionDiscoveryRouter(architectSelectionService)
   );
   instance.use('/api/v1/customer', createCustomerSelectionRouter(architectSelectionService));
+  // Shared M05 Customer Consultation Planning routes (R01 + R02)
+  instance.use(
+    '/api/v1/customer/consultation-planning',
+    createCustomerConsultationRouter(consultationPlanningService)
+  );
+  instance.use('/api/v1/customer', createCustomerConsultationRouter(consultationPlanningService));
   // R01 Customer Project Creation, Ownership & Feasibility routes
   instance.use('/api/v1/customer', customerRouter);
   instance.use(
@@ -106,6 +123,7 @@ export function createApp(options: CreateAppOptions = {}) {
     '/api/v1/architect',
     createArchitectRequirementsReviewRouter(requirementsReviewService, options.membershipVerifier)
   );
+  instance.use('/api/v1/architect', createArchitectConsultationRouter(consultationPlanningService));
   instance.use('/api/v1/admin', createAdminSelectionRouter(architectSelectionService));
 
   // Architect onboarding, dashboard & admin credential verification routes
@@ -119,7 +137,8 @@ export function createApp(options: CreateAppOptions = {}) {
         status:
           name === 'onboarding' ||
           name === 'project-requirements' ||
-          name === 'architect-selection'
+          name === 'architect-selection' ||
+          name === 'consultation-planning'
             ? 'implemented'
             : 'not-implemented',
       }))

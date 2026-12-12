@@ -1177,4 +1177,39 @@
   color: #1e40af;
 }
 
+/* Checkpoint 6: Consultation Calendar & Scheduling */
+.consultation-calendar-day {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px;
+  background: #f8fafc;
+}
+
+.consultation-calendar-date {
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 8px;
+  font-size: 0.92rem;
+}
+
+.consultation-calendar-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.detail-meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  font-size: 0.88rem;
+}
+
+
 

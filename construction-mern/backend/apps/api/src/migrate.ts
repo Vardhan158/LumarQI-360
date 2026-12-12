@@ -26,6 +26,7 @@ import {
 import { CustomerProject } from './modules/customer/index.js';
 import { Organization, OrganizationMember } from './modules/organization/index.js';
 import { ProjectScopeMappingModel } from './modules/project-requirements/index.js';
+import { ConsultationAppointmentModel } from './modules/consultation-planning/index.js';
 import { Audit, Idempotency, Membership, Outbox } from './shared/persistence/records.js';
 
 await mongoose.connect(config.MONGO_URI, { autoIndex: false });
@@ -56,6 +57,7 @@ try {
     RequirementsReviewObservationModel,
     SelectionAuditModel,
     SelectionNotificationModel,
+    ConsultationAppointmentModel,
   ]) {
     await model.createCollection();
     await model.createIndexes();

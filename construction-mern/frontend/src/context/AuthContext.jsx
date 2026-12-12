@@ -5,7 +5,6 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(authService.getToken());
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [apiConnected, setApiConnected] = useState(false);
@@ -23,20 +22,14 @@ export function AuthProvider({ children }) {
         setApiConnected(isHealthy);
       }
 
-      const existingToken = authService.getToken();
-      if (existingToken) {
-        try {
-          const currentUser = await authService.getCurrentUser();
-          if (isMounted && currentUser) {
-            setUser(currentUser);
-            setToken(existingToken);
-          }
-        } catch {
-          if (isMounted) {
-            setUser(null);
-            setToken(null);
-            authService.removeToken();
-          }
+      try {
+        const currentUser = await authService.getCurrentUser();
+        if (isMounted && currentUser) {
+          setUser(currentUser);
+        }
+      } catch {
+        if (isMounted) {
+          setUser(null);
         }
       }
 
@@ -58,7 +51,6 @@ export function AuthProvider({ children }) {
     try {
       const data = await authService.login(identifier, password);
       setUser(data.user);
-      setToken(data.token);
       setPendingVerification(null);
       setIsLoading(false);
       return data;
@@ -114,7 +106,6 @@ export function AuthProvider({ children }) {
         });
       } else {
         setUser(data.user);
-        setToken(data.token);
         setPendingVerification(null);
       }
       setIsLoading(false);
@@ -132,7 +123,6 @@ export function AuthProvider({ children }) {
     try {
       const data = await authService.verifyOtp(payload);
       setUser(data.user);
-      setToken(data.token);
       setPendingVerification(null);
       setIsLoading(false);
       return data;
@@ -159,14 +149,12 @@ export function AuthProvider({ children }) {
   const logout = useCallback(async () => {
     await authService.logout();
     setUser(null);
-    setToken(null);
     setError(null);
   }, []);
 
   const logoutAll = useCallback(async () => {
     await authService.logoutAll();
     setUser(null);
-    setToken(null);
     setError(null);
   }, []);
 
@@ -182,7 +170,6 @@ export function AuthProvider({ children }) {
 
   const value = {
     user,
-    token,
     isAuthenticated: !!user,
     isLoading,
     error,

@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { AdminEngagementGovernancePanel } from '../components/AdminEngagementGovernancePanel';
 import { AdminVerificationPanel } from '../components/AdminVerificationPanel';
+import { ArchitectConsultationsPanel } from '../components/ArchitectConsultationsPanel';
 import { ArchitectDashboard } from '../components/ArchitectDashboard';
 import { ArchitectOnboardingWorkspace } from '../components/ArchitectOnboardingWorkspace';
 import { ArchitectProjectRequestsWorkspace } from '../components/ArchitectProjectRequestsWorkspace';
 import { ArchitectProjectsWorkspace } from '../components/ArchitectProjectsWorkspace';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
+import { CustomerConsultationsPanel } from '../components/CustomerConsultationsPanel';
 import { CustomerProjectsWorkspace } from '../components/CustomerProjectsWorkspace';
 import { CustomerSelectionWorkspace } from '../components/CustomerSelectionWorkspace';
 import { FeasibilityOwnershipPanel } from '../components/FeasibilityOwnershipPanel';
@@ -36,6 +38,7 @@ export function DashboardPage() {
         selectedSection === 'onboarding' ||
         selectedSection === 'project-requests' ||
         selectedSection === 'my-projects' ||
+        selectedSection === 'consultations' ||
         selectedSection === 'feasibility-reviews'
       ) {
         return selectedSection;
@@ -46,7 +49,8 @@ export function DashboardPage() {
       if (
         selectedSection === 'account' ||
         selectedSection === 'customer-briefs' ||
-        selectedSection === 'customer-projects'
+        selectedSection === 'customer-projects' ||
+        selectedSection === 'customer-consultations'
       ) {
         return selectedSection;
       }
@@ -177,6 +181,13 @@ export function DashboardPage() {
               </button>
               <button
                 type="button"
+                className={`top-nav-pill ${section === 'consultations' ? 'active' : ''}`}
+                onClick={() => setSection('consultations')}
+              >
+                Consultations
+              </button>
+              <button
+                type="button"
                 className={`top-nav-pill ${section === 'feasibility-reviews' ? 'active' : ''}`}
                 onClick={() => setSection('feasibility-reviews')}
               >
@@ -213,6 +224,13 @@ export function DashboardPage() {
                 onClick={() => setSection('customer-projects')}
               >
                 My Engagements
+              </button>
+              <button
+                type="button"
+                className={`top-nav-pill ${section === 'customer-consultations' ? 'active' : ''}`}
+                onClick={() => setSection('customer-consultations')}
+              >
+                Consultations
               </button>
             </>
           )}
@@ -297,6 +315,10 @@ export function DashboardPage() {
         />
       )}
 
+      {section === 'consultations' && user?.role === 'architect' && (
+        <ArchitectConsultationsPanel onBackToDashboard={() => setSection('dashboard')} />
+      )}
+
       {section === 'feasibility-reviews' && user?.role === 'architect' && (
         <FeasibilityOwnershipPanel role="architect" />
       )}
@@ -326,6 +348,12 @@ export function DashboardPage() {
             preselectedCustomerProjectId={preselectedR01ProjectId}
           />
         )}
+
+      {section === 'customer-consultations' && user?.role === 'client' && (
+        <CustomerConsultationsPanel
+          onNavigateToEngagements={() => setSection('customer-projects')}
+        />
+      )}
 
       {section === 'admin-verification' && user?.role === 'admin' && (
         <AdminVerificationPanel />

@@ -1,8 +1,22 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import type { RequestHandler } from 'express';
 import { config } from '../../config.js';
-import { verifyJwtToken } from '../../modules/auth/infrastructure/authUtils.js';
+import { parseCookies, verifyJwtToken } from '../../modules/auth/infrastructure/authUtils.js';
 import type { AccountStatus, SessionTokenClaims, UserRole } from '../../modules/auth/domain/types.js';
+
+export const AUTH_COOKIE_NAME = 'auth_token';
+export const CSRF_COOKIE_NAME = 'XSRF-TOKEN';
+
+const CSRF_EXEMPT_PATHS = new Set([
+  '/api/v1/auth/login',
+  '/api/v1/auth/register',
+  '/api/v1/auth/architect/register',
+  '/api/v1/auth/verify-otp',
+  '/api/v1/auth/resend-otp',
+  '/api/v1/auth/forgot-password',
+  '/api/v1/auth/reset-password',
+  '/api/v1/auth/idp/architect',
+]);
 
 export interface AuthenticatedPrincipal {
   sub: string;
@@ -32,8 +46,41 @@ if (config.OIDC_JWKS_URI) {
   }
 }
 
+export const verifyCsrf: RequestHandler = (req, res, next) => {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+    next();
+    return;
+  }
+
+  if (CSRF_EXEMPT_PATHS.has(req.path)) {
+    next();
+    return;
+  }
+
+  const cookies = parseCookies(req.headers.cookie);
+  if (cookies[AUTH_COOKIE_NAME]) {
+    const cookieCsrf = cookies[CSRF_COOKIE_NAME];
+    const headerCsrf = (req.headers['x-csrf-token'] || req.headers['x-xsrf-token']) as
+      | string
+      | undefined;
+
+    if (!cookieCsrf || !headerCsrf || headerCsrf !== cookieCsrf) {
+      res.status(403).json({
+        error: 'CSRF token validation failed',
+        code: 'CSRF_TOKEN_INVALID',
+      });
+      return;
+    }
+  }
+
+  next();
+};
+
 export const authenticate: RequestHandler = async (req, res, next) => {
-  const token = req.headers.authorization?.match(/^Bearer (\S+)$/i)?.[1];
+  const cookies = parseCookies(req.headers.cookie);
+  const cookieToken = cookies[AUTH_COOKIE_NAME];
+  const headerToken = req.headers.authorization?.match(/^Bearer (\S+)$/i)?.[1];
+  const token = cookieToken || headerToken;
   if (!token) {
     res.sendStatus(401);
     return;

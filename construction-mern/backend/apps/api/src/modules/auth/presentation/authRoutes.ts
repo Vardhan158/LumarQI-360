@@ -1,7 +1,14 @@
+import { randomBytes } from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { config } from '../../../config.js';
-import { authenticate, requireRole } from '../../../shared/security/auth.js';
+import {
+  AUTH_COOKIE_NAME,
+  authenticate,
+  CSRF_COOKIE_NAME,
+  requireRole,
+} from '../../../shared/security/auth.js';
+import { parseCookies } from '../infrastructure/authUtils.js';
 import { AuthService } from '../application/AuthService.js';
 import { AuthDomainError } from '../domain/errors.js';
 import type { RequestContext } from '../domain/types.js';
@@ -157,6 +164,52 @@ function getRequestContext(req: Request): RequestContext {
   };
 }
 
+function issueAuthCookies(res: Response, token: string): string {
+  const isProd = config.NODE_ENV === 'production';
+  const maxAgeMs = Math.max(1, config.SESSION_TTL_HOURS) * 60 * 60 * 1000;
+  const csrfToken = randomBytes(24).toString('hex');
+
+  res.cookie(AUTH_COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: isProd,
+    path: '/',
+    maxAge: maxAgeMs,
+  });
+
+  res.cookie(CSRF_COOKIE_NAME, csrfToken, {
+    httpOnly: false,
+    sameSite: 'lax',
+    secure: isProd,
+    path: '/',
+    maxAge: maxAgeMs,
+  });
+
+  return csrfToken;
+}
+
+function ensureCsrfCookie(req: Request, res: Response): string {
+  const cookies = parseCookies(req.headers.cookie);
+  if (cookies[CSRF_COOKIE_NAME]) {
+    return cookies[CSRF_COOKIE_NAME];
+  }
+  const csrfToken = randomBytes(24).toString('hex');
+  res.cookie(CSRF_COOKIE_NAME, csrfToken, {
+    httpOnly: false,
+    sameSite: 'lax',
+    secure: config.NODE_ENV === 'production',
+    path: '/',
+    maxAge: Math.max(1, config.SESSION_TTL_HOURS) * 60 * 60 * 1000,
+  });
+  return csrfToken;
+}
+
+function clearAuthCookies(res: Response): void {
+  const isProd = config.NODE_ENV === 'production';
+  res.clearCookie(AUTH_COOKIE_NAME, { httpOnly: true, sameSite: 'lax', secure: isProd, path: '/' });
+  res.clearCookie(CSRF_COOKIE_NAME, { httpOnly: false, sameSite: 'lax', secure: isProd, path: '/' });
+}
+
 function handleAuthError(res: Response, err: unknown, fallbackMessage: string): void {
   if (err instanceof AuthDomainError) {
     res.status(err.statusCode).json({
@@ -266,11 +319,13 @@ export function createAuthRouter(authService: AuthService): Router {
         return;
       }
 
+      const csrfToken = issueAuthCookies(res, result.session.token);
       res.status(200).json({
         status: 'success',
         requiresVerification: false,
         message: 'Identity provider authentication successful',
         token: result.session.token,
+        csrfToken,
         sessionId: result.session.sessionId,
         user: result.session.user,
       });
@@ -289,10 +344,12 @@ export function createAuthRouter(authService: AuthService): Router {
       }
 
       const session = await authService.verifyOtp(parsed.data, getRequestContext(req));
+      const csrfToken = issueAuthCookies(res, session.token);
       res.status(200).json({
         status: 'success',
         message: 'OTP verified and account activated',
         token: session.token,
+        csrfToken,
         sessionId: session.sessionId,
         user: session.user,
       });
@@ -337,10 +394,12 @@ export function createAuthRouter(authService: AuthService): Router {
         getRequestContext(req)
       );
 
+      const csrfToken = issueAuthCookies(res, session.token);
       res.status(200).json({
         status: 'success',
         message: 'Login successful',
         token: session.token,
+        csrfToken,
         sessionId: session.sessionId,
         user: session.user,
       });
@@ -355,6 +414,7 @@ export function createAuthRouter(authService: AuthService): Router {
       const userId = res.locals.subject as string;
       const sessionId = (res.locals.sessionId as string) || '';
       await authService.logout(sessionId, userId, getRequestContext(req));
+      clearAuthCookies(res);
       res.status(200).json({ status: 'success', message: 'Signed out successfully' });
     } catch (err) {
       handleAuthError(res, err, 'Logout failed');
@@ -366,6 +426,7 @@ export function createAuthRouter(authService: AuthService): Router {
     try {
       const userId = res.locals.subject as string;
       const revokedCount = await authService.logoutAll(userId, getRequestContext(req));
+      clearAuthCookies(res);
       res.status(200).json({
         status: 'success',
         message: 'All sessions revoked',
@@ -446,6 +507,7 @@ export function createAuthRouter(authService: AuthService): Router {
         }
         const userId = res.locals.subject as string;
         await authService.changePassword(userId, parsed.data, getRequestContext(req));
+        clearAuthCookies(res);
         res.status(200).json({
           status: 'success',
           message: 'Password updated. All active sessions have been revoked.',
@@ -457,11 +519,12 @@ export function createAuthRouter(authService: AuthService): Router {
   );
 
   // GET /api/v1/auth/me
-  router.get('/me', authenticate, async (_req: Request, res: Response): Promise<void> => {
+  router.get('/me', authenticate, async (req: Request, res: Response): Promise<void> => {
     try {
       const userId = res.locals.subject as string;
       const user = await authService.getProfile(userId);
-      res.status(200).json({ status: 'success', user });
+      const csrfToken = ensureCsrfCookie(req, res);
+      res.status(200).json({ status: 'success', user, csrfToken });
     } catch (err) {
       handleAuthError(res, err, 'Failed to fetch user profile');
     }
