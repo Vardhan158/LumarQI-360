@@ -3,9 +3,9 @@ import { useAuth } from '../context/AuthContext';
 import { InputField } from './InputField';
 import { Button } from './Button';
 
-export function VerifyOtpForm({ onBackToLogin }) {
+export function VerifyOtpForm({ onBackToLogin, initialEmail = '' }) {
   const { verifyAccount, resendOtp, isLoading, error, clearError } = useAuth();
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(initialEmail);
   const [otpCode, setOtpCode] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [isVerified, setIsVerified] = useState(false);

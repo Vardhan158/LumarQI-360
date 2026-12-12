@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { InputField } from './InputField';
 import { Button } from './Button';
 
-export function RegisterForm({ onSwitchToLogin }) {
+export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
   const { register, verifyAccount, resendOtp, isLoading, error, clearError } = useAuth();
   const [step, setStep] = useState('register'); // 'register' | 'verification' | 'success'
   const [formData, setFormData] = useState({
@@ -86,9 +86,7 @@ export function RegisterForm({ onSwitchToLogin }) {
         'client'
       );
       if (data.requireVerification) {
-        setStep('verification');
-        setCooldown(60);
-        setSuccessMsg('Account registered! A 6-digit OTP code has been dispatched to your email/mobile.');
+        onRegistrationSuccess(data.email || formData.email.trim());
       }
     } catch {
       // Handled in AuthContext

@@ -6,6 +6,7 @@ import { VerifyOtpForm } from '../components/VerifyOtpForm';
 
 export function LoginPage() {
   const [mode, setMode] = useState('login'); // 'login' | 'register' | 'forgot' | 'verify'
+  const [verificationEmail, setVerificationEmail] = useState('');
 
   const getHeaderTitle = () => {
     if (mode === 'register') return 'Create Account';
@@ -96,7 +97,13 @@ export function LoginPage() {
 
             <div className="w-full">
               {mode === 'register' && (
-                <RegisterForm onSwitchToLogin={() => setMode('login')} />
+                <RegisterForm
+                  onSwitchToLogin={() => setMode('login')}
+                  onRegistrationSuccess={(email) => {
+                    setVerificationEmail(email);
+                    setMode('verify');
+                  }}
+                />
               )}
 
               {mode === 'forgot' && (
@@ -104,7 +111,7 @@ export function LoginPage() {
               )}
 
               {mode === 'verify' && (
-                <VerifyOtpForm onBackToLogin={() => setMode('login')} />
+                <VerifyOtpForm initialEmail={verificationEmail} onBackToLogin={() => setMode('login')} />
               )}
 
               {mode === 'login' && (
