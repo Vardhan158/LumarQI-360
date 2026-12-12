@@ -50,7 +50,7 @@ export function VerifyOtpForm({ onBackToLogin }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+    <form onSubmit={handleSubmit} className="space-y-5" noValidate>
       {successMsg && (
         <div className="p-3 bg-blue-50 border border-blue-200 text-blue-800 text-xs rounded-lg font-medium">
           ℹ️ {successMsg}

@@ -71,7 +71,7 @@ export function ForgotPasswordForm({ onBackToLogin }) {
 
   if (step === 'reset') {
     return (
-      <form onSubmit={handleResetSubmit} className="space-y-4">
+      <form onSubmit={handleResetSubmit} className="space-y-5">
         {successMsg && (
           <div className="p-3 bg-blue-50 border border-blue-200 text-blue-800 text-xs rounded-lg font-medium">
             ℹ️ {successMsg}
@@ -152,7 +152,7 @@ export function ForgotPasswordForm({ onBackToLogin }) {
   }
 
   return (
-    <form onSubmit={handleRequestSubmit} className="space-y-4">
+    <form onSubmit={handleRequestSubmit} className="space-y-5">
       {error && (
         <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg flex items-center gap-2">
           <span>⚠️ {error}</span>
