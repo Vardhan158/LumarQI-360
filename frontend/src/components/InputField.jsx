@@ -22,7 +22,7 @@ export function InputField({
   const inputType = isPassword ? (showPassword ? 'text' : 'password') : type;
 
   return (
-    <div className="flex flex-col gap-[8px]">
+    <div className="flex flex-col" style={{ gap: '8px' }}>
       {label && (
         <label htmlFor={id || name} className="text-xs sm:text-sm font-bold text-slate-700 tracking-tight">
           {label} {required && <span className="text-red-500">*</span>}
@@ -39,7 +39,8 @@ export function InputField({
             value={value}
             onChange={onChange}
             disabled={disabled}
-            className={`w-full h-12 px-[16px] bg-slate-50/80 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all disabled:opacity-50 ${error ? 'border-red-500 bg-red-50/50' : ''}`}
+            className={`w-full h-12 bg-slate-50/80 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all disabled:opacity-50 ${error ? 'border-red-500 bg-red-50/50' : ''}`}
+            style={{ paddingLeft: '16px', paddingRight: '16px' }}
             required={required}
           >
             {options.map((opt) => (
@@ -58,7 +59,8 @@ export function InputField({
             disabled={disabled}
             required={required}
             rows={3}
-            className={`w-full px-[16px] py-3.5 bg-slate-50/80 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all disabled:opacity-50 ${error ? 'border-red-500 bg-red-50/50' : ''}`}
+            className={`w-full py-3.5 bg-slate-50/80 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all disabled:opacity-50 ${error ? 'border-red-500 bg-red-50/50' : ''}`}
+            style={{ paddingLeft: '16px', paddingRight: '16px' }}
           />
         ) : (
           <input
@@ -72,7 +74,8 @@ export function InputField({
             required={required}
             multiple={multiple}
             accept={accept}
-            className={`w-full h-12 px-[16px] bg-slate-50/80 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all disabled:opacity-50 ${icon ? 'pl-11' : ''} ${isPassword ? 'pr-11' : ''} ${error ? 'border-red-500 bg-red-50/50' : ''}`}
+            className={`w-full h-12 bg-slate-50/80 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all disabled:opacity-50 ${icon ? 'pl-11' : ''} ${isPassword ? 'pr-11' : ''} ${error ? 'border-red-500 bg-red-50/50' : ''}`}
+            style={{ paddingLeft: '16px', paddingRight: '16px' }}
           />
         )}
 
