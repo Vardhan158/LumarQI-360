@@ -23,6 +23,41 @@ function isDuplicateKeyError(err: unknown): boolean {
   );
 }
 
+function getUtcEpochMinutes(dateStr: string, timeStr: string, timeZone: string): number {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const [hour, minute] = timeStr.split(':').map(Number);
+  const targetTime = Date.UTC(year, month - 1, day, hour, minute);
+
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric', month: 'numeric', day: 'numeric',
+    hour: 'numeric', minute: 'numeric',
+    hour12: false
+  });
+
+  let guessEpoch = targetTime;
+  for (let i = 0; i < 3; i++) {
+    const parts = formatter.formatToParts(new Date(guessEpoch));
+    const p: Record<string, string> = {};
+    for (const part of parts) p[part.type] = part.value;
+
+    let h = parseInt(p.hour, 10);
+    if (h === 24) h = 0;
+
+    const guessLocalTime = Date.UTC(
+      parseInt(p.year, 10),
+      parseInt(p.month, 10) - 1,
+      parseInt(p.day, 10),
+      h,
+      parseInt(p.minute, 10)
+    );
+    const diff = targetTime - guessLocalTime;
+    if (diff === 0) break;
+    guessEpoch += diff;
+  }
+  return Math.floor(guessEpoch / 60000);
+}
+
 function mapConsultation(doc: ConsultationAppointmentDocument): ConsultationAppointmentEntity {
   const plain = doc.toObject<ConsultationAppointmentDocument & { _id: unknown }>({
     flattenMaps: true,
@@ -131,10 +166,22 @@ export class MongooseConsultationAppointmentRepository
       );
     }
     const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...rest } = entity;
+
+    let activeMinutes: number[] = [];
+    if (rest.consultationDate && rest.startTime && rest.endTime && rest.timezone) {
+      const sMin = getUtcEpochMinutes(rest.consultationDate, rest.startTime, rest.timezone);
+      const eMin = getUtcEpochMinutes(rest.consultationDate, rest.endTime, rest.timezone);
+      if (sMin < eMin) {
+        for (let i = sMin; i < eMin; i++) {
+          activeMinutes.push(i);
+        }
+      }
+    }
+
     try {
       const updated = await ConsultationAppointmentModel.findByIdAndUpdate(
         entity.id,
-        { $set: rest },
+        { $set: { ...rest, activeMinutes } },
         { new: true, runValidators: true }
       );
       if (!updated) {
