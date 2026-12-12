@@ -11,6 +11,7 @@ export function RegisterForm({ onSwitchToLogin }) {
     email: '',
     phone: '',
     password: '',
+    confirmPassword: '',
     role: 'client',
   });
   const [verificationCode, setVerificationCode] = useState('');
@@ -72,6 +73,9 @@ export function RegisterForm({ onSwitchToLogin }) {
       errors.password = 'Password is required';
     } else if (!strongPasswordRegex.test(formData.password)) {
       errors.password = 'Password must be at least 8 characters and include 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character';
+    }
+    if (formData.password !== formData.confirmPassword) {
+      errors.confirmPassword = 'Passwords do not match';
     }
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
@@ -250,10 +254,23 @@ export function RegisterForm({ onSwitchToLogin }) {
         name="password"
         label="Password"
         type="password"
-        placeholder="Min 8 chars (1 upper, 1 lower, 1 number, 1 symbol)"
+        placeholder="Enter your password"
         value={formData.password}
         onChange={handleChange}
         error={formErrors.password}
+        helperText="Must be at least 8 chars with uppercase, lowercase, number & special character"
+        required
+      />
+
+      <InputField
+        id="register-confirm-password"
+        name="confirmPassword"
+        label="Confirm Password"
+        type="password"
+        placeholder="Re-enter your password"
+        value={formData.confirmPassword}
+        onChange={handleChange}
+        error={formErrors.confirmPassword}
         required
       />
 
