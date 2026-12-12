@@ -136,7 +136,7 @@ function AppRoutes() {
 
 function MainContent() {
   return (
-    <div className="min-h-screen flex flex-col bg-slate-100 font-sans">
+    <div className="h-screen flex flex-col bg-slate-100 font-sans overflow-hidden">
       <Navbar />
       <AppRoutes />
     </div>

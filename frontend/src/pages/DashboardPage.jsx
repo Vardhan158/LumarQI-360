@@ -835,10 +835,10 @@ export function DashboardPage() {
   return (
     <div className="customer-dashboard flex w-full h-full relative bg-slate-50 font-[Poppins] [&_.font-black]:font-bold [&_.font-extrabold]:font-bold [&_.font-bold]:font-semibold">
       {/* Sidebar Overlay (Mobile) */}
-      <div className={`md:hidden fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm transition-opacity ${sidebarOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} onClick={() => setSidebarOpen(false)}></div>
+      <div className={`md:hidden fixed inset-0 top-[64px] z-40 bg-slate-900/40 backdrop-blur-sm transition-opacity ${sidebarOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} onClick={() => setSidebarOpen(false)}></div>
 
       {/* Sidebar */}
-      <aside className={`fixed md:relative inset-y-0 left-0 z-50 h-full bg-white border-r border-slate-200 flex flex-col transition-all duration-300 ease-in-out shrink-0 ${sidebarOpen ? 'w-64 translate-x-0' : '-translate-x-full w-64 md:translate-x-0 md:w-20'}`}>
+      <aside className={`fixed md:relative top-[64px] md:top-0 bottom-0 left-0 z-40 h-[calc(100vh-64px)] md:h-full bg-white border-r border-slate-200 flex flex-col transition-all duration-300 ease-in-out shrink-0 ${sidebarOpen ? 'w-64 translate-x-0' : '-translate-x-full w-64 md:translate-x-0 md:w-20'}`}>
         {/* Sidebar Toggle Area */}
         <div className="flex h-14 min-h-14 items-center justify-between border-b border-slate-100 shrink-0" style={{ paddingLeft: '24px', paddingRight: '16px' }}>
           <span className={`font-bold text-slate-800 text-sm tracking-tight transition-opacity duration-300 ${!sidebarOpen && 'md:opacity-0 md:w-0 overflow-hidden'}`}>Menu</span>
