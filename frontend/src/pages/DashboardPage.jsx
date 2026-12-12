@@ -20,6 +20,25 @@ import { NotificationsPanel } from '../components/customer/NotificationsPanel';
 import { Button } from '../components/Button';
 import { InputField } from '../components/InputField';
 import { AREA_UNITS, DIMENSION_UNITS, INTENDED_USES, OWNERSHIP_TYPES, PLOT_SHAPES, PROPERTY_TYPES } from '../config/projectCategories';
+import { Grid2x2, Building2, Handshake, ClipboardCheck, CreditCard, Folder, Bell, Headset, UserRound, ClipboardList } from 'lucide-react';
+
+function DashboardIcon({ name }) {
+  const iconMap = {
+    'grid-2x2': Grid2x2,
+    'building-2': Building2,
+    'handshake': Handshake,
+    'clipboard-check': ClipboardCheck,
+    'credit-card': CreditCard,
+    'folder': Folder,
+    'bell': Bell,
+    'headset': Headset,
+    'user-round': UserRound,
+    'clipboard-list': ClipboardList
+  };
+
+  const IconComponent = iconMap[name] || ClipboardList;
+  return <IconComponent size={16} className="inline-block mr-2" />;
+}
 
 function requestErrorMessage(error, section) {
   if (error?.message === 'Failed to fetch' || error instanceof TypeError) {
