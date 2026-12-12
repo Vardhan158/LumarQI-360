@@ -35,44 +35,121 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
 
   return (
     <div className="space-y-6">
-      {/* Hero Banner Card */}
-      <div className="bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-900 text-white rounded-2xl p-6 sm:p-8 shadow-lg">
-        <div className="inline-block bg-white/15 backdrop-blur-md px-3 py-1 rounded-full text-xs font-semibold tracking-wide uppercase mb-3">
-          Role R01 • Property Owner Portal
-        </div>
-        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mb-1">{project.name}</h2>
-        <div className="text-blue-100 text-sm sm:text-base mb-6">
-          <p className="flex items-start gap-2"><MapPin size={16} className="mt-0.5 shrink-0" />{addressParts.join(', ')}</p>
-          {!project.address && project.location && <p className="mt-1">Legacy location on record: {project.location}</p>}
-          <p className="mt-1">Plot shape: {project.plotShape || 'Not provided'} · Length: {project.plotLength != null && Number.isFinite(Number(project.plotLength)) ? `${Number(project.plotLength).toLocaleString()} ${project.dimensionUnit || 'Unit unavailable'}` : 'Not provided'} · Width: {project.plotWidth != null && Number.isFinite(Number(project.plotWidth)) ? `${Number(project.plotWidth).toLocaleString()} ${project.dimensionUnit || 'Unit unavailable'}` : 'Not provided'} · Area: {displayedArea}</p>
-          <p className="mt-1">Property type: {project.propertyType || 'Not provided'} · Intended use: {project.intendedUse || 'Not provided'}</p>
-          <p className="mt-1">Expected start: {project.expectedStartDate || 'Not provided'} · Expected completion: {project.expectedCompletionDate || 'Not provided'} · Estimated duration: {project.estimatedDurationDays != null ? `${project.estimatedDurationDays} calendar days` : 'Not provided'}</p>
-          {onEditProjectDetails && <button type="button" onClick={onEditProjectDetails} className="mt-2 underline underline-offset-2 hover:text-white">Edit Project Details</button>}
-          {onRequestProjectDetailsRevision && <button type="button" onClick={onRequestProjectDetailsRevision} className="mt-2 underline underline-offset-2 hover:text-white">Request Project Details Revision</button>}
+      {/* Premium White Project Summary Card */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+        {/* Header Title & Actions */}
+        <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-100">
+          <div>
+            <div className="inline-block bg-blue-50 text-blue-700 border border-blue-200 px-3 py-1 rounded-full text-xs font-bold tracking-wide uppercase mb-2">
+              Property Owner Portal
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">{project.name}</h2>
+            <p className="flex items-center gap-2 text-sm text-slate-500 mt-1 font-medium">
+              <MapPin size={16} className="shrink-0 text-slate-400" />
+              <span>{addressParts.join(', ')}</span>
+            </p>
+            {!project.address && project.location && (
+              <p className="text-xs text-slate-400 mt-1">Location record: {project.location}</p>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {onEditProjectDetails && (
+              <button
+                type="button"
+                onClick={onEditProjectDetails}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
+              >
+                Edit Project Details
+              </button>
+            )}
+            {onRequestProjectDetailsRevision && (
+              <button
+                type="button"
+                onClick={onRequestProjectDetailsRevision}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors cursor-pointer"
+              >
+                Request Revision
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className="pt-4 border-t border-white/20 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3">
-          {phases.map((ph, idx) => (
-            <div
-              key={ph.key}
-              className={`flex flex-col items-center text-center gap-1.5 ${
-                ph.done || project.currentPhase === ph.key ? 'opacity-100' : 'opacity-40'
-              }`}
-            >
+        {/* Structured Grid for Project Details */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 bg-slate-50/80 rounded-xl border border-slate-200/60 text-xs">
+          <div>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-0.5">Property Type</span>
+            <span className="font-bold text-slate-800">{project.propertyType || 'Not provided'}</span>
+          </div>
+
+          <div>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-0.5">Intended Use</span>
+            <span className="font-bold text-slate-800">{project.intendedUse || 'Not provided'}</span>
+          </div>
+
+          <div>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-0.5">Plot Shape & Size</span>
+            <span className="font-bold text-slate-800">{project.plotShape || 'Shape n/a'} ({displayedArea})</span>
+          </div>
+
+          <div>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-0.5">Ownership</span>
+            <span className="font-bold text-slate-800">{project.ownershipType || 'Not provided'}</span>
+          </div>
+
+          <div>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-0.5">Expected Start</span>
+            <span className="font-bold text-slate-800">{project.expectedStartDate || 'Not provided'}</span>
+          </div>
+
+          <div>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-0.5">Expected Completion</span>
+            <span className="font-bold text-slate-800">{project.expectedCompletionDate || 'Not provided'}</span>
+          </div>
+
+          <div>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-0.5">Estimated Duration</span>
+            <span className="font-bold text-slate-800">
+              {project.estimatedDurationDays != null ? `${project.estimatedDurationDays} calendar days` : 'Not provided'}
+            </span>
+          </div>
+
+          <div>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-0.5">Current Phase</span>
+            <span className="font-bold text-blue-700 capitalize">{project.currentPhase || 'Not provided'}</span>
+          </div>
+        </div>
+
+        {/* Phase Progress Bar */}
+        <div className="pt-2">
+          <div className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">Lifecycle Progress Tracker</div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3">
+            {phases.map((ph, idx) => (
               <div
-                className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs border-2 ${
+                key={ph.key}
+                className={`flex flex-col items-center text-center gap-1.5 p-2.5 rounded-xl border ${
                   ph.done
-                    ? 'bg-emerald-500 border-emerald-400 text-white'
+                    ? 'bg-emerald-50/50 border-emerald-200 text-emerald-900'
                     : project.currentPhase === ph.key
-                    ? 'bg-amber-500 border-amber-400 text-white'
-                    : 'bg-white/10 border-white/40 text-white'
+                    ? 'bg-amber-50/50 border-amber-200 text-amber-900 font-bold'
+                    : 'bg-slate-50 border-slate-200/60 text-slate-400'
                 }`}
               >
-                {ph.done ? <Check size={14} /> : idx + 1}
+                <div
+                  className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs ${
+                    ph.done
+                      ? 'bg-emerald-600 text-white'
+                      : project.currentPhase === ph.key
+                      ? 'bg-amber-500 text-white'
+                      : 'bg-slate-200 text-slate-500'
+                  }`}
+                >
+                  {ph.done ? <Check size={14} /> : idx + 1}
+                </div>
+                <span className="text-[10px] font-semibold leading-tight">{ph.label}</span>
               </div>
-              <span className="text-[11px] font-medium leading-tight">{ph.label}</span>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
 
