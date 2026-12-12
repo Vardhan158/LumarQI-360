@@ -19,7 +19,7 @@ function MainContent() {
   return (
     <div className="min-h-screen flex flex-col bg-slate-100 font-sans">
       <Navbar />
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6">
+      <main className={`flex-1 w-full mx-auto p-4 sm:p-6 ${!isAuthenticated ? 'flex flex-col items-center justify-center min-h-[calc(100vh-5rem)]' : 'max-w-7xl'}`}>
         {isAuthenticated ? (
           user?.role === 'architect' ? (
             <FeasibilityReviewPanel role="architect" />

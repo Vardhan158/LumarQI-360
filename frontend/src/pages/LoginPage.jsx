@@ -22,8 +22,8 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex-1 w-full flex items-center justify-center py-6 px-4 sm:px-6 lg:px-8 font-sans my-auto">
-      <div className="max-w-4xl w-full grid grid-cols-1 md:grid-cols-12 bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden">
+    <div className="w-full flex items-center justify-center py-4 px-4 sm:px-6 lg:px-8 font-sans mx-auto">
+      <div className="max-w-4xl w-full grid grid-cols-1 md:grid-cols-12 bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden mx-auto">
 
         {/* Left Construction-Specific Branding Panel */}
         <div className="hidden md:flex md:col-span-5 bg-slate-900 text-white p-8 sm:p-10 flex-col justify-between relative overflow-hidden">
