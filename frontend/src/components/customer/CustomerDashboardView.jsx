@@ -3,11 +3,11 @@ import { Button } from '../Button';
 import { getProjectMilestoneProgress, getUpcomingProjectActivities } from '../../utils/milestoneProgress';
 import { MapPin, Folder, CircleCheck, Layers3, ClipboardCheck, Wallet, BadgeDollarSign, CircleDollarSign, CreditCard, ChartNoAxesCombined, ArrowRight, Building2 } from 'lucide-react';
 
-function KpiLabel({ children, icon: Icon, muted = false }) {
+function KpiLabel({ children, icon: Icon, colorClass = 'bg-slate-100 text-slate-600' }) {
   return (
-    <div className="dashboard-kpi__header flex items-center justify-between gap-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+    <div className="dashboard-kpi__header flex items-center justify-between gap-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
       <span>{children}</span>
-      <span className={`dashboard-kpi__icon grid size-7 shrink-0 place-items-center rounded-[10px] ${muted ? 'bg-slate-100 text-slate-400' : 'bg-slate-100 text-slate-700'}`}>
+      <span className={`dashboard-kpi__icon grid size-7 shrink-0 place-items-center rounded-[10px] ${colorClass}`}>
         <Icon size={16} />
       </span>
     </div>
@@ -301,31 +301,31 @@ export function CustomerDashboardView({
         <div className="dashboard-kpi-panels flex flex-col gap-5">
         <div className="dashboard-kpi-grid dashboard-kpi-grid--overview grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
           <div className="dashboard-kpi min-w-0 min-h-[120px] !bg-white !p-6 rounded-xl border border-t-[3px] border-slate-200 border-t-blue-500 shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg">
-            <KpiLabel icon={Folder}>Active Projects</KpiLabel>
+            <KpiLabel icon={Folder} colorClass="bg-blue-50 text-blue-600">Active Projects</KpiLabel>
             <div className="dashboard-kpi__value text-2xl font-semibold tracking-tight text-slate-900 mt-1 mb-2">{activeProjectsCount ?? 'Unavailable'}</div>
             <span className="text-xs text-slate-500 font-medium mt-auto">Authorized projects in progress</span>
           </div>
 
           <div className="dashboard-kpi min-w-0 min-h-[120px] !bg-white !p-6 rounded-xl border border-t-[3px] border-slate-200 border-t-emerald-500 shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg">
-            <KpiLabel icon={CircleCheck}>Completed Projects</KpiLabel>
+            <KpiLabel icon={CircleCheck} colorClass="bg-emerald-50 text-emerald-600">Completed Projects</KpiLabel>
             <div className="dashboard-kpi__value text-2xl font-semibold tracking-tight text-slate-900 mt-1 mb-2">{completedProjectsCount ?? 'Unavailable'}</div>
             <span className="text-xs text-slate-500 font-medium mt-auto">Projects through handover</span>
           </div>
 
-          <div className="dashboard-kpi min-w-0 min-h-[120px] !bg-white !p-6 rounded-xl border border-t-[3px] border-slate-200 border-t-indigo-500 shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg">
-            <KpiLabel icon={Layers3}>Total Projects</KpiLabel>
+          <div className="dashboard-kpi min-w-0 min-h-[120px] !bg-white !p-6 rounded-xl border border-t-[3px] border-slate-200 border-t-slate-400 shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg">
+            <KpiLabel icon={Layers3} colorClass="bg-slate-100 text-slate-700">Total Projects</KpiLabel>
             <div className="dashboard-kpi__value text-2xl font-semibold tracking-tight text-slate-900 mt-1 mb-2">{totalProjectsCount ?? 'Unavailable'}</div>
             <span className="text-xs text-slate-500 font-medium mt-auto">All authorized projects</span>
           </div>
 
           <div className={`dashboard-kpi min-w-0 min-h-[120px] !bg-white !p-6 rounded-xl border border-t-[3px] border-slate-200 ${approvalsLoaded && pendingApprovalsCount > 0 ? 'border-t-amber-500' : 'border-t-slate-300'} shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg`}>
-            <KpiLabel icon={ClipboardCheck} muted={!approvalsLoaded || pendingApprovalsCount === 0}>Pending Approvals</KpiLabel>
+            <KpiLabel icon={ClipboardCheck} colorClass={approvalsLoaded && pendingApprovalsCount > 0 ? 'bg-amber-50 text-amber-600' : 'bg-slate-100 text-slate-400'}>Pending Approvals</KpiLabel>
             <div className={`dashboard-kpi__value text-2xl font-semibold tracking-tight mt-1 mb-2 ${approvalsLoaded && pendingApprovalsCount > 0 ? 'text-amber-600' : 'text-slate-900'}`}>{approvalsLoaded ? pendingApprovalsCount : 'Unavailable'}</div>
             <span className={`text-xs font-medium mt-auto ${approvalsLoaded && pendingApprovalsCount > 0 ? 'text-amber-700' : 'text-slate-500'}`}>{!approvalsLoaded ? 'Approval status unavailable' : pendingApprovalsCount === 0 ? 'No approvals to review' : 'Requires owner sign-off'}</span>
           </div>
 
-          <div className="dashboard-kpi min-w-0 min-h-[120px] !bg-white !p-6 rounded-xl border border-t-[3px] border-slate-200 border-t-sky-500 shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg">
-            <KpiLabel icon={ChartNoAxesCombined}>
+          <div className="dashboard-kpi min-w-0 min-h-[120px] !bg-white !p-6 rounded-xl border border-t-[3px] border-slate-200 border-t-emerald-500 shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg">
+            <KpiLabel icon={ChartNoAxesCombined} colorClass="bg-emerald-50 text-emerald-600">
               {activeProject ? `${activeProject.name || 'Project name'} Milestone Progress` : 'Milestone Progress'}
             </KpiLabel>
             {overallProgress == null ? (
@@ -346,20 +346,20 @@ export function CustomerDashboardView({
         <section className="dashboard-financial-group" aria-labelledby="dashboard-financial-heading">
           <h3 id="dashboard-financial-heading" className="mb-3 text-[13px] font-semibold text-slate-700">Financial Summary</h3>
           <div className="dashboard-kpi-grid dashboard-kpi-grid--financial grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
-          <div className={`dashboard-kpi min-w-0 min-h-[120px] !bg-white !p-6 rounded-xl border border-t-[3px] border-slate-200 ${hasEstimatedBudget ? 'border-t-violet-500' : 'border-t-slate-300'} shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg`}>
-            <KpiLabel icon={Wallet} muted={!hasEstimatedBudget}>Initial Estimated Budget</KpiLabel>
+          <div className={`dashboard-kpi min-w-0 min-h-[120px] !bg-white !p-6 rounded-xl border border-t-[3px] border-slate-200 ${hasEstimatedBudget ? 'border-t-indigo-500' : 'border-t-slate-300'} shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg`}>
+            <KpiLabel icon={Wallet} colorClass={hasEstimatedBudget ? 'bg-indigo-50 text-indigo-600' : 'bg-slate-100 text-slate-400'}>Initial Estimated Budget</KpiLabel>
             <div className={`dashboard-kpi__value text-xl font-semibold tracking-tight mt-1 mb-2 ${hasEstimatedBudget ? 'text-slate-900' : 'text-slate-500'}`}>{projectDataUnavailable ? 'Unavailable' : formatTotals(estimatedBudgetByCurrency, 'No project budgets yet')}</div>
             <span className="text-xs text-slate-500 font-medium mt-auto">Customer estimates from saved projects</span>
           </div>
 
-          <div className={`dashboard-kpi min-w-0 min-h-[120px] !bg-white !p-6 rounded-xl border border-t-[3px] border-slate-200 ${hasApprovedCost ? 'border-t-teal-600' : 'border-t-slate-300'} shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg`}>
-            <KpiLabel icon={BadgeDollarSign} muted={!hasApprovedCost}>Approved Project Cost</KpiLabel>
+          <div className={`dashboard-kpi min-w-0 min-h-[120px] !bg-white !p-6 rounded-xl border border-t-[3px] border-slate-200 ${hasApprovedCost ? 'border-t-blue-600' : 'border-t-slate-300'} shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg`}>
+            <KpiLabel icon={BadgeDollarSign} colorClass={hasApprovedCost ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-400'}>Approved Project Cost</KpiLabel>
             <div className={`dashboard-kpi__value text-xl font-semibold tracking-tight mt-1 mb-2 ${hasApprovedCost ? 'text-slate-900' : 'text-slate-500'}`}>{projectDataUnavailable ? 'Unavailable' : formatTotals(approvedCostByCurrency, 'No approved project costs yet')}</div>
             <span className="text-xs text-slate-500 font-medium mt-auto">Signed contractor quote plus approved changes</span>
           </div>
 
           <div className={`dashboard-kpi min-w-0 min-h-[120px] !bg-white !p-6 rounded-xl border border-t-[3px] border-slate-200 ${hasPaidAmount ? 'border-t-emerald-600' : 'border-t-slate-300'} shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg`}>
-            <KpiLabel icon={CircleDollarSign} muted={!hasPaidAmount}>Total Paid</KpiLabel>
+            <KpiLabel icon={CircleDollarSign} colorClass={hasPaidAmount ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-400'}>Total Paid</KpiLabel>
             <div className={`dashboard-kpi__value text-xl font-semibold tracking-tight mt-1 mb-2 ${hasPaidAmount ? 'text-emerald-600' : 'text-slate-500'}`}>
               {financialPaid}
             </div>
@@ -367,12 +367,12 @@ export function CustomerDashboardView({
             {financialSummaryError && <RetryState error={financialSummaryError} stale={financialSummaryLoaded} loading={financialSummaryLoading} onRetry={onRetryFinancialSummary} />}
           </div>
 
-          <div className={`dashboard-kpi min-w-0 min-h-[120px] !bg-white !p-6 rounded-xl border border-t-[3px] border-slate-200 ${hasOutstandingAmount ? 'border-t-blue-600' : 'border-t-slate-300'} shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg`}>
-            <KpiLabel icon={CreditCard} muted={!hasOutstandingAmount}>Outstanding Amount</KpiLabel>
-            <div className={`dashboard-kpi__value text-xl font-semibold tracking-tight mt-1 mb-2 ${hasOutstandingAmount ? 'text-blue-600' : 'text-slate-500'}`}>
+          <div className={`dashboard-kpi min-w-0 min-h-[120px] !bg-white !p-6 rounded-xl border border-t-[3px] border-slate-200 ${hasOutstandingAmount ? 'border-t-amber-600' : 'border-t-slate-300'} shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg`}>
+            <KpiLabel icon={CreditCard} colorClass={hasOutstandingAmount ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-400'}>Outstanding Amount</KpiLabel>
+            <div className={`dashboard-kpi__value text-xl font-semibold tracking-tight mt-1 mb-2 ${hasOutstandingAmount ? 'text-amber-700' : 'text-slate-500'}`}>
               {financialOutstanding}
             </div>
-            <span className={`text-xs font-medium mt-auto ${hasOutstandingAmount ? 'text-blue-700' : 'text-slate-500'}`}>Payable invoices less confirmed payments and credits</span>
+            <span className={`text-xs font-medium mt-auto ${hasOutstandingAmount ? 'text-amber-700' : 'text-slate-500'}`}>Payable invoices less confirmed payments and credits</span>
             {financialSummaryError && <RetryState error={financialSummaryError} stale={financialSummaryLoaded} loading={financialSummaryLoading} onRetry={onRetryFinancialSummary} />}
           </div>
           </div>
