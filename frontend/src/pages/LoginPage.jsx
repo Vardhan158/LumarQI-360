@@ -45,16 +45,10 @@ export function LoginPage() {
             </p>
           </div>
 
-          {/* Enterprise Metrics Highlight Box */}
-          <div className="relative z-10 p-4 rounded-2xl bg-slate-800/60 border border-slate-700/80 backdrop-blur-sm grid grid-cols-2 gap-4 text-left">
-            <div>
-              <p className="text-2xl font-black text-blue-400">48+</p>
-              <p className="text-[11px] text-slate-400 font-medium">Active Megaprojects</p>
-            </div>
-            <div>
-              <p className="text-2xl font-black text-emerald-400">99.8%</p>
-              <p className="text-[11px] text-slate-400 font-medium">Statutory Compliance</p>
-            </div>
+          {/* Enterprise Platform Governance Card */}
+          <div className="relative z-10 p-4 rounded-2xl bg-slate-800/60 border border-slate-700/80 backdrop-blur-sm text-left space-y-1.5">
+            <p className="text-xs font-bold text-blue-400 tracking-wide uppercase">Enterprise Security & Governance</p>
+            <p className="text-xs text-slate-300 leading-relaxed">Role-based project governance, encrypted audit trails, and automated municipal work-holds.</p>
           </div>
 
           <div className="relative z-10 space-y-3 pt-4 border-t border-slate-800 text-xs text-slate-300 font-medium mt-auto">
