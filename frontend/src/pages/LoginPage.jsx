@@ -26,7 +26,7 @@ export function LoginPage() {
       <div className="max-w-[1100px] w-full grid grid-cols-1 md:grid-cols-12 bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden mx-auto">
 
         {/* Left Construction-Specific Branding Panel */}
-        <div className="hidden md:flex md:col-span-5 bg-slate-900 text-white p-10 flex-col justify-between relative overflow-hidden">
+        <div className="hidden md:flex md:col-span-5 bg-slate-900 text-white p-[40px] flex-col justify-between relative overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-br from-blue-950 via-slate-900 to-slate-950 z-0"></div>
           <div className="absolute -bottom-20 -right-20 w-80 h-80 bg-blue-600/20 rounded-full blur-3xl"></div>
 
@@ -62,7 +62,7 @@ export function LoginPage() {
         </div>
 
         {/* Right Form Panel */}
-        <div className="md:col-span-7 p-10 flex flex-col justify-between bg-white">
+        <div className="md:col-span-7 p-[40px] flex flex-col justify-between bg-white">
           <div>
             <div className="mb-6 flex items-center justify-between gap-4">
               <div>
@@ -110,7 +110,7 @@ export function LoginPage() {
             </div>
           </div>
 
-          <div className="mt-8 pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 font-medium">
+          <div className="mt-[24px] pt-[24px] border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 font-medium">
             <span>© 2026 LumarQI Technologies Inc.</span>
             <span>Secure Enterprise Authentication</span>
           </div>

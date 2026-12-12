@@ -45,7 +45,7 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+    <form onSubmit={handleSubmit} className="space-y-[20px]" noValidate>
       {error && (
         <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-center gap-2">
           <span>⚠️ {error}</span>
