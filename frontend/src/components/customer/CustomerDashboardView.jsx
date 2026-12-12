@@ -337,45 +337,61 @@ export function CustomerDashboardView({
     <div className="customer-dashboard-view flex flex-col gap-6">
       {/* Elevate Active Holds & Blocker Notices (Above the Fold) */}
       {activeBlockers.length > 0 && (
-        <div className="bg-red-50/90 border-2 border-red-200 rounded-2xl p-5 shadow-xs text-xs space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-red-200/80 pb-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-red-100 text-red-700 flex items-center justify-center shrink-0 font-bold">
+        <div
+          className="bg-red-50/90 border border-red-200/90 rounded-2xl shadow-xs text-xs space-y-4"
+          style={{ padding: '24px' }}
+        >
+          {/* Header */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-red-200/70 pb-3.5">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-red-100 text-red-700 flex items-center justify-center shrink-0 font-bold border border-red-200">
                 <AlertTriangle size={18} />
               </div>
               <div>
-                <h3 className="font-extrabold text-red-950 text-sm">Attention Required: {activeBlockers.length} Active Hold & Action Item(s)</h3>
+                <h3 className="font-bold text-red-950 text-sm leading-tight">Attention Required: {activeBlockers.length} Active Hold & Action Item(s)</h3>
                 <p className="text-red-700 text-xs mt-0.5">Critical project progression items require your resolution to continue.</p>
               </div>
             </div>
-            <span className="px-3 py-1 bg-red-100 text-red-800 font-bold rounded-md uppercase tracking-wider text-[10px]">
+            <span className="px-3 py-1 bg-red-100 text-red-800 font-bold rounded-lg uppercase tracking-wider text-[10px] border border-red-200 shrink-0">
               Action Required
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {/* Items List */}
+          <div className={activeBlockers.length === 1 ? 'space-y-3' : 'grid grid-cols-1 md:grid-cols-2 gap-4'}>
             {activeBlockers.map((b) => (
-              <div key={b.id} className="bg-white p-3.5 rounded-xl border border-red-200/80 shadow-xs flex flex-col justify-between gap-3">
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="font-bold text-slate-900 text-xs truncate">{b.projectName}</span>
-                    <span className="px-2 py-0.5 bg-amber-100 text-amber-900 font-bold text-[9px] rounded uppercase tracking-wider">
+              <div
+                key={b.id}
+                style={{ padding: '16px 20px' }}
+                className={`bg-white rounded-xl border border-red-200/80 shadow-2xs flex ${
+                  activeBlockers.length === 1
+                    ? 'flex-col sm:flex-row sm:items-center justify-between gap-4'
+                    : 'flex-col justify-between gap-3'
+                }`}
+              >
+                <div className="space-y-1 flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="px-2 py-0.5 bg-amber-100 text-amber-900 font-bold text-[9px] rounded uppercase tracking-wider shrink-0">
                       {b.actionOwner}
                     </span>
+                    <span className="font-bold text-slate-900 text-xs truncate">{b.projectName}</span>
                   </div>
                   <h4 className="font-bold text-red-900 text-xs">{b.title}</h4>
-                  <p className="text-slate-600 text-[11px] mt-1">{b.description}</p>
+                  <p className="text-slate-600 text-[11px] leading-relaxed">{b.description}</p>
                 </div>
                 <Button
                   size="small"
                   variant="danger"
-                  className="w-full text-xs min-h-[36px]"
+                  className={`${activeBlockers.length === 1 ? 'px-5 whitespace-nowrap shrink-0 self-end sm:self-center' : 'w-full text-xs min-h-[36px]'}`}
                   onClick={() => {
                     onSelectProject(b.projectId);
                     if (b.actionTab) onNavigateNav(b.actionTab);
                   }}
                 >
-                  {b.actionLabel} <ArrowRight size={12} className="shrink-0 ml-1" />
+                  <span className="flex items-center gap-1.5">
+                    <span>{b.actionLabel}</span>
+                    <ArrowRight size={12} className="shrink-0" />
+                  </span>
                 </Button>
               </div>
             ))}
