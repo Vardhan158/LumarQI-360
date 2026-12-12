@@ -1,18 +1,27 @@
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1';
 
+let memoryCsrfToken = null;
+
 function getCsrfTokenFromCookie() {
-  if (typeof document === 'undefined') return '';
+  if (typeof document === 'undefined') return memoryCsrfToken || '';
   const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
-  return match ? decodeURIComponent(match[1]) : '';
+  return match ? decodeURIComponent(match[1]) : memoryCsrfToken || '';
+}
+
+function getToken() {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem('auth_token');
 }
 
 async function request(endpoint, options = {}) {
   const method = (options.method || 'GET').toUpperCase();
   const isMutation = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
   const csrfToken = getCsrfTokenFromCookie();
+  const token = getToken();
 
   const headers = {
     'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(isMutation && csrfToken ? { 'x-csrf-token': csrfToken } : {}),
     ...options.headers,
   };
@@ -129,10 +138,12 @@ export const customerService = {
     if (coOwnerId) formData.append('coOwnerId', coOwnerId);
 
     const csrfToken = getCsrfTokenFromCookie();
+    const token = getToken();
     const response = await fetch(`${API_BASE_URL}/customer/projects/${projectId}/ownership-documents`, {
       method: 'POST',
       credentials: 'include',
       headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
       },
       body: formData,
@@ -177,10 +188,12 @@ export const customerService = {
     if (category) formData.append('category', category);
 
     const csrfToken = getCsrfTokenFromCookie();
+    const token = getToken();
     const response = await fetch(`${API_BASE_URL}/customer/projects/${projectId}/requirement-documents`, {
       method: 'POST',
       credentials: 'include',
       headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
       },
       body: formData,
@@ -193,8 +206,12 @@ export const customerService = {
 
   async downloadRequirementDocument(projectId, documentId, { view = false } = {}) {
     const query = view ? '?view=true' : '';
+    const token = getToken();
     const response = await fetch(`${API_BASE_URL}/customer/projects/${projectId}/requirement-documents/${documentId}/content${query}`, {
       credentials: 'include',
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
     });
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
@@ -220,8 +237,12 @@ export const customerService = {
 
   async downloadOwnershipDocument(projectId, documentId, { view = false } = {}) {
     const query = view ? '?view=true' : '';
+    const token = getToken();
     const response = await fetch(`${API_BASE_URL}/customer/projects/${projectId}/ownership-documents/${documentId}/content${query}`, {
       credentials: 'include',
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
     });
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
