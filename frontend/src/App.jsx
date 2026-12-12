@@ -23,16 +23,20 @@ function AppRoutes() {
   }
 
   const renderDashboard = () => (
-    <main className="flex-1 max-w-[1600px] w-full mx-auto" style={{ padding: '24px' }}>
+    <main className="flex-1 flex w-full max-w-[1600px] mx-auto h-[calc(100vh-64px)] overflow-hidden bg-slate-50">
       {user?.role === 'architect' ? (
-        <FeasibilityReviewPanel role="architect" />
+        <div className="w-full h-full overflow-y-auto" style={{ padding: '24px' }}>
+          <FeasibilityReviewPanel role="architect" />
+        </div>
       ) : ['client', 'admin'].includes(user?.role) ? (
         <DashboardPage />
       ) : (
-        <section className="max-w-xl mx-auto mt-12 rounded-xl border border-amber-200 bg-amber-50 p-6 text-center">
-          <h1 className="text-lg font-bold text-slate-900">Access Denied</h1>
-          <p className="mt-2 text-sm text-slate-600">Your account does not have access to the Customer Workspace.</p>
-        </section>
+        <div className="w-full h-full overflow-y-auto" style={{ padding: '24px' }}>
+          <section className="max-w-xl mx-auto mt-12 rounded-xl border border-amber-200 bg-amber-50 p-6 text-center">
+            <h1 className="text-lg font-bold text-slate-900">Access Denied</h1>
+            <p className="mt-2 text-sm text-slate-600">Your account does not have access to the Customer Workspace.</p>
+          </section>
+        </div>
       )}
     </main>
   );
