@@ -26,14 +26,14 @@ export function LoginPage() {
       <div className="max-w-[1100px] w-full grid grid-cols-1 md:grid-cols-12 bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden mx-auto">
 
         {/* Left Construction-Specific Branding Panel */}
-        <div className="hidden md:flex md:col-span-5 bg-slate-900 text-white p-[40px] flex-col justify-between relative overflow-hidden h-full" style={{ padding: '40px' }}>
+        <div className="hidden md:flex md:col-span-5 bg-slate-900 text-white flex-col relative overflow-hidden h-full" style={{ padding: '40px', gap: '32px' }}>
           <div className="absolute inset-0 bg-gradient-to-br from-blue-950 via-slate-900 to-slate-950 z-0"></div>
           <div className="absolute -bottom-20 -right-20 w-80 h-80 bg-blue-600/20 rounded-full blur-3xl"></div>
 
           {/* Blueprint Grid Overlay Pattern */}
           <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#3b82f6_1px,transparent_1px)] [background-size:16px_16px] z-0"></div>
 
-          <div className="relative z-10 space-y-6">
+          <div className="relative z-10 space-y-4">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-blue-500/10 border border-blue-400/20 rounded-full text-blue-400 text-xs font-semibold tracking-wide">
               <span>🏗️ Enterprise Construction Platform</span>
             </div>
@@ -45,7 +45,19 @@ export function LoginPage() {
             </p>
           </div>
 
-          <div className="relative z-10 space-y-3.5 pt-6 border-t border-slate-800 text-xs text-slate-300 font-medium">
+          {/* Enterprise Metrics Highlight Box */}
+          <div className="relative z-10 p-4 rounded-2xl bg-slate-800/60 border border-slate-700/80 backdrop-blur-sm grid grid-cols-2 gap-4 text-left">
+            <div>
+              <p className="text-2xl font-black text-blue-400">48+</p>
+              <p className="text-[11px] text-slate-400 font-medium">Active Megaprojects</p>
+            </div>
+            <div>
+              <p className="text-2xl font-black text-emerald-400">99.8%</p>
+              <p className="text-[11px] text-slate-400 font-medium">Statutory Compliance</p>
+            </div>
+          </div>
+
+          <div className="relative z-10 space-y-3 pt-4 border-t border-slate-800 text-xs text-slate-300 font-medium mt-auto">
             <div className="flex items-center gap-3">
               <span className="text-blue-400 font-bold">✓</span> Real-Time BIM & Blueprint Versioning
             </div>
