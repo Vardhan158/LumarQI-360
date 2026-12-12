@@ -1,7 +1,7 @@
 import { Card } from '../Card';
 import { Button } from '../Button';
 import { getProjectMilestoneProgress, getUpcomingProjectActivities } from '../../utils/milestoneProgress';
-import { MapPin, Folder, CircleCheck, Layers3, ClipboardCheck, Wallet, BadgeDollarSign, CircleDollarSign, CreditCard, ChartNoAxesCombined, ArrowRight, Building2 } from 'lucide-react';
+import { MapPin, Folder, CircleCheck, Layers3, ClipboardCheck, Wallet, BadgeDollarSign, CircleDollarSign, CreditCard, ChartNoAxesCombined, ArrowRight, Building2, AlertTriangle, CheckCircle2, Clock, ShieldAlert, UserCheck } from 'lucide-react';
 
 function KpiLabel({ children, icon: Icon, colorClass = 'bg-slate-100 text-slate-600' }) {
   return (
@@ -74,6 +74,176 @@ export function CustomerDashboardView({
   }).length : null;
 
   const pendingApprovalsCount = approvalsLoaded ? pendingApprovals.length : null;
+
+  const getProjectStatusInfo = (project) => {
+    if (!project) return { label: 'Unavailable', badge: 'bg-slate-100 text-slate-600 border-slate-200', type: 'unavailable', summary: '' };
+
+    const status = String(project.status || '').toLowerCase();
+    const phase = String(project.currentPhase || '').toLowerCase();
+    const subStatus = String(project.submissionStatus || '').toLowerCase();
+    const holds = Array.isArray(project.progressionHolds) ? project.progressionHolds : [];
+    const hasHolds = holds.some((h) => h.status === 'open' || h.active === true);
+    const isCompleted = project.completionVerified === true && project.handoverAccepted === true;
+    const propertyEvidenceVerified = project.ownershipStatus === 'Verified' || project.propertyEvidenceVerified === true;
+
+    if (isCompleted || status === 'completed' || phase === 'handover') {
+      return {
+        label: 'Completed',
+        badge: 'bg-emerald-50 text-emerald-800 border border-emerald-200',
+        type: 'completed',
+        summary: 'Project handed over successfully'
+      };
+    }
+
+    if (hasHolds || subStatus === 'changes_requested') {
+      const reason = subStatus === 'changes_requested'
+        ? 'Feasibility review changes requested by architect'
+        : (holds[0]?.reason || 'Project progression hold active');
+      return {
+        label: 'Hold · Action Required',
+        badge: 'bg-red-50 text-red-700 border border-red-200 font-bold',
+        type: 'hold',
+        summary: reason
+      };
+    }
+
+    if (status === 'draft' || phase === 'onboarding') {
+      if (!propertyEvidenceVerified) {
+        return {
+          label: 'Draft · Action Required',
+          badge: 'bg-amber-50 text-amber-800 border border-amber-200 font-bold',
+          type: 'draft_action',
+          summary: 'Upload ownership evidence & complete brief'
+        };
+      }
+      return {
+        label: 'Draft Brief',
+        badge: 'bg-amber-50 text-amber-800 border border-amber-200',
+        type: 'draft',
+        summary: 'Brief in progress — submit for feasibility review'
+      };
+    }
+
+    if (['submitted', 'under_review'].includes(subStatus)) {
+      return {
+        label: 'Under Feasibility Review',
+        badge: 'bg-blue-50 text-blue-700 border border-blue-200 font-bold',
+        type: 'under_review',
+        summary: 'LumarQI architect team is reviewing project brief'
+      };
+    }
+
+    return {
+      label: `In Progress · ${project.currentPhase ? project.currentPhase.charAt(0).toUpperCase() + project.currentPhase.slice(1) : 'Active'}`,
+      badge: 'bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold',
+      type: 'active',
+      summary: 'Project on track'
+    };
+  };
+
+  // Collect all active blockers & hold notices across projects
+  const activeBlockers = [];
+  if (projectsLoaded && Array.isArray(projects)) {
+    for (const proj of projects.filter(Boolean)) {
+      const propertyEvidenceVerified = proj.ownershipStatus === 'Verified' || proj.propertyEvidenceVerified === true;
+      const subStatus = String(proj.submissionStatus || '').toLowerCase();
+      const holds = Array.isArray(proj.progressionHolds) ? proj.progressionHolds : [];
+
+      if (!propertyEvidenceVerified && (proj.status === 'draft' || proj.currentPhase === 'onboarding')) {
+        activeBlockers.push({
+          id: `evidence-${proj._id}`,
+          projectId: proj._id,
+          projectName: proj.name || 'Project',
+          title: 'Missing Property Ownership Evidence',
+          description: 'Upload title deed or property ownership document to unlock feasibility review.',
+          actionOwner: 'Action Required by You',
+          ownerType: 'customer',
+          actionTab: 'requirements',
+          actionLabel: 'Upload Ownership Evidence'
+        });
+      }
+
+      if (subStatus === 'changes_requested') {
+        activeBlockers.push({
+          id: `changes-${proj._id}`,
+          projectId: proj._id,
+          projectName: proj.name || 'Project',
+          title: 'Architect Scope Revisions Requested',
+          description: 'LumarQI architect requested scope changes before project feasibility can be approved.',
+          actionOwner: 'Action Required by You',
+          ownerType: 'customer',
+          actionTab: 'requirements',
+          actionLabel: 'Review Scope Revisions'
+        });
+      }
+
+      holds.filter(h => h.status === 'open' || h.active === true).forEach((h, idx) => {
+        activeBlockers.push({
+          id: `hold-${proj._id}-${idx}`,
+          projectId: proj._id,
+          projectName: proj.name || 'Project',
+          title: `Hold Placed: ${h.reason || 'Progression Hold'}`,
+          description: h.description || 'Project progression is currently paused on this hold notice.',
+          actionOwner: 'Action Required by You',
+          ownerType: 'customer',
+          actionTab: 'overview',
+          actionLabel: 'Resolve Hold'
+        });
+      });
+    }
+  }
+
+  // Combine all pending action items with clear ownership
+  const allPendingActionItems = [];
+
+  activeBlockers.forEach(b => {
+    allPendingActionItems.push({
+      id: b.id,
+      projectId: b.projectId,
+      projectName: b.projectName,
+      title: b.title,
+      subtitle: b.description,
+      ownerLabel: 'Action Required by You',
+      isCustomerAction: true,
+      actionLabel: b.actionLabel,
+      actionTab: b.actionTab
+    });
+  });
+
+  if (Array.isArray(pendingApprovals)) {
+    pendingApprovals.forEach(app => {
+      allPendingActionItems.push({
+        id: app.id || app._id,
+        projectId: app.projectId,
+        projectName: app.projectName || 'Project',
+        title: app.approvalType || 'Approval Required',
+        subtitle: `Status: ${app.status || 'Pending your review'}`,
+        ownerLabel: 'Action Required by You',
+        isCustomerAction: true,
+        actionLabel: 'Open Approval',
+        approvalObj: app
+      });
+    });
+  }
+
+  if (projectsLoaded && Array.isArray(projects)) {
+    projects.filter(Boolean).forEach(proj => {
+      const subStatus = String(proj.submissionStatus || '').toLowerCase();
+      if (['submitted', 'under_review'].includes(subStatus)) {
+        allPendingActionItems.push({
+          id: `team-review-${proj._id}`,
+          projectId: proj._id,
+          projectName: proj.name || 'Project',
+          title: 'Feasibility Review in Progress',
+          subtitle: 'LumarQI architect team is reviewing your project brief and site details.',
+          ownerLabel: 'Awaiting LumarQI Team',
+          isCustomerAction: false,
+          actionLabel: 'View Status',
+          actionTab: 'requirements'
+        });
+      }
+    });
+  }
 
   const getFullAddress = (project) => {
     if (project?.locationDetails && typeof project.locationDetails === 'object') {
@@ -165,6 +335,54 @@ export function CustomerDashboardView({
 
   return (
     <div className="customer-dashboard-view flex flex-col gap-6">
+      {/* Elevate Active Holds & Blocker Notices (Above the Fold) */}
+      {activeBlockers.length > 0 && (
+        <div className="bg-red-50/90 border-2 border-red-200 rounded-2xl p-5 shadow-xs text-xs space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-red-200/80 pb-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-red-100 text-red-700 flex items-center justify-center shrink-0 font-bold">
+                <AlertTriangle size={18} />
+              </div>
+              <div>
+                <h3 className="font-extrabold text-red-950 text-sm">Attention Required: {activeBlockers.length} Active Hold & Action Item(s)</h3>
+                <p className="text-red-700 text-xs mt-0.5">Critical project progression items require your resolution to continue.</p>
+              </div>
+            </div>
+            <span className="px-3 py-1 bg-red-100 text-red-800 font-bold rounded-md uppercase tracking-wider text-[10px]">
+              Action Required
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {activeBlockers.map((b) => (
+              <div key={b.id} className="bg-white p-3.5 rounded-xl border border-red-200/80 shadow-xs flex flex-col justify-between gap-3">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <span className="font-bold text-slate-900 text-xs truncate">{b.projectName}</span>
+                    <span className="px-2 py-0.5 bg-amber-100 text-amber-900 font-bold text-[9px] rounded uppercase tracking-wider">
+                      {b.actionOwner}
+                    </span>
+                  </div>
+                  <h4 className="font-bold text-red-900 text-xs">{b.title}</h4>
+                  <p className="text-slate-600 text-[11px] mt-1">{b.description}</p>
+                </div>
+                <Button
+                  size="small"
+                  variant="danger"
+                  className="w-full text-xs min-h-[36px]"
+                  onClick={() => {
+                    onSelectProject(b.projectId);
+                    if (b.actionTab) onNavigateNav(b.actionTab);
+                  }}
+                >
+                  {b.actionLabel} <ArrowRight size={12} className="shrink-0 ml-1" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="dashboard-section-grid grid grid-cols-1 gap-6 xl:grid-cols-3 items-start">
         {/* My Projects Section */}
         <div className="xl:col-span-2">
@@ -181,7 +399,8 @@ export function CustomerDashboardView({
               <div className="space-y-4">
                 {projects.map((p) => {
                   const isSelected = activeProject?._id === p._id;
-                  const isDraft = String(p.status || '').toLowerCase() === 'draft' || String(p.currentPhase || '').toLowerCase() === 'onboarding';
+                  const statusInfo = getProjectStatusInfo(p);
+                  const isDraft = statusInfo.type === 'draft' || statusInfo.type === 'draft_action';
 
                   return (
                     <div
@@ -191,7 +410,7 @@ export function CustomerDashboardView({
                         isSelected ? 'border-blue-600 ring-1 ring-blue-600/20' : 'border-slate-200 hover:border-slate-300'
                       }`}
                     >
-                      {/* Title & Status Badges */}
+                      {/* Title & Single Primary Status Badge */}
                       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                         <div className="flex items-center gap-3">
                           <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-xs shrink-0 border border-slate-200/80">
@@ -203,11 +422,9 @@ export function CustomerDashboardView({
                               <span className="px-2 py-0.5 bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold rounded-md uppercase tracking-wider">
                                 {p.propertyType || 'Property type unavailable'}
                               </span>
-                              {isDraft && (
-                                <span className="px-2 py-0.5 bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold rounded-md">
-                                  Draft · Continue brief
-                                </span>
-                              )}
+                              <span className={`px-2 py-0.5 text-[10px] font-bold rounded-md ${statusInfo.badge}`}>
+                                {statusInfo.label}
+                              </span>
                             </div>
                           </div>
                         </div>
@@ -247,14 +464,10 @@ export function CustomerDashboardView({
                       {/* Action Bar */}
                       <div className="pt-3 border-t border-slate-200/60 flex items-center justify-between gap-4">
                         <span className="text-xs font-medium hidden sm:inline-block text-slate-500">
-                          {isDraft
-                            ? 'Draft brief pending completion — click to complete scope'
-                            : isSelected
-                            ? 'Currently active workspace project'
-                            : 'Select project to view complete lifecycle'}
+                          {statusInfo.summary}
                         </span>
                         <Button
-                          variant={isDraft ? 'primary' : isSelected ? 'primary' : 'outline'}
+                          variant={isDraft || statusInfo.type === 'hold' ? 'primary' : isSelected ? 'primary' : 'outline'}
                           size="small"
                           className="!px-6 whitespace-nowrap shrink-0 ml-auto"
                           style={{ paddingLeft: '24px', paddingRight: '24px' }}
@@ -277,27 +490,56 @@ export function CustomerDashboardView({
           </Card>
         </div>
 
-        {/* Pending Actions Section */}
+        {/* Pending Actions & Decision Hub Section */}
         <div>
-          <Card title="Pending Actions">
+          <Card title="Pending Actions & Decision Hub">
             {approvalsError && <RetryState error={approvalsError} stale={approvalsLoaded} loading={approvalsLoading} onRetry={onRetryApprovals} />}
             {approvalsLoading && !approvalsLoaded ? (
-              <div className="flex items-center justify-center p-4 text-slate-500 text-xs font-medium">Loading approvals...</div>
-            ) : !approvalsLoaded ? null : pendingApprovalsCount === 0 ? (
+              <div className="flex items-center justify-center p-4 text-slate-500 text-xs font-medium">Loading actions...</div>
+            ) : !approvalsLoaded ? null : allPendingActionItems.length === 0 ? (
               <div className="flex flex-col items-center justify-center p-4 text-center text-xs text-slate-500 bg-slate-50/60 rounded-lg border border-slate-200/80 border-dashed py-6">
-                <span className="font-semibold text-slate-700">No pending approvals</span>
-                <span className="text-[11px] text-slate-400 mt-0.5">All actions are up to date</span>
+                <span className="font-semibold text-slate-700">No pending actions</span>
+                <span className="text-[11px] text-slate-400 mt-0.5">All customer and team tasks are up to date</span>
               </div>
             ) : (
               <div className="space-y-3 text-xs">
-                {pendingApprovals.map((approval) => (
-                  <div key={approval.id} style={{ padding: '16px' }} className="bg-amber-50 border border-amber-200 rounded-lg flex justify-between items-center gap-3">
-                    <div>
-                      <strong className="block text-amber-900 mb-1">{approval.projectName || 'Project name unavailable'}</strong>
-                      <span className="text-amber-700">{approval.approvalType || 'Approval type unavailable'} · {approval.status || 'Status unavailable'}</span>
+                {allPendingActionItems.map((item) => (
+                  <div
+                    key={item.id}
+                    style={{ padding: '16px' }}
+                    className={`border rounded-xl flex flex-col justify-between gap-3 transition-all ${
+                      item.isCustomerAction
+                        ? 'bg-amber-50/80 border-amber-200/90 hover:bg-amber-50'
+                        : 'bg-blue-50/50 border-blue-200/80 hover:bg-blue-50'
+                    }`}
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <span className={`px-2 py-0.5 text-[9px] font-bold rounded uppercase tracking-wider ${
+                          item.isCustomerAction ? 'bg-amber-200/80 text-amber-900' : 'bg-blue-200/80 text-blue-900'
+                        }`}>
+                          {item.ownerLabel}
+                        </span>
+                        <span className="font-bold text-slate-600 text-[11px] truncate max-w-[140px]">{item.projectName}</span>
+                      </div>
+                      <strong className="block text-slate-900 font-bold text-xs">{item.title}</strong>
+                      <span className="text-slate-600 text-[11px] block leading-relaxed">{item.subtitle}</span>
                     </div>
-                    <Button size="small" onClick={() => onOpenApproval(approval)}>
-                      Open
+
+                    <Button
+                      size="small"
+                      variant={item.isCustomerAction ? 'primary' : 'outline'}
+                      className="w-full text-xs min-h-[34px] mt-1"
+                      onClick={() => {
+                        if (item.approvalObj) {
+                          onOpenApproval(item.approvalObj);
+                        } else {
+                          onSelectProject(item.projectId);
+                          if (item.actionTab) onNavigateNav(item.actionTab);
+                        }
+                      }}
+                    >
+                      {item.actionLabel} <ArrowRight size={12} className="shrink-0 ml-1" />
                     </Button>
                   </div>
                 ))}
