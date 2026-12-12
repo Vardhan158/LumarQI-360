@@ -75,6 +75,15 @@ export function CustomerDashboardView({
 
   const pendingApprovalsCount = approvalsLoaded ? pendingApprovals.length : null;
 
+  const getFullAddress = (project) => {
+    if (project?.locationDetails && typeof project.locationDetails === 'object') {
+      const { addressLine1, addressLine2, city, stateProvince, postalCode, country } = project.locationDetails;
+      const parts = [addressLine1, addressLine2, city, stateProvince, postalCode, country].filter((part) => typeof part === 'string' && part.trim());
+      if (parts.length > 0) return parts.join(', ');
+    }
+    return project?.location || 'Location unavailable';
+  };
+
   const addCurrencyAmount = (totals, currency, amount) => {
     const code = currency || null;
     totals.set(code, (totals.get(code) || 0) + amount);
@@ -208,10 +217,16 @@ export function CustomerDashboardView({
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 py-1 text-xs">
                         <div className="flex flex-col gap-1">
                           <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Location</span>
-                          <div className="flex items-center gap-1.5 font-medium text-slate-700">
-                            <MapPin size={14} className="text-slate-400 shrink-0" />
-                            <span className="truncate">{p.location || 'Location unavailable'}</span>
-                          </div>
+                          {(() => {
+                            const fullAddress = getFullAddress(p);
+                            const displayLocation = p.location || fullAddress;
+                            return (
+                              <div className="flex items-center gap-1.5 font-medium text-slate-700 cursor-help" title={fullAddress}>
+                                <MapPin size={14} className="text-slate-400 shrink-0" />
+                                <span className="truncate" title={fullAddress}>{displayLocation}</span>
+                              </div>
+                            );
+                          })()}
                         </div>
 
                         <div className="flex flex-col gap-1">
