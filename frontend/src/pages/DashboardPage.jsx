@@ -832,69 +832,97 @@ export function DashboardPage() {
   ];
 
   return (
-    <div className="customer-dashboard space-y-[24px]">
-      {/* Top Header & Customer Workspace Indicator */}
-      <div className="flex flex-wrap items-center justify-between bg-white rounded-xl border border-slate-200 shadow-xs" style={{ padding: '24px', gap: '16px' }}>
-        <div>
-          <span className="text-[10px] font-bold text-blue-600 uppercase tracking-widest block">Construction Management</span>
-          <h1 className="text-xl font-extrabold text-slate-900 leading-tight">Customer Workspace</h1>
-        </div>
+    <div className="flex w-full h-full relative bg-slate-50">
+      {/* Sidebar Overlay (Mobile) */}
+      <div className={`md:hidden fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm transition-opacity ${sidebarOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} onClick={() => setSidebarOpen(false)}></div>
 
-        <div className="flex items-center gap-3">
-          {activeNav === 'my_projects' && (
-            <div className="flex items-center gap-2">
-              <label htmlFor="project-select" className="text-sm font-semibold text-slate-600">Selected Project:</label>
-              <select
-                id="project-select"
-                className="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                value={selectedProjectId || ''}
-                onChange={(e) => handleSelectProject(e.target.value)}
-              >
-                {projects.map((p) => (
-                  <option key={p._id} value={p._id}>
-                    {p.name} ({p.propertyType})
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          <Button variant="primary" size="medium" onClick={handleOpenCreateModal}>
-            + Create Project
-          </Button>
-        </div>
-      </div>
-
-      {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl flex items-center" style={{ padding: '16px', gap: '8px' }}>
-          <span>⚠️ {error}</span>
-        </div>
-      )}
-
-      {/* Main Navigation Menu (PRD Section 3 Requirement) */}
-      <div className="dashboard-navigation flex bg-white rounded-xl border border-slate-200 shadow-xs overflow-x-auto" style={{ padding: '8px', gap: '8px', height: '56px' }} role="tablist" aria-label="Customer dashboard sections">
-        {navMenuItems.map((item) => (
-          <button
-            key={item.id}
-            className={`dashboard-navigation__tab flex items-center px-4 rounded-lg text-sm font-bold transition-all whitespace-nowrap cursor-pointer h-full ${
-              activeNav === item.id
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-            }`}
-            onClick={() => setActiveNav(item.id)}
-            style={{ gap: '8px' }}
-          >
-            <DashboardIcon name={item.icon || 'clipboard-list'} />
-            <span>{item.label}</span>
+      {/* Sidebar */}
+      <aside className={`absolute md:relative z-50 h-full bg-white border-r border-slate-200 flex flex-col transition-all duration-300 ease-in-out shrink-0 ${sidebarOpen ? 'w-64 translate-x-0' : 'w-64 -translate-x-full md:w-20 md:translate-x-0'}`}>
+        {/* Sidebar Toggle Area */}
+        <div className="flex items-center justify-between border-b border-slate-100 shrink-0" style={{ height: '56px', padding: '0 16px' }}>
+          <span className={`font-extrabold text-slate-800 text-sm tracking-tight transition-opacity duration-300 ${!sidebarOpen && 'md:opacity-0 md:w-0 overflow-hidden'}`}>Menu</span>
+          <button onClick={() => setSidebarOpen(!sidebarOpen)} className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-md transition-colors hidden md:block">
+            {sidebarOpen ? <ChevronLeft size={18} /> : <Menu size={18} />}
           </button>
-        ))}
-      </div>
+          <button onClick={() => setSidebarOpen(false)} className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-md transition-colors md:hidden">
+            <X size={18} />
+          </button>
+        </div>
 
-      {/* Navigation Viewport */}
-      <div>
-        {/* 1. Dashboard */}
-        {activeNav === 'dashboard' && (
-          <CustomerDashboardView
+        <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1" role="tablist">
+          {navMenuItems.map((item) => (
+            <button
+              key={item.id}
+              className={`w-full flex items-center px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                activeNav === item.id
+                  ? 'bg-blue-50 text-blue-700'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+              }`}
+              onClick={() => { setActiveNav(item.id); if (window.innerWidth < 768) setSidebarOpen(false); }}
+              title={!sidebarOpen ? item.label : undefined}
+            >
+              <DashboardIcon name={item.icon || 'clipboard-list'} />
+              <span className={`ml-3 truncate transition-opacity duration-300 ${!sidebarOpen && 'md:opacity-0 md:w-0 overflow-hidden'}`}>{item.label}</span>
+            </button>
+          ))}
+        </nav>
+      </aside>
+
+      {/* Main Content Scrollable Area */}
+      <div className="flex-1 flex flex-col h-full overflow-hidden relative">
+        {/* Mobile top bar for toggling sidebar */}
+        <div className="md:hidden flex items-center bg-white border-b border-slate-200 shrink-0 shadow-sm z-30" style={{ height: '56px', padding: '0 16px' }}>
+          <button onClick={() => setSidebarOpen(true)} className="p-2 -ml-2 text-slate-600 hover:bg-slate-100 rounded-md mr-3">
+            <Menu size={20} />
+          </button>
+          <span className="font-extrabold text-slate-800 text-sm">Workspace Menu</span>
+        </div>
+
+        <div className="flex-1 overflow-y-auto" style={{ padding: '24px' }}>
+          <div className="max-w-[1280px] mx-auto space-y-6">
+
+            {/* Context Header */}
+            <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200">
+              <div>
+                <h1 className="text-2xl font-black text-slate-900">
+                  {navMenuItems.find(i => i.id === activeNav)?.label || 'Workspace'}
+                </h1>
+                <p className="text-sm text-slate-500 mt-1">
+                  {navMenuItems.find(i => i.id === activeNav)?.desc || 'Manage your construction projects'}
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                {activeNav === 'my_projects' && (
+                  <div className="flex items-center gap-2">
+                    <select
+                      className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      value={selectedProjectId || ''}
+                      onChange={(e) => handleSelectProject(e.target.value)}
+                      aria-label="Select Project"
+                    >
+                      {projects.map((p) => (
+                        <option key={p._id} value={p._id}>
+                          {p.name} ({p.propertyType})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <Button variant="primary" size="medium" onClick={handleOpenCreateModal}>
+                  + Create Project
+                </Button>
+              </div>
+            </div>
+
+            {error && (
+              <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl p-4 flex items-center gap-2">
+                <span>⚠️ {error}</span>
+              </div>
+            )}
+
+            {/* Viewport Content */}
+            {activeNav === 'dashboard' && (
+              <CustomerDashboardView
             projects={projects}
             projectsLoaded={projectsLoaded}
             projectsLoading={loading}
@@ -1046,6 +1074,8 @@ export function DashboardPage() {
         {/* 9. My Profile */}
         {activeNav === 'profile' && <ProfileView />}
         {activeNav === 'review_queue' && user?.role === 'admin' && <FeasibilityReviewPanel role="admin" />}
+          </div>
+        </div>
       </div>
 
       {/* New Project Modal */}
