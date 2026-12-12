@@ -960,7 +960,7 @@ export function DashboardPage() {
                     )}
                   </div>
                 )}
-                <Button variant="outline" size="small" onClick={handleOpenCreateModal} className="px-4 text-xs font-bold text-slate-700 border-slate-300 hover:bg-slate-50 whitespace-nowrap shrink-0">
+                <Button variant="primary" size="medium" onClick={handleOpenCreateModal} className="whitespace-nowrap px-6 shrink-0">
                   + Create Project
                 </Button>
               </div>
