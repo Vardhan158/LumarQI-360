@@ -23,7 +23,7 @@ function AppRoutes() {
   }
 
   const renderDashboard = () => (
-    <main className="flex-1 max-w-[1600px] w-full mx-auto" style={{ padding: '40px' }}>
+    <main className="flex-1 max-w-[1600px] w-full mx-auto" style={{ padding: '24px' }}>
       {user?.role === 'architect' ? (
         <FeasibilityReviewPanel role="architect" />
       ) : ['client', 'admin'].includes(user?.role) ? (
@@ -46,7 +46,7 @@ function AppRoutes() {
           isAuthenticated ? (
             <Navigate to="/dashboard" replace />
           ) : (
-            <main className="flex-1 w-full mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-72px)] py-10 px-4 sm:px-6 lg:px-8">
+            <main className="flex-1 w-full mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-64px)] py-10 px-4 sm:px-6 lg:px-8">
               <LandingPage />
             </main>
           )
@@ -58,7 +58,7 @@ function AppRoutes() {
           isAuthenticated ? (
             <Navigate to="/dashboard" replace />
           ) : (
-            <main className="flex-1 w-full mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-72px)] py-10 px-4 sm:px-6 lg:px-8">
+            <main className="flex-1 w-full mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-64px)] py-10 px-4 sm:px-6 lg:px-8">
               <LoginPage
                 onSwitchToRegister={() => navigate('/register')}
                 onForgotPassword={() => navigate('/forgot-password')}
@@ -74,7 +74,7 @@ function AppRoutes() {
           isAuthenticated ? (
             <Navigate to="/dashboard" replace />
           ) : (
-            <main className="flex-1 w-full mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-72px)] py-10 px-4 sm:px-6 lg:px-8">
+            <main className="flex-1 w-full mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-64px)] py-10 px-4 sm:px-6 lg:px-8">
               <RegisterPage
                 onSwitchToLogin={() => navigate('/login')}
                 onRegistrationSuccess={(email) => navigate('/verify', { state: { email } })}
@@ -89,7 +89,7 @@ function AppRoutes() {
           isAuthenticated ? (
             <Navigate to="/dashboard" replace />
           ) : (
-            <main className="flex-1 w-full mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-72px)] py-10 px-4 sm:px-6 lg:px-8">
+            <main className="flex-1 w-full mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-64px)] py-10 px-4 sm:px-6 lg:px-8">
               <VerifyOtpPage
                 onBackToLogin={() => navigate('/login')}
               />
@@ -103,7 +103,7 @@ function AppRoutes() {
           isAuthenticated ? (
             <Navigate to="/dashboard" replace />
           ) : (
-            <main className="flex-1 w-full mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-72px)] py-10 px-4 sm:px-6 lg:px-8">
+            <main className="flex-1 w-full mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-64px)] py-10 px-4 sm:px-6 lg:px-8">
               <ForgotPasswordPage
                 onBackToLogin={() => navigate('/login')}
               />

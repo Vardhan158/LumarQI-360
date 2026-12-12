@@ -4,7 +4,7 @@ import { Button } from './Button';
 import { Building2, LogOut } from 'lucide-react';
 
 export function Navbar() {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, logout, apiConnected } = useAuth();
 
   const getRoleBadgeStyle = (role) => {
     switch (role) {
@@ -16,13 +16,13 @@ export function Navbar() {
   };
 
   return (
-    <header className="bg-white/90 backdrop-blur-md sticky top-0 z-50 border-b border-slate-200 px-4 sm:px-8 shadow-xs" style={{ height: '72px' }}>
+    <header className="bg-white/90 backdrop-blur-md sticky top-0 z-50 border-b border-slate-200 shadow-xs flex flex-col justify-center" style={{ height: '64px', paddingLeft: '24px', paddingRight: '24px' }}>
       <div className="max-w-[1600px] w-full mx-auto flex items-center justify-between h-full">
 
         {/* Brand & Logo - Clicking navigates to Login */}
         <Link to="/" className="flex items-center gap-3 cursor-pointer group">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-blue-600/20 group-hover:scale-105 transition-transform">
-            <Building2 size={20} />
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-blue-600/20 group-hover:scale-105 transition-transform">
+            <Building2 size={18} />
           </div>
           <div className="flex flex-col">
             <div className="flex items-center gap-2">
@@ -33,9 +33,6 @@ export function Navbar() {
                 Enterprise
               </span>
             </div>
-            <span className="text-[11px] text-slate-400 font-medium tracking-wide mt-1 leading-none">
-              Enterprise Construction & AI Governance Platform
-            </span>
           </div>
         </Link>
 
@@ -43,7 +40,7 @@ export function Navbar() {
         <div className="flex items-center gap-4 sm:gap-6">
           {isAuthenticated && user && (
             <div className="flex items-center gap-4 pl-4">
-              <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-md shadow-blue-600/20 ring-2 ring-blue-100 shrink-0">
+              <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-md shadow-blue-600/20 ring-2 ring-blue-100 shrink-0">
                 {user.name?.charAt(0).toUpperCase() || 'U'}
               </div>
               <div className="hidden sm:flex flex-col text-left justify-center">

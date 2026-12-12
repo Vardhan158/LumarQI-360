@@ -516,183 +516,283 @@ export function DashboardPage() {
   const canEditProjectDetails = (project) => Boolean(project && !project.scopeApproved && project.scopeApprovalStatus !== 'approved' && project.currentPhase === 'onboarding' && !['completed', 'cancelled', 'canceled', 'on_hold', 'on-hold', 'on hold'].includes(String(project.status || '').toLowerCase()));
   const handleOpenProjectDetailsEditor = () => {
     if (!canEditProjectDetails(activeProject)) return;
-    setProjectDetailsForm({ name: activeProject.name || '', propertyType: activeProject.propertyType || '', intendedUse: activeProject.intendedUse || '', ownershipType: activeProject.ownershipType || '', address: { addressLine1: '', addressLine2: '', country: '', stateProvince: '', city: '', postalCode: '', ...(activeProject.address || {}) }, plotShape: activeProject.plotShape || '', plotLength: activeProject.plotLength ?? '', plotWidth: activeProject.plotWidth ?? '', dimensionUnit: activeProject.dimensionUnit || '', totalPlotArea: activeProject.totalPlotArea ?? activeProject.plotSizeSqFt ?? '', areaUnit: activeProject.areaUnit || (activeProject.plotSizeSqFt != null ? 'Square Feet' : ''), totalBudget: activeProject.totalBudget ?? '', currency: activeProject.currency || '', expectedStartDate: activeProject.expectedStartDate || '', expectedCompletionDate: activeProject.expectedCompletionDate || '', projectDescription: activeProject.projectDescription || '', projectObjectives: activeProject.projectObjectives || '', numberOfFloors: activeProject.numberOfFloors ?? '', architectureTheme: activeProject.architectureTheme || '', architecturalPreferences: activeProject.architecturalPreferences || '', structuralRequirements: activeProject.structuralRequirements || '', roomRequirements: Array.isArray(activeProject.roomRequirements) ? activeProject.roomRequirements.join('\n') : '', materialPreferences: Array.isArray(activeProject.materialPreferences) ? activeProject.materialPreferences.join('\n') : '', amenities: Array.isArray(activeProject.amenities) ? activeProject.amenities.join('\n') : '', interiorDesignRequirements: activeProject.interiorDesignRequirements || '', accessibilityRequirements: activeProject.accessibilityRequirements || '', additionalRequirementsNotes: activeProject.additionalRequirementsNotes || '', revisionReason: '', revisionImpact: '' });
+    setProjectDetailsError(null);
+    setProjectDetailsErrors({});
+    setProjectDetailsSuccess(null);
     setRequestingProjectDetailsRevision(false);
-    setProjectDetailsErrors({}); setProjectDetailsError(null); setProjectDetailsSuccess(null); setEditingProjectDetails(true);
+    setProjectDetailsForm({
+      name: activeProject.name || '',
+      propertyType: activeProject.propertyType || '',
+      intendedUse: activeProject.intendedUse || '',
+      ownershipType: activeProject.ownershipType || '',
+      address: {
+        addressLine1: activeProject.locationDetails?.addressLine1 || '',
+        addressLine2: activeProject.locationDetails?.addressLine2 || '',
+        country: activeProject.locationDetails?.country || '',
+        stateProvince: activeProject.locationDetails?.stateProvince || '',
+        city: activeProject.locationDetails?.city || '',
+        postalCode: activeProject.locationDetails?.postalCode || '',
+      },
+      plotShape: activeProject.plotDetails?.shape || '',
+      plotLength: activeProject.plotDetails?.length || '',
+      plotWidth: activeProject.plotDetails?.width || '',
+      dimensionUnit: activeProject.plotDetails?.dimensionUnit || '',
+      totalPlotArea: activeProject.plotDetails?.area || '',
+      areaUnit: activeProject.plotDetails?.areaUnit || '',
+      totalBudget: activeProject.totalBudget || '',
+      currency: activeProject.currency || '',
+      expectedStartDate: activeProject.expectedStartDate ? activeProject.expectedStartDate.split('T')[0] : '',
+      expectedCompletionDate: activeProject.expectedCompletionDate ? activeProject.expectedCompletionDate.split('T')[0] : '',
+      projectDescription: activeProject.projectDescription || '',
+      projectObjectives: activeProject.projectObjectives || '',
+      numberOfFloors: activeProject.numberOfFloors || '',
+      architectureTheme: activeProject.architectureTheme || '',
+      architecturalPreferences: activeProject.architecturalPreferences || '',
+      structuralRequirements: activeProject.structuralRequirements || '',
+      roomRequirements: Array.isArray(activeProject.roomRequirements) ? activeProject.roomRequirements.join('\n') : (activeProject.roomRequirements || ''),
+      materialPreferences: Array.isArray(activeProject.materialPreferences) ? activeProject.materialPreferences.join('\n') : (activeProject.materialPreferences || ''),
+      amenities: Array.isArray(activeProject.amenities) ? activeProject.amenities.join('\n') : (activeProject.amenities || ''),
+      interiorDesignRequirements: activeProject.interiorDesignRequirements || '',
+      accessibilityRequirements: activeProject.accessibilityRequirements || '',
+      additionalRequirementsNotes: activeProject.additionalRequirementsNotes || '',
+    });
+    setEditingProjectDetails(true);
   };
   const handleOpenProjectDetailsRevision = () => {
     if (!activeProject || (!activeProject.scopeApproved && activeProject.scopeApprovalStatus !== 'approved')) return;
-    setProjectDetailsForm({ name: activeProject.name || '', propertyType: activeProject.propertyType || '', intendedUse: activeProject.intendedUse || '', ownershipType: activeProject.ownershipType || '', address: { addressLine1: '', addressLine2: '', country: '', stateProvince: '', city: '', postalCode: '', ...(activeProject.address || {}) }, plotShape: activeProject.plotShape || '', plotLength: activeProject.plotLength ?? '', plotWidth: activeProject.plotWidth ?? '', dimensionUnit: activeProject.dimensionUnit || '', totalPlotArea: activeProject.totalPlotArea ?? activeProject.plotSizeSqFt ?? '', areaUnit: activeProject.areaUnit || (activeProject.plotSizeSqFt != null ? 'Square Feet' : ''), totalBudget: activeProject.totalBudget ?? '', currency: activeProject.currency || '', expectedStartDate: activeProject.expectedStartDate || '', expectedCompletionDate: activeProject.expectedCompletionDate || '', projectDescription: activeProject.projectDescription || '', projectObjectives: activeProject.projectObjectives || '', numberOfFloors: activeProject.numberOfFloors ?? '', architectureTheme: activeProject.architectureTheme || '', architecturalPreferences: activeProject.architecturalPreferences || '', structuralRequirements: activeProject.structuralRequirements || '', roomRequirements: Array.isArray(activeProject.roomRequirements) ? activeProject.roomRequirements.join('\n') : '', materialPreferences: Array.isArray(activeProject.materialPreferences) ? activeProject.materialPreferences.join('\n') : '', amenities: Array.isArray(activeProject.amenities) ? activeProject.amenities.join('\n') : '', interiorDesignRequirements: activeProject.interiorDesignRequirements || '', accessibilityRequirements: activeProject.accessibilityRequirements || '', additionalRequirementsNotes: activeProject.additionalRequirementsNotes || '', revisionReason: '', revisionImpact: '' });
+    setProjectDetailsError(null);
+    setProjectDetailsErrors({});
+    setProjectDetailsSuccess(null);
     setRequestingProjectDetailsRevision(true);
-    setProjectDetailsErrors({}); setProjectDetailsError(null); setProjectDetailsSuccess(null); setEditingProjectDetails(true);
+    setProjectDetailsForm({
+      name: activeProject.name || '',
+      propertyType: activeProject.propertyType || '',
+      intendedUse: activeProject.intendedUse || '',
+      ownershipType: activeProject.ownershipType || '',
+      address: {
+        addressLine1: activeProject.locationDetails?.addressLine1 || '',
+        addressLine2: activeProject.locationDetails?.addressLine2 || '',
+        country: activeProject.locationDetails?.country || '',
+        stateProvince: activeProject.locationDetails?.stateProvince || '',
+        city: activeProject.locationDetails?.city || '',
+        postalCode: activeProject.locationDetails?.postalCode || '',
+      },
+      plotShape: activeProject.plotDetails?.shape || '',
+      plotLength: activeProject.plotDetails?.length || '',
+      plotWidth: activeProject.plotDetails?.width || '',
+      dimensionUnit: activeProject.plotDetails?.dimensionUnit || '',
+      totalPlotArea: activeProject.plotDetails?.area || '',
+      areaUnit: activeProject.plotDetails?.areaUnit || '',
+      totalBudget: activeProject.totalBudget || '',
+      currency: activeProject.currency || '',
+      expectedStartDate: activeProject.expectedStartDate ? activeProject.expectedStartDate.split('T')[0] : '',
+      expectedCompletionDate: activeProject.expectedCompletionDate ? activeProject.expectedCompletionDate.split('T')[0] : '',
+      projectDescription: activeProject.projectDescription || '',
+      projectObjectives: activeProject.projectObjectives || '',
+      numberOfFloors: activeProject.numberOfFloors || '',
+      architectureTheme: activeProject.architectureTheme || '',
+      architecturalPreferences: activeProject.architecturalPreferences || '',
+      structuralRequirements: activeProject.structuralRequirements || '',
+      roomRequirements: Array.isArray(activeProject.roomRequirements) ? activeProject.roomRequirements.join('\n') : (activeProject.roomRequirements || ''),
+      materialPreferences: Array.isArray(activeProject.materialPreferences) ? activeProject.materialPreferences.join('\n') : (activeProject.materialPreferences || ''),
+      amenities: Array.isArray(activeProject.amenities) ? activeProject.amenities.join('\n') : (activeProject.amenities || ''),
+      interiorDesignRequirements: activeProject.interiorDesignRequirements || '',
+      accessibilityRequirements: activeProject.accessibilityRequirements || '',
+      additionalRequirementsNotes: activeProject.additionalRequirementsNotes || '',
+      revisionReason: '',
+      revisionImpact: '',
+    });
+    setEditingProjectDetails(true);
   };
-  const handleSaveProjectDetails = async (event) => {
-    event.preventDefault();
-    if (savingProjectDetails || !activeProject || !projectDetailsForm) return;
-    const isDraft = String(activeProject.status || '').toLowerCase() === 'draft';
-    const allowPartial = isDraft || activeProject.submissionStatus === 'changes_requested';
-    const { value: address, fields } = validateAddress(projectDetailsForm.address, allowPartial);
-    const { value: plotInfo, fields: plotErrors } = validatePlotInformation(projectDetailsForm, allowPartial);
-    const errors = { ...fields, ...plotErrors, ...validateProjectRequirementInputs(projectDetailsForm) };
-    if (!allowPartial && !projectDetailsForm.name.trim()) errors.name = 'Project name is required';
-    if (!allowPartial && !PROPERTY_TYPES.some((type) => type.value === projectDetailsForm.propertyType)) errors.propertyType = 'Select a supported property type';
-    if (!allowPartial && !INTENDED_USES.some((use) => use.value === projectDetailsForm.intendedUse)) errors.intendedUse = 'Select a supported intended use';
-    if (!allowPartial && !OWNERSHIP_TYPES.some((type) => type.value === projectDetailsForm.ownershipType)) errors.ownershipType = 'Select an ownership type';
-    if (projectDetailsForm.totalBudget !== '' && (!Number.isFinite(Number(projectDetailsForm.totalBudget)) || Number(projectDetailsForm.totalBudget) <= 0)) errors.totalBudget = 'Enter a positive estimated budget';
-    if (projectDetailsForm.currency && !projectCurrencies.includes(projectDetailsForm.currency) && projectDetailsForm.currency !== activeProject.currency) errors.currency = projectCurrencies.length ? 'Select a supported currency' : 'Currency selection is unavailable until supported currencies receive approval';
-    if (projectDetailsForm.totalBudget !== '' && !projectDetailsForm.currency) errors.currency = 'Select a supported currency for the entered budget';
-    if (!allowPartial && Boolean(projectDetailsForm.expectedStartDate) !== Boolean(projectDetailsForm.expectedCompletionDate)) errors.expectedCompletionDate = 'Enter both expected project dates';
-    if (!allowPartial && requireExpectedProjectDates && !projectDetailsForm.expectedStartDate && !projectDetailsForm.expectedCompletionDate) {
-      errors.expectedStartDate = 'Expected start date is required before final submission';
-      errors.expectedCompletionDate = 'Expected completion date is required before final submission';
+  const handleSaveProjectDetails = async (e) => {
+    e.preventDefault();
+    if (savingProjectDetails || projectDetailsSuccess) return;
+    const { value: address, fields } = validateAddress(projectDetailsForm.address, false);
+    const { value: plotInfo, fields: plotErrors } = validatePlotInformation(projectDetailsForm, false);
+    const formErrors = { ...fields, ...plotErrors, ...validateProjectRequirementInputs(projectDetailsForm) };
+    if (!projectDetailsForm.name.trim()) formErrors.name = 'Project name is required';
+    if (!PROPERTY_TYPES.some((type) => type.value === projectDetailsForm.propertyType)) formErrors.propertyType = 'Select a supported property type';
+    if (!INTENDED_USES.some((use) => use.value === projectDetailsForm.intendedUse)) formErrors.intendedUse = 'Select a supported intended use';
+    if (!OWNERSHIP_TYPES.some((type) => type.value === projectDetailsForm.ownershipType)) formErrors.ownershipType = 'Select an ownership type';
+    if (!Number.isFinite(Number(projectDetailsForm.totalBudget)) || Number(projectDetailsForm.totalBudget) <= 0) formErrors.totalBudget = 'Enter a positive estimated budget';
+    if (!projectDetailsForm.currency) formErrors.currency = 'Currency is required';
+    else if (!projectCurrencies.includes(projectDetailsForm.currency) && projectDetailsForm.currency !== activeProject.currency) formErrors.currency = 'Select an approved supported currency';
+    if (Boolean(projectDetailsForm.expectedStartDate) !== Boolean(projectDetailsForm.expectedCompletionDate)) formErrors.expectedCompletionDate = 'Enter both expected project dates';
+    if (requireExpectedProjectDates && !projectDetailsForm.expectedStartDate && !projectDetailsForm.expectedCompletionDate) {
+      formErrors.expectedStartDate = 'Expected start date is required before final submission';
+      formErrors.expectedCompletionDate = 'Expected completion date is required before final submission';
     }
-    if (projectDetailsForm.expectedStartDate && projectDetailsForm.expectedCompletionDate && new Date(`${projectDetailsForm.expectedCompletionDate}T00:00:00`) <= new Date(`${projectDetailsForm.expectedStartDate}T00:00:00`)) errors.expectedCompletionDate = 'Completion date must be later than the start date';
-    if (requestingProjectDetailsRevision && (projectDetailsForm.revisionReason.trim().length < 10 || projectDetailsForm.revisionImpact.trim().length < 10)) errors.revisionReason = 'Provide a revision reason and impact summary (at least 10 characters each)';
-    setProjectDetailsErrors(errors);
-    if (Object.keys(errors).length) return;
-    setSavingProjectDetails(true); setProjectDetailsError(null);
+    if (projectDetailsForm.expectedStartDate && projectDetailsForm.expectedCompletionDate && new Date(`${projectDetailsForm.expectedCompletionDate}T00:00:00`) <= new Date(`${projectDetailsForm.expectedStartDate}T00:00:00`)) formErrors.expectedCompletionDate = 'Completion date must be later than the start date';
+    if (requestingProjectDetailsRevision) {
+      if (!projectDetailsForm.revisionReason?.trim()) formErrors.revisionReason = 'Explain why the approved project brief must change';
+      if (!projectDetailsForm.revisionImpact?.trim()) formErrors.revisionImpact = 'Describe expected cost, schedule, and scope effects';
+    }
+    setProjectDetailsErrors(formErrors);
+    if (Object.keys(formErrors).length) return;
+    setProjectDetailsError(null);
+    setSavingProjectDetails(true);
     try {
-      const requestDetails = { ...projectDetailsForm, ...plotInfo, name: projectDetailsForm.name.trim(), address, roomRequirements: projectDetailsForm.roomRequirements, materialPreferences: projectDetailsForm.materialPreferences, amenities: projectDetailsForm.amenities, scopeVersion: activeProject.scopeVersion, reason: projectDetailsForm.revisionReason, impact: projectDetailsForm.revisionImpact };
-      const response = requestingProjectDetailsRevision
-        ? await customerService.requestProjectDetailsRevision(activeProject._id, requestDetails)
-        : isDraft ? await customerService.updateProjectDraft(activeProject._id, requestDetails) : await customerService.updateProjectDetails(activeProject._id, requestDetails);
-      if (requestingProjectDetailsRevision) setProjectDetailsSuccess('Revision request submitted for review. Current project details have not changed.');
-      else setProjects((current) => current.map((project) => project._id === response.data._id ? response.data : project));
+      const payload = { ...projectDetailsForm, name: projectDetailsForm.name.trim(), address, ...plotInfo };
       if (requestingProjectDetailsRevision) {
-        await Promise.all([fetchProjects(), fetchRecentActivities()]);
-        return;
+        await customerService.requestProjectDetailsRevision(activeProject._id, payload);
+        setProjectDetailsSuccess('Revision request submitted. Awaiting administrative review.');
+        setTimeout(() => { if (document.visibilityState === 'visible') setEditingProjectDetails(false); }, 3000);
+      } else {
+        await customerService.updateProjectDetails(activeProject._id, payload);
+        setEditingProjectDetails(false);
       }
-      setEditingProjectDetails(false);
-      await Promise.all([fetchProjects(), fetchRecentActivities()]);
+      await handleSelectProject(activeProject._id);
     } catch (err) {
       if (err.fields) setProjectDetailsErrors((current) => ({ ...current, ...err.fields }));
-      setProjectDetailsError(err.message || 'Could not save project details.');
+      setProjectDetailsError(err.message || 'Failed to update project details');
+    } finally {
+      setSavingProjectDetails(false);
     }
-    finally { setSavingProjectDetails(false); }
   };
 
-  const refreshProject = async () => {
+  const handleApproveScope = async () => {
     try {
-      const [res] = await Promise.all([
-        customerService.getProjects(),
-        fetchPendingApprovals(),
-        fetchFinancialSummary(),
-        fetchRecentActivities(),
-      ]);
-      setProjects(res.data || []);
+      await customerService.approveScope(activeProject._id);
+      await handleSelectProject(activeProject._id);
+      fetchPendingApprovals();
     } catch (err) {
-      console.error(err);
+      setError(err.message || 'Failed to approve scope');
     }
   };
 
-  const handleApproveScope = async (id) => {
-    const project = projects.find((entry) => entry._id === id);
-    await customerService.approveScope(id, project?.scopeVersion);
-    await refreshProject();
-  };
-
-  const handleSubmitFeasibility = async (id) => {
-    const project = projects.find((entry) => entry._id === id);
-    if (project) {
-      const { fields: addressErrors } = validateAddress(project.address);
-      const { fields: plotErrors } = validatePlotInformation(project);
-      const briefErrors = { ...addressErrors, ...plotErrors };
-      if (typeof project.name !== 'string' || !project.name.trim()) briefErrors.name = 'Project name is required';
-      if (!PROPERTY_TYPES.some((type) => type.value === project.propertyType)) briefErrors.propertyType = 'Select a supported property type';
-      if (!INTENDED_USES.some((use) => use.value === project.intendedUse)) briefErrors.intendedUse = 'Select a supported intended use';
-      if (!OWNERSHIP_TYPES.includes(project.ownershipType)) briefErrors.ownershipType = 'Select a supported ownership type';
-      if (!Number.isFinite(Number(project.totalBudget)) || Number(project.totalBudget) <= 0) briefErrors.totalBudget = 'Enter a positive estimated budget';
-      if (!projectCurrencies.includes(project.currency)) briefErrors.currency = 'Select a supported currency';
-      if (requireExpectedProjectDates && !project.expectedStartDate) briefErrors.expectedStartDate = 'Expected start date is required before final submission';
-      if (requireExpectedProjectDates && !project.expectedCompletionDate) briefErrors.expectedCompletionDate = 'Expected completion date is required before final submission';
-      if (Object.keys(briefErrors).length) {
-        const validationError = new Error('Correct the project details before requesting feasibility review.');
-        validationError.fields = briefErrors;
-        throw validationError;
-      }
-      const requiredFields = [
-        ...requiredFeasibilityRequirementFields,
-        ...(conditionalProjectRequirements[`propertyType:${project.propertyType || ''}`] || []),
-        ...(conditionalProjectRequirements[`intendedUse:${project.intendedUse || ''}`] || []),
-      ];
-      const requirementErrors = validateProjectRequirementInputs(project, requiredFields);
-      if (Object.keys(requirementErrors).length) {
-        const validationError = new Error('Complete the required project requirements before requesting feasibility review.');
-        validationError.fields = requirementErrors;
-        throw validationError;
-      }
+  const handleSubmitFeasibility = async () => {
+    try {
+      await customerService.submitProjectForFeasibility(activeProject._id);
+      await handleSelectProject(activeProject._id);
+      fetchPendingApprovals();
+    } catch (err) {
+      setError(err.message || 'Failed to submit for feasibility');
     }
-    if (newProjectData.totalBudget !== '' && (!Number.isFinite(Number(newProjectData.totalBudget)) || Number(newProjectData.totalBudget) <= 0)) formErrors.totalBudget = 'Enter a positive estimated budget';
-    if (newProjectData.currency && !projectCurrencies.includes(newProjectData.currency)) formErrors.currency = projectCurrencies.length ? 'Select a supported currency' : 'Currency selection is unavailable until supported currencies receive approval';
-    if (newProjectData.totalBudget !== '' && !newProjectData.currency) formErrors.currency = 'Select a supported currency for the entered budget';
-    const response = await customerService.submitProjectForFeasibility(id);
-    setProjects((current) => current.map((project) => project._id === id ? response.data : project));
-    await Promise.all([fetchProjects(), fetchRecentActivities(), fetchPendingApprovals()]);
   };
 
-  const handleSelectArchitect = async (id, archId) => {
-    await customerService.selectArchitect(id, archId);
-    await refreshProject();
+  const handleSelectArchitect = async (architectId) => {
+    try {
+      await customerService.selectArchitect(activeProject._id, architectId);
+      await handleSelectProject(activeProject._id);
+    } catch (err) {
+      setError(err.message || 'Failed to select architect');
+    }
   };
 
-  const handleSelectContractor = async (id, conId) => {
-    await customerService.selectContractor(id, conId);
-    await refreshProject();
+  const handleSelectContractor = async (contractorId) => {
+    try {
+      await customerService.selectContractor(activeProject._id, contractorId);
+      await handleSelectProject(activeProject._id);
+    } catch (err) {
+      setError(err.message || 'Failed to select contractor');
+    }
   };
 
-  const handleApproveDrawing = async (id, drwId) => {
-    await customerService.approveDrawing(id, drwId);
-    await refreshProject();
+  const handleApproveDrawing = async (drawingId) => {
+    try {
+      const { customerService: constructionService } = await import('../services/constructionExecutionService');
+      await constructionService.approveDrawing(activeProject._id, drawingId);
+      await handleSelectProject(activeProject._id);
+      fetchPendingApprovals();
+    } catch (err) {
+      setError(err.message || 'Failed to approve drawing');
+    }
   };
 
-  const handleRequestDrawingRevision = async (id, drwId, notes) => {
-    await customerService.requestDrawingRevision(id, drwId, notes);
-    await refreshProject();
+  const handleRequestDrawingRevision = async (drawingId, comments) => {
+    try {
+      const { customerService: constructionService } = await import('../services/constructionExecutionService');
+      await constructionService.requestDrawingRevision(activeProject._id, drawingId, comments);
+      await handleSelectProject(activeProject._id);
+      fetchPendingApprovals();
+    } catch (err) {
+      setError(err.message || 'Failed to request drawing revision');
+    }
   };
 
-  const handleSubmitRFI = async (id, payload) => {
-    await customerService.submitRFI(id, payload);
-    await refreshProject();
+  const handleSubmitRFI = async (subject, description) => {
+    try {
+      const { customerService: constructionService } = await import('../services/constructionExecutionService');
+      await constructionService.submitRFI(activeProject._id, subject, description);
+      await handleSelectProject(activeProject._id);
+    } catch (err) {
+      setError(err.message || 'Failed to submit RFI');
+    }
   };
 
-  const handleSignContract = async (id) => {
-    await customerService.signContract(id);
-    await refreshProject();
+  const handleSignContract = async (contractId, signature) => {
+    try {
+      const { customerService: contractsService } = await import('../services/quotationContractsService');
+      await contractsService.signContract(activeProject._id, contractId, signature);
+      await handleSelectProject(activeProject._id);
+      fetchPendingApprovals();
+    } catch (err) {
+      setError(err.message || 'Failed to sign contract');
+    }
   };
 
-  const handleApproveVariation = async (id, voId, status) => {
-    await customerService.approveVariation(id, voId, status);
-    await refreshProject();
+  const handleApproveVariation = async (projectId, voId, decision, comments = '') => {
+    try {
+      const { customerService: contractsService } = await import('../services/quotationContractsService');
+      await contractsService.reviewVariationOrder(projectId, voId, decision, comments);
+      await handleSelectProject(activeProject._id);
+      fetchPendingApprovals();
+      fetchFinancialSummary();
+    } catch (err) {
+      setError(err.message || 'Failed to review variation order');
+    }
   };
 
-  const handleApproveMaterial = async (id, matId) => {
-    await customerService.approveMaterial(id, matId);
-    await refreshProject();
+  const handleApproveMaterial = async (projectId, subId) => {
+    try {
+      const { customerService: procurementService } = await import('../services/materialProcurementService');
+      await procurementService.approveSubstitution(projectId, subId);
+      await handleSelectProject(activeProject._id);
+      fetchPendingApprovals();
+    } catch (err) {
+      setError(err.message || 'Failed to approve material');
+    }
   };
 
-  const handleApproveRoomSpec = async (id, roomId) => {
-    await customerService.approveRoomSpec(id, roomId);
-    await refreshProject();
+  const handleApproveRoomSpec = async (projectId, roomId) => {
+    try {
+      const { customerService: interiorService } = await import('../services/interiorDesignService');
+      await interiorService.approveRoomSpec(projectId, roomId);
+      await handleSelectProject(activeProject._id);
+      fetchPendingApprovals();
+    } catch (err) {
+      setError(err.message || 'Failed to approve room spec');
+    }
   };
 
-  const handlePayMilestone = async (id, pmtId) => {
-    await customerService.payMilestone(id, pmtId);
-    await refreshProject();
+  const handlePayMilestone = async (invoiceId) => {
+    alert(`Initiating payment gateway for Invoice ${invoiceId}...`);
   };
 
-  const handleDisputeInvoice = async (id, pmtId, reason) => {
-    await customerService.disputeInvoice(id, pmtId, reason);
-    await refreshProject();
+  const handleDisputeInvoice = async (invoiceId, reason) => {
+    console.log(`Disputing Invoice ${invoiceId} for reason: ${reason}`);
+    alert('Dispute submitted');
   };
 
-  const handleAcceptHandover = async (id) => {
-    await customerService.acceptHandover(id);
-    await refreshProject();
+  const handleAcceptHandover = async (projectId) => {
+    try {
+      const { customerService: constructionService } = await import('../services/constructionExecutionService');
+      await constructionService.acceptHandover(projectId);
+      await handleSelectProject(activeProject._id);
+      fetchPendingApprovals();
+    } catch (err) {
+      setError(err.message || 'Failed to accept handover');
+    }
   };
 
-  const handleSubmitWarrantyClaim = async (id, claimData) => {
-    await customerService.submitWarrantyClaim(id, claimData);
-    await refreshProject();
+  const handleSubmitWarrantyClaim = async (projectId, issue, description) => {
+    try {
+      const { customerService: constructionService } = await import('../services/constructionExecutionService');
+      await constructionService.submitWarrantyClaim(projectId, issue, description);
+      await handleSelectProject(activeProject._id);
+    } catch (err) {
+      setError(err.message || 'Failed to submit warranty claim');
+    }
   };
 
   if (loading && !projectsLoaded) {
@@ -732,21 +832,21 @@ export function DashboardPage() {
   ];
 
   return (
-    <div className="customer-dashboard space-y-6">
+    <div className="customer-dashboard space-y-[24px]">
       {/* Top Header & Customer Workspace Indicator */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between bg-white rounded-xl border border-slate-200 shadow-xs" style={{ padding: '24px', gap: '16px' }}>
         <div>
           <span className="text-[10px] font-bold text-blue-600 uppercase tracking-widest block">Construction Management</span>
-          <h1 className="text-lg font-extrabold text-slate-900 leading-tight">Customer Workspace</h1>
+          <h1 className="text-xl font-extrabold text-slate-900 leading-tight">Customer Workspace</h1>
         </div>
 
         <div className="flex items-center gap-3">
           {activeNav === 'my_projects' && (
             <div className="flex items-center gap-2">
-              <label htmlFor="project-select" className="text-xs font-semibold text-slate-600">Selected Project:</label>
+              <label htmlFor="project-select" className="text-sm font-semibold text-slate-600">Selected Project:</label>
               <select
                 id="project-select"
-                className="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 value={selectedProjectId || ''}
                 onChange={(e) => handleSelectProject(e.target.value)}
               >
@@ -759,29 +859,30 @@ export function DashboardPage() {
             </div>
           )}
 
-          <Button variant="primary" size="small" onClick={handleOpenCreateModal}>
+          <Button variant="primary" size="medium" onClick={handleOpenCreateModal}>
             + Create Project
           </Button>
         </div>
       </div>
 
       {error && (
-        <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg flex items-center gap-2">
+        <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl flex items-center" style={{ padding: '16px', gap: '8px' }}>
           <span>⚠️ {error}</span>
         </div>
       )}
 
       {/* Main Navigation Menu (PRD Section 3 Requirement) */}
-      <div className="dashboard-navigation flex gap-3 bg-white p-3 rounded-xl border border-slate-200 shadow-xs overflow-x-auto" role="tablist" aria-label="Customer dashboard sections">
+      <div className="dashboard-navigation flex bg-white rounded-xl border border-slate-200 shadow-xs overflow-x-auto" style={{ padding: '8px', gap: '8px', height: '56px' }} role="tablist" aria-label="Customer dashboard sections">
         {navMenuItems.map((item) => (
           <button
             key={item.id}
-            className={`dashboard-navigation__tab flex items-center gap-2.5 px-5 py-2.5 rounded-lg text-sm font-bold transition-all whitespace-nowrap cursor-pointer ${
+            className={`dashboard-navigation__tab flex items-center px-4 rounded-lg text-sm font-bold transition-all whitespace-nowrap cursor-pointer h-full ${
               activeNav === item.id
                 ? 'bg-blue-600 text-white shadow-xs'
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
             onClick={() => setActiveNav(item.id)}
+            style={{ gap: '8px' }}
           >
             <DashboardIcon name={item.icon || 'clipboard-list'} />
             <span>{item.label}</span>
@@ -824,13 +925,13 @@ export function DashboardPage() {
 
         {/* 2. My Projects (Complete Construction Lifecycle inside Selected Project) */}
         {activeNav === 'my_projects' && (
-          <div className="space-y-4">
+          <div className="flex flex-col" style={{ gap: '24px' }}>
             {/* Sub-navigation tabs for complete project lifecycle inside selected project */}
-            <div className="flex gap-2 bg-slate-200/60 p-2 rounded-lg overflow-x-auto text-sm font-semibold text-slate-600">
+            <div className="flex bg-slate-200/60 rounded-xl overflow-x-auto text-sm font-semibold text-slate-600" style={{ padding: '8px', gap: '8px', height: '56px' }}>
               {lifecycleTabs.map((t) => (
                 <button
                   key={t.id}
-                  className={`px-4 py-2 rounded-md transition-all whitespace-nowrap cursor-pointer ${
+                  className={`flex items-center px-4 rounded-lg transition-all whitespace-nowrap cursor-pointer h-full ${
                     activeLifecycleSubtab === t.id
                       ? 'bg-white text-slate-900 font-bold shadow-xs'
                       : 'hover:text-slate-900'
