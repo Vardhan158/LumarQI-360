@@ -1,4 +1,5 @@
 import { getProjectMilestoneProgress } from '../../utils/milestoneProgress';
+import { MapPin, Wallet, Building2, Landmark, HardHat, Zap, Check } from 'lucide-react';
 
 export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRequestProjectDetailsRevision }) {
   if (!project) return null;
@@ -41,7 +42,7 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
         </div>
         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mb-1">{project.name}</h2>
         <div className="text-blue-100 text-sm sm:text-base mb-6">
-          <p>📍 {addressParts.join(', ')}</p>
+          <p className="flex items-start gap-2"><MapPin size={16} className="mt-0.5 shrink-0" />{addressParts.join(', ')}</p>
           {!project.address && project.location && <p className="mt-1">Legacy location on record: {project.location}</p>}
           <p className="mt-1">Plot shape: {project.plotShape || 'Not provided'} · Length: {project.plotLength != null && Number.isFinite(Number(project.plotLength)) ? `${Number(project.plotLength).toLocaleString()} ${project.dimensionUnit || 'Unit unavailable'}` : 'Not provided'} · Width: {project.plotWidth != null && Number.isFinite(Number(project.plotWidth)) ? `${Number(project.plotWidth).toLocaleString()} ${project.dimensionUnit || 'Unit unavailable'}` : 'Not provided'} · Area: {displayedArea}</p>
           <p className="mt-1">Property type: {project.propertyType || 'Not provided'} · Intended use: {project.intendedUse || 'Not provided'}</p>
@@ -67,7 +68,7 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
                     : 'bg-white/10 border-white/40 text-white'
                 }`}
               >
-                {ph.done ? '✓' : idx + 1}
+                {ph.done ? <Check size={14} /> : idx + 1}
               </div>
               <span className="text-[11px] font-medium leading-tight">{ph.label}</span>
             </div>
@@ -78,7 +79,7 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex items-center gap-4">
-          <div className="text-3xl bg-slate-50 p-3 rounded-xl border border-slate-100">💰</div>
+          <div className="text-blue-600 bg-slate-50 p-3 rounded-xl border border-slate-100"><Wallet size={24} /></div>
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Initial Estimated Budget</span>
             <div className="text-xl font-extrabold text-slate-900">{project.totalBudget != null && Number.isFinite(Number(project.totalBudget)) ? `${Number(project.totalBudget).toLocaleString()} ${project.currency || '(currency unavailable)'}` : 'Amount unavailable'}</div>
@@ -87,7 +88,7 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
         </div>
 
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex items-center gap-4">
-          <div className="text-3xl bg-slate-50 p-3 rounded-xl border border-slate-100">🏗️</div>
+          <div className="text-blue-600 bg-slate-50 p-3 rounded-xl border border-slate-100"><Building2 size={24} /></div>
           <div className="flex-1">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Execution Progress</span>
             {overallProgress == null ? (
@@ -106,7 +107,7 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
         </div>
 
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex items-center gap-4">
-          <div className="text-3xl bg-slate-50 p-3 rounded-xl border border-slate-100">🏛️</div>
+          <div className="text-blue-600 bg-slate-50 p-3 rounded-xl border border-slate-100"><Landmark size={24} /></div>
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Architect</span>
             <div className="text-base font-extrabold text-slate-900 truncate max-w-[160px]">
@@ -117,7 +118,7 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
         </div>
 
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex items-center gap-4">
-          <div className="text-3xl bg-slate-50 p-3 rounded-xl border border-slate-100">👷</div>
+          <div className="text-blue-600 bg-slate-50 p-3 rounded-xl border border-slate-100"><HardHat size={24} /></div>
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Contractor</span>
             <div className="text-base font-extrabold text-slate-900 truncate max-w-[160px]">
@@ -130,7 +131,7 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
 
       {/* Shortcuts Grid */}
       <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
-        <h3 className="text-base font-bold text-slate-900 mb-4">⚡ Customer Action Items & Module Shortcuts</h3>
+        <h3 className="text-base font-bold text-slate-900 mb-4 flex items-center gap-2"><Zap size={18} className="text-amber-500" />Customer Action Items & Module Shortcuts</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div
             className="p-4 bg-slate-50 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-white hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"

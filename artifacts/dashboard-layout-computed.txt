@@ -1,0 +1,13 @@
+﻿Desktop Chromium computed styles at 1600x1200 from the production-built stylesheet:
+Dashboard content padding: 24px
+KPI card padding: 24px; minimum height: 120px (rendered height: 128px)
+Project KPI grid gap: 20px; layout: 3 columns
+Financial Summary group gap: 20px; layout: 4 columns
+Section gap: 24px
+Sidebar heading: 56px
+Sidebar navigation buttons: 56px high; 12px horizontal padding; 12px icon gap
+Empty states: 24px padding; 200px minimum height
+Account alignment: 16px item gap; Sign Out button height 40px
+Computed font family: Poppins with system fallbacks
+
+The browser screenshot uses the production stylesheet and dashboard structure with unavailable-data labels; no metrics are fabricated.

@@ -20,7 +20,7 @@ import { NotificationsPanel } from '../components/customer/NotificationsPanel';
 import { Button } from '../components/Button';
 import { InputField } from '../components/InputField';
 import { AREA_UNITS, DIMENSION_UNITS, INTENDED_USES, OWNERSHIP_TYPES, PLOT_SHAPES, PROPERTY_TYPES } from '../config/projectCategories';
-import { Grid2x2, Building2, Handshake, ClipboardCheck, CreditCard, Folder, Bell, Headset, UserRound, ClipboardList } from 'lucide-react';
+import { Grid2x2, Building2, Handshake, ClipboardCheck, CreditCard, Folder, Bell, Headset, UserRound, ClipboardList, ChevronLeft, Menu, X } from 'lucide-react';
 
 function DashboardIcon({ name }) {
   const iconMap = {
@@ -240,6 +240,7 @@ function PlotFields({ value, onChange, errors = {} }) {
 
 export function DashboardPage() {
   const { user } = useAuth();
+  const [sidebarOpen, setSidebarOpen] = useState(() => typeof window === 'undefined' || window.innerWidth >= 768);
   const [projects, setProjects] = useState([]);
   const [projectsLoaded, setProjectsLoaded] = useState(false);
   const [projectsError, setProjectsError] = useState(null);
@@ -832,15 +833,15 @@ export function DashboardPage() {
   ];
 
   return (
-    <div className="flex w-full h-full relative bg-slate-50">
+    <div className="customer-dashboard flex w-full h-full relative bg-slate-50 font-[Poppins] [&_.font-black]:font-bold [&_.font-extrabold]:font-bold [&_.font-bold]:font-semibold">
       {/* Sidebar Overlay (Mobile) */}
       <div className={`md:hidden fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm transition-opacity ${sidebarOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} onClick={() => setSidebarOpen(false)}></div>
 
       {/* Sidebar */}
       <aside className={`absolute md:relative z-50 h-full bg-white border-r border-slate-200 flex flex-col transition-all duration-300 ease-in-out shrink-0 ${sidebarOpen ? 'w-64 translate-x-0' : 'w-64 -translate-x-full md:w-20 md:translate-x-0'}`}>
         {/* Sidebar Toggle Area */}
-        <div className="flex items-center justify-between border-b border-slate-100 shrink-0" style={{ height: '56px', padding: '0 16px' }}>
-          <span className={`font-extrabold text-slate-800 text-sm tracking-tight transition-opacity duration-300 ${!sidebarOpen && 'md:opacity-0 md:w-0 overflow-hidden'}`}>Menu</span>
+        <div className="flex h-14 min-h-14 items-center justify-between border-b border-slate-100 px-4 shrink-0">
+          <span className={`font-bold text-slate-800 text-sm tracking-tight transition-opacity duration-300 ${!sidebarOpen && 'md:opacity-0 md:w-0 overflow-hidden'}`}>Menu</span>
           <button onClick={() => setSidebarOpen(!sidebarOpen)} className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-md transition-colors hidden md:block">
             {sidebarOpen ? <ChevronLeft size={18} /> : <Menu size={18} />}
           </button>
@@ -853,7 +854,7 @@ export function DashboardPage() {
           {navMenuItems.map((item) => (
             <button
               key={item.id}
-              className={`w-full flex items-center px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+              className={`w-full min-h-14 flex items-center gap-3 px-3 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                 activeNav === item.id
                   ? 'bg-blue-50 text-blue-700'
                   : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
@@ -878,11 +879,11 @@ export function DashboardPage() {
           <span className="font-extrabold text-slate-800 text-sm">Workspace Menu</span>
         </div>
 
-        <div className="flex-1 overflow-y-auto" style={{ padding: '24px' }}>
-          <div className="max-w-[1280px] mx-auto space-y-6">
+        <div className="customer-dashboard__scroll min-w-0 flex-1 overflow-y-auto p-6">
+          <div className="customer-dashboard__content mx-auto flex max-w-[1280px] flex-col gap-6">
 
             {/* Context Header */}
-            <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200">
+            <div className="customer-dashboard__context-header flex min-h-[76px] flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200">
               <div>
                 <h1 className="text-2xl font-black text-slate-900">
                   {navMenuItems.find(i => i.id === activeNav)?.label || 'Workspace'}
@@ -908,7 +909,7 @@ export function DashboardPage() {
                     </select>
                   </div>
                 )}
-                <Button variant="primary" size="medium" onClick={handleOpenCreateModal}>
+                <Button variant="primary" size="medium" onClick={handleOpenCreateModal} className="!px-7 min-w-[176px] whitespace-nowrap">
                   + Create Project
                 </Button>
               </div>

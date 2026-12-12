@@ -1,0 +1,7 @@
+﻿Chromium computed typography at 1600x1200 from production-built CSS:
+- KPI values and labels: font weight 600
+- Main dashboard headings: font weight 700
+- Normal copy: font weight 400
+- Typeface: Poppins with system fallbacks
+
+KPI rendered height: 123.6px with required 24px padding. Financial Summary renders as one four-column group. The browser screenshot uses unavailable-data placeholders, not fabricated project metrics.

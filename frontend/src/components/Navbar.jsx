@@ -4,7 +4,7 @@ import { Button } from './Button';
 import { Building2, LogOut } from 'lucide-react';
 
 export function Navbar() {
-  const { user, isAuthenticated, logout, apiConnected } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth();
 
   const getRoleBadgeStyle = (role) => {
     switch (role) {
@@ -16,7 +16,7 @@ export function Navbar() {
   };
 
   return (
-    <header className="bg-white/90 backdrop-blur-md sticky top-0 z-50 border-b border-slate-200 shadow-xs flex flex-col justify-center" style={{ height: '64px', paddingLeft: '24px', paddingRight: '24px' }}>
+    <header className="app-navbar bg-white/90 backdrop-blur-md sticky top-0 z-50 border-b border-slate-200 shadow-xs flex flex-col justify-center [&_.font-black]:font-bold [&_.font-bold]:font-semibold" style={{ height: '64px', paddingLeft: '24px', paddingRight: '24px' }}>
       <div className="max-w-[1600px] w-full mx-auto flex items-center justify-between h-full">
 
         {/* Brand & Logo - Clicking navigates to Login */}
@@ -39,7 +39,7 @@ export function Navbar() {
         {/* Right Status & User Profile */}
         <div className="flex items-center gap-4 sm:gap-6">
           {isAuthenticated && user && (
-            <div className="flex items-center gap-4 pl-4">
+            <div className="app-navbar__account flex items-center gap-4 pl-5">
               <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-md shadow-blue-600/20 ring-2 ring-blue-100 shrink-0">
                 {user.name?.charAt(0).toUpperCase() || 'U'}
               </div>
@@ -49,7 +49,7 @@ export function Navbar() {
                   {user.role}
                 </span>
               </div>
-              <Button variant="outline" size="small" onClick={logout} className="ml-2 gap-1.5" icon={<LogOut size={14} />}>
+              <Button variant="outline" size="small" onClick={logout} className="app-navbar__signout ml-0 min-h-10 gap-1.5 px-4" icon={<LogOut size={14} />}>
                 Sign Out
               </Button>
             </div>
