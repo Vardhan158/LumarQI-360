@@ -37,7 +37,7 @@ function DashboardIcon({ name }) {
   };
 
   const IconComponent = iconMap[name] || ClipboardList;
-  return <IconComponent size={16} className="inline-block mr-2" />;
+  return <IconComponent size={18} className="shrink-0" />;
 }
 
 function requestErrorMessage(error, section) {
@@ -776,7 +776,7 @@ export function DashboardPage() {
         {navMenuItems.map((item) => (
           <button
             key={item.id}
-            className={`dashboard-navigation__tab px-5 py-2.5 rounded-lg text-sm font-bold transition-all whitespace-nowrap cursor-pointer ${
+            className={`dashboard-navigation__tab flex items-center gap-2.5 px-5 py-2.5 rounded-lg text-sm font-bold transition-all whitespace-nowrap cursor-pointer ${
               activeNav === item.id
                 ? 'bg-blue-600 text-white shadow-xs'
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
