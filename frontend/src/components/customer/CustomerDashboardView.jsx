@@ -202,7 +202,7 @@ export function CustomerDashboardView({
             ) : (
               <div className="mt-1 mb-1">
                 <div className="text-2xl font-black text-emerald-600">{overallProgress}%</div>
-                <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden mt-2">
+                <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden mt-3">
                   <div className="bg-emerald-500 h-full rounded-full transition-all duration-500 ease-out" style={{ width: `${overallProgress}%` }}></div>
                 </div>
               </div>
