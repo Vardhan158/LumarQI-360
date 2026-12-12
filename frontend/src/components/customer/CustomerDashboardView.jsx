@@ -241,13 +241,14 @@ export function CustomerDashboardView({
                         <Button
                           variant={isDraft ? 'primary' : isSelected ? 'primary' : 'outline'}
                           size="small"
-                          className="whitespace-nowrap px-4 shrink-0 ml-auto"
+                          className="!px-6 whitespace-nowrap shrink-0 ml-auto"
+                          style={{ paddingLeft: '24px', paddingRight: '24px' }}
                           onClick={() => {
                             onSelectProject(p._id);
                             onNavigateNav('my_projects');
                           }}
                         >
-                          <span className="flex items-center gap-1.5">
+                          <span className="flex items-center gap-2">
                             <span>{isDraft ? 'Continue Project Brief' : isSelected ? 'Open Lifecycle View' : 'Select Project'}</span>
                             <ArrowRight size={14} className="shrink-0" />
                           </span>
