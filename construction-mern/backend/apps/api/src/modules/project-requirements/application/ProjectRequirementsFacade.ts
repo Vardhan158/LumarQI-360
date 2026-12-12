@@ -6,11 +6,15 @@ import {
   appendProjectActivity,
   appendRequirementsVersion,
   formatProjectAddress,
+  progressionBlockers,
   readOwnershipFileBuffer,
   snapshotProjectBrief,
+  synchronizeProgressionHolds,
   validateNoProtectedFields,
+  validatePlotInformation,
   validateProjectBrief,
   type ICustomerProject,
+  type ISiteAssessmentRequiredInvestigation,
 } from '../../customer/index.js';
 import {
   ProjectRequirementsFacadeError,
@@ -21,8 +25,10 @@ import {
   type CanonicalProjectBriefDTO,
   type CanonicalProjectBriefReadResult,
   type CanonicalProjectScopeBinding,
+  type CanonicalSiteAssessmentContext,
   type CustomerClarificationRevisionResult,
   type ProjectApprovalStatus,
+  type SiteAssessmentRevisionRouteResult,
 } from '../domain/types.js';
 import { ProjectScopeMappingModel } from '../infrastructure/models/ProjectScopeMappingModel.js';
 
@@ -788,6 +794,307 @@ export class ProjectRequirementsFacade {
     );
     await project.save();
     return true;
+  }
+
+  validatePlotMeasurements(
+    input: Record<string, unknown>,
+    allowIncomplete = true
+  ): { value?: Record<string, unknown>; fields: Record<string, string> } {
+    return validatePlotInformation(input, allowIncomplete);
+  }
+
+  async getProjectSiteAssessmentContext(input: {
+    tenantId: string;
+    projectId: string;
+    architectPermissions: readonly string[];
+  }): Promise<CanonicalSiteAssessmentContext | null> {
+    const mapping = await ProjectScopeMappingModel.findOne({
+      tenantId: input.tenantId,
+      projectId: input.projectId,
+    });
+    if (!mapping || !mongoose.isValidObjectId(mapping.customerProjectId)) {
+      return null;
+    }
+
+    const project = await CustomerProject.findById(mapping.customerProjectId);
+    if (!project || project.ownerId !== mapping.ownerId) {
+      return null;
+    }
+
+    const brief = toCanonicalBriefDTO(
+      project,
+      mapping.tenantId,
+      mapping.projectId,
+      input.architectPermissions
+    );
+    const formattedAddress =
+      project.location?.trim() ||
+      (project.address ? formatProjectAddress(project.address as Record<string, string>) : '') ||
+      brief.propertyAddress.addressLine1;
+
+    const currentReqVersion = Math.max(1, Number(project.requirementsVersion) || 1);
+    const isCurrentVersionReviewed =
+      project.feasibilityReviewedRequirementsVersion === currentReqVersion &&
+      project.submittedRequirementsVersion === currentReqVersion &&
+      project.submissionStatus === 'reviewed';
+
+    const unresolvedBlockers = progressionBlockers(project);
+
+    return {
+      tenantId: mapping.tenantId,
+      projectId: mapping.projectId,
+      customerProjectId: project._id.toString(),
+      ownerId: project.ownerId,
+      projectName: project.name || 'Untitled Project',
+      formattedAddress,
+      propertyType: project.propertyType || 'Not specified',
+      intendedUse: project.intendedUse || 'Not specified',
+      requirementsVersion: currentReqVersion,
+      scopeVersion: project.scopeVersion || 'v1.0',
+      scopeApproved: Boolean(project.scopeApproved || project.scopeApprovalStatus === 'approved'),
+      scopeApprovalStatus: project.scopeApprovalStatus || 'pending',
+      customerPlot: {
+        plotShape: project.plotShape,
+        plotLength: project.plotLength,
+        plotWidth: project.plotWidth,
+        dimensionUnit: project.dimensionUnit,
+        totalPlotArea: project.totalPlotArea,
+        areaUnit: project.areaUnit,
+        plotSizeSqFt: project.plotSizeSqFt,
+      },
+      feasibility: {
+        status: project.feasibilityStatus || 'not_reviewed',
+        submissionStatus: project.submissionStatus || 'draft',
+        reviewerId: project.feasibilityReviewerId,
+        remarks: project.feasibilityRemarks,
+        reviewedRequirementsVersion: project.feasibilityReviewedRequirementsVersion,
+        isCurrentVersionReviewed,
+        conditions: (project.feasibilityConditions || []).map((c: Record<string, unknown>) => ({
+          id: String(c.id || ''),
+          text: String(c.text || ''),
+          status: String(c.status || 'open'),
+          response: typeof c.response === 'string' ? c.response : undefined,
+          remarks: typeof c.remarks === 'string' ? c.remarks : undefined,
+        })),
+        history: Array.isArray(project.feasibilityHistory) ? [...project.feasibilityHistory] : [],
+      },
+      progressionHolds: Array.isArray(project.progressionHolds)
+        ? [...project.progressionHolds]
+        : [],
+      unresolvedBlockers,
+      revisionRequests: Array.isArray(project.projectDetailRevisionRequests)
+        ? [...project.projectDetailRevisionRequests]
+        : [],
+      brief,
+    };
+  }
+
+  async syncSiteAssessmentProgressionBlockers(input: {
+    tenantId: string;
+    projectId: string;
+    actorUserId: string;
+    investigations: ISiteAssessmentRequiredInvestigation[];
+  }): Promise<{
+    unresolvedBlockers: Array<{ id: string; message: string }>;
+    progressionHolds: Array<Record<string, unknown>>;
+  } | null> {
+    const mapping = await ProjectScopeMappingModel.findOne({
+      tenantId: input.tenantId,
+      projectId: input.projectId,
+    });
+    if (!mapping || !mongoose.isValidObjectId(mapping.customerProjectId)) {
+      return null;
+    }
+
+    const project = await CustomerProject.findById(mapping.customerProjectId);
+    if (!project || project.ownerId !== mapping.ownerId) {
+      return null;
+    }
+
+    project.siteAssessmentRequiredInvestigations = input.investigations.map((item) => ({
+      id: item.id,
+      assessmentId: item.assessmentId,
+      reportReference: item.reportReference,
+      discipline: item.discipline,
+      title: item.title,
+      status: item.status,
+      requiredBeforeProgression: Boolean(item.requiredBeforeProgression),
+    }));
+    project.markModified('siteAssessmentRequiredInvestigations');
+
+    const unresolvedBlockers = await synchronizeProgressionHolds(project, input.actorUserId);
+    await project.save();
+
+    return {
+      unresolvedBlockers,
+      progressionHolds: Array.isArray(project.progressionHolds)
+        ? [...project.progressionHolds]
+        : [],
+    };
+  }
+
+  async routeSiteAssessmentRequirementsRevision(input: {
+    tenantId: string;
+    projectId: string;
+    architectUserId: string;
+    assessmentId: string;
+    reportReference: string;
+    summary: string;
+    reason: string;
+    impact: string;
+    proposedChanges?: Record<string, unknown>;
+  }): Promise<SiteAssessmentRevisionRouteResult> {
+    const mapping = await ProjectScopeMappingModel.findOne({
+      tenantId: input.tenantId,
+      projectId: input.projectId,
+    });
+    if (!mapping || !mongoose.isValidObjectId(mapping.customerProjectId)) {
+      throw new ProjectRequirementsFacadeError(
+        'Canonical R01 CustomerProject is not bound to this project scope.',
+        404,
+        'PROJECT_BRIEF_NOT_FOUND'
+      );
+    }
+
+    const project = await CustomerProject.findById(mapping.customerProjectId);
+    if (!project || project.ownerId !== mapping.ownerId) {
+      throw new ProjectRequirementsFacadeError(
+        'Bound canonical CustomerProject not found.',
+        404,
+        'CANONICAL_PROJECT_NOT_FOUND'
+      );
+    }
+
+    const reason = input.reason?.trim() || '';
+    const impact = input.impact?.trim() || '';
+    const summary = input.summary?.trim() || '';
+    if (reason.length < 10) {
+      throw new ProjectRequirementsFacadeError(
+        'Revision referral reason must be at least 10 characters.',
+        400,
+        'REVISION_REASON_REQUIRED'
+      );
+    }
+    if (impact.length < 10) {
+      throw new ProjectRequirementsFacadeError(
+        'Revision impact description must be at least 10 characters.',
+        400,
+        'REVISION_IMPACT_REQUIRED'
+      );
+    }
+
+    let validatedChanges: Record<string, unknown> = {};
+    if (input.proposedChanges && Object.keys(input.proposedChanges).length > 0) {
+      const protectedErrors = validateNoProtectedFields(input.proposedChanges);
+      const { value, fields } = validateProjectBrief(
+        input.proposedChanges,
+        true,
+        project.currency
+      );
+      if (Object.keys(protectedErrors).length > 0 || Object.keys(fields).length > 0) {
+        throw new ProjectRequirementsFacadeError(
+          'Invalid proposed requirement revision fields.',
+          400,
+          'VALIDATION_ERROR',
+          { fields: { ...fields, ...protectedErrors } }
+        );
+      }
+      validatedChanges = value;
+    }
+
+    const now = new Date();
+    const requestId = randomUUID();
+    const isScopeApproved = Boolean(
+      project.scopeApproved || project.scopeApprovalStatus === 'approved'
+    );
+    const currentRequirementsVersion = Math.max(1, Number(project.requirementsVersion) || 1);
+
+    project.projectDetailRevisionRequests ||= [];
+    project.projectDetailRevisionRequests.push({
+      id: requestId,
+      status: 'pending',
+      source: 'site_assessment',
+      stage: isScopeApproved ? 'post_scope_approval' : 'pre_scope_approval',
+      assessmentId: input.assessmentId,
+      reportReference: input.reportReference,
+      summary: summary || reason,
+      changes: validatedChanges,
+      previousValue: snapshotProjectBrief(project),
+      reason,
+      impact,
+      baseScopeVersion: project.scopeVersion || 'v1.0',
+      proposedRequirementsVersion: currentRequirementsVersion + 1,
+      requestedBy: input.architectUserId,
+      requestedByRole: 'architect',
+      requestedAt: now,
+    });
+    project.markModified('projectDetailRevisionRequests');
+
+    if (isScopeApproved) {
+      project.scopeVersions ||= [];
+      project.scopeVersions.push({
+        id: randomUUID(),
+        revisionRequestId: requestId,
+        scopeVersion: project.scopeVersion || 'v1.0',
+        requirementsVersion: currentRequirementsVersion + 1,
+        changes: validatedChanges,
+        status: 'revision_pending',
+        source: 'site_assessment',
+        reportReference: input.reportReference,
+        reason,
+        impact,
+        requestedBy: input.architectUserId,
+        requestedAt: now,
+      });
+      project.markModified('scopeVersions');
+    }
+
+    project.notifications ||= [];
+    project.notifications.push({
+      id: randomUUID(),
+      type: 'project_revision_requested',
+      message: `Site assessment ${input.reportReference} identified a requirement/measurement revision request: ${summary || reason}`,
+      recipientId: project.ownerId,
+      createdAt: now,
+      readAt: null,
+    });
+    if (project.feasibilityReviewerId) {
+      project.notifications.push({
+        id: randomUUID(),
+        type: 'project_revision_requested',
+        message: `Site assessment ${input.reportReference} routed a requirement revision referral (${requestId}) for review.`,
+        recipientId: project.feasibilityReviewerId,
+        createdAt: now,
+        readAt: null,
+      });
+    } else {
+      project.notifications.push({
+        id: randomUUID(),
+        type: 'project_revision_requested',
+        message: `Site assessment ${input.reportReference} routed a requirement revision referral (${requestId}) for review.`,
+        recipientRole: 'admin',
+        createdAt: now,
+        readAt: null,
+      });
+    }
+
+    appendProjectActivity(
+      project,
+      input.architectUserId,
+      'Site assessment revision referral created',
+      `Site assessment ${input.reportReference} routed a scope/measurement revision (${requestId}) without overwriting approved requirements v${currentRequirementsVersion}. Reason: ${reason}`
+    );
+
+    await project.save();
+
+    return {
+      requestId,
+      customerProjectId: project._id.toString(),
+      status: 'pending',
+      currentRequirementsVersion,
+      scopeVersion: project.scopeVersion || 'v1.0',
+      scopeApproved: isScopeApproved,
+    };
   }
 }
 

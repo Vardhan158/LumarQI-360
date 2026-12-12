@@ -31,3 +31,42 @@ export {
   createCustomerConsultationRouter,
   createDefaultConsultationPlanningService,
 } from './presentation/consultationRoutes.js';
+export {
+  SiteAssessmentService,
+  type CreateSiteAssessmentDraftInput,
+  type ScheduleSiteVisitInput,
+  type UpdateSiteAssessmentDraftInput,
+} from './application/SiteAssessmentService.js';
+export type {
+  AreaUnit,
+  CustomerVisibleSiteAssessmentView,
+  DimensionUnit,
+  FeasibilityRecommendation,
+  MeasurementDiscrepancyEntry,
+  MissingInformationRequestItem,
+  MissingInformationStatus,
+  PlotShape,
+  ProjectProgressionReadinessView,
+  SiteAssessmentDetailView,
+  SiteAssessmentDocumentCategory,
+  SiteAssessmentDocumentEntity,
+  SiteAssessmentEntity,
+  SiteAssessmentFeasibilityContext,
+  SiteAssessmentHistoryEntry,
+  SiteAssessmentProgressionBlocker,
+  SiteAssessmentProjectSnapshot,
+  SiteAssessmentRiskItem,
+  SiteAssessmentStatus,
+  SiteObservations,
+  SpecialistDiscipline,
+  SpecialistInvestigationItem,
+  SpecialistInvestigationStatus,
+  SurveyedPlotMeasurements,
+} from './domain/siteAssessmentTypes.js';
+export { SiteAssessmentModel } from './infrastructure/models/SiteAssessmentModel.js';
+export {
+  createAdminSiteAssessmentRouter,
+  createArchitectSiteAssessmentRouter,
+  createCustomerSiteAssessmentRouter,
+  createDefaultSiteAssessmentService,
+} from './presentation/siteAssessmentRoutes.js';

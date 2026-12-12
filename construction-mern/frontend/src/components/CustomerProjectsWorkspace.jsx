@@ -3,6 +3,7 @@ import { customerService } from '../services/customerService';
 import { Button } from './Button';
 import { Card } from './Card';
 import { InputField } from './InputField';
+import { SiteAssessmentPanel } from './SiteAssessmentPanel';
 
 const PLOT_SHAPES = ['Rectangular', 'Square', 'Irregular'];
 const DIMENSION_UNITS = ['Feet', 'Metres'];
@@ -57,6 +58,7 @@ export function CustomerProjectsWorkspace({ onSelectForArchitectRequest }) {
   });
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [showSiteAssessments, setShowSiteAssessments] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -501,7 +503,23 @@ export function CustomerProjectsWorkspace({ onSelectForArchitectRequest }) {
                 Engage Verified Architect with This Brief &rarr;
               </Button>
             )}
+            <Button
+              type="button"
+              variant={showSiteAssessments ? 'primary' : 'outline'}
+              onClick={() => setShowSiteAssessments((p) => !p)}
+              data-testid="toggle-r01-site-assessments-btn"
+            >
+              {showSiteAssessments
+                ? 'Hide Site Visits & Assessment Reports'
+                : 'Site Visits & Assessment Reports (M05)'}
+            </Button>
           </div>
+
+          {showSiteAssessments && (
+            <div style={{ marginBottom: '18px' }}>
+              <SiteAssessmentPanel mode="customer" initialProjectId={selectedProject.id} />
+            </div>
+          )}
 
           {/* Co-Owners Section */}
           <div className="decision-box" style={{ marginBottom: '16px' }}>

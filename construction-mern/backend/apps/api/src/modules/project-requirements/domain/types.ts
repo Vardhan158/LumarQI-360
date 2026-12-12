@@ -167,6 +167,68 @@ export interface CustomerClarificationRevisionResult {
   projectName: string;
 }
 
+export interface CanonicalFeasibilityConditionSummary {
+  id: string;
+  text: string;
+  status: string;
+  response?: string;
+  remarks?: string;
+}
+
+export interface CanonicalFeasibilityDecisionSummary {
+  status: string;
+  submissionStatus: string;
+  reviewerId?: string;
+  remarks?: string;
+  reviewedRequirementsVersion?: number;
+  isCurrentVersionReviewed: boolean;
+  conditions: CanonicalFeasibilityConditionSummary[];
+  history: Array<Record<string, unknown>>;
+}
+
+export interface CanonicalProgressionBlockerSummary {
+  id: string;
+  message: string;
+}
+
+export interface CanonicalSiteAssessmentContext {
+  tenantId: string;
+  projectId: string;
+  customerProjectId: string;
+  ownerId: string;
+  projectName: string;
+  formattedAddress: string;
+  propertyType: string;
+  intendedUse: string;
+  requirementsVersion: number;
+  scopeVersion: string;
+  scopeApproved: boolean;
+  scopeApprovalStatus: string;
+  customerPlot: {
+    plotShape?: string;
+    plotLength?: number;
+    plotWidth?: number;
+    dimensionUnit?: string;
+    totalPlotArea?: number;
+    areaUnit?: string;
+    plotSizeSqFt?: number;
+  };
+  feasibility: CanonicalFeasibilityDecisionSummary;
+  progressionHolds: Array<Record<string, unknown>>;
+  unresolvedBlockers: CanonicalProgressionBlockerSummary[];
+  revisionRequests: Array<Record<string, unknown>>;
+  brief: CanonicalProjectBriefDTO;
+}
+
+export interface SiteAssessmentRevisionRouteResult {
+  requestId: string;
+  customerProjectId: string;
+  status: string;
+  currentRequirementsVersion: number;
+  scopeVersion: string;
+  scopeApproved: boolean;
+}
+
 export class ProjectRequirementsFacadeError extends Error {
   constructor(
     message: string,

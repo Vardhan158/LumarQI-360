@@ -1,4 +1,9 @@
 import type {
+  SiteAssessmentEntity,
+  SiteAssessmentFeasibilityContext,
+  SiteAssessmentProgressionBlocker,
+} from './siteAssessmentTypes.js';
+import type {
   ArchitectAuthorizedConsultationProject,
   ConsultationAppointmentEntity,
   ConsultationAuditAction,
@@ -33,6 +38,104 @@ export interface ConsultationAppointmentRepositoryPort {
     endTime: string;
     excludeConsultationId?: string;
   }): Promise<ConsultationAppointmentEntity | null>;
+}
+
+export interface SiteAssessmentRepositoryPort {
+  create(
+    input: Omit<SiteAssessmentEntity, 'id' | 'createdAt' | 'updatedAt'>
+  ): Promise<SiteAssessmentEntity>;
+  findById(assessmentId: string): Promise<SiteAssessmentEntity | null>;
+  save(entity: SiteAssessmentEntity): Promise<SiteAssessmentEntity>;
+  listByProject(tenantId: string, projectId: string): Promise<SiteAssessmentEntity[]>;
+  listByArchitect(
+    architectUserId: string,
+    filters?: { projectId?: string; status?: string }
+  ): Promise<SiteAssessmentEntity[]>;
+  listByCustomer(
+    customerUserId: string,
+    filters?: { projectId?: string; status?: string }
+  ): Promise<SiteAssessmentEntity[]>;
+  listByReportReference(
+    tenantId: string,
+    projectId: string,
+    reportReference: string
+  ): Promise<SiteAssessmentEntity[]>;
+  listForReviewer(filters?: { status?: string }): Promise<SiteAssessmentEntity[]>;
+}
+
+export interface CanonicalSiteAssessmentProjectContext {
+  tenantId: string;
+  projectId: string;
+  customerProjectId: string;
+  ownerId: string;
+  projectName: string;
+  formattedAddress: string;
+  propertyType: string;
+  intendedUse: string;
+  requirementsVersion: number;
+  scopeVersion: string;
+  scopeApproved: boolean;
+  scopeApprovalStatus: string;
+  customerPlot: {
+    plotShape?: string;
+    plotLength?: number;
+    plotWidth?: number;
+    dimensionUnit?: string;
+    totalPlotArea?: number;
+    areaUnit?: string;
+    plotSizeSqFt?: number;
+  };
+  feasibility: SiteAssessmentFeasibilityContext;
+  progressionHolds: Array<Record<string, unknown>>;
+  unresolvedBlockers: SiteAssessmentProgressionBlocker[];
+  revisionRequests: Array<Record<string, unknown>>;
+}
+
+export interface SiteAssessmentCanonicalAdapterPort {
+  getCanonicalSiteAssessmentContext(input: {
+    tenantId: string;
+    projectId: string;
+    architectPermissions: readonly string[];
+  }): Promise<CanonicalSiteAssessmentProjectContext | null>;
+  validatePlotMeasurements(
+    input: Record<string, unknown>,
+    allowIncomplete?: boolean
+  ): { value?: Record<string, unknown>; fields: Record<string, string> };
+  syncProgressionBlockers(input: {
+    tenantId: string;
+    projectId: string;
+    actorUserId: string;
+    investigations: Array<{
+      id: string;
+      assessmentId: string;
+      reportReference: string;
+      discipline: string;
+      title: string;
+      status: 'open' | 'in_progress' | 'completed' | 'waived';
+      requiredBeforeProgression: boolean;
+    }>;
+  }): Promise<{
+    unresolvedBlockers: SiteAssessmentProgressionBlocker[];
+    progressionHolds: Array<Record<string, unknown>>;
+  } | null>;
+  routeRequirementsRevision(input: {
+    tenantId: string;
+    projectId: string;
+    architectUserId: string;
+    assessmentId: string;
+    reportReference: string;
+    summary: string;
+    reason: string;
+    impact: string;
+    proposedChanges?: Record<string, unknown>;
+  }): Promise<{
+    requestId: string;
+    customerProjectId: string;
+    status: string;
+    currentRequirementsVersion: number;
+    scopeVersion: string;
+    scopeApproved: boolean;
+  }>;
 }
 
 export interface ResolvedConsultationProjectContext {
@@ -82,6 +185,7 @@ export interface ConsultationProjectContextPort {
     tenantIdHint?: string;
     engagementIdHint?: string;
     requireActiveForMutation: boolean;
+    allowFeasibilityReviewer?: boolean;
   }): Promise<ResolvedConsultationProjectContext>;
 }
 
@@ -110,6 +214,11 @@ export interface ConsultationAuditPort {
     tenantId: string,
     projectId: string,
     consultationId: string
+  ): Promise<ConsultationAuditLogEntry[]>;
+  listBySiteAssessment?(
+    tenantId: string,
+    projectId: string,
+    assessmentId: string
   ): Promise<ConsultationAuditLogEntry[]>;
 }
 

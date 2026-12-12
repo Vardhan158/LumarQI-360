@@ -30,6 +30,10 @@ export interface ConsultationAppointmentDocument extends Document {
   timezone: string;
   meetingMode: ConsultationMode;
   meetingLocationOrNote?: string;
+  visitCategory?: 'general_consultation' | 'site_assessment';
+  assignedAssessorUserId?: string;
+  assignedAssessorName?: string;
+  siteLocation?: string;
   initiatedBy: 'customer' | 'architect';
   status: ConsultationStatus;
   decisionRemarks?: string;
@@ -55,6 +59,7 @@ export interface ConsultationAppointmentDocument extends Document {
   createdByUserId: string;
   createdByRole: 'customer' | 'architect' | 'admin';
   lastUpdatedByUserId?: string;
+  activeMinutes?: number[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -168,6 +173,15 @@ const consultationAppointmentSchema = new Schema<ConsultationAppointmentDocument
       required: true,
     },
     meetingLocationOrNote: { type: String, trim: true },
+    visitCategory: {
+      type: String,
+      enum: ['general_consultation', 'site_assessment'],
+      default: 'general_consultation',
+      index: true,
+    },
+    assignedAssessorUserId: { type: String },
+    assignedAssessorName: { type: String, trim: true },
+    siteLocation: { type: String, trim: true },
     initiatedBy: {
       type: String,
       enum: ['customer', 'architect'],
@@ -257,7 +271,7 @@ function getUtcEpochMinutes(dateStr: string, timeStr: string, timeZone: string):
   return Math.floor(guessEpoch / 60000);
 }
 
-consultationAppointmentSchema.pre('validate', function () {
+consultationAppointmentSchema.pre('validate', function (this: ConsultationAppointmentDocument) {
   if (this.consultationDate && this.startTime && this.endTime && this.timezone) {
     const sMin = getUtcEpochMinutes(this.consultationDate, this.startTime, this.timezone);
     const eMin = getUtcEpochMinutes(this.consultationDate, this.endTime, this.timezone);

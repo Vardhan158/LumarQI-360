@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { consultationService } from '../services/consultationService';
 import { Button } from './Button';
 import { Card } from './Card';
+import { SiteAssessmentPanel } from './SiteAssessmentPanel';
 
 const STATUS_FILTERS = [
   { value: '', label: 'All Statuses' },
@@ -62,6 +63,7 @@ function formatModeLabel(mode) {
 }
 
 export function ArchitectConsultationsPanel({ onBackToDashboard }) {
+  const [workspaceSection, setWorkspaceSection] = useState('consultations');
   const [projects, setProjects] = useState([]);
   const [projectFilter, setProjectFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -514,8 +516,52 @@ export function ArchitectConsultationsPanel({ onBackToDashboard }) {
   const c = detail?.consultation;
   const isTerminal = c && ['cancelled', 'declined', 'completed'].includes(c.status);
 
+  if (workspaceSection === 'site-assessment') {
+    return (
+      <div className="workspace-stack">
+        <div className="workspace-tabs">
+          <button
+            type="button"
+            className="workspace-tab"
+            onClick={() => setWorkspaceSection('consultations')}
+          >
+            Consultations &amp; Brief Alignment (CP6)
+          </button>
+          <button
+            type="button"
+            className="workspace-tab active"
+            onClick={() => setWorkspaceSection('site-assessment')}
+          >
+            Site Visits &amp; Assessment Reports (CP7)
+          </button>
+        </div>
+        <SiteAssessmentPanel
+          mode="architect"
+          initialProjectId={projectFilter}
+          onBack={onBackToDashboard}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="workspace-stack">
+      <div className="workspace-tabs">
+        <button
+          type="button"
+          className="workspace-tab active"
+          onClick={() => setWorkspaceSection('consultations')}
+        >
+          Consultations &amp; Brief Alignment (CP6)
+        </button>
+        <button
+          type="button"
+          className="workspace-tab"
+          onClick={() => setWorkspaceSection('site-assessment')}
+        >
+          Site Visits &amp; Assessment Reports (CP7)
+        </button>
+      </div>
       <Card
         className="dashboard-card"
         title="Architect Customer Consultation Workspace (M05)"

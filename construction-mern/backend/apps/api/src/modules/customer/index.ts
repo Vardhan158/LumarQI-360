@@ -14,6 +14,7 @@ export {
   type IProjectActivity,
   type IRFI,
   type IRoomSpec,
+  type ISiteAssessmentRequiredInvestigation,
   type IVariationOrder,
   type IWarrantyItem,
 } from './domain/CustomerProject.js';
@@ -21,11 +22,14 @@ export {
   appendProjectActivity,
   appendRequirementsVersion,
   formatProjectAddress,
+  progressionBlockers,
+  projectProgressionBlockers,
   requirementSnapshot,
   snapshotProjectBrief,
   synchronizeProgressionHolds,
   toCustomerProjectResponse,
   validateNoProtectedFields,
+  validatePlotInformation,
   validateProjectBrief,
 } from './domain/briefHelpers.js';
 export {

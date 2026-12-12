@@ -29,7 +29,26 @@ export type ConsultationAuditAction =
   | 'consultation_action_item_created'
   | 'consultation_action_item_updated'
   | 'consultation_document_uploaded'
-  | 'consultation_completed';
+  | 'consultation_completed'
+  | 'site_visit_scheduled'
+  | 'site_visit_rescheduled'
+  | 'site_visit_cancelled'
+  | 'site_assessment_draft_created'
+  | 'site_assessment_draft_updated'
+  | 'site_assessment_document_uploaded'
+  | 'site_assessment_missing_info_requested'
+  | 'site_assessment_missing_info_updated'
+  | 'site_assessment_investigation_requested'
+  | 'site_assessment_investigation_updated'
+  | 'site_assessment_submitted'
+  | 'site_assessment_resubmitted'
+  | 'site_assessment_revision_created'
+  | 'site_assessment_review_started'
+  | 'site_assessment_revision_required'
+  | 'site_assessment_accepted'
+  | 'site_assessment_superseded'
+  | 'site_assessment_requirements_revision_routed'
+  | 'site_assessment_tamper_blocked';
 
 export type ConsultationNotificationType =
   | 'CONSULTATION_REQUESTED'
@@ -40,7 +59,17 @@ export type ConsultationNotificationType =
   | 'CONSULTATION_RESCHEDULED'
   | 'CONSULTATION_CANCELLED'
   | 'CONSULTATION_COMPLETED'
-  | 'CONSULTATION_ACTION_ITEM_ASSIGNED';
+  | 'CONSULTATION_ACTION_ITEM_ASSIGNED'
+  | 'SITE_VISIT_SCHEDULED'
+  | 'SITE_VISIT_RESCHEDULED'
+  | 'SITE_VISIT_CANCELLED'
+  | 'SITE_ASSESSMENT_SUBMITTED'
+  | 'SITE_ASSESSMENT_RESUBMITTED'
+  | 'SITE_ASSESSMENT_REVISION_REQUIRED'
+  | 'SITE_ASSESSMENT_ACCEPTED'
+  | 'SITE_ASSESSMENT_MISSING_INFO_REQUESTED'
+  | 'SITE_ASSESSMENT_INVESTIGATION_REQUESTED'
+  | 'SITE_ASSESSMENT_INVESTIGATION_UPDATED';
 
 export interface ConsultationRescheduleHistoryEntry {
   version: number;
@@ -126,6 +155,10 @@ export interface ConsultationAppointmentEntity {
   timezone: string;
   meetingMode: ConsultationMode;
   meetingLocationOrNote?: string;
+  visitCategory?: 'general_consultation' | 'site_assessment';
+  assignedAssessorUserId?: string;
+  assignedAssessorName?: string;
+  siteLocation?: string;
   initiatedBy: 'customer' | 'architect';
   status: ConsultationStatus;
   decisionRemarks?: string;

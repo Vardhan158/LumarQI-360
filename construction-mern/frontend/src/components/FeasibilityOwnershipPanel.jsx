@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { customerService } from '../services/customerService';
 import { Button } from './Button';
 import { Card } from './Card';
+import { SiteAssessmentPanel } from './SiteAssessmentPanel';
 
 const FEASIBILITY_OUTCOMES = [
   { value: 'feasible', label: 'Feasible' },
@@ -408,6 +409,8 @@ export function FeasibilityOwnershipPanel({ role = 'admin' }) {
           </div>
         )}
       </Card>
+
+      <SiteAssessmentPanel mode={isAdmin ? 'admin' : 'reviewer'} />
     </div>
   );
 }

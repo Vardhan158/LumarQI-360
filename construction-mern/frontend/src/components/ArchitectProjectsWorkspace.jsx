@@ -3,6 +3,7 @@ import { selectionService } from '../services/selectionService';
 import { ArchitectRequirementsReviewPanel } from './ArchitectRequirementsReviewPanel';
 import { Button } from './Button';
 import { Card } from './Card';
+import { SiteAssessmentPanel } from './SiteAssessmentPanel';
 
 const ENGAGEMENT_STATUS_FILTERS = [
   { value: '', label: 'All Engagements' },
@@ -44,6 +45,7 @@ export function ArchitectProjectsWorkspace({ onNavigateToRequests, onBackToDashb
   const [loading, setLoading] = useState(true);
   const [selectedDetail, setSelectedDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [showSiteAssessment, setShowSiteAssessment] = useState(false);
 
   const [termsConfirmedByRepId, setTermsConfirmedByRepId] = useState({});
   const [notesByRepId, setNotesByRepId] = useState({});
@@ -510,6 +512,27 @@ export function ArchitectProjectsWorkspace({ onNavigateToRequests, onBackToDashb
             ))}
           </div>
         </Card>
+      )}
+
+      {selectedDetail && !detailLoading && (
+        <div className="doc-actions">
+          <Button
+            type="button"
+            variant={showSiteAssessment ? 'primary' : 'outline'}
+            onClick={() => setShowSiteAssessment((p) => !p)}
+          >
+            {showSiteAssessment
+              ? 'Hide Site Assessment & Survey (CP7)'
+              : 'Open Site Assessment & Survey (CP7)'}
+          </Button>
+        </div>
+      )}
+
+      {selectedDetail && !detailLoading && showSiteAssessment && (
+        <SiteAssessmentPanel
+          mode="architect"
+          initialProjectId={selectedDetail.engagement.projectId}
+        />
       )}
 
       {selectedDetail && !detailLoading && (

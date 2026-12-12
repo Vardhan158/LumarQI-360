@@ -196,6 +196,7 @@ export class CanonicalConsultationProjectContextAdapter
     tenantIdHint?: string;
     engagementIdHint?: string;
     requireActiveForMutation: boolean;
+    allowFeasibilityReviewer?: boolean;
   }): Promise<ResolvedConsultationProjectContext> {
     const actor = await this.resolveUserAccount(input.actorUserId);
     if (!actor || actor.status !== 'active') {
@@ -357,30 +358,37 @@ export class CanonicalConsultationProjectContextAdapter
     const hasActiveMembership = perms.includes('project:read');
 
     if (actor.role === 'architect') {
-      if (engagement.architectUserId !== actor.id) {
+      const isAssignedFeasibilityReviewer =
+        Boolean(input.allowFeasibilityReviewer) &&
+        Boolean(customerProject?.feasibilityReviewerId) &&
+        customerProject?.feasibilityReviewerId === actor.id;
+
+      if (engagement.architectUserId !== actor.id && !isAssignedFeasibilityReviewer) {
         throw new ConsultationPlanningDomainError(
           'Forbidden: you are not the assigned architect for this project.',
           403,
           'FORBIDDEN_PROJECT_ACCESS'
         );
       }
-      if (
-        !hasActiveMembership ||
-        engagement.status === 'terminated' ||
-        engagement.status === 'replaced'
-      ) {
-        throw new ConsultationPlanningDomainError(
-          'Consultation access has been revoked because this architect engagement or project membership is no longer active.',
-          403,
-          'CONSULTATION_ACCESS_REVOKED'
-        );
-      }
-      if (input.requireActiveForMutation && engagement.status !== 'active') {
-        throw new ConsultationPlanningDomainError(
-          `Consultations cannot be modified because the project engagement is ${engagement.status}.`,
-          409,
-          'ENGAGEMENT_NOT_ACTIVE'
-        );
+      if (!isAssignedFeasibilityReviewer) {
+        if (
+          !hasActiveMembership ||
+          engagement.status === 'terminated' ||
+          engagement.status === 'replaced'
+        ) {
+          throw new ConsultationPlanningDomainError(
+            'Consultation access has been revoked because this architect engagement or project membership is no longer active.',
+            403,
+            'CONSULTATION_ACCESS_REVOKED'
+          );
+        }
+        if (input.requireActiveForMutation && engagement.status !== 'active') {
+          throw new ConsultationPlanningDomainError(
+            `Consultations cannot be modified because the project engagement is ${engagement.status}.`,
+            409,
+            'ENGAGEMENT_NOT_ACTIVE'
+          );
+        }
       }
     } else if (actor.role === 'client') {
       const ownerId = customerProject?.ownerId || engagement.customerUserId;

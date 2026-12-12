@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { consultationService } from '../services/consultationService';
 import { Button } from './Button';
 import { Card } from './Card';
+import { SiteAssessmentPanel } from './SiteAssessmentPanel';
 
 const MODE_OPTIONS = [
   { value: 'online', label: 'Online Video Call' },
@@ -42,6 +43,7 @@ function formatModeLabel(mode) {
 }
 
 export function CustomerConsultationsPanel({ onNavigateToEngagements }) {
+  const [workspaceSection, setWorkspaceSection] = useState('consultations');
   const [projects, setProjects] = useState([]);
   const [upcoming, setUpcoming] = useState([]);
   const [past, setPast] = useState([]);
@@ -329,8 +331,48 @@ export function CustomerConsultationsPanel({ onNavigateToEngagements }) {
   const c = detail?.consultation;
   const isTerminal = c && ['cancelled', 'declined', 'completed'].includes(c.status);
 
+  if (workspaceSection === 'site-assessment') {
+    return (
+      <div className="workspace-stack">
+        <div className="workspace-tabs">
+          <button
+            type="button"
+            className="workspace-tab"
+            onClick={() => setWorkspaceSection('consultations')}
+          >
+            Consultations (CP6)
+          </button>
+          <button
+            type="button"
+            className="workspace-tab active"
+            onClick={() => setWorkspaceSection('site-assessment')}
+          >
+            Site Visits &amp; Assessment Reports (CP7)
+          </button>
+        </div>
+        <SiteAssessmentPanel mode="customer" />
+      </div>
+    );
+  }
+
   return (
     <div className="workspace-stack">
+      <div className="workspace-tabs">
+        <button
+          type="button"
+          className="workspace-tab active"
+          onClick={() => setWorkspaceSection('consultations')}
+        >
+          Consultations (CP6)
+        </button>
+        <button
+          type="button"
+          className="workspace-tab"
+          onClick={() => setWorkspaceSection('site-assessment')}
+        >
+          Site Visits &amp; Assessment Reports (CP7)
+        </button>
+      </div>
       <Card
         className="dashboard-card"
         title="My Architect Consultations (R01 / M05)"

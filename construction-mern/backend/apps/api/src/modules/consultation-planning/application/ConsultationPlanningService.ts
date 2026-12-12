@@ -512,6 +512,7 @@ export class ConsultationPlanningService {
       timezone: schedule.timezone,
       meetingMode: schedule.meetingMode,
       meetingLocationOrNote: input.meetingLocationOrNote?.trim() || undefined,
+      visitCategory: 'general_consultation',
       initiatedBy: 'customer',
       status: 'requested',
       reschedulingHistory: [],
@@ -631,6 +632,7 @@ export class ConsultationPlanningService {
       timezone: schedule.timezone,
       meetingMode: schedule.meetingMode,
       meetingLocationOrNote: input.meetingLocationOrNote?.trim() || undefined,
+      visitCategory: 'general_consultation',
       initiatedBy: 'architect',
       status: 'confirmed',
       reschedulingHistory: [],
@@ -1069,18 +1071,27 @@ export class ConsultationPlanningService {
           tenantId: ctx.tenantId,
           projectId: ctx.projectId,
           engagementId: ctx.engagementId,
-          action: 'consultation_rescheduled',
+          action:
+            updated.visitCategory === 'site_assessment'
+              ? 'site_visit_rescheduled'
+              : 'consultation_rescheduled',
           actorUserId,
           actorRole: actorRoleMapped,
           notes: `Rescheduled to ${updated.consultationDate} ${updated.requestedTimeSlot} (${updated.timezone})`,
-          metadata: { consultationId: updated.id },
+          metadata: { consultationId: updated.id, visitCategory: updated.visitCategory },
           occurredAt: now,
         }),
         this.notificationPort.notify({
           recipientUserId: pending.requestedByUserId,
           recipientRole: pending.requestedByRole === 'customer' ? 'client' : pending.requestedByRole,
-          type: 'CONSULTATION_RESCHEDULED',
-          title: `Reschedule accepted: ${ctx.projectName}`,
+          type:
+            updated.visitCategory === 'site_assessment'
+              ? 'SITE_VISIT_RESCHEDULED'
+              : 'CONSULTATION_RESCHEDULED',
+          title:
+            updated.visitCategory === 'site_assessment'
+              ? `Site visit rescheduled: ${ctx.projectName}`
+              : `Reschedule accepted: ${ctx.projectName}`,
           message: `"${updated.title}" is now rescheduled to ${updated.consultationDate} (${updated.requestedTimeSlot} ${updated.timezone}).`,
           metadata: {
             consultationId: updated.id,
@@ -1203,18 +1214,27 @@ export class ConsultationPlanningService {
         tenantId: ctx.tenantId,
         projectId: ctx.projectId,
         engagementId: ctx.engagementId,
-        action: 'consultation_cancelled',
+        action:
+          updated.visitCategory === 'site_assessment'
+            ? 'site_visit_cancelled'
+            : 'consultation_cancelled',
         actorUserId,
         actorRole: actorRoleMapped,
         reason: trimmedReason,
-        metadata: { consultationId: updated.id },
+        metadata: { consultationId: updated.id, visitCategory: updated.visitCategory },
         occurredAt: now,
       }),
       this.notificationPort.notify({
         recipientUserId,
         recipientRole,
-        type: 'CONSULTATION_CANCELLED',
-        title: `Consultation cancelled: ${ctx.projectName}`,
+        type:
+          updated.visitCategory === 'site_assessment'
+            ? 'SITE_VISIT_CANCELLED'
+            : 'CONSULTATION_CANCELLED',
+        title:
+          updated.visitCategory === 'site_assessment'
+            ? `Site visit cancelled: ${ctx.projectName}`
+            : `Consultation cancelled: ${ctx.projectName}`,
         message: `"${updated.title}" scheduled for ${updated.consultationDate} was cancelled. Reason: ${trimmedReason}`,
         metadata: {
           consultationId: updated.id,

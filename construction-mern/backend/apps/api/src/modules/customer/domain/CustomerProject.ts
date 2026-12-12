@@ -174,6 +174,16 @@ export interface IProjectActivity {
   timestamp: Date;
 }
 
+export interface ISiteAssessmentRequiredInvestigation {
+  id: string;
+  assessmentId: string;
+  reportReference: string;
+  discipline: string;
+  title: string;
+  status: 'open' | 'in_progress' | 'completed' | 'waived';
+  requiredBeforeProgression: boolean;
+}
+
 export interface IWarrantyItem {
   id: string;
   assetName: string;
@@ -269,6 +279,7 @@ export interface ICustomerProject extends Document {
   customerResponses: Array<Record<string, unknown>>;
   scopeVersions: Array<Record<string, unknown>>;
   progressionHolds: Array<Record<string, unknown>>;
+  siteAssessmentRequiredInvestigations: ISiteAssessmentRequiredInvestigation[];
   notifications: Array<Record<string, unknown>>;
 
   // Selection
@@ -470,6 +481,27 @@ const customerProjectSchema = new Schema<ICustomerProject>(
     customerResponses: { type: [Object], default: [] },
     scopeVersions: { type: [Object], default: [] },
     progressionHolds: { type: [Object], default: [] },
+    siteAssessmentRequiredInvestigations: {
+      type: [
+        new Schema(
+          {
+            id: { type: String, required: true },
+            assessmentId: { type: String, required: true },
+            reportReference: { type: String, required: true },
+            discipline: { type: String, required: true },
+            title: { type: String, required: true },
+            status: {
+              type: String,
+              enum: ['open', 'in_progress', 'completed', 'waived'],
+              required: true,
+            },
+            requiredBeforeProgression: { type: Boolean, default: true },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
+    },
     notifications: { type: [Object], default: [] },
 
     architects: { type: [Object], default: [] },

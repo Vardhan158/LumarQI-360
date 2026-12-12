@@ -586,6 +586,7 @@ export const protectedCustomerProjectFields = [
   'requirementsHistory',
   'scopeVersions',
   'progressionHolds',
+  'siteAssessmentRequiredInvestigations',
   'notifications',
   'activityLog',
   'projectDetailRevisionRequests',
@@ -925,6 +926,17 @@ export function progressionBlockers(
       blockers.push({
         id: `feasibility_condition:${String(condition.id)}`,
         message: `Feasibility condition remains ${String(condition.status || 'open')}: ${String(condition.text || 'Condition')}.`,
+      });
+    }
+  }
+  for (const investigation of project.siteAssessmentRequiredInvestigations || []) {
+    if (
+      investigation.requiredBeforeProgression !== false &&
+      !['completed', 'waived'].includes(String(investigation.status))
+    ) {
+      blockers.push({
+        id: `site_assessment_investigation:${String(investigation.id)}`,
+        message: `Required specialist investigation (${String(investigation.discipline || 'specialist')}) remains ${String(investigation.status || 'open')}: ${String(investigation.title || 'Investigation')} [${String(investigation.reportReference || 'Site Assessment')}].`,
       });
     }
   }
