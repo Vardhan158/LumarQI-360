@@ -1,11 +1,17 @@
+import { useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './components/Navbar';
 import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { VerifyOtpPage } from './pages/VerifyOtpPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { FeasibilityReviewPanel } from './components/customer/FeasibilityReviewPanel';
 
 function MainContent() {
   const { isAuthenticated, isLoading, user } = useAuth();
+  const [authView, setAuthView] = useState('login'); // 'login' | 'register' | 'verify' | 'forgot'
+  const [verificationEmail, setVerificationEmail] = useState('');
 
   if (isLoading) {
     return (
@@ -15,6 +21,43 @@ function MainContent() {
       </div>
     );
   }
+
+  const renderAuthView = () => {
+    switch (authView) {
+      case 'register':
+        return (
+          <RegisterPage
+            onSwitchToLogin={() => setAuthView('login')}
+            onRegistrationSuccess={(email) => {
+              setVerificationEmail(email);
+              setAuthView('verify');
+            }}
+          />
+        );
+      case 'verify':
+        return (
+          <VerifyOtpPage
+            initialEmail={verificationEmail}
+            onBackToLogin={() => setAuthView('login')}
+          />
+        );
+      case 'forgot':
+        return (
+          <ForgotPasswordPage
+            onBackToLogin={() => setAuthView('login')}
+          />
+        );
+      case 'login':
+      default:
+        return (
+          <LoginPage
+            onSwitchToRegister={() => setAuthView('register')}
+            onForgotPassword={() => setAuthView('forgot')}
+            onVerifyOtp={() => setAuthView('verify')}
+          />
+        );
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-100 font-sans">
@@ -31,7 +74,7 @@ function MainContent() {
               <p className="mt-2 text-sm text-slate-600">Your account does not have access to the Customer Workspace.</p>
             </section>
           )
-        ) : <LoginPage />}
+        ) : renderAuthView()}
       </main>
     </div>
   );
