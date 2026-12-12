@@ -343,8 +343,8 @@ export function CustomerDashboardView({
             <span className={`text-xs font-medium mt-auto ${approvalsLoaded && pendingApprovalsCount > 0 ? 'text-amber-700' : 'text-slate-500'}`}>{!approvalsLoaded ? 'Approval status unavailable' : pendingApprovalsCount === 0 ? 'No approvals to review' : 'Requires owner sign-off'}</span>
           </div>
 
-          <div className="dashboard-kpi min-w-0 min-h-[120px] !bg-white !p-6 rounded-xl border border-t-[3px] border-slate-200 border-t-emerald-500 shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg">
-            <KpiLabel icon={ChartNoAxesCombined} colorClass="bg-emerald-50 text-emerald-600">
+          <div className={`dashboard-kpi min-w-0 min-h-[120px] !bg-white !p-6 rounded-xl border border-t-[3px] border-slate-200 ${overallProgress != null ? 'border-t-emerald-500' : 'border-t-slate-300'} shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg`}>
+            <KpiLabel icon={ChartNoAxesCombined} colorClass={overallProgress != null ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-400'}>
               {activeProject ? `${activeProject.name || 'Project name'} Milestone Progress` : 'Milestone Progress'}
             </KpiLabel>
             {overallProgress == null ? (
