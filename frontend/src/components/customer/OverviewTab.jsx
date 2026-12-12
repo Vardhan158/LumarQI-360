@@ -14,6 +14,18 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
   const contractors = Array.isArray(project.contractors) ? project.contractors.filter(Boolean) : [];
 
   const overallProgress = getProjectMilestoneProgress(project);
+  const formatCurrency = (amount, currency) => {
+    if (amount == null || !Number.isFinite(Number(amount))) return 'Amount unavailable';
+    const num = Number(amount);
+    const code = (currency && typeof currency === 'string') ? currency.toUpperCase() : 'INR';
+    const symbol = code === 'INR' ? '₹' : `${code} `;
+    try {
+      return `${symbol}${new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num)}`;
+    } catch {
+      return `${symbol}${num.toLocaleString('en-IN')}`;
+    }
+  };
+
   const address = project.address && typeof project.address === 'object' ? project.address : {};
   const countryLabels = { IN: 'India', US: 'United States', CA: 'Canada', GB: 'United Kingdom', AU: 'Australia' };
   const addressParts = [address.addressLine1 || 'Address Line 1 unavailable', address.addressLine2 || null, address.city || 'City unavailable', address.stateProvince || 'State / Province unavailable', address.postalCode || 'Postal code unavailable', address.country ? countryLabels[address.country] || address.country : 'Country unavailable'].filter(Boolean);
@@ -159,8 +171,8 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
           <div className="text-blue-600 bg-slate-50 p-3 rounded-xl border border-slate-100"><Wallet size={24} /></div>
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Initial Estimated Budget</span>
-            <div className="text-xl font-extrabold text-slate-900">{project.totalBudget != null && Number.isFinite(Number(project.totalBudget)) ? `${Number(project.totalBudget).toLocaleString()} ${project.currency || '(currency unavailable)'}` : 'Amount unavailable'}</div>
-            <span className="text-xs text-slate-500 font-semibold">Approved project cost: {project.approvedBaseCost != null && Number.isFinite(Number(project.approvedBaseCost)) ? `${Number(project.approvedBaseCost).toLocaleString()} ${project.currency || '(currency unavailable)'}` : 'Not yet approved'}</span>
+            <div className="text-xl font-extrabold text-slate-900">{formatCurrency(project.totalBudget, project.currency)}</div>
+            <span className="text-xs text-slate-500 font-semibold">Approved project cost: {project.approvedBaseCost != null ? formatCurrency(project.approvedBaseCost, project.currency) : 'Not yet approved'}</span>
           </div>
         </div>
 
@@ -301,7 +313,7 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
             </div>
             <div>
               <span className="inline-block text-xs px-2.5 py-1 rounded-md font-bold bg-amber-100 text-amber-800">
-                {pendingPayments == null ? 'Pending amount unavailable' : `${pendingPayments.toLocaleString()} Pending`}
+                {pendingPayments == null ? 'Pending amount unavailable' : `${formatCurrency(pendingPayments, project.currency)} Pending`}
               </span>
             </div>
           </div>
