@@ -850,20 +850,23 @@ export function DashboardPage() {
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1" role="tablist">
+        <nav className="flex-1 overflow-y-auto py-4 px-4 space-y-1" role="tablist">
           {navMenuItems.map((item) => (
             <button
               key={item.id}
-              className={`w-full min-h-14 flex items-center gap-3 px-3 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+              className={`w-full min-h-[48px] flex items-center gap-3 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                !sidebarOpen ? 'md:justify-center md:px-0' : ''
+              } ${
                 activeNav === item.id
                   ? 'bg-blue-50 text-blue-700'
                   : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
               }`}
+              style={{ paddingLeft: '16px', paddingRight: '16px' }}
               onClick={() => { setActiveNav(item.id); if (window.innerWidth < 768) setSidebarOpen(false); }}
               title={!sidebarOpen ? item.label : undefined}
             >
               <DashboardIcon name={item.icon || 'clipboard-list'} />
-              <span className={`ml-3 truncate transition-opacity duration-300 ${!sidebarOpen && 'md:opacity-0 md:w-0 overflow-hidden'}`}>{item.label}</span>
+              <span className={`truncate transition-opacity duration-300 ${!sidebarOpen && 'md:opacity-0 md:w-0 overflow-hidden'}`}>{item.label}</span>
             </button>
           ))}
         </nav>
