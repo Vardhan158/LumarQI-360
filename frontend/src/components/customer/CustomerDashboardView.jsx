@@ -187,20 +187,20 @@ export function CustomerDashboardView({
                     <div
                       key={p._id}
                       style={{ padding: '20px' }}
-                      className={`rounded-xl border transition-all flex flex-col gap-4 ${
-                        isSelected ? 'border-blue-500 bg-blue-50/40 shadow-xs' : 'border-slate-200 bg-slate-50/50 hover:bg-white shadow-xs'
+                      className={`rounded-xl border bg-white transition-all flex flex-col gap-4 shadow-sm hover:shadow-md ${
+                        isSelected ? 'border-blue-600 ring-1 ring-blue-600/20' : 'border-slate-200 hover:border-slate-300'
                       }`}
                     >
                       {/* Title & Status Badges */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/60">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-lg bg-blue-100/80 text-blue-700 flex items-center justify-center font-bold text-xs shrink-0">
+                          <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-xs shrink-0 border border-slate-200/80">
                             <Building2 size={18} />
                           </div>
                           <div>
                             <h4 className="font-bold text-slate-900 text-base leading-snug">{p.name || 'Project name unavailable'}</h4>
                             <div className="flex flex-wrap items-center gap-2 mt-1">
-                              <span className="px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold rounded-md uppercase tracking-wider">
+                              <span className="px-2 py-0.5 bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold rounded-md uppercase tracking-wider">
                                 {p.propertyType || 'Property type unavailable'}
                               </span>
                               {isDraft && (
