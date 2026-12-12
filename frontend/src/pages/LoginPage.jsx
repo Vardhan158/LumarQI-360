@@ -15,7 +15,7 @@ export function LoginPage() {
   };
 
   const getHeaderSubtitle = () => {
-    if (mode === 'register') return 'Register your organization to access real-time construction analytics';
+    if (mode === 'register') return 'Create your secure enterprise or property owner account to access real-time construction analytics';
     if (mode === 'forgot') return 'Securely reset your enterprise credentials via encrypted email OTP';
     if (mode === 'verify') return 'Enter your 6-digit verification code to activate your account';
     return 'Sign in to access your secure enterprise construction and project governance portal';
