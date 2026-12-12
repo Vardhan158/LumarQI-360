@@ -343,7 +343,7 @@ export function CustomerDashboardView({
             <span className={`text-xs font-medium mt-auto ${approvalsLoaded && pendingApprovalsCount > 0 ? 'text-amber-700' : 'text-slate-500'}`}>{!approvalsLoaded ? 'Approval status unavailable' : pendingApprovalsCount === 0 ? 'No approvals to review' : 'Requires owner sign-off'}</span>
           </div>
 
-          <div className={`dashboard-kpi min-w-0 min-h-[120px] !bg-white !p-6 rounded-xl border border-t-[3px] border-slate-200 ${overallProgress != null ? 'border-t-emerald-500' : 'border-t-slate-300'} shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg`}>
+          <div className="dashboard-kpi min-w-0 min-h-[120px] !bg-white !p-6 rounded-xl border border-t-[3px] border-slate-200 border-t-emerald-500 shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg">
             <KpiLabel icon={ChartNoAxesCombined} colorClass={overallProgress != null ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-400'}>
               {activeProject ? `${activeProject.name || 'Project name'} Milestone Progress` : 'Milestone Progress'}
             </KpiLabel>
@@ -359,7 +359,7 @@ export function CustomerDashboardView({
                 </div>
               </div>
             )}
-            <span className="text-xs text-slate-500 font-medium mt-auto">Aggregated completion percentage of all project milestones</span>
+            <span className="text-xs text-slate-500 font-medium mt-auto">Overall progress across all project milestones</span>
           </div>
         </div>
         <section className="dashboard-financial-group" aria-labelledby="dashboard-financial-heading">
@@ -368,13 +368,13 @@ export function CustomerDashboardView({
           <div className={`dashboard-kpi min-w-0 min-h-[120px] !bg-white !p-6 rounded-xl border border-t-[3px] border-slate-200 ${hasEstimatedBudget ? 'border-t-indigo-500' : 'border-t-slate-300'} shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg`}>
             <KpiLabel icon={Wallet} colorClass={hasEstimatedBudget ? 'bg-indigo-50 text-indigo-600' : 'bg-slate-100 text-slate-400'}>Initial Estimated Budget</KpiLabel>
             <div className={`dashboard-kpi__value text-xl font-semibold tracking-tight mt-1 mb-2 ${hasEstimatedBudget ? 'text-slate-900' : 'text-slate-500'}`}>{projectDataUnavailable ? 'Unavailable' : formatTotals(estimatedBudgetByCurrency, 'No project budgets yet')}</div>
-            <span className="text-xs text-slate-500 font-medium mt-auto">Customer estimates from saved projects</span>
+            <span className="text-xs text-slate-500 font-medium mt-auto">Estimated budget set during project creation</span>
           </div>
 
           <div className={`dashboard-kpi min-w-0 min-h-[120px] !bg-white !p-6 rounded-xl border border-t-[3px] border-slate-200 ${hasApprovedCost ? 'border-t-blue-600' : 'border-t-slate-300'} shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg`}>
             <KpiLabel icon={BadgeDollarSign} colorClass={hasApprovedCost ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-400'}>Approved Project Cost</KpiLabel>
             <div className={`dashboard-kpi__value text-xl font-semibold tracking-tight mt-1 mb-2 ${hasApprovedCost ? 'text-slate-900' : 'text-slate-500'}`}>{projectDataUnavailable ? 'Unavailable' : formatTotals(approvedCostByCurrency, 'No approved project costs yet')}</div>
-            <span className="text-xs text-slate-500 font-medium mt-auto">Signed contractor quote plus approved changes</span>
+            <span className="text-xs text-slate-500 font-medium mt-auto">Agreed contractor cost including approved changes</span>
           </div>
 
           <div className={`dashboard-kpi min-w-0 min-h-[120px] !bg-white !p-6 rounded-xl border border-t-[3px] border-slate-200 ${hasPaidAmount ? 'border-t-emerald-600' : 'border-t-slate-300'} shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg`}>
@@ -382,7 +382,7 @@ export function CustomerDashboardView({
             <div className={`dashboard-kpi__value text-xl font-semibold tracking-tight mt-1 mb-2 ${hasPaidAmount ? 'text-emerald-600' : 'text-slate-500'}`}>
               {financialPaid}
             </div>
-            <span className={`text-xs font-medium mt-auto ${hasPaidAmount ? 'text-emerald-700' : 'text-slate-500'}`}>Confirmed and reconciled payments, less refunds</span>
+            <span className={`text-xs font-medium mt-auto ${hasPaidAmount ? 'text-emerald-700' : 'text-slate-500'}`}>Total payments completed to date</span>
             {financialSummaryError && <RetryState error={financialSummaryError} stale={financialSummaryLoaded} loading={financialSummaryLoading} onRetry={onRetryFinancialSummary} />}
           </div>
 
@@ -391,7 +391,7 @@ export function CustomerDashboardView({
             <div className={`dashboard-kpi__value text-xl font-semibold tracking-tight mt-1 mb-2 ${hasOutstandingAmount ? 'text-amber-700' : 'text-slate-500'}`}>
               {financialOutstanding}
             </div>
-            <span className={`text-xs font-medium mt-auto ${hasOutstandingAmount ? 'text-amber-700' : 'text-slate-500'}`}>Payable invoices less confirmed payments and credits</span>
+            <span className={`text-xs font-medium mt-auto ${hasOutstandingAmount ? 'text-amber-700' : 'text-slate-500'}`}>Remaining amount due for approval or payment</span>
             {financialSummaryError && <RetryState error={financialSummaryError} stale={financialSummaryLoaded} loading={financialSummaryLoading} onRetry={onRetryFinancialSummary} />}
           </div>
           </div>
