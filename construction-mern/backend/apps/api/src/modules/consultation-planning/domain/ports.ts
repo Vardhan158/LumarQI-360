@@ -1,3 +1,5 @@
+import type { CanonicalProjectBriefDTO } from '../../project-requirements/domain/types.js';
+import type { ArchitecturalDesignPackageEntity } from './architecturalDesignTypes.js';
 import type {
   SiteAssessmentEntity,
   SiteAssessmentFeasibilityContext,
@@ -220,6 +222,11 @@ export interface ConsultationAuditPort {
     projectId: string,
     assessmentId: string
   ): Promise<ConsultationAuditLogEntry[]>;
+  listByDesignPackage?(
+    tenantId: string,
+    projectId: string,
+    designPackageId: string
+  ): Promise<ConsultationAuditLogEntry[]>;
 }
 
 export interface ConsultationNotificationPort {
@@ -247,6 +254,72 @@ export interface ConsultationDocumentStoragePort {
     originalFileName: string;
     declaredMimeType: string;
     buffer: Buffer;
+    allowedFormats?: readonly string[];
+    maxBytesOverride?: number;
+    subFolder?: string;
   }): Promise<StoredConsultationFileMetadata>;
   readFile(storageKey: string): Promise<Buffer>;
+}
+
+export interface CanonicalArchitecturalDesignProjectContext
+  extends CanonicalSiteAssessmentProjectContext {
+  brief: CanonicalProjectBriefDTO;
+}
+
+export interface ArchitecturalDesignCanonicalAdapterPort {
+  getCanonicalDesignContext(input: {
+    tenantId: string;
+    projectId: string;
+    architectPermissions: readonly string[];
+  }): Promise<CanonicalArchitecturalDesignProjectContext | null>;
+  routeRequirementsRevision(input: {
+    tenantId: string;
+    projectId: string;
+    architectUserId: string;
+    designPackageId: string;
+    packageReference: string;
+    summary: string;
+    reason: string;
+    impact: string;
+    proposedChanges?: Record<string, unknown>;
+  }): Promise<{
+    requestId: string;
+    customerProjectId: string;
+    status: string;
+    currentRequirementsVersion: number;
+    scopeVersion: string;
+    scopeApproved: boolean;
+  }>;
+}
+
+export interface ArchitecturalDesignRepositoryPort {
+  create(
+    input: Omit<
+      ArchitecturalDesignPackageEntity,
+      'id' | 'concurrencyVersion' | 'createdAt' | 'updatedAt'
+    >
+  ): Promise<ArchitecturalDesignPackageEntity>;
+  findById(packageId: string): Promise<ArchitecturalDesignPackageEntity | null>;
+  save(entity: ArchitecturalDesignPackageEntity): Promise<ArchitecturalDesignPackageEntity>;
+  listByProject(
+    tenantId: string,
+    projectId: string
+  ): Promise<ArchitecturalDesignPackageEntity[]>;
+  listByArchitect(
+    architectUserId: string,
+    filters?: { projectId?: string; status?: string; designStage?: string }
+  ): Promise<ArchitecturalDesignPackageEntity[]>;
+  listByCustomer(
+    customerUserId: string,
+    filters?: { projectId?: string; status?: string; designStage?: string }
+  ): Promise<ArchitecturalDesignPackageEntity[]>;
+  listByPackageReference(
+    tenantId: string,
+    projectId: string,
+    packageReference: string
+  ): Promise<ArchitecturalDesignPackageEntity[]>;
+  listForReviewer(filters?: {
+    projectId?: string;
+    status?: string;
+  }): Promise<ArchitecturalDesignPackageEntity[]>;
 }

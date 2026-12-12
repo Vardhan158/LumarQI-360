@@ -590,4 +590,310 @@ export const consultationService = {
       'Failed to generate site assessment report.'
     );
   },
+
+  // =========================================================================
+  // Checkpoint 8: Architectural Design Packages & Drawings (Shared M05 + R01)
+  // =========================================================================
+
+  // Architect Architectural Design Endpoints (R02)
+  async architectListDesignProjects() {
+    const response = await apiFetch('/architect/architectural-designs/projects', {
+      method: 'GET',
+    });
+    return parseApiResponse(response, 'Failed to load assigned architectural projects.');
+  },
+
+  async architectGetDesignContext(projectId) {
+    const response = await apiFetch(
+      `/architect/architectural-designs/projects/${encodeURIComponent(projectId)}/context`,
+      { method: 'GET' }
+    );
+    return parseApiResponse(response, 'Failed to load architectural design project context.');
+  },
+
+  async architectGetDesignReadiness(projectId) {
+    const response = await apiFetch(
+      `/architect/architectural-designs/projects/${encodeURIComponent(projectId)}/readiness`,
+      { method: 'GET' }
+    );
+    return parseApiResponse(response, 'Failed to evaluate architectural design readiness.');
+  },
+
+  async architectCheckDesignPackageProgression(projectId) {
+    const response = await apiFetch(
+      `/architect/architectural-designs/projects/${encodeURIComponent(projectId)}/progression-check`,
+      {
+        method: 'POST',
+        body: JSON.stringify({}),
+      }
+    );
+    return parseApiResponse(response, 'Architectural design progression is blocked.');
+  },
+
+  async architectListDesignPackages({ projectId = '', status = '', designStage = '' } = {}) {
+    const params = new URLSearchParams();
+    if (projectId) params.set('projectId', projectId);
+    if (status) params.set('status', status);
+    if (designStage) params.set('designStage', designStage);
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    const response = await apiFetch(`/architect/architectural-designs${qs}`, {
+      method: 'GET',
+    });
+    return parseApiResponse(response, 'Failed to load architectural design packages.');
+  },
+
+  async architectCreateDesignPackage(payload) {
+    const response = await apiFetch('/architect/architectural-designs', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return parseApiResponse(response, 'Failed to create architectural design package.');
+  },
+
+  async architectGetDesignPackageDetail(packageId) {
+    const response = await apiFetch(
+      `/architect/architectural-designs/${encodeURIComponent(packageId)}`,
+      { method: 'GET' }
+    );
+    return parseApiResponse(response, 'Failed to load architectural design package detail.');
+  },
+
+  async architectUpdateDesignPackage(packageId, payload) {
+    const response = await apiFetch(
+      `/architect/architectural-designs/${encodeURIComponent(packageId)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }
+    );
+    return parseApiResponse(response, 'Failed to update draft architectural design package.');
+  },
+
+  async architectCreateDesignPackageRevision(packageId) {
+    const response = await apiFetch(
+      `/architect/architectural-designs/${encodeURIComponent(packageId)}/revisions`,
+      {
+        method: 'POST',
+        body: JSON.stringify({}),
+      }
+    );
+    return parseApiResponse(response, 'Failed to create architectural design package revision.');
+  },
+
+  async architectCheckDesignCompleteness(packageId) {
+    const response = await apiFetch(
+      `/architect/architectural-designs/${encodeURIComponent(packageId)}/completeness`,
+      { method: 'GET' }
+    );
+    return parseApiResponse(response, 'Failed to check design package completeness.');
+  },
+
+  async architectSubmitDesignPackage(packageId, expectedConcurrencyVersion) {
+    const response = await apiFetch(
+      `/architect/architectural-designs/${encodeURIComponent(packageId)}/submit`,
+      {
+        method: 'POST',
+        body: JSON.stringify(
+          expectedConcurrencyVersion ? { expectedConcurrencyVersion } : {}
+        ),
+      }
+    );
+    return parseApiResponse(response, 'Failed to submit architectural design package.');
+  },
+
+  async architectCheckDesignApproval(packageId) {
+    const response = await apiFetch(
+      `/architect/architectural-designs/${encodeURIComponent(packageId)}/approval-check`,
+      {
+        method: 'POST',
+        body: JSON.stringify({}),
+      }
+    );
+    return parseApiResponse(response, 'Design package is not eligible for approval.');
+  },
+
+  async architectRouteDesignRevision(packageId, payload) {
+    const response = await apiFetch(
+      `/architect/architectural-designs/${encodeURIComponent(packageId)}/route-revision`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+    return parseApiResponse(response, 'Failed to route scope/requirements revision to R01.');
+  },
+
+  async architectAddDrawing(
+    packageId,
+    {
+      file,
+      title,
+      category,
+      description = '',
+      sheetNumber = '',
+      scale = '',
+      revisionRemarks = '',
+      expectedConcurrencyVersion,
+    }
+  ) {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('title', title);
+    formData.append('category', category);
+    if (description) formData.append('description', description);
+    if (sheetNumber) formData.append('sheetNumber', sheetNumber);
+    if (scale) formData.append('scale', scale);
+    if (revisionRemarks) formData.append('revisionRemarks', revisionRemarks);
+    if (expectedConcurrencyVersion) {
+      formData.append('expectedConcurrencyVersion', String(expectedConcurrencyVersion));
+    }
+    const response = await apiFetch(
+      `/architect/architectural-designs/${encodeURIComponent(packageId)}/drawings`,
+      {
+        method: 'POST',
+        body: formData,
+      }
+    );
+    return parseApiResponse(response, 'Failed to upload architectural drawing.');
+  },
+
+  async architectUpdateDrawingMetadata(packageId, drawingId, payload) {
+    const response = await apiFetch(
+      `/architect/architectural-designs/${encodeURIComponent(packageId)}/drawings/${encodeURIComponent(drawingId)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }
+    );
+    return parseApiResponse(response, 'Failed to update drawing metadata.');
+  },
+
+  async architectUploadDrawingRevision(
+    packageId,
+    drawingId,
+    { file, revisionRemarks, expectedConcurrencyVersion }
+  ) {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('revisionRemarks', revisionRemarks);
+    if (expectedConcurrencyVersion) {
+      formData.append('expectedConcurrencyVersion', String(expectedConcurrencyVersion));
+    }
+    const response = await apiFetch(
+      `/architect/architectural-designs/${encodeURIComponent(packageId)}/drawings/${encodeURIComponent(drawingId)}/revisions`,
+      {
+        method: 'POST',
+        body: formData,
+      }
+    );
+    return parseApiResponse(response, 'Failed to upload architectural drawing revision.');
+  },
+
+  async architectDeleteDraftDrawing(packageId, drawingId) {
+    const response = await apiFetch(
+      `/architect/architectural-designs/${encodeURIComponent(packageId)}/drawings/${encodeURIComponent(drawingId)}`,
+      {
+        method: 'DELETE',
+      }
+    );
+    return parseApiResponse(response, 'Failed to remove draft drawing.');
+  },
+
+  async architectFetchDrawingBlob(
+    packageId,
+    drawingId,
+    { revisionNumber, inline = false } = {}
+  ) {
+    const qs = inline ? '?inline=1' : '';
+    const revSegment = revisionNumber ? `/revisions/${revisionNumber}` : '';
+    return fetchApiBlob(
+      `/architect/architectural-designs/${encodeURIComponent(packageId)}/drawings/${encodeURIComponent(drawingId)}${revSegment}/download${qs}`,
+      'Failed to retrieve architectural drawing file.'
+    );
+  },
+
+  // Customer Architectural Design Endpoints (R01 shared M05)
+  async customerGetDesignContext(projectId) {
+    const response = await apiFetch(
+      `/customer/consultation-planning/architectural-designs/projects/${encodeURIComponent(projectId)}/context`,
+      { method: 'GET' }
+    );
+    return parseApiResponse(response, 'Failed to load architectural design context.');
+  },
+
+  async customerListDesignPackages({ projectId = '', status = '', designStage = '' } = {}) {
+    const params = new URLSearchParams();
+    if (projectId) params.set('projectId', projectId);
+    if (status) params.set('status', status);
+    if (designStage) params.set('designStage', designStage);
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    const response = await apiFetch(
+      `/customer/consultation-planning/architectural-designs${qs}`,
+      { method: 'GET' }
+    );
+    return parseApiResponse(response, 'Failed to load submitted architectural design packages.');
+  },
+
+  async customerGetDesignPackageDetail(packageId) {
+    const response = await apiFetch(
+      `/customer/consultation-planning/architectural-designs/${encodeURIComponent(packageId)}`,
+      { method: 'GET' }
+    );
+    return parseApiResponse(response, 'Failed to load design package detail.');
+  },
+
+  async customerFetchDrawingBlob(
+    packageId,
+    drawingId,
+    { revisionNumber, inline = false } = {}
+  ) {
+    const qs = inline ? '?inline=1' : '';
+    const revSegment = revisionNumber ? `/revisions/${revisionNumber}` : '';
+    return fetchApiBlob(
+      `/customer/consultation-planning/architectural-designs/${encodeURIComponent(packageId)}/drawings/${encodeURIComponent(drawingId)}${revSegment}/download${qs}`,
+      'Failed to retrieve architectural drawing file.'
+    );
+  },
+
+  // Admin Architectural Design Endpoints
+  async adminListDesignPackages({ projectId = '', status = '' } = {}) {
+    const params = new URLSearchParams();
+    if (projectId) params.set('projectId', projectId);
+    if (status) params.set('status', status);
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    const response = await apiFetch(`/admin/architectural-designs${qs}`, { method: 'GET' });
+    return parseApiResponse(response, 'Failed to load architectural design packages.');
+  },
+
+  async adminGetDesignPackageDetail(packageId) {
+    const response = await apiFetch(
+      `/admin/architectural-designs/${encodeURIComponent(packageId)}`,
+      { method: 'GET' }
+    );
+    return parseApiResponse(response, 'Failed to load architectural design package detail.');
+  },
+
+  async adminCheckDesignApproval(packageId) {
+    const response = await apiFetch(
+      `/admin/architectural-designs/${encodeURIComponent(packageId)}/approval-check`,
+      {
+        method: 'POST',
+        body: JSON.stringify({}),
+      }
+    );
+    return parseApiResponse(response, 'Design package approval readiness check failed.');
+  },
+
+  async adminFetchDrawingBlob(
+    packageId,
+    drawingId,
+    { revisionNumber, inline = false } = {}
+  ) {
+    const qs = inline ? '?inline=1' : '';
+    const revSegment = revisionNumber ? `/revisions/${revisionNumber}` : '';
+    return fetchApiBlob(
+      `/admin/architectural-designs/${encodeURIComponent(packageId)}/drawings/${encodeURIComponent(drawingId)}${revSegment}/download${qs}`,
+      'Failed to retrieve architectural drawing file.'
+    );
+  },
 };

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { selectionService } from '../services/selectionService';
+import { ArchitecturalDesignPanel } from './ArchitecturalDesignPanel';
 import { ArchitectRequirementsReviewPanel } from './ArchitectRequirementsReviewPanel';
 import { Button } from './Button';
 import { Card } from './Card';
@@ -46,6 +47,7 @@ export function ArchitectProjectsWorkspace({ onNavigateToRequests, onBackToDashb
   const [selectedDetail, setSelectedDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [showSiteAssessment, setShowSiteAssessment] = useState(false);
+  const [showArchitecturalDesign, setShowArchitecturalDesign] = useState(false);
 
   const [termsConfirmedByRepId, setTermsConfirmedByRepId] = useState({});
   const [notesByRepId, setNotesByRepId] = useState({});
@@ -525,11 +527,28 @@ export function ArchitectProjectsWorkspace({ onNavigateToRequests, onBackToDashb
               ? 'Hide Site Assessment & Survey (CP7)'
               : 'Open Site Assessment & Survey (CP7)'}
           </Button>
+          <Button
+            type="button"
+            variant={showArchitecturalDesign ? 'primary' : 'outline'}
+            onClick={() => setShowArchitecturalDesign((p) => !p)}
+            data-testid="toggle-architect-cp8-design-btn"
+          >
+            {showArchitecturalDesign
+              ? 'Hide Architectural Design & Drawings (CP8)'
+              : 'Open Architectural Design & Drawings (CP8)'}
+          </Button>
         </div>
       )}
 
       {selectedDetail && !detailLoading && showSiteAssessment && (
         <SiteAssessmentPanel
+          mode="architect"
+          initialProjectId={selectedDetail.engagement.projectId}
+        />
+      )}
+
+      {selectedDetail && !detailLoading && showArchitecturalDesign && (
+        <ArchitecturalDesignPanel
           mode="architect"
           initialProjectId={selectedDetail.engagement.projectId}
         />

@@ -48,7 +48,17 @@ export type ConsultationAuditAction =
   | 'site_assessment_accepted'
   | 'site_assessment_superseded'
   | 'site_assessment_requirements_revision_routed'
-  | 'site_assessment_tamper_blocked';
+  | 'site_assessment_tamper_blocked'
+  | 'architectural_design_package_created'
+  | 'architectural_design_package_updated'
+  | 'architectural_design_package_revision_created'
+  | 'architectural_drawing_added'
+  | 'architectural_drawing_updated'
+  | 'architectural_drawing_revision_uploaded'
+  | 'architectural_drawing_deleted'
+  | 'architectural_design_submitted'
+  | 'architectural_design_requirements_revision_routed'
+  | 'architectural_design_tamper_blocked';
 
 export type ConsultationNotificationType =
   | 'CONSULTATION_REQUESTED'
@@ -69,7 +79,9 @@ export type ConsultationNotificationType =
   | 'SITE_ASSESSMENT_ACCEPTED'
   | 'SITE_ASSESSMENT_MISSING_INFO_REQUESTED'
   | 'SITE_ASSESSMENT_INVESTIGATION_REQUESTED'
-  | 'SITE_ASSESSMENT_INVESTIGATION_UPDATED';
+  | 'SITE_ASSESSMENT_INVESTIGATION_UPDATED'
+  | 'ARCHITECTURAL_DESIGN_SUBMITTED'
+  | 'ARCHITECTURAL_DRAWING_REVISION_UPLOADED';
 
 export interface ConsultationRescheduleHistoryEntry {
   version: number;

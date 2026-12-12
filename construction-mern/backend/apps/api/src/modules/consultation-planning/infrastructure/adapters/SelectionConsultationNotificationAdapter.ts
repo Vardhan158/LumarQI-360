@@ -29,7 +29,10 @@ export class SelectionConsultationNotificationAdapter implements ConsultationNot
   ): Promise<ConsultationNotificationItem[]> {
     const docs = await SelectionNotificationModel.find({
       recipientUserId,
-      type: { $regex: /^(CONSULTATION_|SITE_VISIT_|SITE_ASSESSMENT_)/ },
+      type: {
+        $regex:
+          /^(CONSULTATION_|SITE_VISIT_|SITE_ASSESSMENT_|ARCHITECTURAL_DESIGN_|ARCHITECTURAL_DRAWING_)/,
+      },
     })
       .sort({ createdAt: -1 })
       .limit(50)

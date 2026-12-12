@@ -52,6 +52,25 @@ export const config = z
     SITE_ASSESSMENT_DISCREPANCY_SIGNIFICANT_PCT: z.coerce.number().min(0).max(100).default(5),
     SITE_ASSESSMENT_DISCREPANCY_STANDARDS_APPROVAL_REF: z.string().default(''),
     SITE_ASSESSMENT_DEFAULT_TIMEZONE: z.string().min(1).default('Asia/Kolkata'),
+    // M05 Architectural Design configurable policies (CP8)
+    ARCHITECTURAL_DESIGN_STAGES: z
+      .string()
+      .default('concept_design,preliminary_design,detailed_design'),
+    ARCHITECTURAL_DESIGN_STAGES_APPROVAL_REF: z.string().default('R02-CP08-BD-001'),
+    ARCHITECTURAL_DESIGN_REQUIRED_DELIVERABLES: z
+      .string()
+      .default(
+        'concept_design:concept_drawing;preliminary_design:floor_plan,elevation_drawing,site_layout_plan;detailed_design:floor_plan,elevation_drawing,sectional_drawing,site_layout_plan'
+      ),
+    ARCHITECTURAL_DESIGN_DELIVERABLES_APPROVAL_REF: z.string().default(''),
+    ARCHITECTURAL_DRAWING_ALLOWED_FORMATS: z
+      .string()
+      .default('pdf,png,jpg,webp,dwg,dxf'),
+    ARCHITECTURAL_DRAWING_MAX_BYTES: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(15 * 1024 * 1024),
   })
   .parse(process.env);
 

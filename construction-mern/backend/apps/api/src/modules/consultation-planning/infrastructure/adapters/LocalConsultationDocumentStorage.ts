@@ -10,18 +10,21 @@ import type {
 interface DetectedFileType {
   mimeType: string;
   extension: string;
+  format: 'pdf' | 'png' | 'jpg' | 'webp' | 'dwg' | 'dxf';
 }
 
-const ALLOWED_MIME_TYPES = new Set([
-  'application/pdf',
-  'image/png',
-  'image/jpeg',
-  'image/webp',
-]);
+const DEFAULT_ALLOWED_FORMATS = new Set(['pdf', 'png', 'jpg', 'webp']);
+
+function isAsciiDxfBuffer(buffer: Buffer): boolean {
+  const head = buffer.subarray(0, Math.min(buffer.length, 512)).toString('utf8');
+  return /(?:^|\r?\n)\s*(?:0\r?\nSECTION\r?\n|999\r?\n[^\r\n]*\r?\n\s*0\r?\nSECTION\r?\n)/i.test(
+    head
+  );
+}
 
 function detectFileTypeByMagicBytes(buffer: Buffer): DetectedFileType | null {
   if (buffer.length >= 5 && buffer.subarray(0, 5).toString('ascii') === '%PDF-') {
-    return { mimeType: 'application/pdf', extension: '.pdf' };
+    return { mimeType: 'application/pdf', extension: '.pdf', format: 'pdf' };
   }
   if (
     buffer.length >= 8 &&
@@ -34,7 +37,7 @@ function detectFileTypeByMagicBytes(buffer: Buffer): DetectedFileType | null {
     buffer[6] === 0x1a &&
     buffer[7] === 0x0a
   ) {
-    return { mimeType: 'image/png', extension: '.png' };
+    return { mimeType: 'image/png', extension: '.png', format: 'png' };
   }
   if (
     buffer.length >= 3 &&
@@ -42,16 +45,62 @@ function detectFileTypeByMagicBytes(buffer: Buffer): DetectedFileType | null {
     buffer[1] === 0xd8 &&
     buffer[2] === 0xff
   ) {
-    return { mimeType: 'image/jpeg', extension: '.jpg' };
+    return { mimeType: 'image/jpeg', extension: '.jpg', format: 'jpg' };
   }
   if (
     buffer.length >= 12 &&
     buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
     buffer.subarray(8, 12).toString('ascii') === 'WEBP'
   ) {
-    return { mimeType: 'image/webp', extension: '.webp' };
+    return { mimeType: 'image/webp', extension: '.webp', format: 'webp' };
+  }
+  if (
+    buffer.length >= 6 &&
+    /^AC10\d\d$/.test(buffer.subarray(0, 6).toString('ascii'))
+  ) {
+    return { mimeType: 'application/acad', extension: '.dwg', format: 'dwg' };
+  }
+  if (
+    (buffer.length >= 18 &&
+      buffer.subarray(0, 18).toString('ascii') === 'AutoCAD Binary DXF') ||
+    isAsciiDxfBuffer(buffer)
+  ) {
+    return { mimeType: 'application/dxf', extension: '.dxf', format: 'dxf' };
   }
   return null;
+}
+
+function isMimeCompatible(detected: DetectedFileType, declaredMimeType: string, originalName: string): boolean {
+  const normalizedDeclared = (declaredMimeType || '').toLowerCase();
+  const ext = path.extname(originalName || '').toLowerCase();
+  if (!normalizedDeclared || normalizedDeclared === 'application/octet-stream') {
+    if (detected.format === 'dwg' || detected.format === 'dxf') {
+      return !ext || ext === detected.extension;
+    }
+    return true;
+  }
+  if (detected.format === 'jpg') {
+    return normalizedDeclared === 'image/jpeg' || normalizedDeclared === 'image/jpg';
+  }
+  if (detected.format === 'dwg') {
+    return (
+      normalizedDeclared === 'application/acad' ||
+      normalizedDeclared === 'application/dwg' ||
+      normalizedDeclared === 'application/x-dwg' ||
+      normalizedDeclared === 'image/vnd.dwg' ||
+      normalizedDeclared === 'image/x-dwg'
+    );
+  }
+  if (detected.format === 'dxf') {
+    return (
+      normalizedDeclared === 'application/dxf' ||
+      normalizedDeclared === 'application/x-dxf' ||
+      normalizedDeclared === 'image/vnd.dxf' ||
+      normalizedDeclared === 'image/x-dxf' ||
+      normalizedDeclared === 'text/plain'
+    );
+  }
+  return normalizedDeclared === detected.mimeType;
 }
 
 export class LocalConsultationDocumentStorage implements ConsultationDocumentStoragePort {
@@ -82,35 +131,36 @@ export class LocalConsultationDocumentStorage implements ConsultationDocumentSto
     originalFileName: string;
     declaredMimeType: string;
     buffer: Buffer;
+    allowedFormats?: readonly string[];
+    maxBytesOverride?: number;
+    subFolder?: string;
   }): Promise<StoredConsultationFileMetadata> {
+    const effectiveMaxBytes = input.maxBytesOverride ?? this.maxBytes;
+    const allowedFormats = input.allowedFormats?.length
+      ? new Set(input.allowedFormats.map((f) => f.trim().toLowerCase()))
+      : DEFAULT_ALLOWED_FORMATS;
+
     if (!input.buffer || input.buffer.length === 0) {
       throw new ConsultationPlanningDomainError('Uploaded file is empty.', 400, 'EMPTY_FILE');
     }
-    if (input.buffer.length > this.maxBytes) {
+    if (input.buffer.length > effectiveMaxBytes) {
       throw new ConsultationPlanningDomainError(
-        `File exceeds maximum allowed size of ${Math.round(this.maxBytes / (1024 * 1024))} MB.`,
+        `File exceeds maximum allowed size of ${Math.round(effectiveMaxBytes / (1024 * 1024))} MB.`,
         413,
         'FILE_TOO_LARGE'
       );
     }
 
     const detected = detectFileTypeByMagicBytes(input.buffer);
-    if (!detected) {
+    if (!detected || !allowedFormats.has(detected.format)) {
       throw new ConsultationPlanningDomainError(
-        'Unsupported file content. Only PDF, PNG, JPEG, and WEBP consultation documents are accepted.',
+        `Unsupported file content. Accepted formats: ${[...allowedFormats].map((f) => f.toUpperCase()).join(', ')}.`,
         400,
         'INVALID_FILE_TYPE'
       );
     }
 
-    const normalizedDeclared = (input.declaredMimeType || '').toLowerCase();
-    const compatibleMime =
-      normalizedDeclared === '' ||
-      normalizedDeclared === 'application/octet-stream' ||
-      normalizedDeclared === detected.mimeType ||
-      (normalizedDeclared === 'image/jpg' && detected.mimeType === 'image/jpeg');
-
-    if (!compatibleMime || !ALLOWED_MIME_TYPES.has(detected.mimeType)) {
+    if (!isMimeCompatible(detected, input.declaredMimeType, input.originalFileName)) {
       throw new ConsultationPlanningDomainError(
         'Declared file MIME type does not match actual file signature.',
         400,
@@ -123,7 +173,12 @@ export class LocalConsultationDocumentStorage implements ConsultationDocumentSto
       throw new ConsultationPlanningDomainError('Invalid project scope.', 400, 'VALIDATION_ERROR');
     }
 
-    const storageKey = `${safeProjectFolder}/${crypto.randomUUID()}${detected.extension}`;
+    const safeSubFolder = input.subFolder
+      ? input.subFolder.replace(/[^a-zA-Z0-9_-]/g, '')
+      : '';
+    const storageKey = safeSubFolder
+      ? `${safeSubFolder}/${safeProjectFolder}/${crypto.randomUUID()}${detected.extension}`
+      : `${safeProjectFolder}/${crypto.randomUUID()}${detected.extension}`;
     const targetPath = this.resolveSafePath(storageKey);
 
     await fs.mkdir(path.dirname(targetPath), { recursive: true });

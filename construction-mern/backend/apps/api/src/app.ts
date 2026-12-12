@@ -36,12 +36,17 @@ import {
   RequirementsReviewService,
 } from './modules/architect-selection/index.js';
 import {
+  ArchitecturalDesignService,
   ConsultationPlanningService,
+  createAdminArchitecturalDesignRouter,
   createAdminSiteAssessmentRouter,
+  createArchitectArchitecturalDesignRouter,
   createArchitectConsultationRouter,
   createArchitectSiteAssessmentRouter,
+  createCustomerArchitecturalDesignRouter,
   createCustomerConsultationRouter,
   createCustomerSiteAssessmentRouter,
+  createDefaultArchitecturalDesignService,
   createDefaultConsultationPlanningService,
   createDefaultSiteAssessmentService,
   SiteAssessmentService,
@@ -54,6 +59,7 @@ export interface CreateAppOptions {
   requirementsReviewService?: RequirementsReviewService;
   consultationPlanningService?: ConsultationPlanningService;
   siteAssessmentService?: SiteAssessmentService;
+  architecturalDesignService?: ArchitecturalDesignService;
   projectBriefReadPort?: ProjectBriefReadPort;
   membershipVerifier?: MembershipStore;
 }
@@ -72,6 +78,8 @@ export function createApp(options: CreateAppOptions = {}) {
     options.consultationPlanningService ?? createDefaultConsultationPlanningService();
   const siteAssessmentService =
     options.siteAssessmentService ?? createDefaultSiteAssessmentService();
+  const architecturalDesignService =
+    options.architecturalDesignService ?? createDefaultArchitecturalDesignService();
   if (options.architectSelectionService || !options.onboardingService) {
     onboardingService.setEngagementSummaryPort(
       new ArchitectSelectionSummaryAdapter(architectSelectionService)
@@ -126,6 +134,14 @@ export function createApp(options: CreateAppOptions = {}) {
     createCustomerSiteAssessmentRouter(siteAssessmentService)
   );
   instance.use('/api/v1/customer', createCustomerSiteAssessmentRouter(siteAssessmentService));
+  instance.use(
+    '/api/v1/customer/consultation-planning',
+    createCustomerArchitecturalDesignRouter(architecturalDesignService)
+  );
+  instance.use(
+    '/api/v1/customer',
+    createCustomerArchitecturalDesignRouter(architecturalDesignService)
+  );
   // R01 Customer Project Creation, Ownership & Feasibility routes
   instance.use('/api/v1/customer', customerRouter);
   instance.use(
@@ -138,8 +154,13 @@ export function createApp(options: CreateAppOptions = {}) {
   );
   instance.use('/api/v1/architect', createArchitectConsultationRouter(consultationPlanningService));
   instance.use('/api/v1/architect', createArchitectSiteAssessmentRouter(siteAssessmentService));
+  instance.use(
+    '/api/v1/architect',
+    createArchitectArchitecturalDesignRouter(architecturalDesignService)
+  );
   instance.use('/api/v1/admin', createAdminSelectionRouter(architectSelectionService));
   instance.use('/api/v1/admin', createAdminSiteAssessmentRouter(siteAssessmentService));
+  instance.use('/api/v1/admin', createAdminArchitecturalDesignRouter(architecturalDesignService));
 
   // Architect onboarding, dashboard & admin credential verification routes
   instance.use('/api/v1/architect', createArchitectOnboardingRouter(onboardingService));

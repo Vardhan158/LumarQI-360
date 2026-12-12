@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { customerService } from '../services/customerService';
+import { ArchitecturalDesignPanel } from './ArchitecturalDesignPanel';
 import { Button } from './Button';
 import { Card } from './Card';
 import { InputField } from './InputField';
@@ -59,6 +60,7 @@ export function CustomerProjectsWorkspace({ onSelectForArchitectRequest }) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [showSiteAssessments, setShowSiteAssessments] = useState(false);
+  const [showArchitecturalDesigns, setShowArchitecturalDesigns] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -513,11 +515,27 @@ export function CustomerProjectsWorkspace({ onSelectForArchitectRequest }) {
                 ? 'Hide Site Visits & Assessment Reports'
                 : 'Site Visits & Assessment Reports (M05)'}
             </Button>
+            <Button
+              type="button"
+              variant={showArchitecturalDesigns ? 'primary' : 'outline'}
+              onClick={() => setShowArchitecturalDesigns((p) => !p)}
+              data-testid="toggle-r01-architectural-designs-btn"
+            >
+              {showArchitecturalDesigns
+                ? 'Hide Architectural Design & Drawings'
+                : 'Architectural Design & Drawings (M05)'}
+            </Button>
           </div>
 
           {showSiteAssessments && (
             <div style={{ marginBottom: '18px' }}>
               <SiteAssessmentPanel mode="customer" initialProjectId={selectedProject.id} />
+            </div>
+          )}
+
+          {showArchitecturalDesigns && (
+            <div style={{ marginBottom: '18px' }}>
+              <ArchitecturalDesignPanel mode="customer" initialProjectId={selectedProject.id} />
             </div>
           )}
 

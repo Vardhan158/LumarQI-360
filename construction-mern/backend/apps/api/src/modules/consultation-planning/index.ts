@@ -70,3 +70,39 @@ export {
   createCustomerSiteAssessmentRouter,
   createDefaultSiteAssessmentService,
 } from './presentation/siteAssessmentRoutes.js';
+export {
+  ArchitecturalDesignService,
+  type AddDrawingInput,
+  type ArchitecturalDesignServiceOptions,
+  type CreateDesignPackageInput,
+  type UpdateDesignPackageInput,
+  type UpdateDrawingMetadataInput,
+  type UploadDrawingRevisionInput,
+} from './application/ArchitecturalDesignService.js';
+export type {
+  ArchitecturalDesignCompletenessCheck,
+  ArchitecturalDesignPackageEntity,
+  ArchitecturalDesignPackageHistoryEntry,
+  ArchitecturalDesignPackageProjectSnapshot,
+  ArchitecturalDesignPackageStatus,
+  ArchitecturalDesignProjectContextView,
+  ArchitecturalDesignReadinessView,
+  ArchitecturalDesignStage,
+  ArchitecturalDesignStagePolicy,
+  ArchitecturalDrawingCategory,
+  ArchitecturalDrawingEntity,
+  ArchitecturalDrawingFileFormat,
+  ArchitecturalDrawingRevisionEntity,
+  ArchitecturalDrawingRevisionStatus,
+  DesignProgressionBlocker,
+  SanitizedArchitecturalDesignPackageView,
+  SanitizedArchitecturalDrawingRevisionView,
+  SanitizedArchitecturalDrawingView,
+} from './domain/architecturalDesignTypes.js';
+export { ArchitecturalDesignPackageModel } from './infrastructure/models/ArchitecturalDesignPackageModel.js';
+export {
+  createAdminArchitecturalDesignRouter,
+  createArchitectArchitecturalDesignRouter,
+  createCustomerArchitecturalDesignRouter,
+  createDefaultArchitecturalDesignService,
+} from './presentation/architecturalDesignRoutes.js';

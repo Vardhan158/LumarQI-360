@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { consultationService } from '../services/consultationService';
+import { ArchitecturalDesignPanel } from './ArchitecturalDesignPanel';
 import { Button } from './Button';
 import { Card } from './Card';
 import { SiteAssessmentPanel } from './SiteAssessmentPanel';
@@ -349,8 +350,46 @@ export function CustomerConsultationsPanel({ onNavigateToEngagements }) {
           >
             Site Visits &amp; Assessment Reports (CP7)
           </button>
+          <button
+            type="button"
+            className="workspace-tab"
+            onClick={() => setWorkspaceSection('architectural-design')}
+          >
+            Architectural Design &amp; Drawings (CP8)
+          </button>
         </div>
         <SiteAssessmentPanel mode="customer" />
+      </div>
+    );
+  }
+
+  if (workspaceSection === 'architectural-design') {
+    return (
+      <div className="workspace-stack">
+        <div className="workspace-tabs">
+          <button
+            type="button"
+            className="workspace-tab"
+            onClick={() => setWorkspaceSection('consultations')}
+          >
+            Consultations (CP6)
+          </button>
+          <button
+            type="button"
+            className="workspace-tab"
+            onClick={() => setWorkspaceSection('site-assessment')}
+          >
+            Site Visits &amp; Assessment Reports (CP7)
+          </button>
+          <button
+            type="button"
+            className="workspace-tab active"
+            onClick={() => setWorkspaceSection('architectural-design')}
+          >
+            Architectural Design &amp; Drawings (CP8)
+          </button>
+        </div>
+        <ArchitecturalDesignPanel mode="customer" />
       </div>
     );
   }
@@ -371,6 +410,13 @@ export function CustomerConsultationsPanel({ onNavigateToEngagements }) {
           onClick={() => setWorkspaceSection('site-assessment')}
         >
           Site Visits &amp; Assessment Reports (CP7)
+        </button>
+        <button
+          type="button"
+          className="workspace-tab"
+          onClick={() => setWorkspaceSection('architectural-design')}
+        >
+          Architectural Design &amp; Drawings (CP8)
         </button>
       </div>
       <Card

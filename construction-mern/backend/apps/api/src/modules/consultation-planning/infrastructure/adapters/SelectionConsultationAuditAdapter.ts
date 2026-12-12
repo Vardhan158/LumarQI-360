@@ -98,4 +98,32 @@ export class SelectionConsultationAuditAdapter implements ConsultationAuditPort 
       occurredAt: doc.occurredAt,
     }));
   }
+
+  async listByDesignPackage(
+    tenantId: string,
+    projectId: string,
+    designPackageId: string
+  ): Promise<ConsultationAuditLogEntry[]> {
+    const docs = await SelectionAuditModel.find({
+      tenantId,
+      projectId,
+      'metadata.designPackageId': designPackageId,
+    })
+      .sort({ occurredAt: 1 })
+      .lean();
+
+    return docs.map((doc) => ({
+      id: String(doc._id),
+      tenantId: doc.tenantId,
+      projectId: doc.projectId,
+      engagementId: doc.engagementId,
+      action: doc.action,
+      actorUserId: doc.actorUserId,
+      actorRole: doc.actorRole,
+      reason: doc.reason,
+      notes: doc.notes,
+      metadata: doc.metadata as Record<string, unknown> | undefined,
+      occurredAt: doc.occurredAt,
+    }));
+  }
 }
