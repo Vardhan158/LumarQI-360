@@ -39,10 +39,12 @@ export function Navbar() {
 
         {/* Right Status & User Profile */}
         <div className="flex items-center gap-4 sm:gap-6">
-          <div className="hidden md:flex items-center gap-2 px-3.5 py-1.5 bg-slate-50 rounded-full border border-slate-200/80 text-xs font-semibold">
-            <span className={`w-2.5 h-2.5 rounded-full ${apiConnected ? 'bg-emerald-500 shadow-sm shadow-emerald-500/50' : 'bg-red-500 animate-pulse'}`}></span>
-            <span className="text-slate-700">{apiConnected ? 'API Connected' : 'API Offline'}</span>
-          </div>
+          {isAuthenticated && (
+            <div className="hidden md:flex items-center gap-2 px-3.5 py-1.5 bg-slate-50 rounded-full border border-slate-200/80 text-xs font-semibold">
+              <span className={`w-2.5 h-2.5 rounded-full ${apiConnected ? 'bg-emerald-500 shadow-sm shadow-emerald-500/50' : 'bg-red-500 animate-pulse'}`}></span>
+              <span className="text-slate-700">{apiConnected ? 'API Connected' : 'API Offline'}</span>
+            </div>
+          )}
 
           {isAuthenticated && user && (
             <div className="flex items-center gap-3.5 pl-4 border-l border-slate-200">
