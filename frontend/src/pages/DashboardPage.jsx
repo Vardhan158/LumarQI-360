@@ -753,11 +753,11 @@ export function DashboardPage() {
       )}
 
       {/* Main Navigation Menu (PRD Section 3 Requirement) */}
-      <div className="flex gap-2 bg-white p-2 rounded-xl border border-slate-200 shadow-xs overflow-x-auto">
+      <div className="flex gap-3 bg-white p-3 rounded-xl border border-slate-200 shadow-xs overflow-x-auto">
         {navMenuItems.map((item) => (
           <button
             key={item.id}
-            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+            className={`px-5 py-2.5 rounded-lg text-sm font-bold transition-all whitespace-nowrap cursor-pointer ${
               activeNav === item.id
                 ? 'bg-blue-600 text-white shadow-xs'
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -806,11 +806,11 @@ export function DashboardPage() {
         {activeNav === 'my_projects' && (
           <div className="space-y-4">
             {/* Sub-navigation tabs for complete project lifecycle inside selected project */}
-            <div className="flex gap-1.5 bg-slate-200/60 p-1.5 rounded-lg overflow-x-auto text-xs font-semibold text-slate-600">
+            <div className="flex gap-2 bg-slate-200/60 p-2 rounded-lg overflow-x-auto text-sm font-semibold text-slate-600">
               {lifecycleTabs.map((t) => (
                 <button
                   key={t.id}
-                  className={`px-3 py-1.5 rounded-md transition-all whitespace-nowrap cursor-pointer ${
+                  className={`px-4 py-2 rounded-md transition-all whitespace-nowrap cursor-pointer ${
                     activeLifecycleSubtab === t.id
                       ? 'bg-white text-slate-900 font-bold shadow-xs'
                       : 'hover:text-slate-900'

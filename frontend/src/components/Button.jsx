@@ -20,10 +20,10 @@ export function Button({
   }[variant] || 'bg-blue-600 text-white';
 
   const sizeClasses = {
-    small: 'h-9 px-3 text-xs gap-1.5 rounded-lg',
-    medium: 'h-11 px-5 text-sm gap-2 rounded-xl',
-    large: 'h-12 px-6 text-base gap-2.5 rounded-xl',
-  }[size] || 'h-11 px-5 text-sm gap-2 rounded-xl';
+    small: 'h-10 px-4 text-sm gap-2 rounded-lg',
+    medium: 'h-12 px-6 text-base gap-2 rounded-xl',
+    large: 'h-14 px-8 text-lg gap-3 rounded-xl',
+  }[size] || 'h-12 px-6 text-base gap-2 rounded-xl';
 
   const widthClass = fullWidth ? 'w-full' : '';
 
