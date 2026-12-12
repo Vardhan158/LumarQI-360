@@ -879,7 +879,7 @@ export function DashboardPage() {
           <span className="font-extrabold text-slate-800 text-sm">Workspace Menu</span>
         </div>
 
-        <div className="customer-dashboard__scroll min-w-0 flex-1 overflow-y-auto p-6">
+        <div className="customer-dashboard__scroll min-w-0 flex-1 overflow-y-auto" style={{ padding: '24px' }}>
           <div className="customer-dashboard__content mx-auto flex max-w-[1280px] flex-col gap-6">
 
             {/* Context Header */}
