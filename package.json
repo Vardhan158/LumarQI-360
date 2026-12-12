@@ -9,6 +9,7 @@
     "dev:api": "npm run dev -w @construction/api",
     "dev:web": "npm run dev -w frontend",
     "build": "npm run build --workspaces",
+    "start": "npm run start -w @construction/api",
     "test": "npm run test -w @construction/api",
     "lint": "eslint frontend backend/apps/api",
     "format": "prettier --write frontend backend/apps/api docs",
