@@ -7,7 +7,9 @@ import { ArchitectProjectRequestsWorkspace } from '../components/ArchitectProjec
 import { ArchitectProjectsWorkspace } from '../components/ArchitectProjectsWorkspace';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
+import { CustomerProjectsWorkspace } from '../components/CustomerProjectsWorkspace';
 import { CustomerSelectionWorkspace } from '../components/CustomerSelectionWorkspace';
+import { FeasibilityOwnershipPanel } from '../components/FeasibilityOwnershipPanel';
 import { InputField } from '../components/InputField';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/authService';
@@ -16,6 +18,7 @@ export function DashboardPage() {
   const { user, logout, logoutAll, updateProfile } = useAuth();
   const [selectedSection, setSelectedSection] = useState(null);
   const [onboardingTab, setOnboardingTab] = useState('profile');
+  const [preselectedR01ProjectId, setPreselectedR01ProjectId] = useState('');
   const [sessions, setSessions] = useState([]);
   const [adminUsers, setAdminUsers] = useState([]);
   const [profileForm, setProfileForm] = useState({
@@ -32,14 +35,19 @@ export function DashboardPage() {
         selectedSection === 'account' ||
         selectedSection === 'onboarding' ||
         selectedSection === 'project-requests' ||
-        selectedSection === 'my-projects'
+        selectedSection === 'my-projects' ||
+        selectedSection === 'feasibility-reviews'
       ) {
         return selectedSection;
       }
       return 'dashboard';
     }
     if (user?.role === 'client') {
-      if (selectedSection === 'account' || selectedSection === 'customer-projects') {
+      if (
+        selectedSection === 'account' ||
+        selectedSection === 'customer-briefs' ||
+        selectedSection === 'customer-projects'
+      ) {
         return selectedSection;
       }
       return 'customer-requests';
@@ -48,7 +56,8 @@ export function DashboardPage() {
       if (
         selectedSection === 'account' ||
         selectedSection === 'admin-governance' ||
-        selectedSection === 'admin-engagements'
+        selectedSection === 'admin-engagements' ||
+        selectedSection === 'admin-r01-governance'
       ) {
         return selectedSection;
       }
@@ -168,6 +177,13 @@ export function DashboardPage() {
               </button>
               <button
                 type="button"
+                className={`top-nav-pill ${section === 'feasibility-reviews' ? 'active' : ''}`}
+                onClick={() => setSection('feasibility-reviews')}
+              >
+                Feasibility Reviews
+              </button>
+              <button
+                type="button"
                 className={`top-nav-pill ${section === 'onboarding' ? 'active' : ''}`}
                 onClick={() => setSection('onboarding')}
               >
@@ -177,6 +193,13 @@ export function DashboardPage() {
           )}
           {user?.role === 'client' && (
             <>
+              <button
+                type="button"
+                className={`top-nav-pill ${section === 'customer-briefs' ? 'active' : ''}`}
+                onClick={() => setSection('customer-briefs')}
+              >
+                My Projects &amp; Briefs (R01)
+              </button>
               <button
                 type="button"
                 className={`top-nav-pill ${section === 'customer-requests' ? 'active' : ''}`}
@@ -201,6 +224,13 @@ export function DashboardPage() {
                 onClick={() => setSection('admin-verification')}
               >
                 Credential Verification &amp; Policy
+              </button>
+              <button
+                type="button"
+                className={`top-nav-pill ${section === 'admin-r01-governance' ? 'active' : ''}`}
+                onClick={() => setSection('admin-r01-governance')}
+              >
+                Ownership &amp; Feasibility (R01)
               </button>
               <button
                 type="button"
@@ -267,6 +297,10 @@ export function DashboardPage() {
         />
       )}
 
+      {section === 'feasibility-reviews' && user?.role === 'architect' && (
+        <FeasibilityOwnershipPanel role="architect" />
+      )}
+
       {section === 'onboarding' && user?.role === 'architect' && (
         <ArchitectOnboardingWorkspace
           activeTab={onboardingTab}
@@ -275,16 +309,30 @@ export function DashboardPage() {
         />
       )}
 
+      {section === 'customer-briefs' && user?.role === 'client' && (
+        <CustomerProjectsWorkspace
+          onSelectForArchitectRequest={(projectId) => {
+            setPreselectedR01ProjectId(projectId);
+            setSection('customer-requests');
+          }}
+        />
+      )}
+
       {(section === 'customer-requests' || section === 'customer-projects') &&
         user?.role === 'client' && (
           <CustomerSelectionWorkspace
             mode={section === 'customer-projects' ? 'engagements' : 'requests'}
             user={user}
+            preselectedCustomerProjectId={preselectedR01ProjectId}
           />
         )}
 
       {section === 'admin-verification' && user?.role === 'admin' && (
         <AdminVerificationPanel />
+      )}
+
+      {section === 'admin-r01-governance' && user?.role === 'admin' && (
+        <FeasibilityOwnershipPanel role="admin" />
       )}
 
       {section === 'admin-engagements' && user?.role === 'admin' && (

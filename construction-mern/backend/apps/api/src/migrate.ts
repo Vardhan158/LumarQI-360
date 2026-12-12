@@ -23,6 +23,9 @@ import {
   EligibilityPolicyModel,
   VerificationHistoryModel,
 } from './modules/onboarding/index.js';
+import { CustomerProject } from './modules/customer/index.js';
+import { Organization, OrganizationMember } from './modules/organization/index.js';
+import { ProjectScopeMappingModel } from './modules/project-requirements/index.js';
 import { Audit, Idempotency, Membership, Outbox } from './shared/persistence/records.js';
 
 await mongoose.connect(config.MONGO_URI, { autoIndex: false });
@@ -36,6 +39,10 @@ try {
     OtpChallengeModel,
     SessionModel,
     AuthAuditLogModel,
+    Organization,
+    OrganizationMember,
+    CustomerProject,
+    ProjectScopeMappingModel,
     ArchitectProfileModel,
     CredentialDocumentModel,
     CredentialRevisionModel,

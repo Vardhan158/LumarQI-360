@@ -2,12 +2,14 @@ import crypto from 'node:crypto';
 import { SelectionDomainError } from '../domain/errors.js';
 import type {
   ArchitectEligibilityPort,
+  CanonicalProjectIntegrationPort,
   EngagementOfferRepository,
   ProjectEngagementRepository,
   ProjectMembershipControlPort,
   ProjectRequestRepository,
   ReplacementRequestRepository,
   RequestDocumentStorage,
+  RequirementsReviewObservationRepository,
   SelectionAccountPort,
   SelectionAuditRepository,
   SelectionNotificationRepository,
@@ -29,22 +31,30 @@ import type {
   ReplacementRequestEntity,
   ReplacementRequestStatus,
   ReplacementRequestType,
+  RequirementsReviewObservationEntity,
   SelectionNotificationEntity,
 } from '../domain/types.js';
 
 export interface CreateProjectRequestInput {
   architectUserId: string;
+  customerProjectId?: string;
   tenantId?: string;
   projectId?: string;
-  projectName: string;
-  location: string;
-  propertyType: string;
-  requirements: string;
-  scope: string;
-  budget: ProjectBudgetInfo;
-  expectedTimeline: string;
+  projectName?: string;
+  location?: string;
+  propertyType?: string;
+  requirements?: string;
+  scope?: string;
+  budget?: ProjectBudgetInfo;
+  expectedTimeline?: string;
   expiresAt?: string;
   customerDisclosure?: Partial<CustomerDisclosure>;
+}
+
+export interface RespondClarificationInput {
+  observationId?: string;
+  message: string;
+  revisions?: Record<string, unknown>;
 }
 
 export interface SubmitEngagementOfferInput {
@@ -104,7 +114,9 @@ export class ArchitectSelectionService {
     private readonly replacements: ReplacementRequestRepository,
     private readonly audits: SelectionAuditRepository,
     private readonly notifications: SelectionNotificationRepository,
-    private readonly storage: RequestDocumentStorage
+    private readonly storage: RequestDocumentStorage,
+    private readonly canonicalIntegration?: CanonicalProjectIntegrationPort,
+    private readonly observationsRepo?: RequirementsReviewObservationRepository
   ) {}
 
   // ---- Discovery & Dashboard Integration ----
@@ -157,8 +169,57 @@ export class ArchitectSelectionService {
       now
     );
 
-    const tenantId = input.tenantId?.trim() || crypto.randomUUID();
-    const projectId = input.projectId?.trim() || crypto.randomUUID();
+    let tenantId = input.tenantId?.trim() || crypto.randomUUID();
+    let projectId = input.projectId?.trim() || crypto.randomUUID();
+    let customerProjectId: string | undefined;
+    let projectName = input.projectName?.trim() || '';
+    let location = input.location?.trim() || '';
+    let propertyType = input.propertyType?.trim() || '';
+    let requirements = input.requirements?.trim() || '';
+    let scope = input.scope?.trim() || '';
+    let budget: ProjectBudgetInfo = input.budget ?? { currency: 'INR' };
+    let expectedTimeline = input.expectedTimeline?.trim() || '';
+
+    if (input.customerProjectId?.trim()) {
+      if (!this.canonicalIntegration) {
+        throw new SelectionDomainError(
+          'Canonical project integration is unavailable.',
+          503,
+          'R01_PROJECT_REQUIREMENTS_UNAVAILABLE'
+        );
+      }
+      const binding = await this.canonicalIntegration.bindOrResolveProjectScope({
+        customerUserId,
+        customerProjectId: input.customerProjectId.trim(),
+        preferredTenantId: input.tenantId?.trim() || undefined,
+        preferredProjectId: input.projectId?.trim() || undefined,
+      });
+      tenantId = binding.tenantId;
+      projectId = binding.projectId;
+      customerProjectId = binding.customerProjectId;
+      projectName = projectName || binding.projectName;
+      location = location || binding.location;
+      propertyType = propertyType || binding.propertyType;
+      requirements = requirements || binding.requirementsSummary;
+      scope = scope || binding.scopeSummary;
+      budget = input.budget ?? binding.budget;
+      expectedTimeline = expectedTimeline || binding.expectedTimeline;
+    }
+
+    if (
+      !projectName ||
+      !location ||
+      !propertyType ||
+      !requirements ||
+      !scope ||
+      !expectedTimeline
+    ) {
+      throw new SelectionDomainError(
+        'Project name, location, propertyType, requirements, scope, and expectedTimeline are required.',
+        400,
+        'VALIDATION_ERROR'
+      );
+    }
 
     const existingActiveEngagement = await this.engagements.findActiveByProject(
       tenantId,
@@ -203,20 +264,21 @@ export class ArchitectSelectionService {
       referenceCode: buildReferenceCode('PRJ-REQ'),
       tenantId,
       projectId,
+      customerProjectId,
       customerUserId,
       architectUserId: input.architectUserId,
-      projectName: input.projectName.trim(),
-      location: input.location.trim(),
-      propertyType: input.propertyType.trim(),
-      requirements: input.requirements.trim(),
-      scope: input.scope.trim(),
+      projectName,
+      location,
+      propertyType,
+      requirements,
+      scope,
       budget: {
-        minAmount: input.budget.minAmount,
-        maxAmount: input.budget.maxAmount,
-        currency: (input.budget.currency || 'INR').trim().toUpperCase(),
-        notes: input.budget.notes?.trim() || undefined,
+        minAmount: budget.minAmount,
+        maxAmount: budget.maxAmount,
+        currency: (budget.currency || 'INR').trim().toUpperCase(),
+        notes: budget.notes?.trim() || undefined,
       },
-      expectedTimeline: input.expectedTimeline.trim(),
+      expectedTimeline,
       customerDisclosure: {
         displayName: input.customerDisclosure?.displayName?.trim() || customer.name,
         companyOrHousehold: input.customerDisclosure?.companyOrHousehold?.trim() || undefined,
@@ -242,6 +304,7 @@ export class ArchitectSelectionService {
       actorUserId: customerUserId,
       actorRole: customer.role,
       notes: `Sent project request ${created.referenceCode} to ${archCheck.account.name}`,
+      metadata: customerProjectId ? { customerProjectId } : undefined,
       occurredAt: now,
     });
 
@@ -1194,6 +1257,16 @@ export class ArchitectSelectionService {
           }),
         ]);
 
+        if (this.canonicalIntegration) {
+          await this.canonicalIntegration
+            .syncSelectedArchitect({
+              tenantId: syncedReq.tenantId,
+              projectId: syncedReq.projectId,
+              architectUserId: syncedReq.architectUserId,
+            })
+            .catch(() => false);
+        }
+
         const detail = await this.buildRequestDetailView(
           updatedReq ?? syncedReq,
           customerUserId,
@@ -1937,6 +2010,16 @@ export class ArchitectSelectionService {
           }),
         ]);
 
+        if (this.canonicalIntegration) {
+          await this.canonicalIntegration
+            .syncSelectedArchitect({
+              tenantId: supersededEngagement.tenantId,
+              projectId: supersededEngagement.projectId,
+              architectUserId,
+            })
+            .catch(() => false);
+        }
+
         const detail = await this.buildEngagementDetailView(newEngagement);
         return {
           replacementRequest: updatedRep,
@@ -2075,6 +2158,233 @@ export class ArchitectSelectionService {
     }
 
     return declinedRep;
+  }
+
+  // ---- Customer Clarification Loop & Temporary Brief Reconciliation ----
+
+  async reconcileTemporaryBriefToCanonical(
+    customerUserId: string,
+    requestId: string,
+    customerProjectId: string,
+    now: Date = new Date()
+  ): Promise<ProjectRequestDetailView> {
+    const customer = await this.requireActiveCustomer(customerUserId);
+    const req = await this.requireRequest(requestId);
+    if (req.customerUserId !== customerUserId) {
+      throw new SelectionDomainError(
+        'Forbidden: only the owning customer can reconcile this project brief.',
+        403,
+        'FORBIDDEN_REQUEST_ACCESS'
+      );
+    }
+    if (!this.canonicalIntegration) {
+      throw new SelectionDomainError(
+        'Canonical project integration is unavailable.',
+        503,
+        'R01_PROJECT_REQUIREMENTS_UNAVAILABLE'
+      );
+    }
+
+    const binding = await this.canonicalIntegration.bindOrResolveProjectScope({
+      customerUserId,
+      customerProjectId: customerProjectId.trim(),
+      preferredTenantId: req.tenantId,
+      preferredProjectId: req.projectId,
+    });
+
+    const updated =
+      (await this.requests.updateById(req.id, {
+        customerProjectId: binding.customerProjectId,
+      })) ?? req;
+
+    const activeEngagement = await this.engagements.findActiveByProject(
+      req.tenantId,
+      req.projectId
+    );
+    if (activeEngagement) {
+      await this.canonicalIntegration
+        .syncSelectedArchitect({
+          tenantId: req.tenantId,
+          projectId: req.projectId,
+          architectUserId: activeEngagement.architectUserId,
+        })
+        .catch(() => false);
+    }
+
+    await this.audits.record({
+      tenantId: req.tenantId,
+      projectId: req.projectId,
+      requestId: req.id,
+      engagementId: activeEngagement?.id,
+      action: 'brief_scope_reconciled',
+      actorUserId: customerUserId,
+      actorRole: customer.role,
+      notes: `Reconciled CP4 request ${req.referenceCode} to canonical R01 CustomerProject ${binding.customerProjectId} while preserving scope (${req.tenantId}, ${req.projectId}).`,
+      metadata: {
+        customerProjectId: binding.customerProjectId,
+      },
+      occurredAt: now,
+    });
+
+    return this.buildRequestDetailView(updated, customerUserId, 'client');
+  }
+
+  async listCustomerEngagementObservations(
+    customerUserId: string,
+    engagementId: string
+  ): Promise<{
+    engagement: ProjectEngagementEntity;
+    observations: RequirementsReviewObservationEntity[];
+  }> {
+    await this.requireActiveCustomer(customerUserId);
+    const engagement = await this.engagements.findById(engagementId);
+    if (!engagement) {
+      throw new SelectionDomainError('Engagement not found.', 404, 'ENGAGEMENT_NOT_FOUND');
+    }
+    if (engagement.customerUserId !== customerUserId) {
+      throw new SelectionDomainError(
+        'Forbidden: you do not own this engagement.',
+        403,
+        'FORBIDDEN_CUSTOMER_ACTION'
+      );
+    }
+    if (!this.observationsRepo) {
+      return { engagement, observations: [] };
+    }
+    const observations = await this.observationsRepo.listByProject(
+      engagement.tenantId,
+      engagement.projectId
+    );
+    return { engagement, observations };
+  }
+
+  async respondToRequirementsClarification(
+    customerUserId: string,
+    engagementId: string,
+    input: RespondClarificationInput,
+    now: Date = new Date()
+  ): Promise<{
+    clarification: {
+      briefId: string;
+      responseId: string;
+      briefVersionAtResponse: number;
+      resultingBriefVersion: number;
+      revisedFields: string[];
+      projectName: string;
+    };
+    observation: RequirementsReviewObservationEntity | null;
+    observations: RequirementsReviewObservationEntity[];
+  }> {
+    const customer = await this.requireActiveCustomer(customerUserId);
+    const engagement = await this.engagements.findById(engagementId);
+    if (!engagement) {
+      throw new SelectionDomainError('Engagement not found.', 404, 'ENGAGEMENT_NOT_FOUND');
+    }
+    if (engagement.customerUserId !== customerUserId) {
+      throw new SelectionDomainError(
+        'Forbidden: you do not own this engagement.',
+        403,
+        'FORBIDDEN_CUSTOMER_ACTION'
+      );
+    }
+    if (engagement.status !== 'active') {
+      throw new SelectionDomainError(
+        `Cannot submit requirements clarifications for engagement in status "${engagement.status}".`,
+        409,
+        'ENGAGEMENT_NOT_ACTIVE'
+      );
+    }
+    if (!this.canonicalIntegration) {
+      throw new SelectionDomainError(
+        'Canonical project integration is unavailable.',
+        503,
+        'R01_PROJECT_REQUIREMENTS_UNAVAILABLE'
+      );
+    }
+
+    let targetObs: RequirementsReviewObservationEntity | null = null;
+    if (input.observationId?.trim()) {
+      if (!this.observationsRepo) {
+        throw new SelectionDomainError('Observations store is unavailable.', 500, 'INTERNAL_ERROR');
+      }
+      targetObs = await this.observationsRepo.findById(input.observationId.trim());
+      if (
+        !targetObs ||
+        targetObs.tenantId !== engagement.tenantId ||
+        targetObs.projectId !== engagement.projectId
+      ) {
+        throw new SelectionDomainError(
+          'Requirements review observation not found for this engagement.',
+          404,
+          'OBSERVATION_NOT_FOUND'
+        );
+      }
+    }
+
+    const clarification = await this.canonicalIntegration.recordCustomerClarificationAndRevision({
+      tenantId: engagement.tenantId,
+      projectId: engagement.projectId,
+      customerUserId,
+      observationId: targetObs?.id,
+      message: input.message,
+      revisions: input.revisions,
+    });
+
+    let updatedObservation: RequirementsReviewObservationEntity | null = null;
+    if (targetObs && this.observationsRepo) {
+      updatedObservation = await this.observationsRepo.markCustomerResponded(targetObs.id, now);
+    }
+
+    await this.audits.record({
+      tenantId: engagement.tenantId,
+      projectId: engagement.projectId,
+      engagementId: engagement.id,
+      action: 'requirements_clarification_responded',
+      actorUserId: customerUserId,
+      actorRole: customer.role,
+      notes:
+        clarification.revisedFields.length > 0
+          ? `Customer responded to clarification and updated brief v${clarification.briefVersionAtResponse} -> v${clarification.resultingBriefVersion} (${clarification.revisedFields.join(', ')})`
+          : `Customer responded to clarification on brief v${clarification.briefVersionAtResponse}`,
+      metadata: {
+        responseId: clarification.responseId,
+        observationId: targetObs?.id,
+        briefId: clarification.briefId,
+        briefVersionAtResponse: clarification.briefVersionAtResponse,
+        resultingBriefVersion: clarification.resultingBriefVersion,
+        revisedFields: clarification.revisedFields,
+      },
+      occurredAt: now,
+    });
+
+    await this.notifications.create({
+      recipientUserId: engagement.architectUserId,
+      recipientRole: 'architect',
+      type: 'REQUIREMENTS_CLARIFICATION_RESPONDED',
+      title: `Customer responded to clarification: ${clarification.projectName}`,
+      message:
+        clarification.revisedFields.length > 0
+          ? `Customer updated brief to v${clarification.resultingBriefVersion} (${clarification.revisedFields.join(', ')}): ${input.message.trim()}`
+          : `Customer responded on requirements v${clarification.briefVersionAtResponse}: ${input.message.trim()}`,
+      metadata: {
+        tenantId: engagement.tenantId,
+        projectId: engagement.projectId,
+        engagementId: engagement.id,
+        observationId: targetObs?.id,
+        responseId: clarification.responseId,
+        resultingBriefVersion: clarification.resultingBriefVersion,
+      },
+    });
+
+    const observations = this.observationsRepo
+      ? await this.observationsRepo.listByProject(engagement.tenantId, engagement.projectId)
+      : [];
+
+    return {
+      clarification,
+      observation: updatedObservation,
+      observations,
+    };
   }
 
   // ---- Notifications ----

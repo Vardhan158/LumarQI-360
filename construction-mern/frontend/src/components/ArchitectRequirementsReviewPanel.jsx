@@ -232,7 +232,8 @@ export function ArchitectRequirementsReviewPanel({ engagement }) {
   }
 
   if (errorState) {
-    const isBlocker = errorState.code === 'R01_PROJECT_REQUIREMENTS_UNAVAILABLE';
+    const isNotMapped = errorState.code === 'PROJECT_BRIEF_NOT_FOUND';
+    const isUnavailable = errorState.code === 'R01_PROJECT_REQUIREMENTS_UNAVAILABLE';
     return (
       <Card
         className="dashboard-card"
@@ -240,23 +241,26 @@ export function ArchitectRequirementsReviewPanel({ engagement }) {
         subtitle={`Scope: tenant ${engagement.tenantId} · project ${engagement.projectId}`}
       >
         <div
-          className={`alert ${isBlocker ? 'alert-warning' : 'alert-danger'}`}
+          className={`alert ${isNotMapped || isUnavailable ? 'alert-warning' : 'alert-danger'}`}
           role="alert"
-          data-testid={isBlocker ? 'cp5-r01-blocker-state' : 'cp5-error-state'}
+          data-testid={isNotMapped || isUnavailable ? 'cp5-r01-blocker-state' : 'cp5-error-state'}
         >
           <div>
             <strong>
-              {isBlocker
-                ? 'Canonical R01 Integration Blocker (No Fabricated Requirements):'
-                : 'Requirements Review Access Error:'}
+              {isNotMapped
+                ? 'Canonical R01 Brief Not Yet Linked:'
+                : isUnavailable
+                  ? 'Canonical R01 Requirements Port Unavailable:'
+                  : 'Requirements Review Access Error:'}
             </strong>{' '}
             <span>{errorState.message}</span>
-            {isBlocker && (
+            {(isNotMapped || isUnavailable) && (
               <p className="muted-note" style={{ marginTop: '8px', marginBottom: 0 }}>
-                R01 <code>modules/project-requirements</code> is currently an unimplemented scaffold.
-                Temporary Checkpoint 4 brief fields are intentionally not substituted here as
-                canonical R01 property address, plot dimensions, ownership verification readiness,
-                or requirements version history.
+                Project requirements are read strictly from the canonical R01{' '}
+                <code>modules/project-requirements</code> facade via{' '}
+                <code>ProjectBriefReadPort</code>. Temporary Checkpoint 4 brief fields are never
+                substituted or fabricated if the customer has not yet linked this scope to a
+                canonical R01 project.
               </p>
             )}
           </div>
@@ -450,8 +454,8 @@ export function ArchitectRequirementsReviewPanel({ engagement }) {
           <div className="empty-state">No version history entries reported.</div>
         ) : (
           <div className="admin-users-list">
-            {brief.versionHistory.map((ver) => (
-              <div key={ver.version} className="admin-user-row">
+            {brief.versionHistory.map((ver, idx) => (
+              <div key={`${ver.version}-${ver.updatedAt}-${idx}`} className="admin-user-row">
                 <div className="doc-title-row">
                   <strong>
                     Version v{ver.version} · {ver.customerApprovalStatus}
@@ -468,7 +472,7 @@ export function ArchitectRequirementsReviewPanel({ engagement }) {
         {(brief.customerResponses || []).length === 0 ? (
           <div className="empty-state">No customer clarification responses recorded yet.</div>
         ) : (
-          <div className="admin-users-list">
+          <div className="admin-users-list" data-testid="cp5-customer-responses-list">
             {brief.customerResponses.map((resp) => (
               <div key={resp.responseId} className="admin-user-row">
                 <div className="doc-title-row">
@@ -481,6 +485,11 @@ export function ArchitectRequirementsReviewPanel({ engagement }) {
                   <span className="admin-user-meta">{formatDate(resp.respondedAt)}</span>
                 </div>
                 <p style={{ margin: '6px 0 0' }}>{resp.message}</p>
+                {(resp.revisedFields || []).length > 0 && (
+                  <div className="admin-user-meta">
+                    Revised fields: <code>{resp.revisedFields.join(', ')}</code>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -616,7 +625,7 @@ export function ArchitectRequirementsReviewPanel({ engagement }) {
         {observations.length === 0 ? (
           <div className="empty-state">No review observations recorded yet for this project.</div>
         ) : (
-          <div className="admin-users-list">
+          <div className="admin-users-list" data-testid="cp5-observations-list">
             {observations.map((obs) => (
               <div key={obs.id} className="admin-user-row">
                 <div className="doc-title-row">
@@ -626,9 +635,24 @@ export function ArchitectRequirementsReviewPanel({ engagement }) {
                       (Brief v{obs.reviewedBriefVersion} · {obs.targetSection})
                     </span>
                   </strong>
-                  <span className="status-pill pill-blue">{obs.observationType}</span>
+                  <div className="doc-actions">
+                    <span className="status-pill pill-blue">{obs.observationType}</span>
+                    <span
+                      className={`status-pill ${
+                        obs.status === 'customer_responded' ? 'pill-green' : 'pill-amber'
+                      }`}
+                    >
+                      {obs.status === 'customer_responded' ? 'Customer Responded' : 'Open'}
+                    </span>
+                  </div>
                 </div>
                 <p style={{ margin: '6px 0 0' }}>{obs.details}</p>
+                {(obs.missingFields || []).length > 0 && (
+                  <p className="muted-note" style={{ margin: '4px 0 0' }}>
+                    <strong>Missing/Incomplete Fields:</strong>{' '}
+                    <code>{obs.missingFields.join(', ')}</code>
+                  </p>
+                )}
                 {obs.requestedCorrection && (
                   <p className="muted-note" style={{ margin: '4px 0 0' }}>
                     <strong>Requested Correction:</strong> {obs.requestedCorrection}

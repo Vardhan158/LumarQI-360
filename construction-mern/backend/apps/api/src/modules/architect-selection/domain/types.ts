@@ -64,6 +64,7 @@ export interface ProjectRequestEntity {
   referenceCode: string;
   tenantId: string;
   projectId: string;
+  customerProjectId?: string;
   customerUserId: string;
   architectUserId: string;
   projectName: string;
@@ -203,10 +204,12 @@ export type SelectionAuditAction =
   | 'requirements_review_viewed'
   | 'requirements_observation_recorded'
   | 'requirements_clarification_requested'
+  | 'requirements_clarification_responded'
   | 'requirements_correction_requested'
   | 'requirements_document_reviewed'
   | 'requirements_access_denied'
-  | 'requirements_mutation_blocked';
+  | 'requirements_mutation_blocked'
+  | 'brief_scope_reconciled';
 
 export interface SelectionAuditEntity {
   id: string;
@@ -243,6 +246,7 @@ export type SelectionNotificationType =
   | 'REPLACEMENT_APPROVED'
   | 'REPLACEMENT_REJECTED'
   | 'REQUIREMENTS_CLARIFICATION_REQUESTED'
+  | 'REQUIREMENTS_CLARIFICATION_RESPONDED'
   | 'REQUIREMENTS_CORRECTION_REQUESTED';
 
 export interface SelectionNotificationEntity {

@@ -10,6 +10,7 @@ import type {
   ProjectBriefReadResult,
 } from '../src/modules/architect-selection/index.js';
 import {
+  CanonicalProjectBriefUnavailableAdapter,
   ProjectEngagementModel,
   RequirementsReviewObservationModel,
   SelectionAuditModel,
@@ -289,9 +290,19 @@ describe('R02 Checkpoint 5: Project Requirements Review (Isolated MongoDB Verifi
     ]);
   });
 
-  it('honestly reports canonical R01 unavailability in default wiring without fabricating data', async () => {
-    const app = createApp();
-    const res = await request(app)
+  it('returns fail-closed 404 PROJECT_BRIEF_NOT_FOUND in default wiring when unmapped and 503 when R01 adapter is explicitly unavailable', async () => {
+    const defaultApp = createApp();
+    const unmappedRes = await request(defaultApp)
+      .get(`/api/v1/architect/tenants/${tenantA}/projects/${projectA1}/requirements-review`)
+      .set('Authorization', `Bearer ${architect1Token}`);
+
+    expect(unmappedRes.status).toBe(404);
+    expect(unmappedRes.body.code).toBe('PROJECT_BRIEF_NOT_FOUND');
+
+    const unavailableApp = createApp({
+      projectBriefReadPort: new CanonicalProjectBriefUnavailableAdapter(),
+    });
+    const res = await request(unavailableApp)
       .get(`/api/v1/architect/tenants/${tenantA}/projects/${projectA1}/requirements-review`)
       .set('Authorization', `Bearer ${architect1Token}`);
 
@@ -300,7 +311,7 @@ describe('R02 Checkpoint 5: Project Requirements Review (Isolated MongoDB Verifi
     expect(res.body.details?.integrationBlocker?.module).toBe('project-requirements');
     expect(res.body.details?.integrationBlocker?.status).toBe('not-implemented');
 
-    const postRes = await request(app)
+    const postRes = await request(unavailableApp)
       .post(
         `/api/v1/architect/tenants/${tenantA}/projects/${projectA1}/requirements-review/observations`
       )

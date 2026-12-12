@@ -374,6 +374,41 @@ export const selectionService = {
     return parseResponse(response, 'Could not submit replacement or termination request.');
   },
 
+  async customerReconcileBrief(requestId, customerProjectId) {
+    const response = await fetch(
+      `${API_BASE_URL}/customer/project-requests/${encodeURIComponent(requestId)}/reconcile-brief`,
+      {
+        method: 'POST',
+        headers: jsonHeaders(),
+        body: JSON.stringify({ customerProjectId }),
+      }
+    );
+    return parseResponse(response, 'Could not reconcile project request with canonical R01 brief.');
+  },
+
+  async customerListEngagementObservations(engagementId) {
+    const response = await fetch(
+      `${API_BASE_URL}/customer/engagements/${encodeURIComponent(engagementId)}/requirements-observations`,
+      {
+        method: 'GET',
+        headers: jsonHeaders(),
+      }
+    );
+    return parseResponse(response, 'Failed to load requirements review observations.');
+  },
+
+  async customerRespondToClarification(engagementId, payload) {
+    const response = await fetch(
+      `${API_BASE_URL}/customer/engagements/${encodeURIComponent(engagementId)}/requirements-clarifications`,
+      {
+        method: 'POST',
+        headers: jsonHeaders(),
+        body: JSON.stringify(payload),
+      }
+    );
+    return parseResponse(response, 'Could not submit clarification response and revision.');
+  },
+
   async customerListNotifications() {
     const response = await fetch(`${API_BASE_URL}/customer/notifications`, {
       method: 'GET',

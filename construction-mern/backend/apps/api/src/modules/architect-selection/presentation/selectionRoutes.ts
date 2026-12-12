@@ -26,37 +26,106 @@ import {
   MongooseProjectEngagementRepository,
   MongooseProjectRequestRepository,
   MongooseReplacementRequestRepository,
+  MongooseRequirementsReviewObservationRepository,
   MongooseSelectionAuditRepository,
   MongooseSelectionNotificationRepository,
 } from '../infrastructure/repositories/MongooseSelectionRepositories.js';
+import { ProjectRequirementsBriefAdapter } from '../infrastructure/ProjectRequirementsBriefAdapter.js';
 import { SharedProjectMembershipControlAdapter } from '../infrastructure/SharedProjectMembershipControlAdapter.js';
 
-const createProjectRequestSchema = z.object({
-  architectUserId: z.string().trim().min(5, 'Target architect ID is required'),
-  tenantId: z.string().uuid().optional(),
-  projectId: z.string().uuid().optional(),
-  projectName: z.string().trim().min(3, 'Project name must be at least 3 characters').max(160),
-  location: z.string().trim().min(2, 'Location is required').max(180),
-  propertyType: z.string().trim().min(2, 'Property type is required').max(100),
-  requirements: z.string().trim().min(10, 'Requirements must be at least 10 characters').max(4000),
-  scope: z.string().trim().min(5, 'Project scope is required').max(2000),
-  budget: z.object({
-    minAmount: z.coerce.number().min(0).optional(),
-    maxAmount: z.coerce.number().min(0).optional(),
-    currency: z.string().trim().min(3).max(8).default('INR'),
-    notes: z.string().trim().max(400).optional(),
-  }),
-  expectedTimeline: z.string().trim().min(2, 'Expected timeline is required').max(160),
-  expiresAt: z.string().trim().optional(),
-  customerDisclosure: z
-    .object({
-      displayName: z.string().trim().max(120).optional(),
-      companyOrHousehold: z.string().trim().max(140).optional(),
-      contactEmail: z.string().trim().email().optional(),
-      contactPhone: z.string().trim().max(30).optional(),
-      discloseContactDetails: z.boolean().optional(),
-    })
-    .optional(),
+const createProjectRequestSchema = z
+  .object({
+    architectUserId: z.string().trim().min(5, 'Target architect ID is required'),
+    customerProjectId: z.string().trim().min(12, 'Invalid customerProjectId').optional(),
+    tenantId: z.string().uuid().optional(),
+    projectId: z.string().uuid().optional(),
+    projectName: z.string().trim().min(3, 'Project name must be at least 3 characters').max(160).optional(),
+    location: z.string().trim().min(2, 'Location is required').max(180).optional(),
+    propertyType: z.string().trim().min(2, 'Property type is required').max(100).optional(),
+    requirements: z.string().trim().min(10, 'Requirements must be at least 10 characters').max(4000).optional(),
+    scope: z.string().trim().min(5, 'Project scope is required').max(2000).optional(),
+    budget: z
+      .object({
+        minAmount: z.coerce.number().min(0).optional(),
+        maxAmount: z.coerce.number().min(0).optional(),
+        currency: z.string().trim().min(3).max(8).default('INR'),
+        notes: z.string().trim().max(400).optional(),
+      })
+      .optional(),
+    expectedTimeline: z.string().trim().min(2, 'Expected timeline is required').max(160).optional(),
+    expiresAt: z.string().trim().optional(),
+    customerDisclosure: z
+      .object({
+        displayName: z.string().trim().max(120).optional(),
+        companyOrHousehold: z.string().trim().max(140).optional(),
+        contactEmail: z.string().trim().email().optional(),
+        contactPhone: z.string().trim().max(30).optional(),
+        discloseContactDetails: z.boolean().optional(),
+      })
+      .optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.customerProjectId) {
+      if (!data.projectName) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['projectName'],
+          message: 'Project name must be at least 3 characters',
+        });
+      }
+      if (!data.location) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['location'],
+          message: 'Location is required',
+        });
+      }
+      if (!data.propertyType) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['propertyType'],
+          message: 'Property type is required',
+        });
+      }
+      if (!data.requirements) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['requirements'],
+          message: 'Requirements must be at least 10 characters',
+        });
+      }
+      if (!data.scope) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['scope'],
+          message: 'Project scope is required',
+        });
+      }
+      if (!data.budget) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['budget'],
+          message: 'Budget information is required',
+        });
+      }
+      if (!data.expectedTimeline) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['expectedTimeline'],
+          message: 'Expected timeline is required',
+        });
+      }
+    }
+  });
+
+const reconcileBriefSchema = z.object({
+  customerProjectId: z.string().trim().min(12, 'Canonical customerProjectId is required'),
+});
+
+const clarificationResponseSchema = z.object({
+  observationId: z.string().trim().optional(),
+  message: z.string().trim().min(2, 'Clarification message must be at least 2 characters').max(3000),
+  revisions: z.record(z.unknown()).optional(),
 });
 
 const submitOfferSchema = z.object({
@@ -159,7 +228,9 @@ export function createDefaultArchitectSelectionService(
     new LocalRequestDocumentStorage(
       options?.uploadDir ?? config.UPLOAD_DIR,
       options?.maxDocumentBytes ?? config.MAX_DOCUMENT_BYTES
-    )
+    ),
+    new ProjectRequirementsBriefAdapter(),
+    new MongooseRequirementsReviewObservationRepository()
   );
 }
 
@@ -508,6 +579,83 @@ export function createCustomerSelectionRouter(service: ArchitectSelectionService
         res.status(201).json({ status: 'success', ...result });
       } catch (err) {
         handleSelectionError(res, err, 'Failed to submit replacement request');
+      }
+    }
+  );
+
+  router.post(
+    '/project-requests/:requestId/reconcile-brief',
+    authenticate,
+    requireRole('client'),
+    async (req: Request, res: Response): Promise<void> => {
+      try {
+        const parsed = reconcileBriefSchema.safeParse(req.body);
+        if (!parsed.success) {
+          res.status(400).json({
+            error: parsed.error.errors.map((e) => e.message).join(', '),
+            code: 'VALIDATION_ERROR',
+          });
+          return;
+        }
+        const detail = await service.reconcileTemporaryBriefToCanonical(
+          res.locals.subject as string,
+          getParam(req, 'requestId'),
+          parsed.data.customerProjectId
+        );
+        res.status(200).json({
+          status: 'success',
+          message: 'Project request linked to canonical R01 project brief without duplicate records',
+          ...detail,
+        });
+      } catch (err) {
+        handleSelectionError(res, err, 'Failed to reconcile project brief');
+      }
+    }
+  );
+
+  router.get(
+    '/engagements/:engagementId/requirements-observations',
+    authenticate,
+    requireRole('client'),
+    async (req: Request, res: Response): Promise<void> => {
+      try {
+        const result = await service.listCustomerEngagementObservations(
+          res.locals.subject as string,
+          getParam(req, 'engagementId')
+        );
+        res.status(200).json({ status: 'success', ...result });
+      } catch (err) {
+        handleSelectionError(res, err, 'Failed to load requirements observations');
+      }
+    }
+  );
+
+  router.post(
+    '/engagements/:engagementId/requirements-clarifications',
+    authenticate,
+    requireRole('client'),
+    async (req: Request, res: Response): Promise<void> => {
+      try {
+        const parsed = clarificationResponseSchema.safeParse(req.body);
+        if (!parsed.success) {
+          res.status(400).json({
+            error: parsed.error.errors.map((e) => e.message).join(', '),
+            code: 'VALIDATION_ERROR',
+          });
+          return;
+        }
+        const result = await service.respondToRequirementsClarification(
+          res.locals.subject as string,
+          getParam(req, 'engagementId'),
+          parsed.data
+        );
+        res.status(201).json({
+          status: 'success',
+          message: 'Clarification response and requirements revision recorded',
+          ...result,
+        });
+      } catch (err) {
+        handleSelectionError(res, err, 'Failed to submit clarification response');
       }
     }
   );

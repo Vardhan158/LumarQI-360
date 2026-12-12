@@ -4,8 +4,11 @@ export type {
   CreateProjectRequestInput,
   CreateReplacementRequestInput,
   DecideReplacementRequestInput,
+  RespondClarificationInput,
   SubmitEngagementOfferInput,
 } from './application/ArchitectSelectionService.js';
+export { CanonicalProjectBriefUnavailableAdapter } from './infrastructure/CanonicalProjectBriefUnavailableAdapter.js';
+export { ProjectRequirementsBriefAdapter } from './infrastructure/ProjectRequirementsBriefAdapter.js';
 export { RequirementsReviewService } from './application/RequirementsReviewService.js';
 export type { RecordRequirementsObservationInput } from './application/RequirementsReviewService.js';
 export { SelectionDomainError } from './domain/errors.js';

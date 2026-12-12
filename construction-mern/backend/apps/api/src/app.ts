@@ -14,6 +14,8 @@ import {
   createAuthRouter,
   defaultAuthService,
 } from './modules/auth/index.js';
+import { customerRouter } from './modules/customer/index.js';
+import { organizationRouter } from './modules/organization/index.js';
 import {
   ArchitectSelectionSummaryAdapter,
   createAdminOnboardingRouter,
@@ -85,12 +87,17 @@ export function createApp(options: CreateAppOptions = {}) {
   // Authentication routes
   instance.use('/api/v1/auth', createAuthRouter(authService));
 
+  // Organization workspace & membership routes
+  instance.use('/api/v1/organizations', organizationRouter);
+
   // Architect selection, project requests, engagement offers & replacement governance routes
   instance.use(
     '/api/v1/architect-selection',
     createArchitectSelectionDiscoveryRouter(architectSelectionService)
   );
   instance.use('/api/v1/customer', createCustomerSelectionRouter(architectSelectionService));
+  // R01 Customer Project Creation, Ownership & Feasibility routes
+  instance.use('/api/v1/customer', customerRouter);
   instance.use(
     '/api/v1/architect',
     createArchitectEngagementRouter(architectSelectionService, options.membershipVerifier)
@@ -110,7 +117,9 @@ export function createApp(options: CreateAppOptions = {}) {
       moduleNames.map((name) => ({
         name,
         status:
-          name === 'onboarding' || name === 'architect-selection'
+          name === 'onboarding' ||
+          name === 'project-requirements' ||
+          name === 'architect-selection'
             ? 'implemented'
             : 'not-implemented',
       }))

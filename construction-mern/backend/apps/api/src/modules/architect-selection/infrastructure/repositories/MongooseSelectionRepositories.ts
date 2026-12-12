@@ -57,6 +57,7 @@ function mapRequest(doc: ProjectRequestDocument): ProjectRequestEntity {
     referenceCode: doc.referenceCode,
     tenantId: doc.tenantId,
     projectId: doc.projectId,
+    customerProjectId: doc.customerProjectId,
     customerUserId: doc.customerUserId,
     architectUserId: doc.architectUserId,
     projectName: doc.projectName,
@@ -699,6 +700,18 @@ export class MongooseRequirementsReviewObservationRepository
       reviewedBriefVersion,
     }).sort({ createdAt: -1 });
     return docs.map(mapObservation);
+  }
+
+  async markCustomerResponded(
+    observationId: string,
+    _now: Date = new Date()
+  ): Promise<RequirementsReviewObservationEntity | null> {
+    const doc = await RequirementsReviewObservationModel.findOneAndUpdate(
+      { _id: observationId, status: { $in: ['open', 'customer_responded'] } },
+      { $set: { status: 'customer_responded' } },
+      { new: true }
+    ).catch(() => null);
+    return doc ? mapObservation(doc) : null;
   }
 }
 

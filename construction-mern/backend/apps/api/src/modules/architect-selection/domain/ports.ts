@@ -4,6 +4,7 @@ import type {
   EngagementOfferEntity,
   EngagementOfferStatus,
   ProjectBriefReadResult,
+  ProjectBudgetInfo,
   ProjectEngagementEntity,
   ProjectEngagementStatus,
   ProjectRequestAttachment,
@@ -227,6 +228,46 @@ export interface ProjectBriefReadPort {
   } | null>;
 }
 
+export interface CanonicalProjectIntegrationPort {
+  bindOrResolveProjectScope(input: {
+    customerUserId: string;
+    customerProjectId: string;
+    preferredTenantId?: string;
+    preferredProjectId?: string;
+  }): Promise<{
+    tenantId: string;
+    projectId: string;
+    customerProjectId: string;
+    projectName: string;
+    location: string;
+    propertyType: string;
+    requirementsSummary: string;
+    scopeSummary: string;
+    budget: ProjectBudgetInfo;
+    expectedTimeline: string;
+  }>;
+  recordCustomerClarificationAndRevision(input: {
+    tenantId: string;
+    projectId: string;
+    customerUserId: string;
+    observationId?: string;
+    message: string;
+    revisions?: Record<string, unknown>;
+  }): Promise<{
+    briefId: string;
+    responseId: string;
+    briefVersionAtResponse: number;
+    resultingBriefVersion: number;
+    revisedFields: string[];
+    projectName: string;
+  }>;
+  syncSelectedArchitect(input: {
+    tenantId: string;
+    projectId: string;
+    architectUserId: string;
+  }): Promise<boolean>;
+}
+
 export interface RequirementsReviewObservationRepository {
   create(
     data: Omit<RequirementsReviewObservationEntity, 'id' | 'createdAt' | 'updatedAt'>
@@ -241,5 +282,9 @@ export interface RequirementsReviewObservationRepository {
     projectId: string,
     reviewedBriefVersion: number
   ): Promise<RequirementsReviewObservationEntity[]>;
+  markCustomerResponded(
+    observationId: string,
+    now?: Date
+  ): Promise<RequirementsReviewObservationEntity | null>;
 }
 

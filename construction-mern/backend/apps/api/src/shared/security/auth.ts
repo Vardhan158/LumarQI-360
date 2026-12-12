@@ -54,6 +54,7 @@ export const authenticate: RequestHandler = async (req, res, next) => {
         }
         res.locals.subject = principal.sub;
         res.locals.sessionId = principal.jti;
+        res.locals.role = principal.role;
         res.locals.user = principal;
         next();
         return;
@@ -61,6 +62,7 @@ export const authenticate: RequestHandler = async (req, res, next) => {
 
       res.locals.subject = claims.sub;
       res.locals.sessionId = claims.jti;
+      res.locals.role = claims.role;
       res.locals.user = {
         sub: claims.sub,
         jti: claims.jti,
@@ -114,6 +116,7 @@ export function requireRole(...allowedRoles: UserRole[]): RequestHandler {
       });
       return;
     }
+    res.locals.role = user.role;
     next();
   };
 }

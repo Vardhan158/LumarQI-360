@@ -10,6 +10,7 @@ export interface ProjectRequestDocument extends Document {
   referenceCode: string;
   tenantId: string;
   projectId: string;
+  customerProjectId?: string;
   customerUserId: string;
   architectUserId: string;
   projectName: string;
@@ -55,6 +56,7 @@ const projectRequestSchema = new Schema<ProjectRequestDocument>(
     referenceCode: { type: String, required: true, unique: true, index: true },
     tenantId: { type: String, required: true, index: true },
     projectId: { type: String, required: true, index: true },
+    customerProjectId: { type: String, trim: true, index: true },
     customerUserId: { type: String, required: true, index: true },
     architectUserId: { type: String, required: true, index: true },
     projectName: { type: String, required: true, trim: true },

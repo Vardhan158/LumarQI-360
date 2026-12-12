@@ -8,7 +8,7 @@ import { RequirementsReviewService } from '../application/RequirementsReviewServ
 import { SelectionDomainError } from '../domain/errors.js';
 import type { ProjectBriefReadPort } from '../domain/ports.js';
 import { AuthSelectionAccountAdapter } from '../infrastructure/AuthSelectionAccountAdapter.js';
-import { CanonicalProjectBriefUnavailableAdapter } from '../infrastructure/CanonicalProjectBriefUnavailableAdapter.js';
+import { ProjectRequirementsBriefAdapter } from '../infrastructure/ProjectRequirementsBriefAdapter.js';
 import {
   MongooseProjectEngagementRepository,
   MongooseRequirementsReviewObservationRepository,
@@ -84,7 +84,7 @@ function handleRequirementsError(res: Response, err: unknown, fallbackMessage: s
 
 export function createDefaultRequirementsReviewService(
   authService: AuthService,
-  projectBriefReadPort: ProjectBriefReadPort = new CanonicalProjectBriefUnavailableAdapter()
+  projectBriefReadPort: ProjectBriefReadPort = new ProjectRequirementsBriefAdapter()
 ): RequirementsReviewService {
   return new RequirementsReviewService(
     new AuthSelectionAccountAdapter(authService),
