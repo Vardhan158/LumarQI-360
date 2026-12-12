@@ -1,7 +1,7 @@
 import { Card } from '../Card';
 import { Button } from '../Button';
 import { getProjectMilestoneProgress, getUpcomingProjectActivities } from '../../utils/milestoneProgress';
-import { MapPin, Folder, CircleCheck, Layers3, ClipboardCheck, Wallet, BadgeDollarSign, CircleDollarSign, CreditCard, ChartNoAxesCombined } from 'lucide-react';
+import { MapPin, Folder, CircleCheck, Layers3, ClipboardCheck, Wallet, BadgeDollarSign, CircleDollarSign, CreditCard, ChartNoAxesCombined, ArrowRight } from 'lucide-react';
 
 function KpiLabel({ children, icon: Icon, muted = false }) {
   return (
@@ -190,12 +190,20 @@ export function CustomerDashboardView({
                         <Button
                           variant={isSelected ? 'primary' : 'outline'}
                           size="small"
+                          className="whitespace-nowrap px-4 shrink-0"
                           onClick={() => {
                             onSelectProject(p._id);
                             onNavigateNav('my_projects');
                           }}
                         >
-                          {isSelected ? 'Open Lifecycle View ->' : 'Select Project'}
+                          {isSelected ? (
+                            <span className="flex items-center gap-1.5">
+                              <span>Open Lifecycle View</span>
+                              <ArrowRight size={14} className="shrink-0" />
+                            </span>
+                          ) : (
+                            'Select Project'
+                          )}
                         </Button>
                       </div>
                     </div>
