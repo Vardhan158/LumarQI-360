@@ -49,7 +49,10 @@ export const config = z
   })
   .parse(process.env);
 
-export const webOrigins = [...new Set(config.WEB_ORIGIN.split(',').map((origin) => origin.trim()).filter(Boolean))];
+export const webOrigins = [...new Set([
+  ...config.WEB_ORIGIN.split(',').map((origin) => origin.trim()).filter(Boolean),
+  'https://lumarqi-360-1.onrender.com',
+])];
 if (webOrigins.some((origin) => {
   try {
     new URL(origin);
