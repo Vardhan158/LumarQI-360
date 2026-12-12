@@ -687,15 +687,15 @@ export function DashboardPage() {
 
   // Section 3 Navigation requirements
   const navMenuItems = [
-    { id: 'dashboard', label: '📊 Dashboard', desc: 'Overall project summary & pending actions' },
-    { id: 'my_projects', label: '🏗️ My Projects', desc: 'Complete construction lifecycle' },
-    { id: 'providers', label: '🤝 Service Providers', desc: 'Architect & contractor marketplace' },
-    { id: 'approvals', label: '⚡ My Approvals', desc: 'Pending designs, contracts & changes' },
-    { id: 'payments', label: '💳 Payments', desc: 'Invoices, payments & disputes' },
-    { id: 'documents', label: '📁 Documents', desc: 'Drawings, permits & certificates' },
-    { id: 'notifications', label: '🔔 Notifications', desc: 'Project updates & alerts' },
-    { id: 'support', label: '🎧 Support', desc: 'Disputes, handover & warranty claims' },
-    { id: 'profile', label: '👤 My Profile', desc: 'Account and security settings' },
+    { id: 'dashboard', label: 'Dashboard', icon: 'grid-2x2', desc: 'Overall project summary & pending actions' },
+    { id: 'my_projects', label: 'My Projects', icon: 'building-2', desc: 'Complete construction lifecycle' },
+    { id: 'providers', label: 'Service Providers', icon: 'handshake', desc: 'Architect & contractor marketplace' },
+    { id: 'approvals', label: 'My Approvals', icon: 'clipboard-check', desc: 'Pending designs, contracts & changes' },
+    { id: 'payments', label: 'Payments', icon: 'credit-card', desc: 'Invoices, payments & disputes' },
+    { id: 'documents', label: 'Documents', icon: 'folder', desc: 'Drawings, permits & certificates' },
+    { id: 'notifications', label: 'Notifications', icon: 'bell', desc: 'Project updates & alerts' },
+    { id: 'support', label: 'Support', icon: 'headset', desc: 'Disputes, handover & warranty claims' },
+    { id: 'profile', label: 'My Profile', icon: 'user-round', desc: 'Account and security settings' },
   ];
 
   if (user?.role === 'admin') navMenuItems.push({ id: 'review_queue', label: 'Feasibility & Revisions', desc: 'Review project briefs and approved scope revisions' });
@@ -713,7 +713,7 @@ export function DashboardPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="customer-dashboard space-y-6">
       {/* Top Header & Customer Workspace Indicator */}
       <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
         <div>
@@ -753,18 +753,19 @@ export function DashboardPage() {
       )}
 
       {/* Main Navigation Menu (PRD Section 3 Requirement) */}
-      <div className="flex gap-3 bg-white p-3 rounded-xl border border-slate-200 shadow-xs overflow-x-auto">
+      <div className="dashboard-navigation flex gap-3 bg-white p-3 rounded-xl border border-slate-200 shadow-xs overflow-x-auto" role="tablist" aria-label="Customer dashboard sections">
         {navMenuItems.map((item) => (
           <button
             key={item.id}
-            className={`px-5 py-2.5 rounded-lg text-sm font-bold transition-all whitespace-nowrap cursor-pointer ${
+            className={`dashboard-navigation__tab px-5 py-2.5 rounded-lg text-sm font-bold transition-all whitespace-nowrap cursor-pointer ${
               activeNav === item.id
                 ? 'bg-blue-600 text-white shadow-xs'
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
             onClick={() => setActiveNav(item.id)}
           >
-            {item.label}
+            <DashboardIcon name={item.icon || 'clipboard-list'} />
+            <span>{item.label}</span>
           </button>
         ))}
       </div>
