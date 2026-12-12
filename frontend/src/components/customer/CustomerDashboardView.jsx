@@ -322,7 +322,7 @@ export function CustomerDashboardView({
           <div className="dashboard-kpi min-w-0 min-h-[120px] !bg-white !p-6 rounded-xl border border-t-[3px] border-slate-200 border-t-blue-500 shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg">
             <KpiLabel icon={Folder} colorClass="bg-blue-50 text-blue-600">Active Projects</KpiLabel>
             <div className="dashboard-kpi__value text-2xl font-semibold tracking-tight text-slate-900 mt-1 mb-2">{activeProjectsCount ?? 'Unavailable'}</div>
-            <span className="text-xs text-slate-500 font-medium mt-auto">Authorized projects in progress</span>
+            <span className="text-xs text-slate-500 font-medium mt-auto">Projects currently in progress</span>
           </div>
 
           <div className="dashboard-kpi min-w-0 min-h-[120px] !bg-white !p-6 rounded-xl border border-t-[3px] border-slate-200 border-t-emerald-500 shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg">
@@ -334,7 +334,7 @@ export function CustomerDashboardView({
           <div className="dashboard-kpi min-w-0 min-h-[120px] !bg-white !p-6 rounded-xl border border-t-[3px] border-slate-200 border-t-slate-400 shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg">
             <KpiLabel icon={Layers3} colorClass="bg-slate-100 text-slate-700">Total Projects</KpiLabel>
             <div className="dashboard-kpi__value text-2xl font-semibold tracking-tight text-slate-900 mt-1 mb-2">{totalProjectsCount ?? 'Unavailable'}</div>
-            <span className="text-xs text-slate-500 font-medium mt-auto">All authorized projects</span>
+            <span className="text-xs text-slate-500 font-medium mt-auto">All your projects</span>
           </div>
 
           <div className={`dashboard-kpi min-w-0 min-h-[120px] !bg-white !p-6 rounded-xl border border-t-[3px] border-slate-200 ${approvalsLoaded && pendingApprovalsCount > 0 ? 'border-t-amber-500' : 'border-t-slate-300'} shadow-sm flex flex-col justify-between transition-all hover:-translate-y-px hover:shadow-lg`}>
