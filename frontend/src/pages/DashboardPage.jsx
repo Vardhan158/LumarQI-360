@@ -840,7 +840,7 @@ export function DashboardPage() {
       {/* Sidebar */}
       <aside className={`absolute md:relative z-50 h-full bg-white border-r border-slate-200 flex flex-col transition-all duration-300 ease-in-out shrink-0 ${sidebarOpen ? 'w-64 translate-x-0' : 'w-64 -translate-x-full md:w-20 md:translate-x-0'}`}>
         {/* Sidebar Toggle Area */}
-        <div className="flex h-14 min-h-14 items-center justify-between border-b border-slate-100 px-4 shrink-0">
+        <div className="flex h-14 min-h-14 items-center justify-between border-b border-slate-100 shrink-0" style={{ paddingLeft: '24px', paddingRight: '16px' }}>
           <span className={`font-bold text-slate-800 text-sm tracking-tight transition-opacity duration-300 ${!sidebarOpen && 'md:opacity-0 md:w-0 overflow-hidden'}`}>Menu</span>
           <button onClick={() => setSidebarOpen(!sidebarOpen)} className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-md transition-colors hidden md:block">
             {sidebarOpen ? <ChevronLeft size={18} /> : <Menu size={18} />}
