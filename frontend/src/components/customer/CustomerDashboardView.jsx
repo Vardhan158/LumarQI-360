@@ -136,78 +136,78 @@ export function CustomerDashboardView({
         </p>
         {projectsError && projectsLoaded && <p className="mb-4 text-xs text-amber-800">Project summary data may be outdated until it refreshes successfully.</p>}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4" style={{ gap: '16px' }}>
-          <div className="bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-between" style={{ padding: '16px' }}>
-            <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Active Projects</span>
-            <div className="text-xl font-black text-slate-900 mt-1 mb-1">{activeProjectsCount ?? 'Unavailable'}</div>
-            <span className="text-[10px] text-slate-500 font-medium mt-auto">Authorized projects in progress</span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3" style={{ gap: '20px' }}>
+          <div className="bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-between" style={{ padding: '20px' }}>
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Active Projects</span>
+            <div className="text-2xl font-black text-slate-900 mt-1 mb-2">{activeProjectsCount ?? 'Unavailable'}</div>
+            <span className="text-xs text-slate-500 font-medium mt-auto">Authorized projects in progress</span>
           </div>
 
-          <div className="bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-between" style={{ padding: '16px' }}>
-            <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Completed Projects</span>
-            <div className="text-xl font-black text-slate-900 mt-1 mb-1">{completedProjectsCount ?? 'Unavailable'}</div>
-            <span className="text-[10px] text-slate-500 font-medium mt-auto">Projects through handover</span>
+          <div className="bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-between" style={{ padding: '20px' }}>
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Completed Projects</span>
+            <div className="text-2xl font-black text-slate-900 mt-1 mb-2">{completedProjectsCount ?? 'Unavailable'}</div>
+            <span className="text-xs text-slate-500 font-medium mt-auto">Projects through handover</span>
           </div>
 
-          <div className="bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-between" style={{ padding: '16px' }}>
-            <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Total Projects</span>
-            <div className="text-xl font-black text-slate-900 mt-1 mb-1">{totalProjectsCount ?? 'Unavailable'}</div>
-            <span className="text-[10px] text-slate-500 font-medium mt-auto">All authorized projects</span>
+          <div className="bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-between" style={{ padding: '20px' }}>
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Projects</span>
+            <div className="text-2xl font-black text-slate-900 mt-1 mb-2">{totalProjectsCount ?? 'Unavailable'}</div>
+            <span className="text-xs text-slate-500 font-medium mt-auto">All authorized projects</span>
           </div>
 
-          <div className="bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-between" style={{ padding: '16px' }}>
-            <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Pending Approvals</span>
-            <div className="text-xl font-black text-amber-600 mt-1 mb-1">{approvalsLoaded ? pendingApprovalsCount : 'Unavailable'}</div>
-            <span className="text-[10px] text-amber-700 font-medium mt-auto">Requires owner sign-off</span>
+          <div className="bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-between" style={{ padding: '20px' }}>
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Pending Approvals</span>
+            <div className="text-2xl font-black text-amber-600 mt-1 mb-2">{approvalsLoaded ? pendingApprovalsCount : 'Unavailable'}</div>
+            <span className="text-xs text-amber-700 font-medium mt-auto">Requires owner sign-off</span>
           </div>
 
-          <div className="bg-slate-50 rounded-xl border border-slate-200 lg:col-span-2 flex flex-col justify-between" style={{ padding: '16px' }}>
-            <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Initial Estimated Budget</span>
-            <div className="text-base font-black text-slate-900 mt-1 mb-1">{projectDataUnavailable ? 'Unavailable' : formatTotals(estimatedBudgetByCurrency, 'No project budgets yet')}</div>
-            <span className="text-[10px] text-slate-500 font-medium mt-auto">Customer estimates from saved projects</span>
+          <div className="bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-between" style={{ padding: '20px' }}>
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Initial Estimated Budget</span>
+            <div className="text-xl font-black text-slate-900 mt-1 mb-2">{projectDataUnavailable ? 'Unavailable' : formatTotals(estimatedBudgetByCurrency, 'No project budgets yet')}</div>
+            <span className="text-xs text-slate-500 font-medium mt-auto">Customer estimates from saved projects</span>
           </div>
 
-          <div className="bg-slate-50 rounded-xl border border-slate-200 lg:col-span-2 flex flex-col justify-between" style={{ padding: '16px' }}>
-            <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Approved Project Cost</span>
-            <div className="text-base font-black text-slate-900 mt-1 mb-1">{projectDataUnavailable ? 'Unavailable' : formatTotals(approvedCostByCurrency, 'No approved project costs yet')}</div>
-            <span className="text-[10px] text-slate-500 font-medium mt-auto">Signed contractor quote plus approved changes</span>
+          <div className="bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-between" style={{ padding: '20px' }}>
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Approved Project Cost</span>
+            <div className="text-xl font-black text-slate-900 mt-1 mb-2">{projectDataUnavailable ? 'Unavailable' : formatTotals(approvedCostByCurrency, 'No approved project costs yet')}</div>
+            <span className="text-xs text-slate-500 font-medium mt-auto">Signed contractor quote plus approved changes</span>
           </div>
 
-          <div className="bg-slate-50 rounded-xl border border-slate-200 lg:col-span-2 flex flex-col justify-between" style={{ padding: '16px' }}>
-            <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Total Paid</span>
-            <div className="text-base font-black text-emerald-600 mt-1 mb-1">
+          <div className="bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-between" style={{ padding: '20px' }}>
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Paid</span>
+            <div className="text-xl font-black text-emerald-600 mt-1 mb-2">
               {financialPaid}
             </div>
-            <span className="text-[10px] text-emerald-700 font-medium mt-auto">Confirmed and reconciled payments, less refunds</span>
+            <span className="text-xs text-emerald-700 font-medium mt-auto">Confirmed and reconciled payments, less refunds</span>
             {financialSummaryError && <RetryState error={financialSummaryError} stale={financialSummaryLoaded} loading={financialSummaryLoading} onRetry={onRetryFinancialSummary} />}
           </div>
 
-          <div className="bg-slate-50 rounded-xl border border-slate-200 lg:col-span-2 flex flex-col justify-between" style={{ padding: '16px' }}>
-            <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Outstanding Amount</span>
-            <div className="text-base font-black text-blue-600 mt-1 mb-1">
+          <div className="bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-between" style={{ padding: '20px' }}>
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Outstanding Amount</span>
+            <div className="text-xl font-black text-blue-600 mt-1 mb-2">
               {financialOutstanding}
             </div>
-            <span className="text-[10px] text-blue-700 font-medium mt-auto">Payable invoices less confirmed payments and credits</span>
+            <span className="text-xs text-blue-700 font-medium mt-auto">Payable invoices less confirmed payments and credits</span>
             {financialSummaryError && <RetryState error={financialSummaryError} stale={financialSummaryLoaded} loading={financialSummaryLoading} onRetry={onRetryFinancialSummary} />}
           </div>
 
-          <div className="bg-slate-50 rounded-xl border border-slate-200 lg:col-span-4 flex flex-col justify-between" style={{ padding: '16px' }}>
-            <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-              {activeProject ? `${activeProject.name || 'Project name unavailable'} Milestone Progress` : 'Milestone Progress'}
+          <div className="bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-between" style={{ padding: '20px' }}>
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+              {activeProject ? `${activeProject.name || 'Project name'} Milestone Progress` : 'Milestone Progress'}
             </span>
             {overallProgress == null ? (
-              <div className="text-[11px] font-semibold text-slate-500 mt-1 mb-1">
+              <div className="text-sm font-semibold text-slate-500 mt-1 mb-1">
                 {projectDataUnavailable ? 'Unavailable' : !activeProject ? 'No project selected' : !Array.isArray(activeProject.milestones) ? 'Milestone data unavailable' : activeProject.milestones.length ? 'Milestone progress unavailable' : 'No milestone records yet'}
               </div>
             ) : (
               <div className="mt-1 mb-1">
-                <div className="text-xl font-black text-emerald-600">{overallProgress}%</div>
-                <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden mt-1.5">
+                <div className="text-2xl font-black text-emerald-600">{overallProgress}%</div>
+                <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden mt-2">
                   <div className="bg-emerald-500 h-full rounded-full transition-all duration-500 ease-out" style={{ width: `${overallProgress}%` }}></div>
                 </div>
               </div>
             )}
-            <span className="text-[10px] text-slate-500 font-medium mt-auto">Aggregated completion percentage of all project milestones</span>
+            <span className="text-xs text-slate-500 font-medium mt-auto">Aggregated completion percentage of all project milestones</span>
           </div>
         </div>
       </div>
