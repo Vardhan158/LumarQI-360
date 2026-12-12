@@ -555,7 +555,10 @@ export function CustomerDashboardView({
                         }
                       }}
                     >
-                      {item.actionLabel} <ArrowRight size={12} className="shrink-0 ml-1" />
+                      <span className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                        <span>{item.actionLabel}</span>
+                        <ArrowRight size={12} className="shrink-0" />
+                      </span>
                     </Button>
                   </div>
                 ))}
