@@ -17,25 +17,32 @@ export function AuthProvider({ children }) {
       setIsLoading(true);
       setError(null);
 
-      const isHealthy = await authService.checkApiHealth();
-      if (isMounted) {
-        setApiConnected(isHealthy);
-      }
-
       try {
-        const currentUser = await authService.getCurrentUser();
-        if (isMounted && currentUser) {
-          setUser(currentUser);
+        const [healthResult, userResult] = await Promise.allSettled([
+          authService.checkApiHealth(),
+          authService.getCurrentUser(),
+        ]);
+
+        if (isMounted) {
+          const isHealthy = healthResult.status === 'fulfilled' ? healthResult.value : false;
+          setApiConnected(isHealthy);
+
+          if (userResult.status === 'fulfilled' && userResult.value) {
+            setUser(userResult.value);
+          } else {
+            setUser(null);
+            authService.clearCsrfToken();
+          }
         }
       } catch {
         if (isMounted) {
           setUser(null);
           authService.clearCsrfToken();
         }
-      }
-
-      if (isMounted) {
-        setIsLoading(false);
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
       }
     }
 
