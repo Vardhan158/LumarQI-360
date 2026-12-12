@@ -22,9 +22,15 @@ export function FinancialsTab({ project, onPayMilestone, onDisputeInvoice }) {
 
   const money = (amount, currency) => {
     if (amount == null || !Number.isFinite(Number(amount))) return 'Amount unavailable';
-    if (!currency) return `${Number(amount).toLocaleString()} (currency unavailable)`;
-    try { return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(Number(amount)); }
-    catch { return `${currency} ${Number(amount).toLocaleString()}`; }
+    const num = Number(amount);
+    const code = (currency && typeof currency === 'string') ? currency.toUpperCase() : 'INR';
+    const symbol = code === 'INR' ? '₹' : `${code} `;
+    try {
+      const formatted = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num);
+      return `${symbol}${formatted}`;
+    } catch {
+      return `${symbol}${num.toLocaleString('en-IN')}`;
+    }
   };
   const confirmedAmount = (entries = []) => {
     const seen = new Set();

@@ -80,10 +80,20 @@ export function CustomerDashboardView({
     totals.set(code, (totals.get(code) || 0) + amount);
   };
   const formatCurrency = (amount, currency) => {
+    if (amount === null || amount === undefined || !Number.isFinite(Number(amount))) {
+      return 'Amount unavailable';
+    }
+    const num = Number(amount);
+    const code = (currency && typeof currency === 'string') ? currency.toUpperCase() : 'INR';
+    const symbol = code === 'INR' ? '₹' : `${code} `;
     try {
-      return new Intl.NumberFormat('en-IN', { style: 'currency', currency: currency || 'INR', maximumFractionDigits: 2 }).format(amount);
+      const formattedNumber = new Intl.NumberFormat('en-IN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }).format(num);
+      return `${symbol}${formattedNumber}`;
     } catch {
-      return currency ? `${currency} ${amount.toLocaleString('en-IN')}` : `₹${amount.toLocaleString('en-IN')}`;
+      return `${symbol}${num.toLocaleString('en-IN')}`;
     }
   };
   const formatTotals = (totals, emptyLabel) => {
