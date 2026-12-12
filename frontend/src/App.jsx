@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './components/Navbar';
+import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { VerifyOtpPage } from './pages/VerifyOtpPage';
@@ -41,16 +42,7 @@ function AppRoutes() {
   return (
     <main className="flex-1 w-full mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-72px)] py-10 px-4 sm:px-6 lg:px-8">
       <Routes>
-        <Route
-          path="/"
-          element={
-            <LoginPage
-              onSwitchToRegister={() => navigate('/register')}
-              onForgotPassword={() => navigate('/forgot-password')}
-              onVerifyOtp={() => navigate('/verify')}
-            />
-          }
-        />
+        <Route path="/" element={<LandingPage />} />
         <Route
           path="/login"
           element={
