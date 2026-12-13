@@ -90,8 +90,16 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
         formData.password,
         'client'
       );
-      if (data.requireVerification) {
-        onRegistrationSuccess(data.email || formData.email.trim());
+      if (data?.requireVerification) {
+        setStep('verification');
+        setCooldown(60);
+        setSuccessMsg(`A 6-digit verification OTP has been sent to ${formData.email}.`);
+        if (onRegistrationSuccess) {
+          onRegistrationSuccess(data.email || formData.email.trim());
+        }
+      } else if (data?.user) {
+        setStep('success');
+        setSuccessMsg('Account created and activated successfully!');
       }
     } catch {
       // Handled in AuthContext
