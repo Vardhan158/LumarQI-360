@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { app } from '../app.js';
-import { parseOwnershipMultipart, validateOwnershipFile, type UploadedOwnershipFile } from '../modules/customer/domain/ownershipDocuments.js';
+import { ownershipMaxFilesPerUpload, ownershipSupportedFileExtensions, parseOwnershipMultipart, validateOwnershipFile, type UploadedOwnershipFile } from '../modules/customer/domain/ownershipDocuments.js';
 
 const maxBytes = 10 * 1024 * 1024;
 const pdf = Buffer.from('%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n');
@@ -14,6 +14,11 @@ function file(filename: string, mimeType: string, bytes: Buffer): UploadedOwners
 }
 
 describe('ownership evidence file validation', () => {
+  it('publishes upload restrictions from the same rules used by backend validation', () => {
+    expect(ownershipSupportedFileExtensions).toEqual(['.pdf', '.jpg', '.jpeg', '.png']);
+    expect(ownershipMaxFilesPerUpload).toBe(5);
+  });
+
   it('accepts supported PDF, JPG, JPEG and PNG files', () => {
     expect(validateOwnershipFile(file('title.pdf', 'application/pdf', pdf), maxBytes)).toBeNull();
     expect(validateOwnershipFile(file('site.jpg', 'image/jpeg', jpg), maxBytes)).toBeNull();

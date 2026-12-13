@@ -115,6 +115,12 @@ export function VaultAuditTab({ projects = [], activeProject, onSelectProject, o
     else loadCustomerDocuments();
   }, [isReviewer, loadCustomerDocuments, loadReviewerQueue]);
 
+  useEffect(() => {
+    if (!isReviewer && Array.isArray(activeProject?.ownershipDocuments)) {
+      setDocuments(activeProject.ownershipDocuments);
+    }
+  }, [activeProject?._id, activeProject?.ownershipDocuments, isReviewer]);
+
   const handleDownload = async (projectId, documentId) => {
     try {
       await customerService.downloadOwnershipDocument(projectId, documentId);

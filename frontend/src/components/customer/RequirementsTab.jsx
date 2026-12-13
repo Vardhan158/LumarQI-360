@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Card } from '../Card';
 import { Button } from '../Button';
 import { useAuth } from '../../context/AuthContext';
@@ -16,6 +16,28 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
   const [submissionFieldErrors, setSubmissionFieldErrors] = useState({});
   const [requirementFiles, setRequirementFiles] = useState([]);
   const [requirementCategory, setRequirementCategory] = useState('');
+  const [supportingUploadConfig, setSupportingUploadConfig] = useState(null);
+  const [supportingUploadConfigLoading, setSupportingUploadConfigLoading] = useState(true);
+  const [supportingUploadConfigError, setSupportingUploadConfigError] = useState('');
+
+  useEffect(() => {
+    let mounted = true;
+    customerService.getOwnershipDocumentConfig().then((response) => {
+      const config = response.data || {};
+      if (!config.maxFileSizeBytes || !config.maxFilesPerUpload || !Array.isArray(config.extensions) || !config.extensions.length) {
+        throw new Error('The server returned incomplete supporting-document upload requirements.');
+      }
+      if (mounted) {
+        setSupportingUploadConfig(config);
+        setSupportingUploadConfigError('');
+      }
+    }).catch((err) => {
+      if (mounted) setSupportingUploadConfigError(err.message || 'Could not load supporting-document upload requirements.');
+    }).finally(() => {
+      if (mounted) setSupportingUploadConfigLoading(false);
+    });
+    return () => { mounted = false; };
+  }, []);
 
   const handleApprove = async () => {
     setLoading(true);
@@ -36,9 +58,25 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
     if (typeof value === 'number' && Number.isFinite(value)) return value.toLocaleString();
     return 'Not provided';
   };
+  const targetTimeline = typeof project.targetTimeline === 'string' && project.targetTimeline.trim()
+    ? project.targetTimeline
+    : project.expectedStartDate && project.expectedCompletionDate
+      ? `${formatCustomerDate(project.expectedStartDate)} – ${formatCustomerDate(project.expectedCompletionDate)}`
+      : project.expectedStartDate
+        ? `From ${formatCustomerDate(project.expectedStartDate)}`
+        : project.expectedCompletionDate
+          ? `By ${formatCustomerDate(project.expectedCompletionDate)}`
+          : 'Not provided';
   const readableStatus = (value) => ({ pending_review: 'Pending Review', under_review: 'Under Review', changes_requested: 'Changes Requested', in_progress: 'In Progress', conditionally_feasible: 'Conditionally Feasible', not_started: 'Not Started', active: 'Active' }[String(value || '').toLowerCase()] || String(value || '').replaceAll('_', ' ').replace(/\b\w/g, (character) => character.toUpperCase()) || 'Not provided');
   const formatCurrency = (amount, currency = 'INR') => new Intl.NumberFormat('en-IN', { style: 'currency', currency: /^[A-Z]{3}$/.test(currency) ? currency : 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(amount));
   const ownershipStatus = readableStatus(project.ownershipVerificationStatus || (project.titleEvidenceVerified === true ? 'Verified' : 'Not Submitted'));
+  const ownershipStatusBadgeClass = ownershipStatus === 'Verified'
+    ? 'bg-emerald-100 text-emerald-800'
+    : ownershipStatus.toLowerCase().includes('pending')
+      ? 'bg-amber-100 text-amber-800'
+      : ownershipStatus === 'Rejected'
+        ? 'bg-red-100 text-red-800'
+        : 'bg-slate-100 text-slate-700';
   const propertyEvidenceVerified = ownershipStatus === 'Verified';
   const customerIdentityVerified = user?.isVerified === true;
   const scopeApproved = project.scopeApproved === true;
@@ -81,7 +119,28 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
   ];
   const submitForReview = async () => { setLoading(true); setError(''); setSubmissionFieldErrors({}); try { await onSubmitFeasibility(project._id); } catch (err) { setError(err.message || 'Project brief could not be submitted.'); setSubmissionFieldErrors(err.fields || {}); } finally { setLoading(false); } };
   const saveConditionResponse = async (conditionId) => { setLoading(true); setError(''); try { await customerService.submitFeasibilityCondition(project._id, conditionId, conditionText[conditionId] || ''); await onRefreshProject(project._id); setConditionText((current) => ({ ...current, [conditionId]: '' })); } catch (err) { setError(err.message || 'Could not submit the condition response.'); } finally { setLoading(false); } };
-  const uploadRequirementFiles = async () => { setLoading(true); setError(''); try { await customerService.uploadRequirementDocuments(project._id, { files: requirementFiles, category: requirementCategory }); await onRefreshProject(project._id); setRequirementFiles([]); setRequirementCategory(''); } catch (err) { setError(err.message || 'Could not upload supporting documents.'); } finally { setLoading(false); } };
+  const uploadRequirementFiles = async () => {
+    if (!supportingUploadConfig || supportingUploadConfigError) {
+      setError('Supporting-document upload requirements are unavailable.');
+      return;
+    }
+    if (requirementFiles.length > supportingUploadConfig.maxFilesPerUpload) {
+      setError(`Select no more than ${supportingUploadConfig.maxFilesPerUpload} files per upload.`);
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      await customerService.uploadRequirementDocuments(project._id, { files: requirementFiles, category: requirementCategory });
+      await onRefreshProject(project._id);
+      setRequirementFiles([]);
+      setRequirementCategory('');
+    } catch (err) {
+      setError(err.message || 'Could not upload supporting documents.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -252,7 +311,7 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
           <div className="sm:col-span-2"><strong className="block text-slate-900">Additional Notes:</strong>{displayValue(project.additionalRequirementsNotes)}</div>
           <div>
             <strong className="block text-slate-900">Target Timeline:</strong>
-            {displayValue(project.targetTimeline)}
+            {targetTimeline}
           </div>
         </div>
       </Card>
@@ -267,10 +326,21 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
       <Card title="Project Requirement Documents">
         <p className="mb-3 text-sm text-slate-600">Supporting documents are stored privately with the saved project requirements. They do not imply approval or verification.</p>
         {!Array.isArray(project.projectRequirementDocuments) || project.projectRequirementDocuments.length === 0 ? <p className="mb-3 text-sm text-slate-500">No supporting documents have been saved.</p> : <div className="mb-3 space-y-2">{project.projectRequirementDocuments.map((document) => <div key={document.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 p-3 text-sm"><span>{document.category || 'Not categorized'} · {document.filename || 'Filename unavailable'} · {document.sizeBytes != null ? `${Number(document.sizeBytes).toLocaleString()} bytes` : 'Size unavailable'} · v{document.version || '—'}</span><Button variant="outline" size="small" onClick={async () => { try { await customerService.downloadRequirementDocument(project._id, document.id); } catch (err) { setError(err.message || 'Could not download the document.'); } }}>Download</Button></div>)}</div>}
-        {!scopeApproved && <div className="flex flex-wrap items-end gap-4 rounded-xl border border-slate-200 bg-slate-50 p-5 sm:p-6"><label className="min-w-44 text-sm font-semibold text-slate-700">Category<select value={requirementCategory} onChange={(event) => setRequirementCategory(event.target.value)} className="mt-2 block h-12 w-full rounded-xl border border-slate-300 bg-white px-4"><option value="">Select category</option>{['Architecture', 'Structural', 'Amenities', 'Timeline', 'Other'].map((value) => <option key={value} value={value}>{value}</option>)}</select></label><label className="min-w-48 flex-1 text-sm font-semibold text-slate-700">Files<input className="mt-2 block min-h-12 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm" type="file" multiple accept=".pdf,.jpg,.jpeg,.png" onChange={(event) => setRequirementFiles(Array.from(event.target.files || []))} /></label><Button variant="primary" loading={loading} disabled={!requirementFiles.length || !requirementCategory} className="px-6">Upload Supporting Documents</Button></div>}
+        {!scopeApproved && <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 sm:p-6">
+          <div className="flex flex-wrap items-end gap-4">
+            <label className="min-w-44 text-sm font-semibold text-slate-700">Category<select value={requirementCategory} onChange={(event) => setRequirementCategory(event.target.value)} className="mt-2 block h-12 w-full rounded-xl border border-slate-300 bg-white px-4"><option value="">Select category</option>{['Architecture', 'Structural', 'Amenities', 'Timeline', 'Other'].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+            <label className="min-w-48 flex-1 text-sm font-semibold text-slate-700">Files<input className="mt-2 block min-h-12 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm" type="file" multiple accept={supportingUploadConfig?.extensions?.join(',')} disabled={supportingUploadConfigLoading || Boolean(supportingUploadConfigError)} onChange={(event) => setRequirementFiles(Array.from(event.target.files || []))} /></label>
+            <Button variant="primary" loading={loading} disabled={!requirementFiles.length || !requirementCategory || supportingUploadConfigLoading || Boolean(supportingUploadConfigError)} className="px-6" onClick={uploadRequirementFiles}>Upload Supporting Documents</Button>
+          </div>
+          {supportingUploadConfigLoading
+            ? <p className="mt-3 text-xs text-slate-500">Loading upload restrictions from the server…</p>
+            : supportingUploadConfigError
+              ? <p role="alert" className="mt-3 text-xs text-red-700">{supportingUploadConfigError}</p>
+              : <p className="mt-3 text-xs leading-relaxed text-slate-600">Accepted formats: {supportingUploadConfig.extensions.join(', ')} · Maximum {(supportingUploadConfig.maxFileSizeBytes / (1024 * 1024)).toFixed(2)} MB per file · Up to {supportingUploadConfig.maxFilesPerUpload} files per upload.</p>}
+        </div>}
       </Card>
       <Card title="Ownership Evidence">
-        <p className="mb-3 text-sm">Verification status: <span className="font-semibold">{ownershipStatus}</span></p>
+        <p className="mb-3 text-sm">Verification status: <span className={`rounded px-2 py-1 text-xs font-semibold ${ownershipStatusBadgeClass}`}>{ownershipStatus}</span></p>
         <OwnershipEvidenceUploadForm project={project} onRefreshProject={onRefreshProject} compact />
         {!Array.isArray(project.ownershipDocuments) || project.ownershipDocuments.length === 0 ? <p className="text-sm text-slate-500">No ownership documents submitted.</p> : <div className="space-y-2">{project.ownershipDocuments.map((doc) => <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 p-3 text-sm"><div><span className="font-semibold">{doc.documentType}</span> · {doc.filename} · v{doc.version}<div className="text-xs text-slate-500">{doc.verificationStatus}{doc.reviewerRemarks ? ` · Reviewer: ${doc.reviewerRemarks}` : ''}</div></div><div className="flex gap-2"><Button size="small" variant="outline" onClick={async () => { try { await customerService.downloadOwnershipDocument(project._id, doc.id, { view: true }); } catch (err) { window.alert(err.message || 'Could not view ownership evidence'); } }}>View</Button><Button size="small" variant="outline" onClick={async () => { try { await customerService.downloadOwnershipDocument(project._id, doc.id); } catch (err) { window.alert(err.message || 'Could not download ownership evidence'); } }}>Download</Button></div></div>)}</div>}
         <p className="mt-3 text-xs text-slate-500">Uploading evidence submits it for review; it does not establish legal ownership by itself.</p>

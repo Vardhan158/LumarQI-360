@@ -18,7 +18,7 @@ import {
   IMilestone,
 } from '../domain/CustomerProject.js';
 import { CO_OWNER_AUTHORIZATION_DOCUMENT_TYPE, INTENDED_USES, OWNERSHIP_TYPES, OWNERSHIP_TYPES_REQUIRING_COOWNERS, PROJECT_CATEGORIES, PROPERTY_TYPES } from '../domain/projectCategories.js';
-import { parseOwnershipMultipart, validateOwnershipFile } from '../domain/ownershipDocuments.js';
+import { ownershipMaxFilesPerUpload, ownershipSupportedFileExtensions, parseOwnershipMultipart, validateOwnershipFile } from '../domain/ownershipDocuments.js';
 import { deleteOwnershipFile, storeOwnershipFile, streamOwnershipFile } from '../infrastructure/ownershipStorage.js';
 import { User } from '../../auth/domain/User.js';
 import { InteriorScopeModel } from '../../interior-design/infrastructure/models/InteriorScopeModel.js';
@@ -1895,7 +1895,7 @@ customerRouter.post('/projects/:id/warranty-claim', async (req: Request, res: Re
 });
 
 customerRouter.get('/ownership-document-config', (_req: Request, res: Response): void => {
-  res.json({ status: 'success', data: { documentTypes: ownershipDocumentTypes.filter((type) => type !== CO_OWNER_AUTHORIZATION_DOCUMENT_TYPE), coOwnerAuthorizationDocumentType: CO_OWNER_AUTHORIZATION_DOCUMENT_TYPE, maxFileSizeBytes: config.OWNERSHIP_MAX_FILE_SIZE_BYTES, extensions: ['.pdf', '.jpg', '.jpeg', '.png'] } });
+  res.json({ status: 'success', data: { documentTypes: ownershipDocumentTypes.filter((type) => type !== CO_OWNER_AUTHORIZATION_DOCUMENT_TYPE), coOwnerAuthorizationDocumentType: CO_OWNER_AUTHORIZATION_DOCUMENT_TYPE, maxFileSizeBytes: config.OWNERSHIP_MAX_FILE_SIZE_BYTES, maxFilesPerUpload: ownershipMaxFilesPerUpload, extensions: ownershipSupportedFileExtensions } });
 });
 
 customerRouter.get('/projects/:projectId/ownership-documents', async (req: Request, res: Response): Promise<void> => {
@@ -1918,12 +1918,12 @@ customerRouter.get('/projects/:projectId/ownership-documents', async (req: Reque
   }
 });
 
-const ownershipMultipartParser = express.raw({ type: 'multipart/form-data', limit: config.OWNERSHIP_MAX_FILE_SIZE_BYTES * 5 + 256 * 1024 });
+const ownershipMultipartParser = express.raw({ type: 'multipart/form-data', limit: config.OWNERSHIP_MAX_FILE_SIZE_BYTES * ownershipMaxFilesPerUpload + 256 * 1024 });
 const ownershipUploadBodyParser: express.RequestHandler = (req, res, next) => {
   ownershipMultipartParser(req, res, (error?: unknown) => {
     if (!error) { next(); return; }
     if (error && typeof error === 'object' && 'type' in error && error.type === 'entity.too.large') {
-      res.status(413).json({ error: 'The upload request is too large. Upload no more than five files, each within the configured per-file size limit.' });
+      res.status(413).json({ error: `The upload request is too large. Upload no more than ${ownershipMaxFilesPerUpload} files, each within the configured per-file size limit.` });
       return;
     }
     next(error);
@@ -1944,8 +1944,8 @@ customerRouter.post('/projects/:projectId/ownership-documents', ownershipUploadB
       return;
     }
     const { files, fields } = parseOwnershipMultipart(req.body as Buffer, req.get('Content-Type'));
-    if (!files.length || files.length > 5) {
-      res.status(400).json({ error: 'Upload between one and five ownership documents' });
+    if (!files.length || files.length > ownershipMaxFilesPerUpload) {
+      res.status(400).json({ error: `Upload between one and ${ownershipMaxFilesPerUpload} ownership documents` });
       return;
     }
     const documentType = fields.documentType?.trim();
@@ -2129,7 +2129,7 @@ customerRouter.post('/projects/:projectId/requirement-documents', ownershipMulti
     if (!project) { res.status(404).json({ error: 'Project not found' }); return; }
     if (project.scopeApproved || project.scopeApprovalStatus === 'approved') { res.status(409).json({ error: 'Supporting documents for an approved scope must be submitted through the project revision workflow.' }); return; }
     const { files, fields } = parseOwnershipMultipart(req.body as Buffer, req.get('Content-Type'));
-    if (!files.length || files.length > 5) { res.status(400).json({ error: 'Upload between one and five supporting documents' }); return; }
+    if (!files.length || files.length > ownershipMaxFilesPerUpload) { res.status(400).json({ error: `Upload between one and ${ownershipMaxFilesPerUpload} supporting documents` }); return; }
     const category = typeof fields.category === 'string' ? fields.category.trim() : '';
     if (!['Architecture', 'Structural', 'Amenities', 'Timeline', 'Other'].includes(category)) { res.status(400).json({ error: 'Select a supported supporting document category', fields: { category: 'Document category is required' } }); return; }
     for (const file of files) { const validation = validateOwnershipFile(file, config.OWNERSHIP_MAX_FILE_SIZE_BYTES); if (validation) { res.status(400).json({ error: validation }); return; } }
