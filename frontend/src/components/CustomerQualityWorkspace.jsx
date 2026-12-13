@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { qualityInspectionService } from '../services/qualityInspectionService';
 import { Card } from './Card';
+import { Button } from './Button';
+import { InputField } from './InputField';
 
 function statusPillClass(status) {
   switch (status) {
@@ -14,7 +16,6 @@ function statusPillClass(status) {
     case 'in_progress':
     case 'open':
     case 'submitted':
-    case 'in_progress':
       return 'pill-blue';
     case 'pending_result':
     case 'rectification_required':
@@ -36,7 +37,16 @@ export function CustomerQualityWorkspace({ project }) {
   const [rectifications, setRectifications] = useState([]);
   const [certificates, setCertificates] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+
+  const [issueForm, setIssueForm] = useState({
+    title: '',
+    description: '',
+    affectedLocation: '',
+    severity: 'medium',
+  });
 
   const refreshQuality = useCallback(async () => {
     if (!project?._id) return;
@@ -63,20 +73,69 @@ export function CustomerQualityWorkspace({ project }) {
     refreshQuality();
   }, [refreshQuality]);
 
+  const handleReportIssue = async (e) => {
+    e.preventDefault();
+    if (!issueForm.title || !issueForm.description) return;
+    setBusy(true);
+    setFeedback('');
+    setErrorMsg('');
+    try {
+      await qualityInspectionService.reportDefect(project._id, {
+        title: issueForm.title,
+        description: issueForm.description,
+        affectedLocation: issueForm.affectedLocation,
+        severity: issueForm.severity,
+      });
+      setFeedback('Quality issue reported and dispatched to assigned Quality Inspector.');
+      setIssueForm({ title: '', description: '', affectedLocation: '', severity: 'medium' });
+      await refreshQuality();
+    } catch (err) {
+      setErrorMsg(err.message || 'Could not report site issue.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (loading) {
     return <div className="p-6 text-slate-500 text-sm">Loading quality inspection workspace...</div>;
   }
 
   return (
     <div className="space-y-6">
+      {feedback && (
+        <div role="alert" className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm rounded-lg font-medium">
+          {feedback}
+        </div>
+      )}
       {errorMsg && (
         <div role="alert" className="p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg font-medium">
           {errorMsg}
         </div>
       )}
 
-      {/* 123-126 Quality Inspections */}
-      <Card title="123–126 | Quality Inspection Schedule & Results">
+      {/* 12.1 Inspection Categories */}
+      <Card title="Checkpoint 12.1 | Quality Inspection Categories Master">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          {[
+            ['Foundation inspection', 'Verify foundation requirements & soil bearing'],
+            ['Structural inspection', 'Verify RCC structural framing & steel ties'],
+            ['Material inspection', 'Verify batch quality & material specs'],
+            ['Electrical inspection', 'Verify electrical conduit & wiring safety'],
+            ['Plumbing inspection', 'Verify pressure testing & drainage slopes'],
+            ['Waterproofing inspection', 'Verify membrane & terrace protection'],
+            ['Finishing inspection', 'Verify wall plaster, tiles & paint quality'],
+            ['Final inspection', 'Verify complete site handover readiness'],
+          ].map(([cat, purpose]) => (
+            <div key={cat} className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+              <span className="font-bold text-slate-900 block">{cat}</span>
+              <span className="text-[11px] text-slate-500 block leading-tight">{purpose}</span>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      {/* 12.2 Quality Inspection Schedule & Detailed Reports */}
+      <Card title="Checkpoint 12.2 | Quality Inspection Schedule & Audit Reports">
         <div className="space-y-3">
           {inspections.map((insp) => (
             <div key={insp.id} className="p-4 bg-white border border-slate-200 rounded-xl space-y-3 text-xs">
@@ -129,6 +188,60 @@ export function CustomerQualityWorkspace({ project }) {
             <p className="text-xs text-slate-500 text-center py-4">No defects or NCRs recorded.</p>
           )}
         </div>
+      </Card>
+
+      {/* 12.5 Report Site Quality Issue */}
+      <Card title="Checkpoint 12.5 | Customer Site Quality Issue Reporting">
+        <form onSubmit={handleReportIssue} className="space-y-4 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <InputField
+              label="Issue Title"
+              placeholder="e.g. Hairline crack observed on 1st Floor Beam B2"
+              value={issueForm.title}
+              onChange={(e) => setIssueForm((prev) => ({ ...prev, title: e.target.value }))}
+              required
+            />
+            <InputField
+              label="Affected Location"
+              placeholder="e.g. 1st Floor Master Bedroom / North Column C4"
+              value={issueForm.affectedLocation}
+              onChange={(e) => setIssueForm((prev) => ({ ...prev, affectedLocation: e.target.value }))}
+            />
+          </div>
+
+          <InputField
+            label="Issue Severity Level"
+            type="select"
+            value={issueForm.severity}
+            onChange={(e) => setIssueForm((prev) => ({ ...prev, severity: e.target.value }))}
+            required
+            options={[
+              { value: 'critical', label: '🔴 Critical (Blocks milestone & triggers immediate work-hold)' },
+              { value: 'high', label: '🟠 High (Prioritized 7-day corrective action)' },
+              { value: 'medium', label: '🟡 Medium (Scheduled 14-day corrective action)' },
+              { value: 'low', label: '🔵 Low (Tracked through normal resolution process)' },
+            ]}
+          />
+
+          <InputField
+            label="Detailed Description & Evidence Observations"
+            type="textarea"
+            placeholder="Describe the quality issue, observed non-conformance, or structural deviation..."
+            value={issueForm.description}
+            onChange={(e) => setIssueForm((prev) => ({ ...prev, description: e.target.value }))}
+            required
+            rows={3}
+          />
+
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 pt-2">
+            <span className="text-[11px] text-slate-500 italic">
+              🔒 Only authorized Quality Inspectors (R06) can formally certify technical resolution.
+            </span>
+            <Button variant="primary" type="submit" loading={busy}>
+              Submit Site Quality Issue (12.5)
+            </Button>
+          </div>
+        </form>
       </Card>
 
       {/* 131 Quality Certificates */}

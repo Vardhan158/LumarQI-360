@@ -8,6 +8,15 @@ export interface DailyLogDocument extends Document {
   workersOnSite: number;
   equipmentAvailable: string[];
   issuesAndDelays: string[];
+  activitiesPerformed?: string;
+  milestoneReference?: string;
+  completionPercent?: number;
+  labourSummary?: string;
+  materialConsumption?: string[];
+  photos?: string[];
+  delaysReported?: string[];
+  nextPlannedActivity?: string;
+  submittedByName?: string;
   recordedByUserId: string;
   createdAt: Date;
 }
@@ -21,6 +30,15 @@ const dailyLogSchema = new Schema<DailyLogDocument>(
     workersOnSite: { type: Number, required: true, default: 0 },
     equipmentAvailable: { type: [String], default: [] },
     issuesAndDelays: { type: [String], default: [] },
+    activitiesPerformed: { type: String },
+    milestoneReference: { type: String },
+    completionPercent: { type: Number },
+    labourSummary: { type: String },
+    materialConsumption: { type: [String], default: [] },
+    photos: { type: [String], default: [] },
+    delaysReported: { type: [String], default: [] },
+    nextPlannedActivity: { type: String },
+    submittedByName: { type: String },
     recordedByUserId: { type: String, required: true },
   },
   { timestamps: { createdAt: true, updatedAt: false } }
