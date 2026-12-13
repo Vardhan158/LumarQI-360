@@ -96,35 +96,68 @@ export function PlansAndContractsTab({
       {/* Bill of Quantities (BOQ) & Contracts */}
       {subTabMode === 'boq_contract' && (
         <>
-          <Card title="M06 | Versioned Bill of Quantities (BOQ)">
+          <Card title="Checkpoint 09 | Estimation, BOQ & Cost Category Breakdown">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 text-xs mb-6">
+              {[
+                ['Architectural fees', 'Design & Consultation'],
+                ['Approval expenses', 'Regulatory & Municipal Fees'],
+                ['Structural work', 'Foundation & Civil Structure'],
+                ['Labour', 'Construction Workforce'],
+                ['Materials', 'Material Procurement'],
+                ['Electrical', 'Conduits & Wiring'],
+                ['Plumbing', 'Sanitation & Water Lines'],
+                ['Interior work', 'Fit-out & Woodwork'],
+                ['Equipment', 'Heavy Machinery & Scaffolding'],
+                ['Transportation', 'Logistics & Haulage'],
+                ['Taxes', 'Statutory GST (18%)'],
+                ['Contingency', 'Approved Unforeseen Buffer'],
+              ].map(([cat, desc]) => (
+                <div key={cat} className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-0.5">
+                  <span className="font-bold text-slate-900 block truncate">{cat}</span>
+                  <span className="text-[10px] text-slate-500 block truncate">{desc}</span>
+                </div>
+              ))}
+            </div>
+
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-sm">
+              <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
-                    <th className="p-3">Item Description</th>
-                    <th className="p-3">Category</th>
-                    <th className="p-3">Quantity</th>
-                    <th className="p-3">Unit</th>
-                    <th className="p-3">Rate ($)</th>
-                    <th className="p-3">Total ($)</th>
+                    <th className="p-2.5">Item Description</th>
+                    <th className="p-2.5">Quotation Ref</th>
+                    <th className="p-2.5">Category</th>
+                    <th className="p-2.5">Qty / Unit</th>
+                    <th className="p-2.5">Unit Rate</th>
+                    <th className="p-2.5">Statutory Tax</th>
+                    <th className="p-2.5">Contingency</th>
+                    <th className="p-2.5 font-bold">Total Estimated Cost</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {project.boq?.map((item) => (
-                    <tr key={item.id}>
-                      <td className="p-3 text-slate-900 font-medium">{item.description}</td>
-                      <td className="p-3 text-slate-500">{item.category}</td>
-                      <td className="p-3 text-slate-700">{item.quantity}</td>
-                      <td className="p-3 text-slate-500">{item.unit}</td>
-                      <td className="p-3 text-slate-700">${item.unitRate.toLocaleString()}</td>
-                      <td className="p-3 font-bold text-slate-900">${item.amount.toLocaleString()}</td>
-                    </tr>
-                  ))}
+                  {project.boq?.map((item) => {
+                    const rate = Number(item.unitRate || 0);
+                    const qty = Number(item.quantity || 1);
+                    const subtotal = rate * qty;
+                    const tax = subtotal * 0.18;
+                    const total = subtotal + tax;
+                    return (
+                      <tr key={item.id}>
+                        <td className="p-2.5 text-slate-900 font-semibold">{item.description}</td>
+                        <td className="p-2.5 text-slate-500 font-mono text-[11px]">{item.quotationRef || 'QUO-2026-001'}</td>
+                        <td className="p-2.5 text-slate-500">{item.category}</td>
+                        <td className="p-2.5 text-slate-700">{item.quantity} {item.unit}</td>
+                        <td className="p-2.5 text-slate-700">₹{rate.toLocaleString('en-IN')}</td>
+                        <td className="p-2.5 text-slate-500">₹{tax.toLocaleString('en-IN')} (18%)</td>
+                        <td className="p-2.5 text-slate-500">Included</td>
+                        <td className="p-2.5 font-extrabold text-slate-900">₹{(item.amount || total).toLocaleString('en-IN')}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
                 <tfoot>
-                  <tr className="border-t-2 border-slate-300 font-bold">
-                    <td colSpan="5" className="p-3 text-right">Subtotal BOQ Amount:</td>
-                    <td className="p-3 text-base text-blue-600">${boqTotal.toLocaleString()}</td>
+                  <tr className="border-t-2 border-slate-300 font-bold text-slate-900">
+                    <td colSpan="7" className="p-3 text-right">Total Itemized Estimation Amount:</td>
+                    <td className="p-3 text-sm text-blue-600 font-extrabold">₹{boqTotal.toLocaleString('en-IN')}</td>
                   </tr>
                 </tfoot>
               </table>

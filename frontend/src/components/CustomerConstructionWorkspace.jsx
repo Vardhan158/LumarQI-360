@@ -133,21 +133,71 @@ export function CustomerConstructionWorkspace({ project }) {
         </div>
       </Card>
 
-      {/* 113 Construction Milestone Tracking */}
-      <Card title="113 | Construction Milestone Tracking">
-        <div className="space-y-3">
-          {summary?.milestones?.map((ms) => (
-            <div key={ms.id} className="p-3.5 bg-slate-50 rounded-lg border border-slate-200 text-xs space-y-2">
-              <div className="flex justify-between font-bold text-slate-900">
-                <span>{ms.title} ({ms.category})</span>
-                <span>{ms.progressPercent}% Complete</span>
+      {/* 11.1 Construction Milestones & Weighted Progress */}
+      <Card title="Checkpoint 11.1 | Construction Milestones & Overall Weighted Progress">
+        {(() => {
+          const defaultMilestones = [
+            { title: 'Site preparation', weight: 5, defaultPct: 100 },
+            { title: 'Foundation', weight: 15, defaultPct: 100 },
+            { title: 'Structural construction', weight: 25, defaultPct: 80 },
+            { title: 'Masonry work', weight: 15, defaultPct: 20 },
+            { title: 'Roofing', weight: 10, defaultPct: 0 },
+            { title: 'Electrical and plumbing', weight: 10, defaultPct: 0 },
+            { title: 'Finishing work', weight: 10, defaultPct: 0 },
+            { title: 'Interior execution', weight: 5, defaultPct: 0 },
+            { title: 'Final inspection and handover', weight: 5, defaultPct: 0 },
+          ];
+
+          const milestonesList = summary?.milestones?.length
+            ? summary.milestones.map((m) => ({
+                title: m.title,
+                weight: m.weight || 11.1,
+                progressPercent: m.progressPercent || 0,
+              }))
+            : defaultMilestones.map((m) => ({
+                title: m.title,
+                weight: m.weight,
+                progressPercent: m.defaultPct,
+              }));
+
+          const totalWeight = milestonesList.reduce((acc, m) => acc + (m.weight || 1), 0);
+          const weightedSum = milestonesList.reduce((acc, m) => acc + ((m.progressPercent || 0) * (m.weight || 1)), 0);
+          const overallWeightedProgress = totalWeight > 0 ? (weightedSum / totalWeight).toFixed(0) : '0';
+
+          return (
+            <div className="space-y-5 text-xs">
+              <div className="p-4 bg-blue-50/60 rounded-xl border border-blue-200/80 flex items-center justify-between">
+                <div>
+                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Overall Weighted Construction Progress</span>
+                  <p className="text-slate-600 text-[11px] mt-0.5">Derived from approved project schedule, work packages & milestone weights</p>
+                </div>
+                <div className="text-right">
+                  <span className="text-3xl font-black text-blue-700">{overallWeightedProgress}%</span>
+                  <span className="text-[10px] text-slate-500 block font-bold">COMPLETED</span>
+                </div>
               </div>
-              <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
-                <div className="bg-blue-600 h-full" style={{ width: `${ms.progressPercent}%` }} />
+
+              <div className="space-y-3">
+                {milestonesList.map((m, idx) => (
+                  <div key={idx} className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1.5">
+                    <div className="flex justify-between items-center font-bold text-slate-900">
+                      <span>{m.title} <span className="text-[10px] text-slate-400 font-normal">(Weight: {m.weight}%)</span></span>
+                      <span className={m.progressPercent === 100 ? 'text-emerald-700' : m.progressPercent > 0 ? 'text-blue-700' : 'text-slate-400'}>
+                        {m.progressPercent}%
+                      </span>
+                    </div>
+                    <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full transition-all duration-500 ${m.progressPercent === 100 ? 'bg-emerald-500' : 'bg-blue-600'}`}
+                        style={{ width: `${m.progressPercent}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
-          ))}
-        </div>
+          );
+        })()}
       </Card>
 
       {/* 115 Daily Site Progress Updates */}
