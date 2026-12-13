@@ -1,2 +1,3 @@
-2026/12/12-22:08:48.656 71cc Creating DB D:\website Project\LumarQI\Website\artifacts\chrome-profile-current\Default\shared_proto_db since it was missing.
-2026/12/12-22:08:48.663 71cc Reusing MANIFEST D:\website Project\LumarQI\Website\artifacts\chrome-profile-current\Default\shared_proto_db/MANIFEST-000001
+2026/12/13-10:20:14.038 5150 Reusing MANIFEST D:\website Project\LumarQI\Website\artifacts\chrome-profile-current\Default\shared_proto_db/MANIFEST-000001
+2026/12/13-10:20:14.038 5150 Recovering log #3
+2026/12/13-10:20:14.039 5150 Reusing old log D:\website Project\LumarQI\Website\artifacts\chrome-profile-current\Default\shared_proto_db/000003.log 

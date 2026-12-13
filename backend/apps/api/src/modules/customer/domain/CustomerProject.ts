@@ -428,7 +428,7 @@ customerProjectSchema.index(
 );
 
 export const CustomerProject =
-  mongoose.models.CustomerProject ||
+  (mongoose.models.CustomerProject as mongoose.Model<ICustomerProject> | undefined) ||
   mongoose.model<ICustomerProject>('CustomerProject', customerProjectSchema);
 
 export function interiorAcceptanceRevisionCondition(revision: number | undefined): Record<string, unknown> {

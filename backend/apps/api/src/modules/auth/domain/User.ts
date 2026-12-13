@@ -6,7 +6,7 @@ export interface IUser extends Document {
   pendingPhone?: string;
   password?: string;
   name: string;
-  role: 'client' | 'contractor' | 'architect' | 'admin';
+  role: 'client' | 'contractor' | 'architect' | 'admin' | 'quality_inspector' | 'government_assistant';
   status: 'pending' | 'active' | 'suspended';
   isVerified: boolean;
   createdAt: Date;
@@ -53,7 +53,7 @@ const userSchema = new Schema<IUser>(
     },
     role: {
       type: String,
-      enum: ['client', 'contractor', 'architect', 'admin'],
+      enum: ['client', 'contractor', 'architect', 'admin', 'quality_inspector', 'government_assistant'],
       default: 'client',
     },
   },
@@ -62,4 +62,4 @@ const userSchema = new Schema<IUser>(
   }
 );
 
-export const User = mongoose.models.User || mongoose.model<IUser>('User', userSchema);
+export const User = (mongoose.models.User as mongoose.Model<IUser> | undefined) || mongoose.model<IUser>('User', userSchema);

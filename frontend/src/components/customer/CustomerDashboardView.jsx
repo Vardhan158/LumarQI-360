@@ -162,16 +162,21 @@ export function CustomerDashboardView({
       const holds = Array.isArray(proj.progressionHolds) ? proj.progressionHolds : [];
 
       if (!propertyEvidenceVerified && !proj.scopeApproved && !['completed', 'cancelled', 'canceled', 'on_hold', 'on-hold', 'on hold'].includes(String(proj.status || '').toLowerCase())) {
+        const activeOwnershipDocs = (proj.ownershipDocuments || []).filter((doc) => !doc.coOwnerId && doc.verificationStatus !== 'Superseded');
+        const isSubmittedPending = activeOwnershipDocs.length > 0 && (['Pending Verification', 'Pending Review', 'Pending'].includes(proj.ownershipVerificationStatus) || activeOwnershipDocs.some((doc) => ['Pending Verification', 'Pending Review', 'Pending'].includes(doc.verificationStatus)));
+
         activeBlockers.push({
           id: `evidence-${proj._id}`,
           projectId: proj._id,
           projectName: proj.name || 'Project',
-          title: 'Missing Property Ownership Evidence',
-          description: 'Upload title deed or property ownership document to unlock feasibility review.',
-          actionOwner: 'Action Required by You',
-          ownerType: 'customer',
-          actionTab: 'requirements',
-          actionLabel: 'Upload Ownership Evidence'
+          title: isSubmittedPending ? 'Property Ownership Evidence Pending Verification' : 'Missing Property Ownership Evidence',
+          description: isSubmittedPending
+            ? 'Ownership evidence submitted — awaiting authorized reviewer verification.'
+            : 'Upload title deed or property ownership document to unlock feasibility review.',
+          actionOwner: isSubmittedPending ? 'Awaiting LumarQI Review' : 'Action Required by You',
+          ownerType: isSubmittedPending ? 'team' : 'customer',
+          actionTab: 'documents',
+          actionLabel: isSubmittedPending ? 'View Ownership Documents' : 'Upload Ownership Evidence'
         });
       }
 

@@ -39,4 +39,4 @@ const organizationSchema = new Schema<IOrganization>(
 );
 
 export const Organization =
-  mongoose.models.Organization || mongoose.model<IOrganization>('Organization', organizationSchema);
+  (mongoose.models.Organization as mongoose.Model<IOrganization> | undefined) || mongoose.model<IOrganization>('Organization', organizationSchema);

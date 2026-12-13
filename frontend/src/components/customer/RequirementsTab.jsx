@@ -58,8 +58,15 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
   const feasibilityConditions = Array.isArray(project.feasibilityConditions) ? project.feasibilityConditions : [];
   const progressionHolds = Array.isArray(project.progressionHolds) ? project.progressionHolds : [];
   const projectRevisions = Array.isArray(project.projectDetailRevisionRequests) ? project.projectDetailRevisionRequests : [];
+  const activeOwnershipDocs = ownershipDocuments.filter((doc) => !doc.coOwnerId && doc.verificationStatus !== 'Superseded');
+  const ownershipBlockerMsg = !activeOwnershipDocs.length
+    ? 'Ownership evidence is Not Submitted. Submit required ownership documents and wait for authorized review.'
+    : ['Pending Verification', 'Pending Review', 'Pending'].includes(ownershipStatus) || activeOwnershipDocs.some((doc) => ['Pending Verification', 'Pending Review', 'Pending'].includes(doc.verificationStatus))
+    ? 'Ownership evidence submitted — awaiting authorized reviewer verification.'
+    : `Ownership evidence is ${ownershipStatus}. Submit required ownership documents and wait for authorized review.`;
+
   const progressionBlockers = [
-    ...(ownershipStatus !== 'Verified' ? [`Ownership evidence is ${ownershipStatus}.`] : []),
+    ...(ownershipStatus !== 'Verified' ? [ownershipBlockerMsg] : []),
     ...coOwnerBlockers,
     ...(!['feasible', 'conditionally_feasible'].includes(feasibilityStatus) ? [`Feasibility review is ${feasibilityStatus || 'Not yet reviewed'}.`] : []),
     ...feasibilityConditions.filter((condition) => condition.status !== 'satisfied').map((condition) => `Feasibility condition: ${condition.text || 'Condition'} (${condition.status || 'open'}).`),

@@ -216,7 +216,7 @@ customerRouter.patch('/projects/:projectId/ownership-documents/:documentId/revie
     document.reviewedAt = timestamp;
     project.ownershipDocuments = documents;
     project.markModified('ownershipDocuments');
-    let previousStatus = project.ownershipVerificationStatus || 'Not Submitted';
+    let previousStatus: string = project.ownershipVerificationStatus || 'Not Submitted';
     if (document.coOwnerId) {
       const owner = (project.coOwners || []).find((entry: Record<string, unknown>) => entry.id === document.coOwnerId) as Record<string, unknown> | undefined;
       if (!owner) {
@@ -260,12 +260,12 @@ customerRouter.patch('/projects/:projectId/ownership-documents/:documentId/revie
 customerRouter.get('/feasibility-reviews', authenticate, requireRole('admin', 'architect'), async (_req: Request, res: Response): Promise<void> => {
   try {
     const role = res.locals.role as string;
-    const reviewable = { $or: [{ submissionStatus: { $in: ['submitted', 'under_review'] } }, { 'feasibilityConditions.status': 'pending_verification' }] };
+    const reviewable = { $or: [{ submissionStatus: { $in: ['submitted', 'under_review'] as const } }, { 'feasibilityConditions.status': 'pending_verification' as const }] };
     const filter = role === 'architect'
       ? { ...reviewable, feasibilityReviewerId: String(res.locals.subject) }
       : reviewable;
     const projects = await CustomerProject.find(filter).sort({ submittedAt: 1 });
-    res.json({ status: 'success', data: projects.map(toCustomerProjectResponse) });
+    res.json({ status: 'success', data: projects.map((project) => toCustomerProjectResponse(project as ICustomerProject)) });
   } catch (err: unknown) { res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load feasibility reviews' }); }
 });
 
@@ -616,8 +616,13 @@ function progressionBlockers(project: ICustomerProject): Array<{ id: string; mes
   const ownershipStatus = project.ownershipVerificationStatus || (project.titleEvidenceVerified ? 'Verified' : 'Not Submitted');
   const ownershipDocuments = (project.ownershipDocuments || []).filter((document: Record<string, unknown>) => !document.coOwnerId && document.verificationStatus !== 'Superseded');
   if (!ownershipDocuments.length || ownershipStatus !== 'Verified' || ownershipDocuments.some((document: Record<string, unknown>) => document.verificationStatus !== 'Verified')) {
-    const currentStatus = !ownershipDocuments.length ? 'Not Submitted' : ownershipStatus;
-    blockers.push({ id: 'ownership_evidence', message: `Ownership evidence is ${currentStatus}. Submit required ownership documents and wait for authorized review.` });
+    let message = `Ownership evidence is ${ownershipStatus}. Submit required ownership documents and wait for authorized review.`;
+    if (!ownershipDocuments.length) {
+      message = 'Ownership evidence is Not Submitted. Submit required ownership documents and wait for authorized review.';
+    } else if (ownershipStatus === 'Pending Verification' || ownershipStatus === 'Pending Review' || ownershipDocuments.some((doc: Record<string, unknown>) => doc.verificationStatus === 'Pending Verification' || doc.verificationStatus === 'Pending Review')) {
+      message = 'Ownership evidence submitted — awaiting authorized reviewer verification.';
+    }
+    blockers.push({ id: 'ownership_evidence', message });
   }
   if (OWNERSHIP_TYPES_REQUIRING_COOWNERS.includes(project.ownershipType as typeof OWNERSHIP_TYPES_REQUIRING_COOWNERS[number])) {
     const owners = project.coOwners || [];
@@ -2141,11 +2146,11 @@ customerRouter.get('/notifications', async (_req: Request, res: Response): Promi
       ? { notifications: { $elemMatch: { $or: [{ recipientId: String(res.locals.subject) }, { recipientRole: 'admin' }] } } }
       : { ownerId: res.locals.subject };
     const projects = await CustomerProject.find(filter).select('_id name notifications');
-    const notifications = projects.flatMap((project) => (project.notifications || [])
+    const notifications: Record<string, unknown>[] = projects.flatMap((project) => (project.notifications || [])
       .filter((notification: Record<string, unknown>) => res.locals.role === 'admin'
         ? notification.recipientId === String(res.locals.subject) || notification.recipientRole === 'admin'
         : !notification.recipientRole && (!notification.recipientId || notification.recipientId === String(res.locals.subject)))
-      .map((notification: Record<string, unknown>) => ({ ...notification, projectId: project._id.toString(), projectName: project.name })))
+      .map((notification: Record<string, unknown>) => ({ ...notification, projectId: project._id.toString(), projectName: project.name, createdAt: notification.createdAt })))
       .sort((left, right) => Date.parse(String(right.createdAt || '')) - Date.parse(String(left.createdAt || '')));
     res.json({ status: 'success', data: notifications });
   } catch (err: unknown) {

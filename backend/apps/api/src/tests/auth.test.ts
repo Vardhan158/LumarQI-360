@@ -2,6 +2,7 @@ import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
 import { User } from '../modules/auth/domain/User.js';
 import { Otp } from '../modules/auth/domain/Otp.js';
+import { OtpResendLog } from '../modules/auth/domain/OtpResendLog.js';
 import { hashOtp, hashPassword } from '../modules/auth/infrastructure/authUtils.js';
 import * as authUtils from '../modules/auth/infrastructure/authUtils.js';
 
@@ -18,6 +19,8 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.restoreAllMocks();
+  vi.spyOn(OtpResendLog, 'create').mockResolvedValue({} as never);
+  vi.spyOn(OtpResendLog, 'countDocuments').mockResolvedValue(0);
 });
 
 describe('Item 001 & Item 002 Complete Auth Regression Suite', () => {
@@ -52,7 +55,7 @@ describe('Item 001 & Item 002 Complete Auth Regression Suite', () => {
       role: 'admin',
     });
     expect(res.status).toBe(400);
-    expect(res.body.error).toContain('Invalid enum value');
+    expect(res.body.error).toContain('Invalid option');
   });
 
   it('Item 010: customer registration ignores submitted elevated role and assigns client', async () => {
@@ -198,6 +201,7 @@ describe('Item 001 & Item 002 Complete Auth Regression Suite', () => {
 
   // --- ITEM 002 OTP & VERIFICATION TESTS ---
   it('7. Registration creates unverified user, hashes OTP via HMAC, and returns unverified status without JWT token', async () => {
+    vi.spyOn(authUtils, 'deliverOtpNotification').mockResolvedValue(true);
     vi.spyOn(User, 'findOne').mockResolvedValueOnce(null as any);
     vi.spyOn(User, 'create').mockResolvedValueOnce({
       _id: '507f1f77bcf86cd799439099',
@@ -356,7 +360,7 @@ describe('Item 001 & Item 002 Complete Auth Regression Suite', () => {
 
     const sortMock = { sort: vi.fn().mockResolvedValueOnce(mockOldOtp) };
     vi.spyOn(Otp, 'findOne').mockReturnValueOnce(sortMock as any);
-    vi.spyOn(Otp, 'countDocuments').mockResolvedValueOnce(5); // 5 resends in last hour
+    vi.spyOn(OtpResendLog, 'countDocuments').mockResolvedValueOnce(5); // 5 resends in last hour
 
     const res = await request(app).post('/api/v1/auth/resend-otp').send({
       email: testUser.email,
@@ -367,6 +371,7 @@ describe('Item 001 & Item 002 Complete Auth Regression Suite', () => {
   });
 
   it('13. Resending OTP invalidates previous OTP and issues fresh OTP after cooldown', async () => {
+    vi.spyOn(authUtils, 'deliverOtpNotification').mockResolvedValue(true);
     const mockOldOtp = {
       email: testUser.email,
       purpose: 'account_verification',
@@ -381,9 +386,10 @@ describe('Item 001 & Item 002 Complete Auth Regression Suite', () => {
 
     const sortMock = { sort: vi.fn().mockResolvedValueOnce(mockOldOtp) };
     vi.spyOn(Otp, 'findOne').mockReturnValueOnce(sortMock as any);
-    vi.spyOn(Otp, 'countDocuments').mockResolvedValueOnce(2);
+    vi.spyOn(OtpResendLog, 'countDocuments').mockResolvedValueOnce(2);
     const updateManySpy = vi.spyOn(Otp, 'updateMany').mockResolvedValueOnce({ acknowledged: true, modifiedCount: 1 } as any);
     vi.spyOn(Otp, 'create').mockResolvedValueOnce({} as any);
+    const resendLogSpy = vi.spyOn(OtpResendLog, 'create').mockResolvedValueOnce({} as never);
 
     const res = await request(app).post('/api/v1/auth/resend-otp').send({
       email: testUser.email,
@@ -391,6 +397,7 @@ describe('Item 001 & Item 002 Complete Auth Regression Suite', () => {
 
     expect(res.status).toBe(200);
     expect(updateManySpy).toHaveBeenCalled(); // Previous OTPs invalidated
+    expect(resendLogSpy).toHaveBeenCalledWith(expect.objectContaining({ email: testUser.email, purpose: 'account_verification' }));
     expect(res.body.message).toContain('New verification OTP sent');
   });
 

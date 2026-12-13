@@ -83,7 +83,7 @@ organizationRouter.post('/', async (req: Request, res: Response): Promise<void> 
     const userId = res.locals.subject;
     const parseResult = createOrgSchema.safeParse(req.body);
     if (!parseResult.success) {
-      res.status(400).json({ error: parseResult.error.errors.map((e) => e.message).join(', ') });
+      res.status(400).json({ error: parseResult.error.issues.map((e) => e.message).join(', ') });
       return;
     }
 
@@ -149,7 +149,7 @@ organizationRouter.post('/:orgId/members', requireOrgMembership(['owner', 'admin
     const callerUserId = res.locals.subject;
     const parseResult = addMemberSchema.safeParse(req.body);
     if (!parseResult.success) {
-      res.status(400).json({ error: parseResult.error.errors.map((e) => e.message).join(', ') });
+      res.status(400).json({ error: parseResult.error.issues.map((e) => e.message).join(', ') });
       return;
     }
 
@@ -162,7 +162,7 @@ organizationRouter.post('/:orgId/members', requireOrgMembership(['owner', 'admin
     }
 
     const existingMember = await OrganizationMember.findOne({
-      organizationId: req.params.orgId,
+      organizationId: String(req.params.orgId),
       userId: targetUserId,
     });
 
@@ -172,7 +172,7 @@ organizationRouter.post('/:orgId/members', requireOrgMembership(['owner', 'admin
     }
 
     const newMember = await OrganizationMember.create({
-      organizationId: req.params.orgId,
+      organizationId: String(req.params.orgId),
       userId: targetUserId,
       role: role || 'member',
       status: 'active',
@@ -199,7 +199,7 @@ organizationRouter.put('/:orgId/members/:targetUserId', requireOrgMembership(['o
 
     const parseResult = updateMemberRoleSchema.safeParse(req.body);
     if (!parseResult.success) {
-      res.status(400).json({ error: parseResult.error.errors.map((e) => e.message).join(', ') });
+      res.status(400).json({ error: parseResult.error.issues.map((e) => e.message).join(', ') });
       return;
     }
 

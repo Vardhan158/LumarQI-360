@@ -295,7 +295,7 @@ export function createArchitectOnboardingRouter(onboardingService: OnboardingSer
         const parsed = updateProfileSchema.safeParse(req.body);
         if (!parsed.success) {
           res.status(400).json({
-            error: parsed.error.errors.map((e) => e.message).join(', '),
+            error: parsed.error.issues.map((e) => e.message).join(', '),
             code: 'VALIDATION_ERROR',
           });
           return;
@@ -350,7 +350,7 @@ export function createArchitectOnboardingRouter(onboardingService: OnboardingSer
         const parsed = uploadDocumentMetaSchema.safeParse(req.body);
         if (!parsed.success) {
           res.status(400).json({
-            error: parsed.error.errors.map((e) => e.message).join(', '),
+            error: parsed.error.issues.map((e) => e.message).join(', '),
             code: 'VALIDATION_ERROR',
           });
           return;
@@ -458,7 +458,7 @@ export function createArchitectOnboardingRouter(onboardingService: OnboardingSer
         const parsed = acceptEngagementSchema.safeParse(req.body);
         if (!parsed.success) {
           res.status(400).json({
-            error: parsed.error.errors.map((e) => e.message).join(', '),
+            error: parsed.error.issues.map((e) => e.message).join(', '),
             code: 'VALIDATION_ERROR',
           });
           return;
@@ -595,7 +595,7 @@ export function createAdminOnboardingRouter(onboardingService: OnboardingService
         const parsed = adminDecisionSchema.safeParse(req.body);
         if (!parsed.success) {
           res.status(400).json({
-            error: parsed.error.errors.map((e) => e.message).join(', '),
+            error: parsed.error.issues.map((e) => e.message).join(', '),
             code: 'VALIDATION_ERROR',
           });
           return;
@@ -649,7 +649,7 @@ export function createAdminOnboardingRouter(onboardingService: OnboardingService
         const parsed = updatePolicySchema.safeParse(req.body);
         if (!parsed.success) {
           res.status(400).json({
-            error: parsed.error.errors.map((e) => e.message).join(', '),
+            error: parsed.error.issues.map((e) => e.message).join(', '),
             code: 'VALIDATION_ERROR',
           });
           return;

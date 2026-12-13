@@ -267,7 +267,7 @@ export function createCustomerSelectionRouter(service: ArchitectSelectionService
         const parsed = createProjectRequestSchema.safeParse(req.body);
         if (!parsed.success) {
           res.status(400).json({
-            error: parsed.error.errors.map((e) => e.message).join(', '),
+            error: parsed.error.issues.map((e) => e.message).join(', '),
             code: 'VALIDATION_ERROR',
           });
           return;
@@ -319,7 +319,7 @@ export function createCustomerSelectionRouter(service: ArchitectSelectionService
         const parsed = uploadMetaSchema.safeParse(req.body);
         if (!parsed.success) {
           res.status(400).json({
-            error: parsed.error.errors.map((e) => e.message).join(', '),
+            error: parsed.error.issues.map((e) => e.message).join(', '),
             code: 'VALIDATION_ERROR',
           });
           return;
@@ -395,7 +395,7 @@ export function createCustomerSelectionRouter(service: ArchitectSelectionService
         const parsed = feedbackSchema.safeParse(req.body);
         if (!parsed.success) {
           res.status(400).json({
-            error: parsed.error.errors.map((e) => e.message).join(', '),
+            error: parsed.error.issues.map((e) => e.message).join(', '),
             code: 'VALIDATION_ERROR',
           });
           return;
@@ -422,7 +422,7 @@ export function createCustomerSelectionRouter(service: ArchitectSelectionService
         const parsed = feedbackSchema.safeParse(req.body);
         if (!parsed.success) {
           res.status(400).json({
-            error: parsed.error.errors.map((e) => e.message).join(', '),
+            error: parsed.error.issues.map((e) => e.message).join(', '),
             code: 'VALIDATION_ERROR',
           });
           return;
@@ -487,7 +487,7 @@ export function createCustomerSelectionRouter(service: ArchitectSelectionService
         const parsed = replacementRequestSchema.safeParse(req.body);
         if (!parsed.success) {
           res.status(400).json({
-            error: parsed.error.errors.map((e) => e.message).join(', '),
+            error: parsed.error.issues.map((e) => e.message).join(', '),
             code: 'VALIDATION_ERROR',
           });
           return;
@@ -624,7 +624,7 @@ export function createArchitectEngagementRouter(
         const parsed = reasonSchema.safeParse(req.body);
         if (!parsed.success) {
           res.status(400).json({
-            error: parsed.error.errors.map((e) => e.message).join(', '),
+            error: parsed.error.issues.map((e) => e.message).join(', '),
             code: 'DECLINE_REASON_REQUIRED',
           });
           return;
@@ -650,7 +650,7 @@ export function createArchitectEngagementRouter(
         const parsed = submitOfferSchema.safeParse(req.body);
         if (!parsed.success) {
           res.status(400).json({
-            error: parsed.error.errors.map((e) => e.message).join(', '),
+            error: parsed.error.issues.map((e) => e.message).join(', '),
             code: 'VALIDATION_ERROR',
           });
           return;
@@ -828,7 +828,7 @@ export function createAdminSelectionRouter(service: ArchitectSelectionService): 
         const parsed = replacementRequestSchema.safeParse(req.body);
         if (!parsed.success) {
           res.status(400).json({
-            error: parsed.error.errors.map((e) => e.message).join(', '),
+            error: parsed.error.issues.map((e) => e.message).join(', '),
             code: 'VALIDATION_ERROR',
           });
           return;
@@ -856,7 +856,7 @@ export function createAdminSelectionRouter(service: ArchitectSelectionService): 
         const parsed = replacementDecisionSchema.safeParse(req.body);
         if (!parsed.success) {
           res.status(400).json({
-            error: parsed.error.errors.map((e) => e.message).join(', '),
+            error: parsed.error.issues.map((e) => e.message).join(', '),
             code: 'VALIDATION_ERROR',
           });
           return;

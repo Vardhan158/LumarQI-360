@@ -9,7 +9,7 @@ function bucket(): GridFSBucket {
 
 export async function storeOwnershipFile(bytes: Buffer, storageName: string, metadata: Record<string, unknown>): Promise<string> {
   const store = bucket();
-  const upload = store.openUploadStream(storageName, { contentType: 'application/octet-stream', metadata });
+  const upload = store.openUploadStream(storageName, { metadata: { ...metadata, contentType: 'application/octet-stream' } });
   await new Promise<void>((resolve, reject) => {
     upload.once('finish', resolve);
     upload.once('error', reject);

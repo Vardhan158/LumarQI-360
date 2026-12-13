@@ -13,7 +13,7 @@ export class AuthModuleAccountLookup implements AccountLookupPort {
       email: user.email,
       mobileNumber: user.phone,
       role: user.role,
-      status: user.status,
+      status: user.status === 'pending' ? 'pending_verification' : user.status,
       emailVerified: user.isVerified,
       mobileVerified: user.isVerified,
     };

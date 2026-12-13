@@ -94,7 +94,7 @@ export class QualityInspectionService {
       if (!project) throw new Error('Project missing.');
       if (sourceDrawingPackageId && (!project.scopeApproved || project.scopeApprovalStatus !== 'approved' || !project.scopeVersion)) throw new Error('No current approved scope.');
       const { DrawingPackageModel } = await import('../../consultation-planning/infrastructure/models/DrawingPackageModel.js');
-      const filter = { ...(sourceDrawingPackageId ? { _id: sourceDrawingPackageId } : {}), tenantId: 'default-tenant', projectId, ...(sourceDrawingPackageId ? { scopeVersion: project.scopeVersion } : {}), status: 'approved', isLatest: true };
+      const filter = { ...(sourceDrawingPackageId ? { _id: sourceDrawingPackageId } : {}), tenantId: 'default-tenant', projectId, ...(sourceDrawingPackageId ? { scopeVersion: project.scopeVersion } : {}), status: 'approved' as const, isLatest: true };
       const query = DrawingPackageModel.find(filter);
       const approvedDrawings = session ? await query.session(session) : await query;
       const approvedDrawing = sourceDrawingPackageId ? approvedDrawings[0] : approvedDrawings.sort((a, b) => b.versionNumber - a.versionNumber)[0];
@@ -483,7 +483,7 @@ export class QualityInspectionService {
         certifierUserId: inspectorUserId,
         certifierName: user.name,
         certificationDate: new Date(),
-        status: 'active',
+        status: 'active' as const,
         specVersion: approvedSpecVersion,
       };
 
@@ -491,7 +491,9 @@ export class QualityInspectionService {
         ? await QualityCertificateModel.create([certData], { session })
         : await QualityCertificateModel.create(certData);
 
+      if (!createdCertDoc) throw new QualityInspectionDomainError('Certificate creation returned no record.', 500, 'CERTIFICATE_CREATION_FAILED');
       const createdCert = Array.isArray(createdCertDoc) ? createdCertDoc[0] : createdCertDoc;
+      if (!createdCert) throw new QualityInspectionDomainError('Certificate creation returned no record.', 500, 'CERTIFICATE_CREATION_FAILED');
 
       // Conditional update against expected inspection status and version (Correction 5)
       if (session) {

@@ -1,2 +1,3 @@
-2026/12/12-22:08:48.649 67dc Creating DB D:\website Project\LumarQI\Website\artifacts\chrome-profile-current\Default\shared_proto_db\metadata since it was missing.
-2026/12/12-22:08:48.653 67dc Reusing MANIFEST D:\website Project\LumarQI\Website\artifacts\chrome-profile-current\Default\shared_proto_db\metadata/MANIFEST-000001
+2026/12/13-10:20:14.035 5150 Reusing MANIFEST D:\website Project\LumarQI\Website\artifacts\chrome-profile-current\Default\shared_proto_db\metadata/MANIFEST-000001
+2026/12/13-10:20:14.036 5150 Recovering log #3
+2026/12/13-10:20:14.036 5150 Reusing old log D:\website Project\LumarQI\Website\artifacts\chrome-profile-current\Default\shared_proto_db\metadata/000003.log 

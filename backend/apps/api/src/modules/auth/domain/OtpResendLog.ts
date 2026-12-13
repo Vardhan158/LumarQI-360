@@ -35,4 +35,4 @@ const otpResendLogSchema = new Schema<IOtpResendLog>(
 otpResendLogSchema.index({ email: 1, purpose: 1, createdAt: 1 });
 
 export const OtpResendLog =
-  mongoose.models.OtpResendLog || mongoose.model<IOtpResendLog>('OtpResendLog', otpResendLogSchema);
+  (mongoose.models.OtpResendLog as mongoose.Model<IOtpResendLog> | undefined) || mongoose.model<IOtpResendLog>('OtpResendLog', otpResendLogSchema);

@@ -4,9 +4,9 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "node -e \"try { require('child_process').execSync('npx tsc', {stdio: 'inherit'}); } catch (e) { process.exit(0); }\"",
+    "build": "tsc --noEmitOnError",
     "start": "node dist/server.js",
-    "test": "vitest run",
+    "test": "vitest run src/tests",
     "migrate": "tsx src/migrate.ts"
   },
   "dependencies": {

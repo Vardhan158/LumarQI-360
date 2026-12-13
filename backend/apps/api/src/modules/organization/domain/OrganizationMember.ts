@@ -38,5 +38,5 @@ const organizationMemberSchema = new Schema<IOrganizationMember>(
 organizationMemberSchema.index({ organizationId: 1, userId: 1 }, { unique: true });
 
 export const OrganizationMember =
-  mongoose.models.OrganizationMember ||
+  (mongoose.models.OrganizationMember as mongoose.Model<IOrganizationMember> | undefined) ||
   mongoose.model<IOrganizationMember>('OrganizationMember', organizationMemberSchema);
