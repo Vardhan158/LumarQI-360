@@ -50,9 +50,7 @@ function AppRoutes() {
           isAuthenticated ? (
             <Navigate to="/dashboard" replace />
           ) : (
-            <main className="flex-1 w-full mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-64px)] py-10 px-4 sm:px-6 lg:px-8">
-              <LandingPage />
-            </main>
+            <LandingPage />
           )
         }
       />
@@ -139,7 +137,7 @@ function MainContent() {
   const isDashboard = location.pathname.startsWith('/dashboard');
 
   return (
-    <div className={`flex flex-col font-sans ${isDashboard ? 'h-screen overflow-hidden bg-slate-100' : 'min-h-screen bg-slate-950 text-slate-100'}`}>
+    <div className={`flex flex-col font-sans ${isDashboard ? 'h-screen overflow-hidden bg-slate-100' : 'min-h-screen bg-slate-950 text-slate-100 overflow-x-hidden'}`}>
       <Navbar />
       <AppRoutes />
     </div>

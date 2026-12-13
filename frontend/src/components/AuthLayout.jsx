@@ -1,6 +1,6 @@
 export function AuthLayout({ title, subtitle, children, headerAction }) {
   return (
-    <div className="w-full flex items-center justify-center font-sans mx-auto my-auto py-8">
+    <div className="w-full flex items-center justify-center font-sans mx-auto my-auto py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-[1100px] w-full grid grid-cols-1 md:grid-cols-12 bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden mx-auto">
 
         {/* Left Construction-Specific Branding Panel */}

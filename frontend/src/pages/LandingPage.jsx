@@ -25,8 +25,8 @@ export function LandingPage() {
   const navigate = useNavigate();
 
   return (
-    <div className="w-full min-h-screen bg-slate-950 text-slate-100 font-[Poppins] flex flex-col selection:bg-blue-600 selection:text-white relative">
-      {/* Construction Blueprint Blueprint Grid Pattern */}
+    <div className="w-full min-h-[calc(100vh-64px)] bg-slate-950 text-slate-100 font-[Poppins] flex flex-col selection:bg-blue-600 selection:text-white relative overflow-x-hidden">
+      {/* Construction Blueprint Grid Pattern */}
       <div className="fixed inset-0 bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:3rem_3rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-40 pointer-events-none z-0"></div>
 
       {/* Background Decorative Glows */}
@@ -37,7 +37,7 @@ export function LandingPage() {
       </div>
 
       {/* Main Content Viewport */}
-      <div className="relative z-10 flex-1 flex flex-col justify-between max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 gap-12 sm:gap-16">
+      <div className="relative z-10 flex-1 flex flex-col justify-between max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 gap-12 sm:gap-16">
 
         {/* Top Hero Section */}
         <section className="flex flex-col items-center text-center pt-4 sm:pt-8 max-w-4xl mx-auto space-y-6">

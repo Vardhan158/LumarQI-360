@@ -16,7 +16,7 @@ export function Navbar() {
   };
 
   return (
-    <header className="app-navbar bg-white/90 backdrop-blur-md sticky top-0 z-50 border-b border-slate-200 shadow-xs flex flex-col justify-center [&_.font-black]:font-bold [&_.font-bold]:font-semibold" style={{ height: '64px', paddingLeft: '24px', paddingRight: '24px' }}>
+    <header className="app-navbar bg-white/90 backdrop-blur-md sticky top-0 z-50 border-b border-slate-200 shadow-xs flex flex-col justify-center px-4 sm:px-6 lg:px-8 [&_.font-black]:font-bold [&_.font-bold]:font-semibold" style={{ height: '64px' }}>
       <div className="max-w-[1600px] w-full mx-auto flex items-center justify-between h-full">
 
         {/* Brand & Logo - Clicking navigates to Login */}
