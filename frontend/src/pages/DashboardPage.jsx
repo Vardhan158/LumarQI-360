@@ -20,7 +20,7 @@ import { FeasibilityReviewPanel } from '../components/customer/FeasibilityReview
 import { NotificationsPanel } from '../components/customer/NotificationsPanel';
 import { Button } from '../components/Button';
 import { InputField } from '../components/InputField';
-import { AREA_UNITS, DIMENSION_UNITS, INTENDED_USES, OWNERSHIP_TYPES, PLOT_SHAPES, PROPERTY_TYPES } from '../config/projectCategories';
+import { AREA_UNITS, DIMENSION_UNITS, INTENDED_USES, OWNERSHIP_TYPES, PLOT_SHAPES, PROPERTY_TYPES, PROJECT_CATEGORIES } from '../config/projectCategories';
 import { Grid2x2, Building2, Handshake, ClipboardCheck, CreditCard, Folder, Bell, Headset, UserRound, ClipboardList, ChevronLeft, Menu, X, ChevronDown, Check } from 'lucide-react';
 
 function DashboardIcon({ name }) {
@@ -311,9 +311,11 @@ export function DashboardPage() {
   const [createIdempotencyKey, setCreateIdempotencyKey] = useState(null);
   const [newProjectData, setNewProjectData] = useState({
     name: '',
+    category: 'New Construction',
     propertyType: '',
     intendedUse: '',
     ownershipType: '',
+    existingConstructionDetails: '',
     address: { addressLine1: '', addressLine2: '', country: '', stateProvince: '', city: '', postalCode: '' },
     plotShape: '', plotLength: '', plotWidth: '', dimensionUnit: '', totalPlotArea: '', areaUnit: '',
     totalBudget: '', currency: '', expectedStartDate: '', expectedCompletionDate: '', projectDescription: '', projectObjectives: '',
@@ -1216,6 +1218,15 @@ export function DashboardPage() {
                 error={createFieldErrors.name}
               />
               <InputField
+                label="Project Category"
+                type="select"
+                options={[{ value: '', label: 'Select a project category' }, ...PROJECT_CATEGORIES]}
+                value={newProjectData.category}
+                onChange={(e) => setNewProjectData((prev) => ({ ...prev, category: e.target.value }))}
+                required
+                error={createFieldErrors.category}
+              />
+              <InputField
                 label="Property Type"
                 type="select"
                 options={[{ value: '', label: 'Select a property type' }, ...PROPERTY_TYPES]}
@@ -1226,6 +1237,15 @@ export function DashboardPage() {
               />
               <InputField label="Intended Use" type="select" options={[{ value: '', label: 'Select intended use' }, ...INTENDED_USES]} value={newProjectData.intendedUse} onChange={(event) => setNewProjectData((prev) => ({ ...prev, intendedUse: event.target.value }))} required error={createFieldErrors.intendedUse} />
               <InputField label="Ownership Type" type="select" options={[{ value: '', label: 'Select ownership type' }, ...OWNERSHIP_TYPES]} value={newProjectData.ownershipType} onChange={(event) => setNewProjectData((prev) => ({ ...prev, ownershipType: event.target.value }))} required error={createFieldErrors.ownershipType} />
+              {(newProjectData.category?.includes('Renovation') || newProjectData.propertyType?.includes('Renovation')) && (
+                <InputField
+                  label="Existing Construction Details (Renovation / Remodeling)"
+                  type="textarea"
+                  placeholder="Describe existing structures, age, or demolition scope"
+                  value={newProjectData.existingConstructionDetails}
+                  onChange={(e) => setNewProjectData((prev) => ({ ...prev, existingConstructionDetails: e.target.value }))}
+                />
+              )}
               <PlotFields value={newProjectData} onChange={(update) => setNewProjectData((prev) => update(prev))} errors={createFieldErrors} />
               <AddressFields value={newProjectData.address} onChange={(update) => setNewProjectData((prev) => ({ ...prev, address: update(prev.address) }))} errors={createFieldErrors} />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

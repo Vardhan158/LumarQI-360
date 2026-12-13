@@ -1,3 +1,10 @@
+export const PROJECT_CATEGORIES = [
+  { value: 'New Construction', label: 'New Construction' },
+  { value: 'Renovation & Remodeling', label: 'Renovation & Remodeling' },
+  { value: 'Commercial Fit-Out', label: 'Commercial Fit-Out' },
+  { value: 'Turnkey Civil Execution', label: 'Turnkey Civil Execution' },
+];
+
 export const PROPERTY_TYPES = [
   { value: 'Residential Villa', label: 'Residential Villa' },
   { value: 'Commercial Office', label: 'Commercial Office' },
