@@ -3,22 +3,22 @@ import { Button } from '../components/Button';
 import { Building2, ShieldCheck, FileCheck, Layers, ArrowRight, CheckCircle2, Zap, Sparkles, HardHat, Landmark, CreditCard, Ruler, Compass, Hammer, Truck, Activity, CheckCircle, GitFork } from 'lucide-react';
 
 const checkpoints = [
-  { id: 'CP-01', title: 'Registration, OTP & Auth', desc: 'Secure HttpOnly auth, SMS OTP verification & RBAC role provisioning.', category: 'Onboarding' },
-  { id: 'CP-02', title: 'Customer Profile & Brief', desc: 'Property brief definition, land plot dimensions & owner identity setup.', category: 'Onboarding' },
-  { id: 'CP-03', title: 'Requirements & Feasibility', desc: 'Title deed evidence, co-owner authorization & architect feasibility gate.', category: 'Scope' },
-  { id: 'CP-04', title: 'Architect Selection', desc: 'Credentials review, proposal comparison & architect engagement signoff.', category: 'Selection' },
-  { id: 'CP-05', title: 'Contractor Selection', desc: 'General contractor bidding, rate comparison & engagement contracts.', category: 'Selection' },
+  { id: 'CP-01', title: 'Registration & Login', desc: 'Secure login, mobile OTP verification & role setup.', category: 'Onboarding' },
+  { id: 'CP-02', title: 'Customer Profile & Brief', desc: 'Property brief definition, plot dimensions & owner identity setup.', category: 'Onboarding' },
+  { id: 'CP-03', title: 'Requirements & Feasibility', desc: 'Land title deed verification, co-owner authorization & feasibility check.', category: 'Scope' },
+  { id: 'CP-04', title: 'Architect Selection', desc: 'Architect credentials review, proposal comparison & engagement signoff.', category: 'Selection' },
+  { id: 'CP-05', title: 'Contractor Selection', desc: 'General contractor bidding, rate comparison & construction contracts.', category: 'Selection' },
   { id: 'CP-06', title: 'Consultation & Planning', desc: 'Site survey, initial consultation appointments & planning alignment.', category: 'Planning' },
-  { id: 'CP-07', title: 'Design & Scope Lock', desc: 'Versioned architectural CAD blueprints, structural RFIs & baseline lock.', category: 'Design' },
-  { id: 'CP-08', title: 'Govt Approvals & Permits', desc: 'Municipal building sanctions, NOC clearances & statutory work-hold gates.', category: 'Permits' },
-  { id: 'CP-09', title: 'BOQ & Budget Approval', desc: 'Bill of Quantities (BOQ), line-item cost estimation & commercial signoff.', category: 'Commercial' },
-  { id: 'CP-10', title: 'Material Procurement', desc: 'Material requisitions, purchase orders, substitution approvals & receipts.', category: 'Procurement' },
-  { id: 'CP-11', title: 'Construction Execution', desc: 'Work breakdown structure (WBS), daily site logs & milestone progress.', category: 'Execution' },
-  { id: 'CP-12', title: 'Quality & Defect QA/QC', desc: 'Independent inspection checklists, Non-Conformance Reports (NCR) & rectifications.', category: 'Quality' },
+  { id: 'CP-07', title: '3D Design & Scope Lock', desc: 'Architectural CAD blueprints, technical design reviews & scope finalization.', category: 'Design' },
+  { id: 'CP-08', title: 'Govt Approvals & Permits', desc: 'Municipal building plan approvals, NOC clearances & statutory work-holds.', category: 'Permits' },
+  { id: 'CP-09', title: 'Budget & Cost Approval', desc: 'Bill of Quantities (itemized material/cost breakdown) & budget lock.', category: 'Commercial' },
+  { id: 'CP-10', title: 'Material Procurement', desc: 'Material requisitions, purchase orders, quality substitution approvals & receipts.', category: 'Procurement' },
+  { id: 'CP-11', title: 'Construction Monitoring', desc: 'Work breakdown activity schedule, daily site logs & milestone progress.', category: 'Execution' },
+  { id: 'CP-12', title: 'Quality & Defect Control', desc: 'Independent inspection checklists, defect issue reporting & rectifications.', category: 'Quality' },
   { id: 'CP-13', title: 'Interior Design & Finish', desc: 'Room-by-room architectural specifications, finish selection & snagging.', category: 'Interior' },
-  { id: 'CP-14', title: 'Payments & Reconcile', desc: 'Milestone escrow billing, tax invoices, dispute holds & payment reconciliation.', category: 'Finance' },
-  { id: 'CP-15', title: 'Completion & Handover', desc: 'Final occupancy certificates, asset transfer & digital twin handover.', category: 'Handover' },
-  { id: 'CP-16', title: 'Warranty & Support', desc: 'Post-handover warranty defect claims, engineering support & production audit.', category: 'Warranty' },
+  { id: 'CP-14', title: 'Payments & Reconciliation', desc: 'Milestone escrow billing, tax invoices, dispute holds & payment records.', category: 'Finance' },
+  { id: 'CP-15', title: 'Completion & Handover', desc: 'Final occupancy certificates, property transfer & digital twin handover.', category: 'Handover' },
+  { id: 'CP-16', title: 'Warranty & Support', desc: 'Post-handover warranty defect claims, engineering support & audit.', category: 'Warranty' },
 ];
 
 export function LandingPage() {
@@ -40,22 +40,22 @@ export function LandingPage() {
       <div className="relative z-10 flex-1 flex flex-col justify-between max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 gap-12 sm:gap-16">
 
         {/* Top Hero Section */}
-        <section className="flex flex-col items-center text-center pt-4 sm:pt-8 max-w-4xl mx-auto space-y-6">
+        <section className="flex flex-col items-center text-center pt-6 sm:pt-10 max-w-5xl mx-auto space-y-6">
           {/* Construction Announcement Badge */}
           <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs sm:text-sm font-bold tracking-wide backdrop-blur-md shadow-xs">
-            <HardHat size={16} className="text-amber-400 animate-bounce" />
-            <span>Enterprise Heavy Civil & Architecture OS</span>
+            <HardHat size={16} className="text-amber-400" />
+            <span>Enterprise Construction & Turnkey Project Platform</span>
             <span className="hidden sm:inline-block px-2 py-0.5 bg-blue-500/20 text-blue-300 text-[10px] uppercase rounded-md font-bold">Build360 v2.0</span>
           </div>
 
           {/* Main Construction Headline */}
-          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-white leading-[1.1]">
-            Turnkey Construction & <span className="bg-gradient-to-r from-blue-400 via-indigo-300 to-blue-500 bg-clip-text text-transparent">BIM Quality Control</span>
+          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.15] max-w-4xl mx-auto">
+            Turnkey Construction & <span className="bg-gradient-to-r from-blue-400 via-indigo-200 to-sky-400 bg-clip-text text-transparent">Digital Quality Control</span>
           </h1>
 
           {/* Subtitle */}
-          <p className="text-base sm:text-xl text-slate-400 max-w-2xl font-normal leading-relaxed">
-            Real-time CAD blueprint versioning, municipal permit clearances, automated BOQ reconciliation, and autonomous civil inspection gates in one unified platform.
+          <p className="text-sm sm:text-lg text-slate-300 max-w-2xl font-normal leading-relaxed">
+            Architectural 3D blueprint review, municipal building permits, itemized budget tracking (BOQ), and independent site quality checks — all in one simple portal for property owners.
           </p>
 
           {/* Call to Action Buttons */}
@@ -88,28 +88,28 @@ export function LandingPage() {
                 <Landmark size={20} className="text-blue-400 shrink-0" />
                 <span>100%</span>
               </div>
-              <div className="text-slate-400 text-xs mt-0.5">Statutory Permitting</div>
+              <div className="text-slate-400 text-xs mt-0.5">Government Permits</div>
             </div>
             <div className="p-3 bg-slate-900/40 rounded-xl border border-slate-800/60">
               <div className="text-xl sm:text-2xl font-black text-white flex items-center sm:justify-center gap-1">
                 <Ruler size={20} className="text-blue-400 shrink-0" />
-                <span>Real-Time</span>
+                <span>Transparent</span>
               </div>
-              <div className="text-slate-400 text-xs mt-0.5">BOQ Reconciliation</div>
+              <div className="text-slate-400 text-xs mt-0.5">Itemized BOQ Estimates</div>
             </div>
             <div className="p-3 bg-slate-900/40 rounded-xl border border-slate-800/60">
               <div className="text-xl sm:text-2xl font-black text-white flex items-center sm:justify-center gap-1">
                 <ShieldCheck size={20} className="text-emerald-400 shrink-0" />
-                <span>Zero-NCR</span>
+                <span>Zero-Defect</span>
               </div>
-              <div className="text-slate-400 text-xs mt-0.5">Civil Quality Gates</div>
+              <div className="text-slate-400 text-xs mt-0.5">Verified Quality Checks</div>
             </div>
             <div className="p-3 bg-slate-900/40 rounded-xl border border-slate-800/60">
               <div className="text-xl sm:text-2xl font-black text-white flex items-center sm:justify-center gap-1">
                 <Building2 size={20} className="text-indigo-400 shrink-0" />
-                <span>16 CP</span>
+                <span>16 Steps</span>
               </div>
-              <div className="text-slate-400 text-xs mt-0.5">Customer Journey Atlas</div>
+              <div className="text-slate-400 text-xs mt-0.5">Turnkey Project Journey</div>
             </div>
           </div>
         </section>
@@ -185,20 +185,20 @@ export function LandingPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
             <div className="p-4 bg-slate-950/60 rounded-xl border border-slate-800/80 space-y-2">
               <div className="flex items-center justify-between text-slate-400 font-medium">
-                <span>BIM Model v2.4</span>
-                <span className="text-emerald-400 font-bold">Passed</span>
+                <span>3D Blueprints</span>
+                <span className="text-emerald-400 font-bold">Approved</span>
               </div>
-              <h4 className="font-bold text-white text-sm">Structural CAD & MEP Coordination</h4>
-              <p className="text-slate-400 text-[11px]">Architectural drawings and 3D spatial collision checks validated across engineering disciplines.</p>
+              <h4 className="font-bold text-white text-sm">Architectural & Structural Drawings</h4>
+              <p className="text-slate-400 text-[11px]">Architectural floor plans, 3D design models, and electrical/plumbing layouts verified by licensed professionals.</p>
             </div>
 
             <div className="p-4 bg-slate-950/60 rounded-xl border border-slate-800/80 space-y-2">
               <div className="flex items-center justify-between text-slate-400 font-medium">
-                <span>Checkpoint 8 Gate</span>
+                <span>Quality Checkpoints</span>
                 <span className="text-emerald-400 font-bold">Verified</span>
               </div>
-              <h4 className="font-bold text-white text-sm">Civil Quality & Concrete Pouring QA</h4>
-              <p className="text-slate-400 text-[11px]">Independent QA/QC inspection checklists & Non-Conformance Reports (NCR) reconciled.</p>
+              <h4 className="font-bold text-white text-sm">Site Inspections & Defect Resolution</h4>
+              <p className="text-slate-400 text-[11px]">Independent QA/QC site inspection checklists, concrete strength tests, and verified defect fixes.</p>
             </div>
 
             <div className="p-4 bg-slate-950/60 rounded-xl border border-slate-800/80 space-y-2">
@@ -206,8 +206,8 @@ export function LandingPage() {
                 <span>Municipal Clearances</span>
                 <span className="text-blue-400 font-bold">Approved</span>
               </div>
-              <h4 className="font-bold text-white text-sm">Building Permits & Statutory Work-Holds</h4>
-              <p className="text-slate-400 text-[11px]">Municipal building plan approval, environmental clearances & statutory safety certificates on record.</p>
+              <h4 className="font-bold text-white text-sm">Building Permits & Government Clearances</h4>
+              <p className="text-slate-400 text-[11px]">Municipal building plan sanctions, environmental NOCs, and statutory safety certificates on record.</p>
             </div>
           </div>
         </section>
