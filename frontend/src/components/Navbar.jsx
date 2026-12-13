@@ -1,10 +1,12 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Button } from './Button';
-import { Building2, LogOut } from 'lucide-react';
+import { Building2, LogOut, Grid2x2, Handshake, ShieldCheck, LogIn, ArrowRight } from 'lucide-react';
 
 export function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const getRoleBadgeStyle = (role) => {
     switch (role) {
@@ -15,12 +17,16 @@ export function Navbar() {
     }
   };
 
+  const handleNavClick = (navId) => {
+    navigate(`/dashboard?nav=${navId}`);
+  };
+
   return (
-    <header className="app-navbar bg-white/90 backdrop-blur-md sticky top-0 z-50 border-b border-slate-200 shadow-xs flex flex-col justify-center px-4 sm:px-6 lg:px-8 [&_.font-black]:font-bold [&_.font-bold]:font-semibold" style={{ height: '64px' }}>
+    <header className="app-navbar bg-white/95 backdrop-blur-md sticky top-0 z-50 border-b border-slate-200 shadow-xs flex flex-col justify-center px-4 sm:px-6 lg:px-8 [&_.font-black]:font-bold [&_.font-bold]:font-semibold" style={{ height: '64px' }}>
       <div className="max-w-[1600px] w-full mx-auto flex items-center justify-between h-full">
 
-        {/* Brand & Logo - Clicking navigates to Login */}
-        <Link to="/" className="flex items-center gap-3 cursor-pointer group">
+        {/* Brand & Logo */}
+        <Link to="/" className="flex items-center gap-3 cursor-pointer group shrink-0">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-blue-600/20 group-hover:scale-105 transition-transform">
             <Building2 size={18} />
           </div>
@@ -36,21 +42,91 @@ export function Navbar() {
           </div>
         </Link>
 
+        {/* Center Meaningful Navigation Links */}
+        <nav className="hidden md:flex items-center gap-1 lg:gap-2 text-xs font-semibold text-slate-600">
+          {isAuthenticated ? (
+            <>
+              <button
+                type="button"
+                onClick={() => handleNavClick('dashboard')}
+                className={`px-3 py-2 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  location.search.includes('nav=dashboard') || (!location.search.includes('nav=') && location.pathname === '/dashboard') ? 'text-blue-600 bg-blue-50 font-bold' : 'hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                <Grid2x2 size={14} />
+                <span>Dashboard</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNavClick('my_projects')}
+                className={`px-3 py-2 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  location.search.includes('nav=my_projects') ? 'text-blue-600 bg-blue-50 font-bold' : 'hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                <Building2 size={14} />
+                <span>My Projects</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNavClick('providers')}
+                className={`px-3 py-2 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  location.search.includes('nav=providers') ? 'text-blue-600 bg-blue-50 font-bold' : 'hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                <Handshake size={14} />
+                <span>Service Directory</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNavClick('support')}
+                className={`px-3 py-2 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  location.search.includes('nav=support') ? 'text-blue-600 bg-blue-50 font-bold' : 'hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                <ShieldCheck size={14} />
+                <span>Support & Handover</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <Link to="/" className="px-3.5 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors">
+                Turnkey Process
+              </Link>
+              <Link to="/" className="px-3.5 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors">
+                8-Role Ecosystem
+              </Link>
+              <Link to="/" className="px-3.5 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors">
+                Quality & Compliance
+              </Link>
+            </>
+          )}
+        </nav>
+
         {/* Right Status & User Profile */}
-        <div className="flex items-center gap-4 sm:gap-6">
-          {isAuthenticated && user && (
-            <div className="app-navbar__account flex items-center gap-4 pl-5">
+        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+          {isAuthenticated && user ? (
+            <div className="app-navbar__account flex items-center gap-3">
               <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-md shadow-blue-600/20 ring-2 ring-blue-100 shrink-0">
                 {user.name?.charAt(0).toUpperCase() || 'U'}
               </div>
               <div className="hidden sm:flex flex-col text-left justify-center">
-                <span className="text-sm font-bold text-slate-900 leading-none">{user.name}</span>
-                <span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full border w-fit mt-1 leading-none ${getRoleBadgeStyle(user.role)}`}>
+                <span className="text-xs font-bold text-slate-900 leading-none">{user.name}</span>
+                <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full border w-fit mt-0.5 leading-none ${getRoleBadgeStyle(user.role)}`}>
                   {user.role}
                 </span>
               </div>
-              <Button variant="outline" size="small" onClick={logout} className="app-navbar__signout ml-0 min-h-10 gap-1.5 px-4" icon={<LogOut size={14} />}>
+              <Button variant="outline" size="small" onClick={logout} className="app-navbar__signout gap-1.5 min-h-9 px-3 text-xs" icon={<LogOut size={14} />}>
                 Sign Out
+              </Button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2.5">
+              <Button variant="outline" size="small" onClick={() => navigate('/login')} className="min-h-9 px-3.5 text-xs font-bold" icon={<LogIn size={14} />}>
+                Sign In
+              </Button>
+              <Button variant="primary" size="small" onClick={() => navigate('/register')} className="min-h-9 px-3.5 text-xs font-bold shadow-md shadow-blue-600/20">
+                <span>Get Started</span>
+                <ArrowRight size={14} className="ml-1" />
               </Button>
             </div>
           )}

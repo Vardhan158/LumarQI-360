@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/Button';
+import { Footer } from '../components/Footer';
 import { Building2, ShieldCheck, FileCheck, Layers, ArrowRight, CheckCircle2, Zap, Sparkles, HardHat, Landmark, CreditCard, Ruler, Compass, Hammer, Truck, Activity, CheckCircle, GitFork } from 'lucide-react';
 
 const projectPhases = [
@@ -318,14 +319,8 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Footer Bar */}
-        <footer className="pt-8 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 font-medium">
-          <div className="flex items-center gap-2">
-            <Building2 size={16} className="text-blue-500" />
-            <span>LumarQI Build360 Enterprise Construction Platform</span>
-          </div>
-          <div>© 2026 LumarQI Technologies Inc. • All Rights Reserved</div>
-        </footer>
+        {/* Enterprise Footer */}
+        <Footer variant="dark" />
 
       </div>
     </div>

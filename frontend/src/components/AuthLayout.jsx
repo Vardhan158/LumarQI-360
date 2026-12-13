@@ -71,7 +71,13 @@ export function AuthLayout({ title, subtitle, children, headerAction }) {
 
           <div className="border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 font-medium" style={{ marginTop: '24px', paddingTop: '24px' }}>
             <span>© 2026 LumarQI Technologies Inc.</span>
-            <span>Secure Enterprise Authentication</span>
+            <div className="flex items-center gap-3">
+              <span className="hover:text-slate-600 transition-colors cursor-pointer">Privacy Policy</span>
+              <span>•</span>
+              <span className="hover:text-slate-600 transition-colors cursor-pointer">Terms of Service</span>
+              <span>•</span>
+              <span className="hover:text-slate-600 transition-colors cursor-pointer">Support</span>
+            </div>
           </div>
         </div>
 
