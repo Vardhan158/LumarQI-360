@@ -664,21 +664,23 @@ export function CustomerDashboardView({
               </span>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="max-h-[360px] overflow-y-auto pr-1 space-y-2.5">
               {upcomingActivities.map((activity) => (
-                <div key={activity.id} style={{ padding: '20px' }} className="bg-slate-50 border border-slate-200 rounded-lg flex flex-wrap justify-between gap-3">
-                  <div>
-                    <h3 className="font-bold text-slate-900 mb-1">{activity.title}</h3>
-                    <p className="text-sm text-slate-600 mb-1">{activity.projectName}</p>
-                    <p className="text-xs text-slate-500">
-                      {activity.revisedDueDate ? `Original date: ${activity.dueDate || 'Unavailable'} · Revised date: ${activity.revisedDueDate}` : `Scheduled: ${activity.dueDate || 'Unavailable'}`}
+                <div key={activity.id} style={{ padding: '12px 16px' }} className="bg-slate-50/70 border border-slate-200/80 rounded-xl text-xs flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <h4 className="font-bold text-slate-900 text-xs truncate">{activity.title}</h4>
+                      <span className="text-[10px] text-slate-400 font-medium truncate">· {activity.projectName}</span>
+                    </div>
+                    <p className="text-[11px] text-slate-500">
+                      {activity.revisedDueDate ? `Original: ${activity.dueDate || 'n/a'} · Revised: ${activity.revisedDueDate}` : `Scheduled: ${activity.dueDate || 'n/a'}`}
                     </p>
-                    {activity.delayReason && <p className="text-xs text-amber-800 mt-2">Delay reason: {activity.delayReason}</p>}
+                    {activity.delayReason && <p className="text-[11px] text-amber-800 font-medium">Delay reason: {activity.delayReason}</p>}
                   </div>
-                  <div className="flex items-start gap-2">
-                    <span className="text-xs text-slate-600 capitalize">{typeof activity.status === 'string' ? activity.status.replaceAll('_', ' ') : 'Status unavailable'}</span>
+                  <div className="flex items-start gap-2 shrink-0">
+                    <span className="text-[11px] text-slate-600 capitalize">{typeof activity.status === 'string' ? activity.status.replaceAll('_', ' ') : 'Status unavailable'}</span>
                     {(activity.isOverdue || activity.isDelayed) && (
-                      <span className="px-2 py-1 rounded bg-amber-100 text-amber-800 text-xs font-semibold">
+                      <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold uppercase tracking-wider">
                         {activity.isOverdue ? 'Overdue' : 'Delayed'}
                       </span>
                     )}
@@ -699,25 +701,25 @@ export function CustomerDashboardView({
               <span className="text-[11px] text-slate-400 mt-0.5">Project updates will be logged here</span>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="max-h-[360px] overflow-y-auto pr-1 space-y-2.5">
               {recentActivities.filter(Boolean).map((activity, index) => {
                 const timestampValueIsSupported = typeof activity.timestamp === 'string' || typeof activity.timestamp === 'number';
                 const rawTimestamp = timestampValueIsSupported && activity.timestamp !== '' ? new Date(activity.timestamp) : null;
                 const timestampValid = rawTimestamp && !Number.isNaN(rawTimestamp.getTime());
                 return (
-                  <div key={activity.id || `activity-${index}`} style={{ padding: '20px' }} className="bg-slate-50 border border-slate-200 rounded-lg">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div>
-                        <h3 className="font-bold text-slate-900 mb-1">{activity.projectName || 'Project name unavailable'}</h3>
-                        <p className="text-sm text-slate-700 mb-1">{activity.action || 'Activity details unavailable'}</p>
-                        <p className="text-xs text-slate-500">{activity.description || 'Description unavailable'}</p>
-                      </div>
+                  <div key={activity.id || `activity-${index}`} style={{ padding: '12px 16px' }} className="bg-slate-50/70 border border-slate-200/80 rounded-xl text-xs space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-slate-900 text-xs truncate">{activity.projectName || 'Project'}</span>
                       {timestampValid ? (
-                        <time className="text-xs font-medium text-slate-500" dateTime={rawTimestamp.toISOString()}>
-                          {rawTimestamp.toLocaleString()}
+                        <time className="text-[10px] font-medium text-slate-400 shrink-0" dateTime={rawTimestamp.toISOString()}>
+                          {rawTimestamp.toLocaleDateString()} · {rawTimestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </time>
-                      ) : <span className="text-xs font-medium text-slate-500">Time unavailable</span>}
+                      ) : <span className="text-[10px] text-slate-400">Time n/a</span>}
                     </div>
+                    <p className="text-slate-800 font-semibold text-xs leading-snug">{activity.action || 'Activity details'}</p>
+                    {activity.description && activity.description !== activity.action && (
+                      <p className="text-slate-500 text-[11px] truncate">{activity.description}</p>
+                    )}
                   </div>
                 );
               })}
