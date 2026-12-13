@@ -508,34 +508,32 @@ export function CustomerDashboardView({
                 <span className="text-[11px] text-slate-400 mt-0.5">All customer and team tasks are up to date</span>
               </div>
             ) : (
-              <div className="space-y-3 text-xs">
+              <div className="max-h-[320px] overflow-y-auto pr-1 space-y-2.5 text-xs">
                 {allPendingActionItems.map((item) => (
                   <div
                     key={item.id}
-                    style={{ padding: '16px' }}
-                    className={`border rounded-xl flex flex-col justify-between gap-3 transition-all ${
+                    className={`p-3 rounded-xl border flex items-center justify-between gap-3 transition-all ${
                       item.isCustomerAction
-                        ? 'bg-amber-50/80 border-amber-200/90 hover:bg-amber-50'
-                        : 'bg-blue-50/50 border-blue-200/80 hover:bg-blue-50'
+                        ? 'bg-amber-50/70 border-amber-200/80 hover:bg-amber-50'
+                        : 'bg-blue-50/40 border-blue-200/60 hover:bg-blue-50'
                     }`}
                   >
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <span className={`px-2 py-0.5 text-[9px] font-bold rounded uppercase tracking-wider ${
-                          item.isCustomerAction ? 'bg-amber-200/80 text-amber-900' : 'bg-blue-200/80 text-blue-900'
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className={`px-1.5 py-0.5 text-[9px] font-bold rounded uppercase tracking-wider ${
+                          item.isCustomerAction ? 'bg-amber-200/80 text-amber-900' : 'bg-blue-200/70 text-blue-900'
                         }`}>
-                          {item.ownerLabel}
+                          {item.isCustomerAction ? 'Your Action' : 'Team Task'}
                         </span>
-                        <span className="font-bold text-slate-600 text-[11px] truncate max-w-[140px]">{item.projectName}</span>
+                        <span className="font-bold text-slate-500 text-[10px] truncate">{item.projectName}</span>
                       </div>
-                      <strong className="block text-slate-900 font-bold text-xs">{item.title}</strong>
-                      <span className="text-slate-600 text-[11px] block leading-relaxed">{item.subtitle}</span>
+                      <h4 className="font-bold text-slate-900 text-xs truncate">{item.title}</h4>
                     </div>
 
                     <Button
                       size="small"
                       variant={item.isCustomerAction ? 'primary' : 'outline'}
-                      className="w-full text-xs min-h-[34px] mt-1"
+                      className="whitespace-nowrap text-xs px-3 min-h-[32px] shrink-0"
                       onClick={() => {
                         if (item.approvalObj) {
                           onOpenApproval(item.approvalObj);
@@ -545,7 +543,7 @@ export function CustomerDashboardView({
                         }
                       }}
                     >
-                      <span className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1">
                         <span>{item.actionLabel}</span>
                         <ArrowRight size={12} className="shrink-0" />
                       </span>
