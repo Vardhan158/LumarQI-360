@@ -1,5 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
-import { INTENDED_USES, OWNERSHIP_TYPES, PROPERTY_TYPES, IntendedUse, PropertyType } from './projectCategories.js';
+import { INTENDED_USES, OWNERSHIP_TYPES, PROJECT_CATEGORIES, PROPERTY_TYPES, IntendedUse, PropertyType } from './projectCategories.js';
 
 export interface IBid {
   id: string;
@@ -158,6 +158,8 @@ export interface ICustomerProject extends Document {
   idempotencyKey?: string;
   idempotencyPayloadHash?: string;
   name: string;
+  category?: typeof PROJECT_CATEGORIES[number];
+  existingConstructionDetails?: string;
   propertyType?: PropertyType;
   intendedUse?: IntendedUse;
   ownershipType?: typeof OWNERSHIP_TYPES[number];
@@ -277,6 +279,8 @@ const customerProjectSchema = new Schema<ICustomerProject>(
     idempotencyKey: { type: String, immutable: true, select: false },
     idempotencyPayloadHash: { type: String, immutable: true, select: false },
     name: { type: String, required: function(this: ICustomerProject) { return this.status !== 'draft'; }, trim: true },
+    category: { type: String, enum: PROJECT_CATEGORIES },
+    existingConstructionDetails: { type: String, trim: true },
     propertyType: { type: String, enum: PROPERTY_TYPES },
     intendedUse: { type: String, enum: INTENDED_USES },
     ownershipType: { type: String, enum: OWNERSHIP_TYPES },

@@ -1,3 +1,10 @@
+export const PROJECT_CATEGORIES = [
+  'New Construction',
+  'Renovation & Remodeling',
+  'Commercial Fit-Out',
+  'Turnkey Civil Execution',
+] as const;
+
 export const PROPERTY_TYPES = [
   'Residential Villa',
   'Commercial Office',

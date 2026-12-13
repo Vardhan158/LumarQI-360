@@ -17,13 +17,17 @@ export function Navbar() {
     }
   };
 
+  const getRoleLabel = (role) => ['client', 'customer'].includes(String(role || '').toLowerCase())
+    ? 'Customer / Property Owner'
+    : role;
+
   const handleNavClick = (navId) => {
     navigate(`/dashboard?nav=${navId}`);
   };
 
   return (
-    <header className="app-navbar bg-white/95 backdrop-blur-md sticky top-0 z-50 border-b border-slate-200 shadow-xs flex flex-col justify-center px-4 sm:px-6 lg:px-8 [&_.font-black]:font-bold [&_.font-bold]:font-semibold" style={{ height: '64px' }}>
-      <div className="max-w-[1600px] w-full mx-auto flex items-center justify-between h-full">
+    <header className="app-navbar fixed inset-x-0 top-0 z-50 w-full bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs flex flex-col justify-center px-4 sm:px-6 lg:px-8 [&_.font-black]:font-bold [&_.font-bold]:font-semibold" style={{ height: '64px' }}>
+      <div className="max-w-[1440px] w-full mx-auto flex items-center justify-between h-full">
 
         {/* Brand & Logo */}
         <Link to="/" className="flex items-center gap-3 cursor-pointer group shrink-0">
@@ -43,7 +47,7 @@ export function Navbar() {
         </Link>
 
         {/* Center Meaningful Navigation Links */}
-        <nav className="hidden md:flex items-center gap-1 lg:gap-2 text-xs font-semibold text-slate-600">
+        <nav className={`hidden lg:flex items-center gap-1 lg:gap-2 text-xs font-semibold text-slate-600 ${isAuthenticated && location.pathname === '/dashboard' ? 'lg:hidden' : ''}`}>
           {isAuthenticated ? (
             <>
               <button
@@ -74,7 +78,7 @@ export function Navbar() {
                 }`}
               >
                 <Handshake size={14} />
-                <span>Service Directory</span>
+                <span>Service Providers</span>
               </button>
               <button
                 type="button"
@@ -93,7 +97,7 @@ export function Navbar() {
                 Turnkey Process
               </Link>
               <Link to="/" className="px-3.5 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors">
-                8-Role Ecosystem
+                Construction Team
               </Link>
               <Link to="/" className="px-3.5 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors">
                 Quality & Compliance
@@ -112,7 +116,7 @@ export function Navbar() {
               <div className="hidden sm:flex flex-col text-left justify-center">
                 <span className="text-xs font-bold text-slate-900 leading-none">{user.name}</span>
                 <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full border w-fit mt-0.5 leading-none ${getRoleBadgeStyle(user.role)}`}>
-                  {user.role}
+                  {getRoleLabel(user.role)}
                 </span>
               </div>
               <Button variant="outline" size="small" onClick={logout} className="app-navbar__signout gap-1.5 min-h-9 px-3 text-xs" icon={<LogOut size={14} />}>
@@ -120,11 +124,11 @@ export function Navbar() {
               </Button>
             </div>
           ) : (
-            <div className="flex items-center gap-2.5">
-              <Button variant="outline" size="small" onClick={() => navigate('/login')} className="min-h-9 px-3.5 text-xs font-bold" icon={<LogIn size={14} />}>
+            <div className="flex items-center gap-1 sm:gap-2.5">
+              <Button variant="outline" size="small" onClick={() => navigate('/login')} className="min-h-9 !px-2 sm:!px-3.5 text-xs font-bold" icon={<LogIn size={14} />}>
                 Sign In
               </Button>
-              <Button variant="primary" size="small" onClick={() => navigate('/register')} className="min-h-9 px-3.5 text-xs font-bold shadow-md shadow-blue-600/20">
+              <Button variant="primary" size="small" onClick={() => navigate('/register')} className="min-h-9 !px-2 sm:!px-3.5 text-xs font-bold shadow-md shadow-blue-600/20">
                 <span>Get Started</span>
                 <ArrowRight size={14} className="ml-1" />
               </Button>

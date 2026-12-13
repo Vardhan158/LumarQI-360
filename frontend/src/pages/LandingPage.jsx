@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/Button';
 import { Footer } from '../components/Footer';
-import { Building2, ShieldCheck, ArrowRight, CheckCircle2, Zap, HardHat, Landmark, Ruler, Compass, GitFork, Users, FileCheck, Award, Layers } from 'lucide-react';
+import { Building2, ShieldCheck, ArrowRight, CheckCircle2, Zap, HardHat, Landmark, Ruler, Compass, GitFork, Users } from 'lucide-react';
 
 const sixStageCustomerJourney = [
   {
@@ -16,7 +16,7 @@ const sixStageCustomerJourney = [
     title: 'Find Professionals',
     category: 'Team Selection & Bidding',
     desc: 'Compare licensed architect proposals, review general contractor bids & finalize legally binding contracts.',
-    deliverables: ['Architect Directory & Offers', 'Contractor Rate Comparison', 'Binding Engagement Contracts'],
+    deliverables: ['Architect Directory & Proposals', 'Contractor Rate Comparison', 'Binding Engagement Contracts'],
   },
   {
     stage: '03',
@@ -66,8 +66,8 @@ const constructionTeamRoles = [
   },
   {
     title: 'Platform Admins',
-    category: 'Statutory Verification',
-    desc: 'Audit land title deeds, review project brief submissions, resolve disputes & enforce platform governance.',
+    category: 'Statutory Audit & Review',
+    desc: 'Audit ownership title deeds, review project brief submissions, resolve disputes & enforce platform governance.',
   },
   {
     title: 'Government Assistants',
@@ -206,19 +206,19 @@ export function LandingPage() {
           <div className="p-4 bg-blue-950/40 border border-blue-800/60 rounded-xl text-xs text-blue-200 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Zap size={16} className="text-blue-400 shrink-0" />
-              <span><strong>Cross-Cutting Functions:</strong> Payments, Quality Inspections, Municipal Approvals, System Notifications, and Document Vault operate continuously across all stages.</span>
+              <span><strong>Essential Services:</strong> Payments, Quality Inspections, Municipal Approvals, System Notifications, and Document Vault operate continuously across all stages.</span>
             </div>
             <span className="px-2.5 py-1 bg-blue-500/20 text-blue-300 font-bold rounded text-[10px] uppercase shrink-0">
-              Parallel Execution
+              Integrated Platform Services
             </span>
           </div>
 
-          {/* 6 Customer Journey Stage Cards */}
+          {/* 6 Customer Journey Stage Cards (24px Desktop Padding & 24px Gaps) */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {sixStageCustomerJourney.map((stage) => (
               <div
                 key={stage.stage}
-                className="p-5 sm:p-6 bg-slate-900/80 rounded-2xl border border-slate-800 hover:border-blue-500/60 transition-all duration-200 group flex flex-col justify-between gap-4"
+                className="p-6 bg-slate-900/80 rounded-2xl border border-slate-800 hover:border-blue-500/60 transition-all duration-200 group flex flex-col justify-between gap-4"
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
@@ -269,8 +269,8 @@ export function LandingPage() {
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs">
-            <div className="p-5 bg-slate-950/60 rounded-xl border border-slate-800/80 space-y-2.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-xs">
+            <div className="p-6 bg-slate-950/60 rounded-xl border border-slate-800/80 space-y-2.5">
               <div className="flex items-center justify-between text-slate-400 font-medium">
                 <span className="text-blue-400 font-bold uppercase text-[10px] tracking-wider">Architectural CAD</span>
                 <span className="px-2 py-0.5 bg-blue-500/10 text-blue-300 font-bold rounded text-[10px]">Licensed Sign-off</span>
@@ -279,7 +279,7 @@ export function LandingPage() {
               <p className="text-slate-400 text-xs leading-relaxed">Architectural floor plans, 3D design models, and electrical/plumbing layouts require licensed professional sign-offs before scope lock.</p>
             </div>
 
-            <div className="p-5 bg-slate-950/60 rounded-xl border border-slate-800/80 space-y-2.5">
+            <div className="p-6 bg-slate-950/60 rounded-xl border border-slate-800/80 space-y-2.5">
               <div className="flex items-center justify-between text-slate-400 font-medium">
                 <span className="text-blue-400 font-bold uppercase text-[10px] tracking-wider">Independent QA / QC</span>
                 <span className="px-2 py-0.5 bg-blue-500/10 text-blue-300 font-bold rounded text-[10px]">Site Audits</span>
@@ -288,7 +288,7 @@ export function LandingPage() {
               <p className="text-slate-400 text-xs leading-relaxed">Independent QA/QC inspection checklists, concrete strength testing, and non-conformance report (NCR) verification required before payment release.</p>
             </div>
 
-            <div className="p-5 bg-slate-950/60 rounded-xl border border-slate-800/80 space-y-2.5">
+            <div className="p-6 bg-slate-950/60 rounded-xl border border-slate-800/80 space-y-2.5">
               <div className="flex items-center justify-between text-slate-400 font-medium">
                 <span className="text-blue-400 font-bold uppercase text-[10px] tracking-wider">Municipal Permitting</span>
                 <span className="px-2 py-0.5 bg-blue-500/10 text-blue-300 font-bold rounded text-[10px]">Statutory Work-Holds</span>
@@ -307,9 +307,9 @@ export function LandingPage() {
                 <Users size={20} />
               </div>
               <div>
-                <span className="text-xs font-bold text-blue-400 uppercase tracking-wider block mb-0.5">Role-Based Access Control</span>
+                <span className="text-xs font-bold text-blue-400 uppercase tracking-wider block mb-0.5">Construction Team</span>
                 <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Meet Your Construction Team</h2>
-                <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-xl">Cross-role collaboration across licensed professionals and statutory project members.</p>
+                <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-xl">Work with licensed professionals and project members throughout your build.</p>
               </div>
             </div>
             <span className="px-3 py-1 bg-blue-500/10 text-blue-300 border border-blue-500/20 text-xs font-bold rounded-lg shrink-0">
@@ -319,7 +319,7 @@ export function LandingPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-xs">
             {constructionTeamRoles.map((role, idx) => (
-              <div key={idx} className="p-5 sm:p-6 bg-slate-900/80 rounded-2xl border border-slate-800 space-y-2.5">
+              <div key={idx} className="p-6 bg-slate-900/80 rounded-2xl border border-slate-800 space-y-2.5">
                 <span className="px-2.5 py-0.5 bg-blue-500/10 text-blue-300 font-bold rounded text-[10px] uppercase border border-blue-500/20">
                   {role.category}
                 </span>

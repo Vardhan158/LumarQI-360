@@ -345,7 +345,7 @@ export function CustomerDashboardView({
   const hasApprovedCost = projectsLoaded && approvedCostByCurrency.size > 0;
 
   return (
-    <div className="customer-dashboard-view flex flex-col gap-6">
+    <div className="customer-dashboard-view flex flex-col gap-5">
       {/* Elevate Active Holds & Blocker Notices (Above the Fold) */}
       {activeBlockers.length > 0 && (
         <div
@@ -409,7 +409,7 @@ export function CustomerDashboardView({
         </div>
       )}
 
-      <div className="dashboard-section-grid grid grid-cols-1 gap-6 xl:grid-cols-3 items-start">
+      <div className="dashboard-section-grid grid grid-cols-1 gap-5 xl:grid-cols-3 items-start">
         {/* My Projects Section */}
         <div className="xl:col-span-2">
           <Card title="My Projects">
@@ -419,7 +419,10 @@ export function CustomerDashboardView({
             ) : !projectsLoaded ? null : projects.length === 0 ? (
               <div className="flex flex-col items-center justify-center p-6 text-center text-slate-500 space-y-1 bg-slate-50/60 rounded-xl border border-slate-200/80 border-dashed">
                 <p className="font-semibold text-slate-700 text-sm">No projects created yet</p>
-                <p className="text-xs text-slate-400 max-w-sm">Use the "+ Create Project" button at the top of the workspace to start defining your property requirements.</p>
+                <p className="text-xs text-slate-600 max-w-sm">Create a project to start defining your property requirements.</p>
+                <Button size="small" variant="primary" className="mt-3" onClick={onOpenCreateModal}>
+                  + Create Project
+                </Button>
               </div>
             ) : (
               <div className="space-y-4">
@@ -623,7 +626,7 @@ export function CustomerDashboardView({
             <span className={`text-xs font-medium mt-auto ${activeBlockers.length > 0 ? 'text-red-700 font-bold' : 'text-slate-500'}`}>{!projectsLoaded ? 'Status unavailable' : activeBlockers.length === 0 ? 'No active progression holds' : `${activeBlockers.length} active hold(s) requiring action`}</span>
           </div>
 
-          <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs md:col-span-2 xl:col-span-2" style={{ padding: '24px' }}>
+          <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs md:col-span-2 xl:col-span-3" style={{ padding: '24px' }}>
             <KpiLabel icon={ChartNoAxesCombined} colorClass={overallProgress != null ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-700'}>
               {activeProject ? `${activeProject.name || 'Project name'} Milestone Progress` : 'Milestone Progress'}
             </KpiLabel>
@@ -679,7 +682,7 @@ export function CustomerDashboardView({
         </div>
       </div>
 
-      <div className="dashboard-section-grid grid grid-cols-1 gap-6 xl:grid-cols-2 items-start">
+      <div className="dashboard-section-grid grid grid-cols-1 gap-5 xl:grid-cols-2 items-start">
         <Card title="Upcoming Activities & Delays">
           {projectsError && <RetryState error={projectsError} stale={projectsLoaded} loading={projectsLoading} onRetry={onRetryProjects} />}
           {projectsLoaded && projects.some((project) => !Array.isArray(project?.milestones)) && (
@@ -729,7 +732,7 @@ export function CustomerDashboardView({
           ) : !recentActivitiesLoaded ? null : recentActivities.length === 0 ? (
             <div className="flex flex-col items-center justify-center p-4 text-center text-xs text-slate-500 bg-slate-50/60 rounded-lg border border-slate-200/80 border-dashed py-6">
               <span className="font-semibold text-slate-700">No recent activity</span>
-              <span className="text-[11px] text-slate-400 mt-0.5">Project updates will be logged here</span>
+              <span className="text-[11px] text-slate-600 mt-0.5">Project updates will be logged here</span>
             </div>
           ) : (
             <div className="max-h-[360px] overflow-y-auto pr-1 space-y-2.5">

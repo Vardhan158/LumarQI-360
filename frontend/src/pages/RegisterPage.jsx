@@ -5,7 +5,7 @@ export function RegisterPage({ onSwitchToLogin, onRegistrationSuccess }) {
   return (
     <AuthLayout
       title="Create Account"
-      subtitle="Create your secure enterprise or property owner account to access real-time construction analytics"
+      subtitle="Create an account to manage your construction project and work with your project team."
     >
       <RegisterForm
         onSwitchToLogin={onSwitchToLogin}

@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { InputField } from './InputField';
 import { Button } from './Button';
+import { AuthErrorBanner } from './AuthErrorBanner';
 
 export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
-  const { register, verifyAccount, resendOtp, isLoading, error, clearError } = useAuth();
+  const { register, verifyAccount, resendOtp, isLoading, clearError } = useAuth();
   const [step, setStep] = useState('register'); // 'register' | 'verification' | 'success'
   const [formData, setFormData] = useState({
     name: '',
@@ -17,7 +18,15 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
   const [verificationCode, setVerificationCode] = useState('');
   const [formErrors, setFormErrors] = useState({});
   const [successMsg, setSuccessMsg] = useState('');
+  const [registrationError, setRegistrationError] = useState('');
+  const [verificationError, setVerificationError] = useState('');
+  const [verificationErrorType, setVerificationErrorType] = useState(null);
   const [cooldown, setCooldown] = useState(0);
+  const verificationInFlight = useRef(false);
+  const resendInFlight = useRef(false);
+  const registrationInFlight = useRef(false);
+
+  useEffect(() => () => clearError(), [clearError]);
 
   useEffect(() => {
     let timer;
@@ -34,7 +43,7 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
     const val = type === 'checkbox' ? checked : value;
     setFormData((prev) => ({ ...prev, [name]: val }));
     if (formErrors[name]) setFormErrors((prev) => ({ ...prev, [name]: '' }));
-    if (error) clearError();
+    if (registrationError) setRegistrationError('');
   };
 
   const validatePhone = (rawPhone) => {
@@ -81,7 +90,10 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
 
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
+    if (registrationInFlight.current) return;
     if (!validateForm()) return;
+    registrationInFlight.current = true;
+    setRegistrationError('');
     try {
       const data = await register(
         formData.name,
@@ -101,31 +113,43 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
         setStep('success');
         setSuccessMsg('Account created and activated successfully!');
       }
-    } catch {
-      // Handled in AuthContext
+    } catch (err) {
+      setRegistrationError(err.message || 'Registration failed');
+    } finally {
+      registrationInFlight.current = false;
     }
   };
 
   const handleVerificationSubmit = async (e) => {
     e.preventDefault();
-    if (!verificationCode) return;
+    if (verificationInFlight.current || !/^\d{6}$/.test(verificationCode)) return;
+    verificationInFlight.current = true;
+    setVerificationError('');
     try {
       await verifyAccount(formData.email, verificationCode);
       setStep('success');
       setSuccessMsg('Account verified successfully! You may now sign in.');
-    } catch {
-      // Handled in AuthContext
+    } catch (err) {
+      setVerificationError(err.message || 'Verification failed');
+      setVerificationErrorType('verify');
+    } finally {
+      verificationInFlight.current = false;
     }
   };
 
   const handleResendOtp = async () => {
-    if (cooldown > 0) return;
+    if (resendInFlight.current || cooldown > 0) return;
+    resendInFlight.current = true;
+    setVerificationError('');
     try {
       await resendOtp(formData.email);
       setCooldown(60);
       setSuccessMsg('A new verification OTP has been dispatched to your contact details.');
-    } catch {
-      // Handled in AuthContext
+    } catch (err) {
+      setVerificationError(err.message || 'Resend OTP failed');
+      setVerificationErrorType('resend');
+    } finally {
+      resendInFlight.current = false;
     }
   };
 
@@ -134,18 +158,15 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
       <form onSubmit={handleVerificationSubmit} className="flex flex-col" style={{ gap: '20px' }}>
         {successMsg && (
           <div className="p-3 bg-blue-50 border border-blue-200 text-blue-800 text-xs rounded-lg font-medium">
-            ℹ️ {successMsg}
+            â„¹ï¸ {successMsg}
           </div>
         )}
-        {error && (
-          <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg flex items-center gap-2">
-            <span>⚠️ {error}</span>
-          </div>
-        )}
+        <AuthErrorBanner message={verificationError} onDismiss={() => { setVerificationError(''); clearError(); }} />
 
         <div className="text-xs text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1">
           <p>Verification OTP was dispatched to <strong>{formData.email}</strong> / <strong>{formData.phone}</strong>.</p>
           <p className="text-[11px] text-slate-500">Enter the 6-digit OTP delivered by SMS/Email provider.</p>
+          <p className="text-[11px] text-slate-500">The code expires 10 minutes after it is sent. Use the email entered during registration; contact support if you need help correcting it.</p>
         </div>
 
         <InputField
@@ -154,21 +175,28 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
           label="6-Digit Verification OTP"
           placeholder="Enter 6-digit OTP code"
           value={verificationCode}
-          onChange={(e) => setVerificationCode(e.target.value)}
+          onChange={(e) => {
+            setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+            if (verificationErrorType === 'verify') setVerificationError('');
+          }}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={6}
+          pattern="[0-9]{6}"
           required
         />
 
-        <Button type="submit" variant="primary" loading={isLoading} fullWidth size="large">
+        <Button type="submit" variant="primary" loading={isLoading} disabled={verificationCode.length !== 6} fullWidth size="large">
           Verify & Activate Account
         </Button>
 
-        <div className="flex justify-between items-center text-xs pt-2">
+        <div className="flex justify-between items-center text-xs">
           <button
             type="button"
             className="text-slate-500 hover:text-slate-800 cursor-pointer"
             onClick={() => setStep('register')}
           >
-            ← Back to Registration
+            â† Back to Registration
           </button>
 
           <button
@@ -190,23 +218,19 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
     return (
       <div className="space-y-4 text-center">
         <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold rounded-xl space-y-2">
-          <div className="text-2xl">✅</div>
+          <div className="text-2xl">âœ…</div>
           <p>{successMsg}</p>
         </div>
         <Button variant="primary" onClick={onSwitchToLogin} fullWidth size="large">
-          Proceed to Sign In →
+          Proceed to Sign In â†’
         </Button>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleRegisterSubmit} className="flex flex-col" style={{ gap: '20px' }} noValidate>
-      {error && (
-        <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg flex items-center gap-2">
-          <span>⚠️ {error}</span>
-        </div>
-      )}
+    <form onSubmit={handleRegisterSubmit} className="flex flex-col gap-5" noValidate>
+      <AuthErrorBanner message={registrationError} onDismiss={() => { setRegistrationError(''); clearError(); }} />
 
       <div>
         <label className="block text-xs font-semibold text-slate-700 mb-1">Account Role</label>
@@ -216,65 +240,69 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
         </div>
       </div>
 
-      <InputField
-        id="register-name"
-        name="name"
-        label="Full Name"
-        placeholder="Enter your name"
-        value={formData.name}
-        onChange={handleChange}
-        error={formErrors.name}
-        required
-      />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-4 gap-y-5">
+        <InputField
+          id="register-name"
+          name="name"
+          label="Full Name"
+          placeholder="Enter your name"
+          value={formData.name}
+          onChange={handleChange}
+          error={formErrors.name}
+          required
+        />
 
-      <InputField
-        id="register-email"
-        name="email"
-        label="Email Address"
-        type="email"
-        placeholder="Enter your email"
-        value={formData.email}
-        onChange={handleChange}
-        error={formErrors.email}
-        required
-      />
+        <InputField
+          id="register-email"
+          name="email"
+          label="Email Address"
+          type="email"
+          placeholder="Enter your email"
+          value={formData.email}
+          onChange={handleChange}
+          error={formErrors.email}
+          required
+        />
 
-      <InputField
-        id="register-phone"
-        name="phone"
-        label="Mobile Number"
-        type="tel"
-        placeholder="Enter 10-digit mobile number"
-        value={formData.phone}
-        onChange={handleChange}
-        error={formErrors.phone}
-        required
-      />
+        <InputField
+          id="register-phone"
+          name="phone"
+          label="Mobile Number"
+          type="tel"
+          placeholder="Enter 10-digit mobile number"
+          value={formData.phone}
+          onChange={handleChange}
+          error={formErrors.phone}
+          required
+        />
 
-      <InputField
-        id="register-password"
-        name="password"
-        label="Password"
-        type="password"
-        placeholder="Enter your password"
-        value={formData.password}
-        onChange={handleChange}
-        error={formErrors.password}
-        helperText="Must be at least 8 chars with uppercase, lowercase, number & special character"
-        required
-      />
+        <InputField
+          id="register-password"
+          name="password"
+          label="Password"
+          type="password"
+          placeholder="Enter your password"
+          value={formData.password}
+          onChange={handleChange}
+          error={formErrors.password}
+          helperText="Must be at least 8 chars with uppercase, lowercase, number & special character"
+          required
+        />
 
-      <InputField
-        id="register-confirm-password"
-        name="confirmPassword"
-        label="Confirm Password"
-        type="password"
-        placeholder="Re-enter your password"
-        value={formData.confirmPassword}
-        onChange={handleChange}
-        error={formErrors.confirmPassword}
-        required
-      />
+        <div className="lg:col-span-2">
+          <InputField
+            id="register-confirm-password"
+            name="confirmPassword"
+            label="Confirm Password"
+            type="password"
+            placeholder="Re-enter your password"
+            value={formData.confirmPassword}
+            onChange={handleChange}
+            error={formErrors.confirmPassword}
+            required
+          />
+        </div>
+      </div>
 
       <div>
         <label className="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer">
@@ -300,7 +328,7 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
         Create Account & Send Verification Code
       </Button>
 
-      <div className="text-center text-xs text-slate-500 pt-2">
+      <div className="text-center text-xs text-slate-500">
         <p>
           Already have an account?{' '}
           <button type="button" className="text-blue-600 font-semibold hover:underline cursor-pointer" onClick={onSwitchToLogin}>

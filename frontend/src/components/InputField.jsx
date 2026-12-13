@@ -16,6 +16,12 @@ export function InputField({
   helperText,
   multiple = false,
   accept,
+  inputMode,
+  autoComplete,
+  maxLength,
+  pattern,
+  readOnly = false,
+  reserveMessageSpace = false,
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const isPassword = type === 'password';
@@ -42,6 +48,7 @@ export function InputField({
             className={`w-full h-12 bg-slate-50/80 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all disabled:opacity-50 ${error ? 'border-red-500 bg-red-50/50' : ''}`}
             style={{ paddingLeft: '20px', paddingRight: '40px' }}
             required={required}
+            aria-describedby={reserveMessageSpace ? `${id || name}-message` : undefined}
           >
             {options.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -58,6 +65,7 @@ export function InputField({
             placeholder={placeholder}
             disabled={disabled}
             required={required}
+            aria-describedby={reserveMessageSpace ? `${id || name}-message` : undefined}
             rows={3}
             className={`w-full bg-slate-50/80 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all disabled:opacity-50 ${error ? 'border-red-500 bg-red-50/50' : ''}`}
             style={{ paddingLeft: '20px', paddingRight: '20px', paddingTop: '12px', paddingBottom: '12px' }}
@@ -74,6 +82,12 @@ export function InputField({
             required={required}
             multiple={multiple}
             accept={accept}
+            inputMode={inputMode}
+            autoComplete={autoComplete}
+            maxLength={maxLength}
+            pattern={pattern}
+            readOnly={readOnly}
+            aria-describedby={reserveMessageSpace ? `${id || name}-message` : undefined}
             className={`w-full h-12 bg-slate-50/80 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all disabled:opacity-50 ${error ? 'border-red-500 bg-red-50/50' : ''}`}
             style={{
               paddingLeft: icon ? '48px' : '20px',
@@ -104,8 +118,16 @@ export function InputField({
         )}
       </div>
 
-      {error && <p className="text-xs text-red-600 font-medium pl-1">{error}</p>}
-      {!error && helperText && <p className="text-xs text-slate-500 pl-1">{helperText}</p>}
+      {reserveMessageSpace ? (
+        <div id={`${id || name}-message`} className="h-10 overflow-y-auto" aria-live="polite">
+          {error ? <p className="text-xs text-red-600 font-medium pl-1">{error}</p> : helperText ? <p className="text-xs text-slate-500 pl-1">{helperText}</p> : null}
+        </div>
+      ) : (
+        <>
+          {error && <p className="text-xs text-red-600 font-medium pl-1">{error}</p>}
+          {!error && helperText && <p className="text-xs text-slate-500 pl-1">{helperText}</p>}
+        </>
+      )}
     </div>
   );
 }

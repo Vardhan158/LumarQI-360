@@ -17,7 +17,7 @@ import {
   IProjectActivity,
   IMilestone,
 } from '../domain/CustomerProject.js';
-import { CO_OWNER_AUTHORIZATION_DOCUMENT_TYPE, INTENDED_USES, OWNERSHIP_TYPES, OWNERSHIP_TYPES_REQUIRING_COOWNERS, PROPERTY_TYPES } from '../domain/projectCategories.js';
+import { CO_OWNER_AUTHORIZATION_DOCUMENT_TYPE, INTENDED_USES, OWNERSHIP_TYPES, OWNERSHIP_TYPES_REQUIRING_COOWNERS, PROJECT_CATEGORIES, PROPERTY_TYPES } from '../domain/projectCategories.js';
 import { parseOwnershipMultipart, validateOwnershipFile } from '../domain/ownershipDocuments.js';
 import { deleteOwnershipFile, storeOwnershipFile, streamOwnershipFile } from '../infrastructure/ownershipStorage.js';
 import { User } from '../../auth/domain/User.js';
@@ -429,7 +429,7 @@ customerRouter.get('/projects/:projectId/requirement-documents/:documentId/conte
 customerRouter.use(authenticate, requireRole('client', 'admin'));
 
 customerRouter.get('/project-config', (_req: Request, res: Response): void => {
-  res.json({ status: 'success', data: { propertyTypes: PROPERTY_TYPES, intendedUses: INTENDED_USES, ownershipTypes: OWNERSHIP_TYPES, currencies: supportedProjectCurrencies, primaryCurrency: projectPrimaryCurrency, requireExpectedProjectDates, feasibilityRequiredFields: requiredFeasibilityRequirementFields, conditionalProjectRequirements, conditionalProjectRequirementVisibility, approvalReference: projectRequirementsApprovalReference } });
+  res.json({ status: 'success', data: { projectCategories: PROJECT_CATEGORIES, propertyTypes: PROPERTY_TYPES, intendedUses: INTENDED_USES, ownershipTypes: OWNERSHIP_TYPES, currencies: supportedProjectCurrencies, primaryCurrency: projectPrimaryCurrency, requireExpectedProjectDates, feasibilityRequiredFields: requiredFeasibilityRequirementFields, conditionalProjectRequirements, conditionalProjectRequirementVisibility, approvalReference: projectRequirementsApprovalReference } });
 });
 
 customerRouter.post('/projects/drafts', authenticate, requireRole('client', 'admin'), async (req: Request, res: Response): Promise<void> => {
@@ -944,6 +944,15 @@ function validateProjectRequirements(input: Record<string, unknown>, requiredFie
 function validateProjectBrief(input: Record<string, unknown>, allowIncomplete: boolean, existingCurrency?: string): { value: Record<string, unknown>; fields: Record<string, string> } {
   const fields: Record<string, string> = {};
   const value: Record<string, unknown> = {};
+  if (input.category !== undefined) {
+    if ((input.category === '' || input.category == null) && allowIncomplete) value.category = null;
+    else if (!PROJECT_CATEGORIES.includes(input.category as typeof PROJECT_CATEGORIES[number])) fields.category = 'Select a supported project category';
+    else value.category = input.category;
+  }
+  if (input.existingConstructionDetails !== undefined) {
+    if (typeof input.existingConstructionDetails !== 'string') fields.existingConstructionDetails = 'Enter existing construction details as text';
+    else value.existingConstructionDetails = input.existingConstructionDetails.trim();
+  }
   if (input.name !== undefined || !allowIncomplete) {
     if (typeof input.name !== 'string' || !input.name.trim()) { if (!allowIncomplete) fields.name = 'Project name is required'; else value.name = ''; }
     else value.name = input.name.trim();
@@ -984,7 +993,7 @@ function validateProjectBrief(input: Record<string, unknown>, allowIncomplete: b
 
 function snapshotProjectBrief(project: ICustomerProject): Record<string, unknown> {
   const fields = [
-    'name', 'address', 'location', 'propertyType', 'intendedUse', 'ownershipType', 'plotShape', 'plotLength', 'plotWidth',
+    'name', 'category', 'existingConstructionDetails', 'address', 'location', 'propertyType', 'intendedUse', 'ownershipType', 'plotShape', 'plotLength', 'plotWidth',
     'dimensionUnit', 'totalPlotArea', 'areaUnit', 'plotSizeSqFt', 'totalBudget', 'currency', 'expectedStartDate',
     'expectedCompletionDate', 'estimatedDurationDays', 'projectDescription', 'projectObjectives', 'numberOfFloors',
     'architectureTheme', 'architecturalPreferences', 'structuralRequirements', 'roomRequirements', 'materialPreferences',
@@ -1004,7 +1013,7 @@ const protectedCustomerProjectFields = [
 ];
 
 const acceptedCustomerProjectFields = new Set([
-  'name', 'propertyType', 'intendedUse', 'ownershipType', 'address', 'plotShape', 'plotLength', 'plotWidth', 'dimensionUnit',
+  'name', 'category', 'existingConstructionDetails', 'propertyType', 'intendedUse', 'ownershipType', 'address', 'plotShape', 'plotLength', 'plotWidth', 'dimensionUnit',
   'totalPlotArea', 'areaUnit', 'plotSizeSqFt', 'totalBudget', 'currency', 'expectedStartDate', 'expectedCompletionDate',
   'projectDescription', 'projectObjectives', 'numberOfFloors', 'architectureTheme', 'architecturalPreferences', 'structuralRequirements',
   'roomRequirements', 'materialPreferences', 'amenities', 'interiorDesignRequirements', 'accessibilityRequirements', 'additionalRequirementsNotes',

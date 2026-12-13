@@ -1,15 +1,21 @@
-import { useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { InputField } from './InputField';
 import { Button } from './Button';
+import { AuthErrorBanner } from './AuthErrorBanner';
 
 export function LoginForm({ onSwitchToRegister, onForgotPassword }) {
-  const { login, isLoading, error, clearError } = useAuth();
+  const { login, isLoading, clearError } = useAuth();
   const [formData, setFormData] = useState({
     email: '',
     password: '',
   });
   const [formErrors, setFormErrors] = useState({});
+  const [authError, setAuthError] = useState('');
+  const submitInFlight = useRef(false);
+  const loginError = authError;
+
+  useEffect(() => () => clearError(), [clearError]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -17,11 +23,12 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword }) {
     if (formErrors[name]) {
       setFormErrors((prev) => ({ ...prev, [name]: '' }));
     }
-    if (error) clearError();
+    if (loginError && ['email', 'password'].includes(name)) setAuthError('');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitInFlight.current) return;
     const emailVal = formData.email || document.getElementById('login-email')?.value || '';
     const passwordVal = formData.password || document.getElementById('login-password')?.value || '';
 
@@ -37,20 +44,20 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword }) {
     setFormErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
+    submitInFlight.current = true;
+    setAuthError('');
     try {
       await login(emailVal, passwordVal);
-    } catch {
-      // Handled in AuthContext
+    } catch (err) {
+      setAuthError(err.message || 'Login failed');
+    } finally {
+      submitInFlight.current = false;
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col" style={{ gap: '20px' }} noValidate>
-      {error && (
-        <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-center gap-2">
-          <span>⚠️ {error}</span>
-        </div>
-      )}
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
+      <AuthErrorBanner message={loginError} onDismiss={() => { setAuthError(''); clearError(); }} />
 
       <InputField
         id="login-email"
@@ -76,7 +83,7 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword }) {
         required
       />
 
-      <div className="flex justify-between items-center text-xs pt-0.5">
+      <div className="flex justify-between items-center text-xs">
         <span className="text-slate-500">Need assistance?</span>
         <button
           type="button"
@@ -87,15 +94,15 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword }) {
         </button>
       </div>
 
-      <div className="pt-2">
+      <div>
         <Button type="submit" variant="primary" loading={isLoading} fullWidth size="large">
           Sign In
         </Button>
       </div>
 
-      <div className="text-center text-xs text-slate-500 pt-2">
+      <div className="text-center text-xs text-slate-500">
         <p>
-          Don't have an enterprise account?{' '}
+          Don't have an account?{' '}
           <button type="button" className="text-blue-600 font-semibold hover:underline cursor-pointer" onClick={onSwitchToRegister}>
             Register
           </button>

@@ -15,7 +15,7 @@ export function LoginPage({ onSwitchToRegister, onForgotPassword, onVerifyOtp })
   return (
     <AuthLayout
       title="Welcome Back"
-      subtitle="Sign in to access your secure enterprise construction and project governance portal"
+      subtitle="Sign in to manage your construction projects."
       headerAction={headerAction}
     >
       <LoginForm

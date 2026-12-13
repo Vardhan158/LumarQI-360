@@ -7,13 +7,13 @@ import { RegisterPage } from './pages/RegisterPage';
 import { VerifyOtpPage } from './pages/VerifyOtpPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { DashboardPage } from './pages/DashboardPage';
-import { FeasibilityReviewPanel } from './components/customer/FeasibilityReviewPanel';
+import { RoleWorkspace } from './components/RoleWorkspace';
 
 function AppRoutes() {
-  const { isAuthenticated, isLoading, user } = useAuth();
+  const { isAuthenticated, isInitializing, user } = useAuth();
   const navigate = useNavigate();
 
-  if (isLoading) {
+  if (isInitializing) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 text-slate-600 gap-3">
         <div className="w-10 h-10 border-4 border-slate-200 border-t-blue-600 rounded-full animate-spin"></div>
@@ -25,10 +25,10 @@ function AppRoutes() {
   const renderDashboard = () => (
     <main className="flex-1 flex w-full max-w-[1600px] mx-auto h-[calc(100vh-64px)] overflow-hidden bg-slate-50">
       {user?.role === 'architect' ? (
-        <div className="w-full h-full overflow-y-auto" style={{ padding: '24px' }}>
-          <FeasibilityReviewPanel role="architect" />
-        </div>
-      ) : ['client', 'admin'].includes(user?.role) ? (
+        <RoleWorkspace role="architect" />
+      ) : user?.role === 'admin' ? (
+        <RoleWorkspace role="admin" />
+      ) : user?.role === 'client' ? (
         <DashboardPage />
       ) : (
         <div className="w-full h-full overflow-y-auto" style={{ padding: '24px' }}>
@@ -139,6 +139,7 @@ function MainContent() {
   return (
     <div className={`flex flex-col font-sans ${isDashboard ? 'h-screen overflow-hidden bg-slate-100' : 'min-h-screen bg-slate-950 text-slate-100 overflow-x-hidden'}`}>
       <Navbar />
+      <div aria-hidden="true" className="h-16 shrink-0" />
       <AppRoutes />
     </div>
   );

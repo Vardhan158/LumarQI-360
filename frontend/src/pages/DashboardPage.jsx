@@ -20,7 +20,7 @@ import { FeasibilityReviewPanel } from '../components/customer/FeasibilityReview
 import { NotificationsPanel } from '../components/customer/NotificationsPanel';
 import { Button } from '../components/Button';
 import { InputField } from '../components/InputField';
-import { AREA_UNITS, DIMENSION_UNITS, INTENDED_USES, OWNERSHIP_TYPES, PLOT_SHAPES, PROPERTY_TYPES, PROJECT_CATEGORIES } from '../config/projectCategories';
+import { AREA_UNITS, DIMENSION_UNITS, INTENDED_USES, OWNERSHIP_TYPES, PLOT_SHAPES, PROPERTY_TYPES } from '../config/projectCategories';
 import { Grid2x2, Building2, Handshake, ClipboardCheck, CreditCard, Folder, Bell, Headset, UserRound, ClipboardList, ChevronLeft, Menu, X, ChevronDown, Check } from 'lucide-react';
 
 function DashboardIcon({ name }) {
@@ -311,7 +311,7 @@ export function DashboardPage() {
   const [createIdempotencyKey, setCreateIdempotencyKey] = useState(null);
   const [newProjectData, setNewProjectData] = useState({
     name: '',
-    category: 'New Construction',
+    category: '',
     propertyType: '',
     intendedUse: '',
     ownershipType: '',
@@ -332,6 +332,7 @@ export function DashboardPage() {
   const [requestingProjectDetailsRevision, setRequestingProjectDetailsRevision] = useState(false);
   const [creating, setCreating] = useState(false);
   const [projectCurrencies, setProjectCurrencies] = useState([]);
+  const [projectCategories, setProjectCategories] = useState([]);
   const [requireExpectedProjectDates, setRequireExpectedProjectDates] = useState(false);
   const [conditionalProjectRequirements, setConditionalProjectRequirements] = useState({});
   const [conditionalRequirementVisibility, setConditionalRequirementVisibility] = useState({});
@@ -433,6 +434,9 @@ export function DashboardPage() {
   useEffect(() => {
     let mounted = true;
     customerService.getProjectConfig().then((response) => {
+      if (mounted && Array.isArray(response.data?.projectCategories)) {
+        setProjectCategories(response.data.projectCategories.map((category) => ({ value: category, label: category })));
+      }
       if (mounted && Array.isArray(response.data?.currencies) && response.data.currencies.length) setProjectCurrencies(response.data.currencies);
       if (mounted) {
         const primary = typeof response.data?.primaryCurrency === 'string' ? response.data.primaryCurrency : '';
@@ -522,6 +526,7 @@ export function DashboardPage() {
       if (!PROPERTY_TYPES.some((type) => type.value === newProjectData.propertyType)) formErrors.propertyType = 'Select a supported property type';
       if (!INTENDED_USES.some((use) => use.value === newProjectData.intendedUse)) formErrors.intendedUse = 'Select a supported intended use';
       if (!OWNERSHIP_TYPES.some((type) => type.value === newProjectData.ownershipType)) formErrors.ownershipType = 'Select an ownership type';
+      if (!projectCategories.some((category) => category.value === newProjectData.category)) formErrors.category = 'Select a supported project category';
       if (!Number.isFinite(Number(newProjectData.totalBudget)) || Number(newProjectData.totalBudget) <= 0) formErrors.totalBudget = 'Enter a positive estimated budget';
       if (!projectCurrencies.includes(newProjectData.currency)) formErrors.currency = projectCurrencies.length ? 'Select a supported currency' : 'Currency selection is unavailable until supported currencies receive approval';
       if (Boolean(newProjectData.expectedStartDate) !== Boolean(newProjectData.expectedCompletionDate)) formErrors.expectedCompletionDate = 'Enter both expected project dates';
@@ -560,7 +565,7 @@ export function DashboardPage() {
       setActiveNav('my_projects');
       setShowNewModal(false);
       setCreateIdempotencyKey(null);
-      setNewProjectData({ name: '', propertyType: '', intendedUse: '', ownershipType: '', address: { addressLine1: '', addressLine2: '', country: '', stateProvince: '', city: '', postalCode: '' }, plotShape: '', plotLength: '', plotWidth: '', dimensionUnit: '', totalPlotArea: '', areaUnit: '', totalBudget: '', currency: '', expectedStartDate: '', expectedCompletionDate: '', projectDescription: '', projectObjectives: '', numberOfFloors: '', architectureTheme: '', architecturalPreferences: '', structuralRequirements: '', roomRequirements: '', materialPreferences: '', amenities: '', interiorDesignRequirements: '', accessibilityRequirements: '', additionalRequirementsNotes: '' });
+      setNewProjectData({ name: '', category: '', existingConstructionDetails: '', propertyType: '', intendedUse: '', ownershipType: '', address: { addressLine1: '', addressLine2: '', country: '', stateProvince: '', city: '', postalCode: '' }, plotShape: '', plotLength: '', plotWidth: '', dimensionUnit: '', totalPlotArea: '', areaUnit: '', totalBudget: '', currency: '', expectedStartDate: '', expectedCompletionDate: '', projectDescription: '', projectObjectives: '', numberOfFloors: '', architectureTheme: '', architecturalPreferences: '', structuralRequirements: '', roomRequirements: '', materialPreferences: '', amenities: '', interiorDesignRequirements: '', accessibilityRequirements: '', additionalRequirementsNotes: '' });
       setCreateFieldErrors({});
       await fetchPendingApprovals();
       await fetchRecentActivities();
@@ -1220,7 +1225,7 @@ export function DashboardPage() {
               <InputField
                 label="Project Category"
                 type="select"
-                options={[{ value: '', label: 'Select a project category' }, ...PROJECT_CATEGORIES]}
+                options={[{ value: '', label: 'Select a project category' }, ...projectCategories]}
                 value={newProjectData.category}
                 onChange={(e) => setNewProjectData((prev) => ({ ...prev, category: e.target.value }))}
                 required
