@@ -140,7 +140,9 @@ export function CoOwnerAuthorizationPanel({ project, onRefreshProject }) {
       {configError && <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{configError} <Button size="small" variant="outline" className="ml-2" onClick={loadConfig}>Retry</Button></div>}
       {configLoading && <p className="text-xs text-slate-500">Loading document settings…</p>}
 
-      {coOwners.length === 0 ? (
+      {!requiresCoOwners ? (
+        <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-500">Sole Ownership selected — co-owner authorization is not required for this property.</p>
+      ) : coOwners.length === 0 ? (
         <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-500">No co-owner records saved for this project.</p>
       ) : coOwners.map((owner) => {
         const ownerDocs = documents.filter((doc) => doc.coOwnerId === owner.id);
@@ -169,7 +171,7 @@ export function CoOwnerAuthorizationPanel({ project, onRefreshProject }) {
         );
       })}
 
-      {canManage && <form onSubmit={saveOwner} className="space-y-3 rounded-lg bg-slate-50 p-4">
+      {requiresCoOwners && canManage && <form onSubmit={saveOwner} className="space-y-3 rounded-lg bg-slate-50 p-4">
         <h4 className="text-sm font-semibold text-slate-900">{editingId ? 'Update Co-owner Details' : 'Add Co-owner'}</h4>
         <div className="grid gap-3 sm:grid-cols-2">
           {[
@@ -182,7 +184,7 @@ export function CoOwnerAuthorizationPanel({ project, onRefreshProject }) {
         </div>
         <div className="flex gap-2"><Button type="submit" size="small" loading={saving}>{editingId ? 'Save Co-owner' : 'Add Co-owner'}</Button>{editingId && <Button type="button" size="small" variant="outline" onClick={resetForm}>Cancel Edit</Button>}</div>
       </form>}
-      {!canManage && <p className="text-xs text-slate-500">Co-owner changes are locked after scope approval and must follow the project revision workflow.</p>}
+      {requiresCoOwners && !canManage && <p className="text-xs text-slate-500">Co-owner changes are locked after scope approval and must follow the project revision workflow.</p>}
     </div>
   );
 }
