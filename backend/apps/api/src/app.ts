@@ -16,7 +16,7 @@ export const app = express();
 app.disable('x-powered-by');
 app.use(
   helmet(),
-  cors({ origin: webOrigins, credentials: true }),
+  cors({ origin: webOrigins, credentials: true, exposedHeaders: ['Content-Disposition'] }),
   rateLimit({ windowMs: 60000, limit: 120 }),
   pinoHttp({ redact: ['req.headers.authorization', 'req.headers.cookie'] }),
   express.json({ limit: '128kb' })

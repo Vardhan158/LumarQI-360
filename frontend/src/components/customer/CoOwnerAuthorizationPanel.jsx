@@ -118,9 +118,9 @@ export function CoOwnerAuthorizationPanel({ project, onRefreshProject }) {
     }
   };
 
-  const openDocument = async (documentId, view = false) => {
+  const openDocument = async (documentId, view = false, filename) => {
     try {
-      await customerService.downloadOwnershipDocument(project._id, documentId, { view });
+      await customerService.downloadOwnershipDocument(project._id, documentId, { view, filename });
       setError('');
     } catch (err) {
       setError(err.message || 'Could not open the authorization document.');
@@ -168,7 +168,7 @@ export function CoOwnerAuthorizationPanel({ project, onRefreshProject }) {
             <div className="space-y-2">
               {ownerDocs.length ? ownerDocs.map((doc) => <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 rounded bg-slate-50 p-2 text-xs">
                 <span>{doc.filename} · v{doc.version} · {doc.verificationStatus}{doc.reviewerRemarks ? ` · ${doc.reviewerRemarks}` : ''}</span>
-                <div className="flex gap-2"><Button size="small" variant="outline" onClick={() => openDocument(doc.id, true)}>View</Button><Button size="small" variant="outline" onClick={() => openDocument(doc.id)}>Download</Button>{canManage && doc.verificationStatus !== 'Superseded' && <Button size="small" variant="outline" onClick={() => { uploadRequestIds.current.set(owner.id, globalThis.crypto.randomUUID()); setReplaceIds((current) => ({ ...current, [owner.id]: doc.id })); }}>Replace / Resubmit</Button>}</div>
+                <div className="flex gap-2"><Button size="small" variant="outline" onClick={() => openDocument(doc.id, true, doc.filename)}>View</Button><Button size="small" variant="outline" onClick={() => openDocument(doc.id, false, doc.filename)}>Download</Button>{canManage && doc.verificationStatus !== 'Superseded' && <Button size="small" variant="outline" onClick={() => { uploadRequestIds.current.set(owner.id, globalThis.crypto.randomUUID()); setReplaceIds((current) => ({ ...current, [owner.id]: doc.id })); }}>Replace / Resubmit</Button>}</div>
               </div>) : <p className="text-xs text-slate-500">No consent or authorization document submitted.</p>}
             </div>
             {canManage && <div className="flex flex-wrap items-center gap-2">

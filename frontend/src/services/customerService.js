@@ -13,6 +13,24 @@ function getToken() {
   return localStorage.getItem('auth_token');
 }
 
+function getDownloadFilename(contentDisposition, persistedFilename, fallbackPrefix, documentId) {
+  const disposition = contentDisposition || '';
+  const encodedFilenameMatch = disposition.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
+  const standardFilenameMatch = disposition.match(/filename\s*=\s*"([^"]+)"/i)
+    || disposition.match(/filename\s*=\s*([^;]+)/i);
+  let filename = persistedFilename || `${fallbackPrefix}-${documentId}`;
+  if (encodedFilenameMatch) {
+    try {
+      filename = decodeURIComponent(encodedFilenameMatch[1]);
+    } catch {
+      if (standardFilenameMatch) filename = standardFilenameMatch[1].trim();
+    }
+  } else if (standardFilenameMatch) {
+    filename = standardFilenameMatch[1].trim();
+  }
+  return filename.replace(/[\\/\r\n\u0000-\u001f]/g, '_');
+}
+
 async function request(endpoint, options = {}) {
   const method = (options.method || 'GET').toUpperCase();
   const isMutation = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
@@ -210,7 +228,7 @@ export const customerService = {
     return data;
   },
 
-  async downloadRequirementDocument(projectId, documentId, { view = false } = {}) {
+  async downloadRequirementDocument(projectId, documentId, { view = false, filename: persistedFilename } = {}) {
     const query = view ? '?view=true' : '';
     const token = getToken();
     const response = await fetch(`${API_BASE_URL}/customer/projects/${projectId}/requirement-documents/${documentId}/content${query}`, {
@@ -229,22 +247,7 @@ export const customerService = {
       window.open(url, '_blank');
       return;
     }
-    const disposition = response.headers.get('content-disposition') || '';
-    const encodedFilenameMatch = disposition.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
-    const standardFilenameMatch = disposition.match(/filename\s*=\s*"([^"]+)"/i)
-      || disposition.match(/filename\s*=\s*([^;]+)/i);
-    let filename = `document-${documentId}`;
-    if (encodedFilenameMatch) {
-      try {
-        filename = decodeURIComponent(encodedFilenameMatch[1]);
-      } catch {
-        // Fall back to the standard filename parameter if the encoded value is malformed.
-        if (standardFilenameMatch) filename = standardFilenameMatch[1].trim();
-      }
-    } else if (standardFilenameMatch) {
-      filename = standardFilenameMatch[1].trim();
-    }
-    filename = filename.replace(/[\\/\r\n]/g, '_');
+    const filename = getDownloadFilename(response.headers.get('content-disposition'), persistedFilename, 'document', documentId);
     const link = document.createElement('a');
     link.href = url;
     link.download = filename;
@@ -254,7 +257,7 @@ export const customerService = {
     window.URL.revokeObjectURL(url);
   },
 
-  async downloadOwnershipDocument(projectId, documentId, { view = false } = {}) {
+  async downloadOwnershipDocument(projectId, documentId, { view = false, filename: persistedFilename } = {}) {
     const query = view ? '?view=true' : '';
     const token = getToken();
     const response = await fetch(`${API_BASE_URL}/customer/projects/${projectId}/ownership-documents/${documentId}/content${query}`, {
@@ -273,17 +276,7 @@ export const customerService = {
       window.open(url, '_blank');
       return;
     }
-    const disposition = response.headers.get('content-disposition');
-    let filename = `ownership-${documentId}`;
-    if (disposition) {
-      const utfMatch = disposition.match(/filename\*=UTF-8''([^;]+)/i);
-      const standardMatch = disposition.match(/filename="([^"]+)"/i);
-      if (utfMatch) {
-        filename = decodeURIComponent(utfMatch[1]);
-      } else if (standardMatch) {
-        filename = standardMatch[1];
-      }
-    }
+    const filename = getDownloadFilename(response.headers.get('content-disposition'), persistedFilename, 'ownership', documentId);
     const link = document.createElement('a');
     link.href = url;
     link.download = filename;

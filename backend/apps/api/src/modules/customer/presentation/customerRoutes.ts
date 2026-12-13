@@ -417,9 +417,10 @@ customerRouter.get('/projects/:projectId/requirement-documents/:documentId/conte
     if (!document || document.projectId !== project._id.toString() || document.customerId !== project.ownerId || typeof document.storageRef !== 'string') {
       res.status(404).json({ error: 'Project or document not found' }); return;
     }
-    const filename = String(document.filename || 'project-requirement').replace(/[\r\n"\\]/g, '_');
+    const filename = String(document.filename || 'project-requirement').replace(/[\\/\r\n"\u0000-\u001f]/g, '_');
+    const fallbackFilename = filename.replace(/[^\x20-\x7e]/g, '_');
     res.setHeader('Content-Type', String(document.mimeType || 'application/octet-stream'));
-    res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`);
+    res.setHeader('Content-Disposition', `attachment; filename="${fallbackFilename}"; filename*=UTF-8''${encodeURIComponent(filename)}`);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'private, no-store');
     await streamOwnershipFile(document.storageRef, (stream) => stream.pipe(res), (error) => {
@@ -2104,7 +2105,7 @@ customerRouter.get('/projects/:projectId/ownership-documents/:documentId/content
       res.status(404).json({ error: 'Ownership document not found' });
       return;
     }
-    const filename = String(document.filename || 'ownership-document').replace(/[\r\n"\\]/g, '_');
+    const filename = String(document.filename || 'ownership-document').replace(/[\\/\r\n"\u0000-\u001f]/g, '_');
     const view = req.query.view === 'true' || req.query.view === '1';
     const inlineTypes = new Set(['application/pdf', 'image/jpeg', 'image/png']);
     const mimeType = String(document.mimeType || 'application/octet-stream');

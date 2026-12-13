@@ -121,16 +121,16 @@ export function VaultAuditTab({ projects = [], activeProject, onSelectProject, o
     }
   }, [activeProject?._id, activeProject?.ownershipDocuments, isReviewer]);
 
-  const handleDownload = async (projectId, documentId) => {
+  const handleDownload = async (projectId, documentId, filename) => {
     try {
-      await customerService.downloadOwnershipDocument(projectId, documentId);
+      await customerService.downloadOwnershipDocument(projectId, documentId, { filename });
     } catch (err) {
       setDocumentError(err.message || 'Could not download ownership evidence.');
     }
   };
-  const handleView = async (projectId, documentId) => {
+  const handleView = async (projectId, documentId, filename) => {
     try {
-      await customerService.downloadOwnershipDocument(projectId, documentId, { view: true });
+      await customerService.downloadOwnershipDocument(projectId, documentId, { view: true, filename });
     } catch (err) {
       setDocumentError(err.message || 'Could not view ownership evidence.');
     }
@@ -171,7 +171,7 @@ export function VaultAuditTab({ projects = [], activeProject, onSelectProject, o
               {reviewQueue.map((item) => <div key={`${item.projectId}-${item.document.id}`} className="rounded-lg border border-slate-200 p-4 space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div><h4 className="font-semibold text-slate-900">{item.projectName} · {item.coOwnerName ? `Co-owner authorization: ${item.coOwnerName}` : item.document.documentType}</h4><p className="text-xs text-slate-500">Customer {item.customerId} · {item.document.filename} · {formatBytes(item.document.sizeBytes)}</p></div>
-                  <Button size="small" variant="outline" onClick={() => handleView(item.projectId, item.document.id)}>View</Button><Button size="small" variant="outline" onClick={() => handleDownload(item.projectId, item.document.id)}>Download</Button>
+                  <Button size="small" variant="outline" onClick={() => handleView(item.projectId, item.document.id, item.document.filename)}>View</Button><Button size="small" variant="outline" onClick={() => handleDownload(item.projectId, item.document.id, item.document.filename)}>Download</Button>
                 </div>
                 <textarea className="w-full rounded border border-slate-300 p-2 text-sm" rows={2} placeholder="Reviewer remarks (required when rejecting)" value={reviewRemarks[item.document.id] || ''} onChange={(event) => setReviewRemarks((current) => ({ ...current, [item.document.id]: event.target.value }))} />
                 {reviewErrors[item.document.id] && <p className="text-xs text-red-700" role="alert">{reviewErrors[item.document.id]}</p>}
@@ -194,7 +194,7 @@ export function VaultAuditTab({ projects = [], activeProject, onSelectProject, o
                   <td className="p-2 font-semibold">{doc.documentType}<br /><span className="font-normal text-slate-500">{doc.filename}</span></td>
                   <td className="p-2">v{doc.version}</td><td className="p-2">{formatBytes(doc.sizeBytes)} · {doc.mimeType}<br />{doc.uploadedAt ? new Date(doc.uploadedAt).toLocaleString() : 'Upload time unavailable'}</td>
                   <td className="p-2"><span className={`rounded px-2 py-1 font-semibold ${statusClasses(doc.verificationStatus)}`}>{doc.verificationStatus}</span>{doc.reviewerRemarks && <p className="mt-1 text-red-700">{doc.reviewerRemarks}</p>}</td>
-                  <td className="p-2 space-x-2"><Button size="small" variant="outline" onClick={() => handleView(activeProject._id, doc.id)}>View</Button><Button size="small" variant="outline" onClick={() => handleDownload(activeProject._id, doc.id)}>Download</Button>{doc.verificationStatus !== 'Superseded' && evidenceEditable && <Button size="small" variant="outline" onClick={() => setReplaceDocument(doc)}>Replace / Resubmit</Button>}</td>
+                  <td className="p-2 space-x-2"><Button size="small" variant="outline" onClick={() => handleView(activeProject._id, doc.id, doc.filename)}>View</Button><Button size="small" variant="outline" onClick={() => handleDownload(activeProject._id, doc.id, doc.filename)}>Download</Button>{doc.verificationStatus !== 'Superseded' && evidenceEditable && <Button size="small" variant="outline" onClick={() => setReplaceDocument(doc)}>Replace / Resubmit</Button>}</td>
                 </tr>)}
               </tbody></table></div>
             )}
