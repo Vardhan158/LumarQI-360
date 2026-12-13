@@ -607,6 +607,12 @@ export function CustomerDashboardView({
             <span className={`text-xs font-medium mt-auto ${approvalsLoaded && pendingApprovalsCount > 0 ? 'text-amber-700' : 'text-slate-500'}`}>{!approvalsLoaded ? 'Approval status unavailable' : pendingApprovalsCount === 0 ? 'No approvals to review' : 'Requires owner sign-off'}</span>
           </div>
 
+          <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
+            <KpiLabel icon={AlertTriangle} colorClass={activeBlockers.length > 0 ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-700'}>Open Issues & Holds</KpiLabel>
+            <div className={`dashboard-kpi__value text-2xl font-semibold tracking-tight mt-1 mb-2 ${activeBlockers.length > 0 ? 'text-red-700' : 'text-slate-900'}`}>{projectsLoaded ? activeBlockers.length : 'Unavailable'}</div>
+            <span className={`text-xs font-medium mt-auto ${activeBlockers.length > 0 ? 'text-red-700 font-bold' : 'text-slate-500'}`}>{!projectsLoaded ? 'Status unavailable' : activeBlockers.length === 0 ? 'No active progression holds' : `${activeBlockers.length} active hold(s) requiring action`}</span>
+          </div>
+
           <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs md:col-span-2 xl:col-span-2" style={{ padding: '24px' }}>
             <KpiLabel icon={ChartNoAxesCombined} colorClass={overallProgress != null ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-700'}>
               {activeProject ? `${activeProject.name || 'Project name'} Milestone Progress` : 'Milestone Progress'}
