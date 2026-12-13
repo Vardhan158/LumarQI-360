@@ -149,16 +149,33 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
             </div>
             <div className="flex justify-between items-center py-2.5">
               <span className="text-slate-500 font-medium">Approval Status:</span>
-              <span className={`px-2.5 py-0.5 rounded-md text-xs font-semibold ${scopeApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
-                {scopeApproved ? 'Approved' : 'Pending Owner Sign-Off'}
+              <span className={`px-2.5 py-0.5 rounded-md text-xs font-semibold ${
+                scopeApproved
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : progressionBlockers.length > 0
+                  ? 'bg-red-50 text-red-700 border border-red-200 font-bold'
+                  : 'bg-amber-100 text-amber-800'
+              }`}>
+                {scopeApproved
+                  ? 'Approved'
+                  : progressionBlockers.length > 0
+                  ? 'Blocked · Prerequisites Unresolved'
+                  : 'Ready for Owner Sign-Off'}
               </span>
             </div>
           </div>
 
           {!scopeApproved ? (
-            <Button variant="primary" loading={loading} disabled={progressionBlockers.length > 0 || !['draft', 'active'].includes(String(project.status || '').toLowerCase())} onClick={handleApprove} fullWidth>
-              ✓ Formally Approve Scope Version ({project.scopeVersion})
-            </Button>
+            <div className="space-y-2">
+              <Button variant="primary" loading={loading} disabled={progressionBlockers.length > 0 || !['draft', 'active'].includes(String(project.status || '').toLowerCase())} onClick={handleApprove} fullWidth>
+                ✓ Formally Approve Scope Version ({project.scopeVersion})
+              </Button>
+              {progressionBlockers.length > 0 && (
+                <p className="text-[11px] text-red-700 font-medium text-center">
+                  Scope approval is disabled until all mandatory prerequisite holds above are resolved.
+                </p>
+              )}
+            </div>
           ) : (
             <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold rounded-lg">
               ✓ Scope Version {project.scopeVersion} is locked and baseline approved for engineering.
