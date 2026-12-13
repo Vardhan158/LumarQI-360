@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { customerService } from '../../services/customerService';
 import { CoOwnerAuthorizationPanel } from './CoOwnerAuthorizationPanel';
 import { OWNERSHIP_TYPES_REQUIRING_COOWNERS } from '../../config/projectCategories';
+import { AlertTriangle } from 'lucide-react';
 
 export function RequirementsTab({ project, onApproveScope, onRefreshProject, onSubmitFeasibility, onNavigateDocuments }) {
   const { user } = useAuth();
@@ -65,6 +66,26 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
   const saveConditionResponse = async (conditionId) => { setLoading(true); setError(''); try { await customerService.submitFeasibilityCondition(project._id, conditionId, conditionText[conditionId] || ''); await onRefreshProject(project._id); setConditionText((current) => ({ ...current, [conditionId]: '' })); } catch (err) { setError(err.message || 'Could not submit the condition response.'); } finally { setLoading(false); } };
   const uploadRequirementFiles = async () => { setLoading(true); setError(''); try { await customerService.uploadRequirementDocuments(project._id, { files: requirementFiles, category: requirementCategory }); await onRefreshProject(project._id); setRequirementFiles([]); setRequirementCategory(''); } catch (err) { setError(err.message || 'Could not upload supporting documents.'); } finally { setLoading(false); } };
 
+  const getFeasibilityWarnings = (proj) => {
+    if (!proj) return [];
+    const warnings = [];
+    const floors = Number(proj.numberOfFloors || 1);
+    const budget = Number(proj.totalBudget || 0);
+    const days = Number(proj.estimatedDurationDays || 0);
+    const propType = String(proj.propertyType || '').toLowerCase();
+
+    if (floors >= 4 && budget > 0 && budget < 4000000) {
+      warnings.push(`High floor count (${floors} floors) with estimated budget below recommended minimum (₹40,00,000.00). Engineering feasibility review recommended.`);
+    }
+    if (floors >= 3 && days > 0 && days < 120) {
+      warnings.push(`Accelerated timeline (${days} calendar days) for ${floors}-floor construction may require specialized curing & structural expediting.`);
+    }
+    if ((propType.includes('commercial') || propType.includes('industrial')) && budget > 0 && budget < 2500000) {
+      warnings.push(`${proj.propertyType} project budget is below standard commercial baseline (₹25,00,000.00). Utility loads and statutory compliance will be evaluated.`);
+    }
+    return warnings;
+  };
+
   return (
     <div className="space-y-6">
       <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
@@ -73,6 +94,38 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
           Verify site ownership evidence, review architect feasibility brief and formally authorize versioned project scope.
         </p>
       </div>
+
+      {Number(project.requirementsVersion || 1) > Number(project.submittedRequirementsVersion || 0) && (
+        <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-bold text-amber-900 text-sm">
+              New Requirements Version Draft (v{project.requirementsVersion})
+            </span>
+            <span className="px-2.5 py-0.5 bg-amber-100 text-amber-900 text-xs font-bold rounded-md uppercase tracking-wider">
+              Resubmission Required
+            </span>
+          </div>
+          <p className="text-xs text-amber-800 leading-relaxed">
+            You updated project brief parameters creating version {project.requirementsVersion}. Version {project.submittedRequirementsVersion || 1} is currently submitted for review. Resubmit to send updated parameters for Feasibility Review.
+          </p>
+          <Button variant="primary" size="small" loading={loading} onClick={submitForReview}>
+            Submit Requirements Version {project.requirementsVersion} for Feasibility Review
+          </Button>
+        </div>
+      )}
+
+      {getFeasibilityWarnings(project).length > 0 && (
+        <Card title="Feasibility Parameter Observations">
+          <div className="space-y-2">
+            {getFeasibilityWarnings(project).map((warning, idx) => (
+              <div key={`warning-${idx}`} className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900 font-medium flex items-start gap-2">
+                <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
+                <span>{warning}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
       {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
       {(project.status === 'draft' || project.submissionStatus === 'changes_requested') && ['draft', 'changes_requested'].includes(project.submissionStatus || 'draft') && <Card title="Project Brief Submission">
         <p className="mb-3 text-sm text-slate-600">Complete the required description and objectives, submit ownership evidence, and add required co-owner records before requesting feasibility review.</p>
