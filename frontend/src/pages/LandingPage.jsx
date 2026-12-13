@@ -1,15 +1,18 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react';
 import { Button } from '../components/Button';
-import { Building2, ShieldCheck, FileCheck, Layers, ArrowRight, CheckCircle2, Zap, Sparkles, HardHat, Landmark, CreditCard, ChevronRight } from 'lucide-react';
+import { Building2, ShieldCheck, FileCheck, Layers, ArrowRight, CheckCircle2, Zap, Sparkles, HardHat, Landmark, CreditCard, Ruler, Compass, Hammer, Truck, Activity } from 'lucide-react';
 
 export function LandingPage() {
   const navigate = useNavigate();
 
   return (
-    <div className="w-full min-h-screen bg-slate-950 text-slate-100 font-[Poppins] flex flex-col selection:bg-blue-600 selection:text-white">
+    <div className="w-full min-h-screen bg-slate-950 text-slate-100 font-[Poppins] flex flex-col selection:bg-blue-600 selection:text-white relative">
+      {/* Construction Blueprint Blueprint Grid Pattern */}
+      <div className="fixed inset-0 bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:3rem_3rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-40 pointer-events-none z-0"></div>
+
       {/* Background Decorative Glows */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
-        <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-gradient-to-b from-blue-600/20 via-indigo-600/10 to-transparent rounded-full blur-3xl opacity-70"></div>
+        <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[1100px] h-[500px] bg-gradient-to-b from-blue-600/25 via-indigo-600/10 to-transparent rounded-full blur-3xl opacity-80"></div>
         <div className="absolute top-1/3 -left-40 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl"></div>
         <div className="absolute bottom-10 -right-40 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl"></div>
       </div>
@@ -19,21 +22,21 @@ export function LandingPage() {
 
         {/* Top Hero Section */}
         <section className="flex flex-col items-center text-center pt-4 sm:pt-8 max-w-4xl mx-auto space-y-6">
-          {/* Announcement Badge */}
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs sm:text-sm font-bold tracking-wide backdrop-blur-md shadow-xs">
-            <Sparkles size={16} className="text-blue-400 animate-pulse" />
-            <span>Next-Gen Construction Operating System</span>
-            <span className="hidden sm:inline-block px-2 py-0.5 bg-blue-500/20 text-blue-300 text-[10px] uppercase rounded-md font-bold">Enterprise v2.0</span>
+          {/* Construction Announcement Badge */}
+          <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs sm:text-sm font-bold tracking-wide backdrop-blur-md shadow-xs">
+            <HardHat size={16} className="text-amber-400 animate-bounce" />
+            <span>Enterprise Heavy Civil & Architecture OS</span>
+            <span className="hidden sm:inline-block px-2 py-0.5 bg-blue-500/20 text-blue-300 text-[10px] uppercase rounded-md font-bold">Build360 v2.0</span>
           </div>
 
-          {/* Main Headline */}
+          {/* Main Construction Headline */}
           <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-white leading-[1.1]">
-            Turnkey Construction & <span className="bg-gradient-to-r from-blue-400 via-indigo-300 to-blue-500 bg-clip-text text-transparent">AI Quality Control</span>
+            Turnkey Construction & <span className="bg-gradient-to-r from-blue-400 via-indigo-300 to-blue-500 bg-clip-text text-transparent">BIM Quality Control</span>
           </h1>
 
           {/* Subtitle */}
           <p className="text-base sm:text-xl text-slate-400 max-w-2xl font-normal leading-relaxed">
-            Real-time BIM blueprint versioning, municipal permit clearances, automated BOQ reconciliation, and autonomous quality inspection gates in one unified platform.
+            Real-time CAD blueprint versioning, statutory municipal permitting, automated BOQ reconciliation, and autonomous civil inspection gates in one unified platform.
           </p>
 
           {/* Call to Action Buttons */}
@@ -59,23 +62,83 @@ export function LandingPage() {
             </Button>
           </div>
 
-          {/* Quick Metrics Bar */}
+          {/* Construction Metrics Bar */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-8 pt-8 border-t border-slate-800/80 w-full text-left sm:text-center text-xs sm:text-sm">
-            <div>
-              <div className="text-xl sm:text-2xl font-black text-white">100%</div>
-              <div className="text-slate-400 text-xs mt-0.5">Statutory Compliance</div>
+            <div className="p-3 bg-slate-900/40 rounded-xl border border-slate-800/60">
+              <div className="text-xl sm:text-2xl font-black text-white flex items-center sm:justify-center gap-1">
+                <Landmark size={20} className="text-blue-400 shrink-0" />
+                <span>100%</span>
+              </div>
+              <div className="text-slate-400 text-xs mt-0.5">Statutory Permitting</div>
             </div>
-            <div>
-              <div className="text-xl sm:text-2xl font-black text-white">Real-Time</div>
+            <div className="p-3 bg-slate-900/40 rounded-xl border border-slate-800/60">
+              <div className="text-xl sm:text-2xl font-black text-white flex items-center sm:justify-center gap-1">
+                <Ruler size={20} className="text-blue-400 shrink-0" />
+                <span>Real-Time</span>
+              </div>
               <div className="text-slate-400 text-xs mt-0.5">BOQ Reconciliation</div>
             </div>
-            <div>
-              <div className="text-xl sm:text-2xl font-black text-white">Zero-NCR</div>
-              <div className="text-slate-400 text-xs mt-0.5">Quality Inspection Gates</div>
+            <div className="p-3 bg-slate-900/40 rounded-xl border border-slate-800/60">
+              <div className="text-xl sm:text-2xl font-black text-white flex items-center sm:justify-center gap-1">
+                <ShieldCheck size={20} className="text-emerald-400 shrink-0" />
+                <span>Zero-NCR</span>
+              </div>
+              <div className="text-slate-400 text-xs mt-0.5">Civil Quality Gates</div>
             </div>
-            <div>
-              <div className="text-xl sm:text-2xl font-black text-white">Role-Based</div>
-              <div className="text-slate-400 text-xs mt-0.5">R01 - R04 Workflows</div>
+            <div className="p-3 bg-slate-900/40 rounded-xl border border-slate-800/60">
+              <div className="text-xl sm:text-2xl font-black text-white flex items-center sm:justify-center gap-1">
+                <Building2 size={20} className="text-indigo-400 shrink-0" />
+                <span>R01 - R04</span>
+              </div>
+              <div className="text-slate-400 text-xs mt-0.5">Role Governance</div>
+            </div>
+          </div>
+        </section>
+
+        {/* Live Construction BIM & Blueprint Showcase Card */}
+        <section className="bg-slate-900/90 rounded-2xl border border-slate-800 p-6 sm:p-8 shadow-2xl space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-blue-600/20 text-blue-400 flex items-center justify-center font-bold border border-blue-500/30">
+                <Compass size={20} />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-white leading-tight">Construction Lifecycle Execution & Quality Engine</h3>
+                <p className="text-xs text-slate-400 mt-0.5">Autonomous compliance gates across civil engineering, architectural design & contractor billing</p>
+              </div>
+            </div>
+            <span className="px-3 py-1 bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-bold rounded-lg flex items-center gap-1.5">
+              <Activity size={14} className="animate-pulse" />
+              <span>Engine Active</span>
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div className="p-4 bg-slate-950/60 rounded-xl border border-slate-800/80 space-y-2">
+              <div className="flex items-center justify-between text-slate-400 font-medium">
+                <span>BIM Model v2.4</span>
+                <span className="text-emerald-400 font-bold">Passed</span>
+              </div>
+              <h4 className="font-bold text-white text-sm">Structural CAD & MEP Coordination</h4>
+              <p className="text-slate-400 text-[11px]">Architectural drawings and 3D spatial collision checks validated across engineering disciplines.</p>
+            </div>
+
+            <div className="p-4 bg-slate-950/60 rounded-xl border border-slate-800/80 space-y-2">
+              <div className="flex items-center justify-between text-slate-400 font-medium">
+                <span>Checkpoint 8 Gate</span>
+                <span className="text-emerald-400 font-bold">Verified</span>
+              </div>
+              <h4 className="font-bold text-white text-sm">Civil Quality & Concrete Pouring QA</h4>
+              <p className="text-slate-400 text-[11px]">Independent QA/QC inspection checklists & Non-Conformance Reports (NCR) reconciled.</p>
+            </div>
+
+            <div className="p-4 bg-slate-950/60 rounded-xl border border-slate-800/80 space-y-2">
+              <div className="flex items-center justify-between text-slate-400 font-medium">
+                <span>Municipal Clearances</span>
+                <span className="text-blue-400 font-bold">Approved</span>
+              </div>
+              <h4 className="font-bold text-white text-sm">Building Permits & Statutory Work-Holds</h4>
+              <p className="text-slate-400 text-[11px]">Municipal building plan approval, environmental clearances & statutory safety certificates on record.</p>
             </div>
           </div>
         </section>
@@ -125,11 +188,47 @@ export function LandingPage() {
           </div>
         </section>
 
+        {/* Role-Based Platform Governance Cards */}
+        <section className="space-y-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight flex items-center gap-2">
+              <Building2 size={20} className="text-blue-400" />
+              <span>Multi-Role Construction Collaboration</span>
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+            <div className="p-5 bg-slate-900/60 rounded-xl border border-slate-800/80 space-y-2">
+              <span className="px-2.5 py-0.5 bg-blue-500/20 text-blue-300 font-bold rounded text-[10px] uppercase">R01 • Property Owners</span>
+              <h4 className="font-bold text-white text-sm">Scope & Project Control</h4>
+              <p className="text-slate-400 leading-relaxed">Define property requirements, upload ownership evidence, approve scope versions & track overall budget.</p>
+            </div>
+
+            <div className="p-5 bg-slate-900/60 rounded-xl border border-slate-800/80 space-y-2">
+              <span className="px-2.5 py-0.5 bg-amber-500/20 text-amber-300 font-bold rounded text-[10px] uppercase">R02 • Architects</span>
+              <h4 className="font-bold text-white text-sm">Feasibility & Design</h4>
+              <p className="text-slate-400 leading-relaxed">Conduct site surveys, record feasibility decisions, upload 3D design packages & issue structural sign-offs.</p>
+            </div>
+
+            <div className="p-5 bg-slate-900/60 rounded-xl border border-slate-800/80 space-y-2">
+              <span className="px-2.5 py-0.5 bg-emerald-500/20 text-emerald-300 font-bold rounded text-[10px] uppercase">R03 • Contractors</span>
+              <h4 className="font-bold text-white text-sm">Site Execution & Billing</h4>
+              <p className="text-slate-400 leading-relaxed">Submit competitive bids, post daily site logs, track milestone progress & submit milestone billing invoices.</p>
+            </div>
+
+            <div className="p-5 bg-slate-900/60 rounded-xl border border-slate-800/80 space-y-2">
+              <span className="px-2.5 py-0.5 bg-purple-500/20 text-purple-300 font-bold rounded text-[10px] uppercase">R04 • Admins & Regulators</span>
+              <h4 className="font-bold text-white text-sm">Statutory Audit & Permitting</h4>
+              <p className="text-slate-400 leading-relaxed">Enforce municipal work-holds, audit verification queues, manage platform credentials & issue permits.</p>
+            </div>
+          </div>
+        </section>
+
         {/* Footer Bar */}
         <footer className="pt-8 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 font-medium">
           <div className="flex items-center gap-2">
             <Building2 size={16} className="text-blue-500" />
-            <span>LumarQI Build360 Enterprise Platform</span>
+            <span>LumarQI Build360 Enterprise Construction Platform</span>
           </div>
           <div>© 2026 LumarQI Technologies Inc. • All Rights Reserved</div>
         </footer>
