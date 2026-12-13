@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Card } from '../Card';
 import { Button } from '../Button';
 import { useAuth } from '../../context/AuthContext';
@@ -16,6 +16,7 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
   const [submissionFieldErrors, setSubmissionFieldErrors] = useState({});
   const [requirementFiles, setRequirementFiles] = useState([]);
   const [requirementCategory, setRequirementCategory] = useState('');
+  const requirementFileInputRef = useRef(null);
   const [supportingUploadConfig, setSupportingUploadConfig] = useState(null);
   const [supportingUploadConfigLoading, setSupportingUploadConfigLoading] = useState(true);
   const [supportingUploadConfigError, setSupportingUploadConfigError] = useState('');
@@ -58,6 +59,9 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
     if (typeof value === 'number' && Number.isFinite(value)) return value.toLocaleString();
     return 'Not provided';
   };
+  const formatFileSize = (sizeBytes) => Number.isFinite(Number(sizeBytes))
+    ? `${(Number(sizeBytes) / (1024 * 1024)).toFixed(2)} MB`
+    : 'Size unavailable';
   const targetTimeline = typeof project.targetTimeline === 'string' && project.targetTimeline.trim()
     ? project.targetTimeline
     : project.expectedStartDate && project.expectedCompletionDate
@@ -132,9 +136,10 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
     setError('');
     try {
       await customerService.uploadRequirementDocuments(project._id, { files: requirementFiles, category: requirementCategory });
-      await onRefreshProject(project._id);
       setRequirementFiles([]);
       setRequirementCategory('');
+      if (requirementFileInputRef.current) requirementFileInputRef.current.value = '';
+      await onRefreshProject(project._id);
     } catch (err) {
       setError(err.message || 'Could not upload supporting documents.');
     } finally {
@@ -325,11 +330,11 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
       {projectRevisions.length > 0 && <Card title="Project Revision Requests"><div className="space-y-3">{[...projectRevisions].sort((a, b) => new Date(b.requestedAt || 0) - new Date(a.requestedAt || 0)).map((revision) => <details key={revision.id} className="rounded border border-slate-200 p-3"><summary className="cursor-pointer text-sm font-semibold">Revision {revision.id || 'ID unavailable'} · {revision.status || 'Status unavailable'} · {revision.requestedAt ? new Date(revision.requestedAt).toLocaleString() : 'Date unavailable'}</summary><p className="mt-2 text-sm">Reason: {revision.reason || 'Not provided'}</p><p className="mt-1 text-sm">Expected impact: {revision.impact || 'Not provided'}</p>{revision.reviewRemarks && <p className="mt-1 text-sm text-amber-800">Reviewer remarks: {revision.reviewRemarks}</p>}<pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap text-xs">{JSON.stringify(revision.changes || {}, null, 2)}</pre></details>)}</div></Card>}
       <Card title="Project Requirement Documents">
         <p className="mb-3 text-sm text-slate-600">Supporting documents are stored privately with the saved project requirements. They do not imply approval or verification.</p>
-        {!Array.isArray(project.projectRequirementDocuments) || project.projectRequirementDocuments.length === 0 ? <p className="mb-3 text-sm text-slate-500">No supporting documents have been saved.</p> : <div className="mb-3 space-y-2">{project.projectRequirementDocuments.map((document) => <div key={document.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 p-3 text-sm"><span>{document.category || 'Not categorized'} · {document.filename || 'Filename unavailable'} · {document.sizeBytes != null ? `${Number(document.sizeBytes).toLocaleString()} bytes` : 'Size unavailable'} · v{document.version || '—'}</span><Button variant="outline" size="small" onClick={async () => { try { await customerService.downloadRequirementDocument(project._id, document.id); } catch (err) { setError(err.message || 'Could not download the document.'); } }}>Download</Button></div>)}</div>}
+        {!Array.isArray(project.projectRequirementDocuments) || project.projectRequirementDocuments.length === 0 ? <p className="mb-3 text-sm text-slate-500">No supporting documents have been saved.</p> : <div className="mb-3 space-y-2">{project.projectRequirementDocuments.map((document) => <div key={document.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 p-3 text-sm"><span>{document.category || 'Not categorized'} · {document.filename || 'Filename unavailable'} · {formatFileSize(document.sizeBytes)} · v{document.version || '—'}</span><Button variant="outline" size="small" onClick={async () => { try { await customerService.downloadRequirementDocument(project._id, document.id); } catch (err) { setError(err.message || 'Could not download the document.'); } }}>Download</Button></div>)}</div>}
         {!scopeApproved && <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 sm:p-6">
           <div className="flex flex-wrap items-end gap-4">
             <label className="min-w-44 text-sm font-semibold text-slate-700">Category<select value={requirementCategory} onChange={(event) => setRequirementCategory(event.target.value)} className="mt-2 block h-12 w-full rounded-xl border border-slate-300 bg-white px-4"><option value="">Select category</option>{['Architecture', 'Structural', 'Amenities', 'Timeline', 'Other'].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
-            <label className="min-w-48 flex-1 text-sm font-semibold text-slate-700">Files<input className="mt-2 block min-h-12 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm" type="file" multiple accept={supportingUploadConfig?.extensions?.join(',')} disabled={supportingUploadConfigLoading || Boolean(supportingUploadConfigError)} onChange={(event) => setRequirementFiles(Array.from(event.target.files || []))} /></label>
+            <label className="min-w-48 flex-1 text-sm font-semibold text-slate-700">Files<input ref={requirementFileInputRef} className="mt-2 block min-h-12 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm" type="file" multiple accept={supportingUploadConfig?.extensions?.join(',')} disabled={supportingUploadConfigLoading || Boolean(supportingUploadConfigError)} onChange={(event) => setRequirementFiles(Array.from(event.target.files || []))} /></label>
             <Button variant="primary" loading={loading} disabled={!requirementFiles.length || !requirementCategory || supportingUploadConfigLoading || Boolean(supportingUploadConfigError)} className="px-6" onClick={uploadRequirementFiles}>Upload Supporting Documents</Button>
           </div>
           {supportingUploadConfigLoading

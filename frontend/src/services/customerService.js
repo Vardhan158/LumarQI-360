@@ -229,9 +229,22 @@ export const customerService = {
       window.open(url, '_blank');
       return;
     }
-    const disposition = response.headers.get('content-disposition');
-    const filenameMatch = disposition && disposition.match(/filename="(.+)"/);
-    const filename = filenameMatch ? filenameMatch[1] : `document-${documentId}`;
+    const disposition = response.headers.get('content-disposition') || '';
+    const encodedFilenameMatch = disposition.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
+    const standardFilenameMatch = disposition.match(/filename\s*=\s*"([^"]+)"/i)
+      || disposition.match(/filename\s*=\s*([^;]+)/i);
+    let filename = `document-${documentId}`;
+    if (encodedFilenameMatch) {
+      try {
+        filename = decodeURIComponent(encodedFilenameMatch[1]);
+      } catch {
+        // Fall back to the standard filename parameter if the encoded value is malformed.
+        if (standardFilenameMatch) filename = standardFilenameMatch[1].trim();
+      }
+    } else if (standardFilenameMatch) {
+      filename = standardFilenameMatch[1].trim();
+    }
+    filename = filename.replace(/[\\/\r\n]/g, '_');
     const link = document.createElement('a');
     link.href = url;
     link.download = filename;
