@@ -6,6 +6,7 @@ import { customerService } from '../../services/customerService';
 import { CoOwnerAuthorizationPanel } from './CoOwnerAuthorizationPanel';
 import { OWNERSHIP_TYPES_REQUIRING_COOWNERS } from '../../config/projectCategories';
 import { OwnershipEvidenceUploadForm } from './OwnershipEvidenceUploadForm';
+import { formatCustomerDate } from '../../utils/formatCustomerDate';
 
 export function RequirementsTab({ project, onApproveScope, onRefreshProject, onSubmitFeasibility, onNavigateDocuments }) {
   const { user } = useAuth();
@@ -41,6 +42,13 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
   const propertyEvidenceVerified = ownershipStatus === 'Verified';
   const customerIdentityVerified = user?.isVerified === true;
   const scopeApproved = project.scopeApproved === true;
+  const requirementsVersion = Number(project.requirementsVersion || 1);
+  const submittedRequirementsVersion = Number(project.submittedRequirementsVersion || 0);
+  const submissionStatus = String(project.submissionStatus || '').toLowerCase();
+  const isInitialUnsubmittedDraft = project.status === 'draft' || submissionStatus === 'draft';
+  const hasUnsubmittedRequirementsRevision = !isInitialUnsubmittedDraft
+    && submittedRequirementsVersion > 0
+    && requirementsVersion > submittedRequirementsVersion;
   const mandatoryCoOwners = OWNERSHIP_TYPES_REQUIRING_COOWNERS.includes(project.ownershipType);
   const coOwners = Array.isArray(project.coOwners) ? project.coOwners : [];
   const ownershipDocuments = Array.isArray(project.ownershipDocuments) ? project.ownershipDocuments : [];
@@ -84,27 +92,27 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
         </p>
       </div>
 
-      {Number(project.requirementsVersion || 1) > Number(project.submittedRequirementsVersion || 0) && (
+      {hasUnsubmittedRequirementsRevision && (
         <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl space-y-2">
           <div className="flex items-center justify-between gap-2">
             <span className="font-bold text-amber-900 text-sm">
-              New Requirements Version Draft (v{project.requirementsVersion})
+              New Requirements Version Draft (v{requirementsVersion})
             </span>
             <span className="px-2.5 py-0.5 bg-amber-100 text-amber-900 text-xs font-bold rounded-md uppercase tracking-wider">
               Resubmission Required
             </span>
           </div>
           <p className="text-xs text-amber-800 leading-relaxed">
-            You updated project brief parameters creating version {project.requirementsVersion}. Version {project.submittedRequirementsVersion || 1} is currently submitted for review. Resubmit to send updated parameters for Feasibility Review.
+            You updated project brief parameters creating version {requirementsVersion}. Version {submittedRequirementsVersion} is currently submitted for review. Resubmit to send updated parameters for Feasibility Review.
           </p>
           <Button variant="primary" size="small" loading={loading} onClick={submitForReview}>
-            Submit Requirements Version {project.requirementsVersion} for Feasibility Review
+            Submit Requirements Version {requirementsVersion} for Feasibility Review
           </Button>
         </div>
       )}
 
       {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
-      {(project.status === 'draft' || project.submissionStatus === 'changes_requested') && ['draft', 'changes_requested'].includes(project.submissionStatus || 'draft') && <Card title="Project Brief Submission">
+      {!hasUnsubmittedRequirementsRevision && (project.status === 'draft' || project.submissionStatus === 'changes_requested') && ['draft', 'changes_requested'].includes(project.submissionStatus || 'draft') && <Card title="Project Brief Submission">
         <p className="mb-3 text-sm text-slate-600">Complete the required description and objectives, submit ownership evidence, and add required co-owner records before requesting feasibility review.</p>
         {Object.keys(submissionFieldErrors).length > 0 && <ul className="mb-3 list-disc pl-5 text-sm text-red-700">{Object.entries(submissionFieldErrors).map(([field, message]) => <li key={field}><strong>{field}:</strong> {message}</li>)}</ul>}
         <Button variant="primary" loading={loading} onClick={submitForReview}>Submit Project Brief for Feasibility Review</Button>
@@ -221,8 +229,8 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
           <div className="sm:col-span-2"><strong className="block text-slate-900">Project Description:</strong>{displayValue(project.projectDescription)}</div>
           <div className="sm:col-span-2"><strong className="block text-slate-900">Project Objectives:</strong>{displayValue(project.projectObjectives)}</div>
           <div><strong className="block text-slate-900">Number of Floors:</strong>{displayValue(project.numberOfFloors)}</div>
-          <div><strong className="block text-slate-900">Expected Start:</strong>{displayValue(project.expectedStartDate)}</div>
-          <div><strong className="block text-slate-900">Expected Completion:</strong>{displayValue(project.expectedCompletionDate)}</div>
+          <div><strong className="block text-slate-900">Expected Start:</strong>{formatCustomerDate(project.expectedStartDate)}</div>
+          <div><strong className="block text-slate-900">Expected Completion:</strong>{formatCustomerDate(project.expectedCompletionDate)}</div>
           <div><strong className="block text-slate-900">Estimated Duration:</strong>{project.estimatedDurationDays != null ? `${project.estimatedDurationDays} calendar days` : 'Not provided'}</div>
           <div>
             <strong className="block text-slate-900">Architecture Theme:</strong>

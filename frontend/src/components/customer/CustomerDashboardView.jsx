@@ -98,7 +98,13 @@ export function CustomerDashboardView({
     const holds = Array.isArray(project.progressionHolds) ? project.progressionHolds : [];
     const hasHolds = holds.some((h) => h.status === 'open' || h.active === true);
     const isCompleted = project.completionVerified === true && project.handoverAccepted === true;
-    const propertyEvidenceVerified = project.ownershipStatus === 'Verified' || project.propertyEvidenceVerified === true;
+    const ownershipStatus = String(project.ownershipVerificationStatus || '').trim().toLowerCase();
+    const ownershipDocuments = Array.isArray(project.ownershipDocuments) ? project.ownershipDocuments : [];
+    const activeOwnershipDocuments = ownershipDocuments.filter((document) => !document?.coOwnerId && document?.verificationStatus !== 'Superseded');
+    const ownershipPending = ['pending verification', 'pending review', 'pending'].includes(ownershipStatus)
+      || activeOwnershipDocuments.some((document) => ['pending verification', 'pending review', 'pending'].includes(String(document?.verificationStatus || '').trim().toLowerCase()));
+    const propertyEvidenceVerified = !ownershipPending && (ownershipStatus === 'verified'
+      || (!ownershipStatus && project.titleEvidenceVerified === true));
 
     if (isCompleted || status === 'completed' || phase === 'handover') {
       return {
@@ -112,10 +118,12 @@ export function CustomerDashboardView({
     // MANDATORY GATE: If ownership evidence is unverified/missing, Feasibility Review CANNOT be In Progress
     if (!propertyEvidenceVerified) {
       return {
-        label: 'Blocked · Ownership Evidence Required',
+        label: ownershipPending ? 'Blocked · Ownership Verification Pending' : 'Blocked · Ownership Evidence Required',
         badge: 'bg-red-50 text-red-700 border border-red-200 font-bold',
-        type: 'blocked_evidence',
-        summary: 'Feasibility review is blocked until property title deed is verified'
+        type: ownershipPending ? 'blocked_verification_pending' : 'blocked_evidence',
+        summary: ownershipPending
+          ? 'Ownership evidence has been submitted and is awaiting authorized reviewer verification'
+          : 'Feasibility review is blocked until property title deed is verified'
       };
     }
 
@@ -231,6 +239,19 @@ export function CustomerDashboardView({
       actionTab: blocker.actionTab,
     });
   });
+  activeBlockers.filter((blocker) => blocker.ownerType === 'team' && (blocker.id.endsWith(':ownership_evidence') || blocker.id.includes(':co_owner'))).forEach((blocker) => {
+    pendingActionItemsById.set(blocker.id, {
+      id: blocker.id,
+      projectId: blocker.projectId,
+      projectName: blocker.projectName,
+      title: blocker.title,
+      subtitle: blocker.description,
+      ownerLabel: blocker.actionOwner,
+      isCustomerAction: false,
+      actionLabel: blocker.actionLabel,
+      actionTab: blocker.actionTab,
+    });
+  });
 
   if (Array.isArray(pendingApprovals)) {
     pendingApprovals.forEach(app => {
@@ -272,6 +293,9 @@ export function CustomerDashboardView({
     });
   }
   const allPendingActionItems = [...pendingActionItemsById.values()];
+  const reviewerActionPendingOnly = activeBlockers.length > 0 && activeBlockers.every((blocker) => blocker.ownerType === 'team');
+  const reviewerAndCustomerActionsPending = activeBlockers.some((blocker) => blocker.ownerType === 'team')
+    && activeBlockers.some((blocker) => blocker.ownerType === 'customer');
 
   const getFullAddress = (project) => {
     if (project?.locationDetails && typeof project.locationDetails === 'object') {
@@ -366,22 +390,28 @@ export function CustomerDashboardView({
       {/* Elevate Active Holds & Blocker Notices (Above the Fold) */}
       {activeBlockers.length > 0 && (
         <div
-          className="bg-red-50/90 border border-red-200/90 rounded-2xl shadow-xs text-xs space-y-4"
+          className={`${reviewerActionPendingOnly ? 'bg-amber-50/90 border-amber-200/90' : 'bg-red-50/90 border-red-200/90'} border rounded-2xl shadow-xs text-xs space-y-4`}
           style={{ padding: '24px' }}
         >
           {/* Header */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-red-200/70 pb-3.5">
+          <div className={`flex flex-wrap items-center justify-between gap-3 border-b pb-3.5 ${reviewerActionPendingOnly ? 'border-amber-200/80' : 'border-red-200/70'}`}>
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-red-100 text-red-700 flex items-center justify-center shrink-0 font-bold border border-red-200">
-                <AlertTriangle size={18} />
+              <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 font-bold border ${reviewerActionPendingOnly ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-red-100 text-red-700 border-red-200'}`}>
+                {reviewerActionPendingOnly ? <Clock size={18} /> : <AlertTriangle size={18} />}
               </div>
               <div>
-                <h3 className="font-bold text-red-950 text-sm leading-tight">Attention Required: {activeBlockers.length} Active Hold & Action Item(s)</h3>
-                <p className="text-red-700 text-xs mt-0.5">Critical project progression items require your resolution to continue.</p>
+                <h3 className={`font-bold text-sm leading-tight ${reviewerActionPendingOnly ? 'text-amber-950' : 'text-red-950'}`}>{reviewerActionPendingOnly ? 'Project Progression On Hold' : `Attention Required: ${activeBlockers.length} Active Hold & Action Item(s)`}</h3>
+                <p className={`text-xs mt-0.5 ${reviewerActionPendingOnly ? 'text-amber-800' : 'text-red-700'}`}>
+                  {reviewerActionPendingOnly
+                    ? 'Project progression is on hold pending authorized reviewer verification.'
+                    : reviewerAndCustomerActionsPending
+                      ? 'Some project progression items are awaiting authorized review; others require your action.'
+                      : 'Critical project progression items require your resolution to continue.'}
+                </p>
               </div>
             </div>
-            <span className="px-3 py-1 bg-red-100 text-red-800 font-bold rounded-lg uppercase tracking-wider text-[10px] border border-red-200 shrink-0">
-              Action Required
+            <span className={`px-3 py-1 font-bold rounded-lg uppercase tracking-wider text-[10px] border shrink-0 ${reviewerActionPendingOnly ? 'bg-amber-100 text-amber-900 border-amber-200' : 'bg-red-100 text-red-800 border-red-200'}`}>
+              {reviewerActionPendingOnly ? 'Awaiting Reviewer' : reviewerAndCustomerActionsPending ? 'Review & Action Required' : 'Action Required'}
             </span>
           </div>
 
@@ -391,7 +421,7 @@ export function CustomerDashboardView({
               <div
                 key={b.id}
                 style={{ padding: '16px 20px' }}
-                className={`bg-white rounded-xl border border-red-200/80 shadow-2xs flex ${
+                className={`bg-white rounded-xl border ${reviewerActionPendingOnly ? 'border-amber-200/90' : 'border-red-200/80'} shadow-2xs flex ${
                   activeBlockers.length === 1
                     ? 'flex-col sm:flex-row sm:items-center justify-between gap-4'
                     : 'flex-col justify-between gap-3'
@@ -404,12 +434,12 @@ export function CustomerDashboardView({
                     </span>
                     <span className="font-bold text-slate-900 text-xs truncate">{b.projectName}</span>
                   </div>
-                  <h4 className="font-bold text-red-900 text-xs">{b.title}</h4>
+                  <h4 className={`font-bold text-xs ${reviewerActionPendingOnly ? 'text-amber-950' : 'text-red-900'}`}>{b.title}</h4>
                   <p className="text-slate-600 text-[11px] leading-relaxed">{b.description}</p>
                 </div>
                 <Button
                   size="small"
-                  variant="danger"
+                  variant={reviewerActionPendingOnly ? 'primary' : 'danger'}
                   className={`${activeBlockers.length === 1 ? 'px-5 whitespace-nowrap shrink-0 self-end sm:self-center' : 'w-full text-xs min-h-[36px]'}`}
                   onClick={() => {
                     onOpenProjectAction?.(b.projectId, b.actionTab);

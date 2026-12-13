@@ -1,5 +1,6 @@
 import { getProjectMilestoneProgress } from '../../utils/milestoneProgress';
 import { MapPin, Wallet, Building2, Landmark, HardHat, Zap, Check, ClipboardCheck, Handshake, Folder, CreditCard, ArrowRight } from 'lucide-react';
+import { formatCustomerDate } from '../../utils/formatCustomerDate';
 
 export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRequestProjectDetailsRevision }) {
   if (!project) return null;
@@ -190,12 +191,12 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
 
           <div className="flex flex-col gap-1">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Expected Start</span>
-            <span className="font-bold text-slate-900 text-xs leading-snug">{project.expectedStartDate || 'Not provided'}</span>
+            <span className="font-bold text-slate-900 text-xs leading-snug">{formatCustomerDate(project.expectedStartDate)}</span>
           </div>
 
           <div className="flex flex-col gap-1">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Expected Completion</span>
-            <span className="font-bold text-slate-900 text-xs leading-snug">{project.expectedCompletionDate || 'Not provided'}</span>
+            <span className="font-bold text-slate-900 text-xs leading-snug">{formatCustomerDate(project.expectedCompletionDate)}</span>
           </div>
 
           <div className="flex flex-col gap-1">

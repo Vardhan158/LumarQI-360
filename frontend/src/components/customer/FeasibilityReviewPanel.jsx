@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { customerService } from '../../services/customerService';
 import { Button } from '../Button';
 import { Card } from '../Card';
+import { formatCustomerDate } from '../../utils/formatCustomerDate';
 
 const reviewOutcomes = [
   ['feasible', 'Feasible'],
@@ -81,8 +82,8 @@ export function FeasibilityReviewPanel({ role = 'architect' }) {
         ['Country', project.address?.country], ['State / Province', project.address?.stateProvince], ['City', project.address?.city], ['Postal Code', project.address?.postalCode],
         ['Formatted Address', project.location], ['Plot Shape', project.plotShape], ['Plot Length', project.plotLength != null ? `${project.plotLength} ${project.dimensionUnit || ''}` : null],
         ['Plot Width', project.plotWidth != null ? `${project.plotWidth} ${project.dimensionUnit || ''}` : null], ['Plot Area', project.totalPlotArea != null ? `${project.totalPlotArea} ${project.areaUnit || ''}` : null],
-        ['Budget', project.totalBudget != null ? `${project.totalBudget} ${project.currency || ''}` : null], ['Expected Start', project.expectedStartDate],
-        ['Expected Completion', project.expectedCompletionDate], ['Number of Floors', project.numberOfFloors],
+        ['Budget', project.totalBudget != null ? `${project.totalBudget} ${project.currency || ''}` : null], ['Expected Start', formatCustomerDate(project.expectedStartDate)],
+        ['Expected Completion', formatCustomerDate(project.expectedCompletionDate)], ['Number of Floors', project.numberOfFloors],
         ['Architecture Theme', project.architectureTheme], ['Architectural Preferences', project.architecturalPreferences],
         ['Structural Requirements', project.structuralRequirements], ['Room Requirements', project.roomRequirements],
         ['Material Preferences', project.materialPreferences], ['Amenities', project.amenities],
