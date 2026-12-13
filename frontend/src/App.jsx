@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './components/Navbar';
 import { LandingPage } from './pages/LandingPage';
@@ -135,8 +135,11 @@ function AppRoutes() {
 }
 
 function MainContent() {
+  const location = useLocation();
+  const isDashboard = location.pathname.startsWith('/dashboard');
+
   return (
-    <div className="h-screen flex flex-col bg-slate-100 font-sans overflow-hidden">
+    <div className={`flex flex-col font-sans ${isDashboard ? 'h-screen overflow-hidden bg-slate-100' : 'min-h-screen bg-slate-950 text-slate-100'}`}>
       <Navbar />
       <AppRoutes />
     </div>
