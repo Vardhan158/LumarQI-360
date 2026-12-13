@@ -193,36 +193,26 @@ export function CustomerDashboardView({
     }
   }
 
-  // Combine all pending action items with clear ownership
+  // Combine all pending action items with clear ownership (deduplicated against top activeBlockers banner)
   const allPendingActionItems = [];
-
-  activeBlockers.forEach(b => {
-    allPendingActionItems.push({
-      id: b.id,
-      projectId: b.projectId,
-      projectName: b.projectName,
-      title: b.title,
-      subtitle: b.description,
-      ownerLabel: 'Action Required by You',
-      isCustomerAction: true,
-      actionLabel: b.actionLabel,
-      actionTab: b.actionTab
-    });
-  });
+  const blockerIds = new Set(activeBlockers.map(b => b.id));
 
   if (Array.isArray(pendingApprovals)) {
     pendingApprovals.forEach(app => {
-      allPendingActionItems.push({
-        id: app.id || app._id,
-        projectId: app.projectId,
-        projectName: app.projectName || 'Project',
-        title: app.approvalType || 'Approval Required',
-        subtitle: `Status: ${app.status || 'Pending your review'}`,
-        ownerLabel: 'Action Required by You',
-        isCustomerAction: true,
-        actionLabel: 'Open Approval',
-        approvalObj: app
-      });
+      const appId = app.id || app._id;
+      if (!blockerIds.has(appId)) {
+        allPendingActionItems.push({
+          id: appId,
+          projectId: app.projectId,
+          projectName: app.projectName || 'Project',
+          title: app.approvalType || 'Approval Required',
+          subtitle: `Status: ${app.status || 'Pending your review'}`,
+          ownerLabel: 'Action Required by You',
+          isCustomerAction: true,
+          actionLabel: 'Open Approval',
+          approvalObj: app
+        });
+      }
     });
   }
 
