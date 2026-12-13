@@ -7,6 +7,7 @@ import { CoOwnerAuthorizationPanel } from './CoOwnerAuthorizationPanel';
 import { OWNERSHIP_TYPES_REQUIRING_COOWNERS } from '../../config/projectCategories';
 import { OwnershipEvidenceUploadForm } from './OwnershipEvidenceUploadForm';
 import { formatCustomerDate } from '../../utils/formatCustomerDate';
+import { getOwnershipVerificationState } from '../../utils/projectWorkflowStatus';
 
 export function RequirementsTab({ project, onApproveScope, onRefreshProject, onSubmitFeasibility, onNavigateDocuments }) {
   const { user } = useAuth();
@@ -73,7 +74,8 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
           : 'Not provided';
   const readableStatus = (value) => ({ pending_review: 'Pending Review', under_review: 'Under Review', changes_requested: 'Changes Requested', in_progress: 'In Progress', conditionally_feasible: 'Conditionally Feasible', not_started: 'Not Started', active: 'Active' }[String(value || '').toLowerCase()] || String(value || '').replaceAll('_', ' ').replace(/\b\w/g, (character) => character.toUpperCase()) || 'Not provided');
   const formatCurrency = (amount, currency = 'INR') => new Intl.NumberFormat('en-IN', { style: 'currency', currency: /^[A-Z]{3}$/.test(currency) ? currency : 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(amount));
-  const ownershipStatus = readableStatus(project.ownershipVerificationStatus || (project.titleEvidenceVerified === true ? 'Verified' : 'Not Submitted'));
+  const ownershipVerification = getOwnershipVerificationState(project);
+  const ownershipStatus = readableStatus(project.ownershipVerificationStatus || (ownershipVerification.isVerified ? 'Verified' : 'Not Submitted'));
   const ownershipStatusBadgeClass = ownershipStatus === 'Verified'
     ? 'bg-emerald-100 text-emerald-800'
     : ownershipStatus.toLowerCase().includes('pending')
@@ -81,7 +83,7 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
       : ownershipStatus === 'Rejected'
         ? 'bg-red-100 text-red-800'
         : 'bg-slate-100 text-slate-700';
-  const propertyEvidenceVerified = ownershipStatus === 'Verified';
+  const propertyEvidenceVerified = ownershipVerification.isVerified;
   const customerIdentityVerified = user?.isVerified === true;
   const scopeApproved = project.scopeApproved === true;
   const requirementsVersion = Number(project.requirementsVersion || 1);
@@ -109,18 +111,25 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
   const progressionHolds = Array.isArray(project.progressionHolds) ? project.progressionHolds : [];
   const projectRevisions = Array.isArray(project.projectDetailRevisionRequests) ? project.projectDetailRevisionRequests : [];
   const activeOwnershipDocs = ownershipDocuments.filter((doc) => !doc.coOwnerId && doc.verificationStatus !== 'Superseded');
+  const hasBeenSubmitted = Boolean(project.submittedAt || submittedRequirementsVersion > 0 || ['submitted', 'under_review', 'reviewed', 'changes_requested'].includes(submissionStatus));
   const ownershipBlockerMsg = !activeOwnershipDocs.length
     ? 'Ownership evidence is Not Submitted. Submit required ownership documents and wait for authorized review.'
     : ['Pending Verification', 'Pending Review', 'Pending'].includes(ownershipStatus) || activeOwnershipDocs.some((doc) => ['Pending Verification', 'Pending Review', 'Pending'].includes(doc.verificationStatus))
     ? 'Ownership evidence submitted — awaiting authorized reviewer verification.'
     : `Ownership evidence is ${ownershipStatus}. Submit required ownership documents and wait for authorized review.`;
 
-  const progressionBlockers = [
+  const locallyDerivedProgressionBlockers = [
     ...(ownershipStatus !== 'Verified' ? [ownershipBlockerMsg] : []),
     ...coOwnerBlockers,
     ...(!['feasible', 'conditionally_feasible'].includes(feasibilityStatus) ? [`Feasibility review is ${feasibilityStatus || 'Not yet reviewed'}.`] : []),
     ...feasibilityConditions.filter((condition) => condition.status !== 'satisfied').map((condition) => `Feasibility condition: ${condition.text || 'Condition'} (${condition.status || 'open'}).`),
   ];
+  const progressionBlockers = Array.isArray(project.progressionBlockers)
+    ? project.progressionBlockers.map((blocker) => blocker?.message).filter((message) => typeof message === 'string' && message.trim())
+    : locallyDerivedProgressionBlockers;
+  const feasibilityDisplayLabel = !propertyEvidenceVerified && hasBeenSubmitted
+    ? ownershipVerification.label
+    : readableStatus(feasibilityStatus);
   const submitForReview = async () => { setLoading(true); setError(''); setSubmissionFieldErrors({}); try { await onSubmitFeasibility(project._id); } catch (err) { setError(err.message || 'Project brief could not be submitted.'); setSubmissionFieldErrors(err.fields || {}); } finally { setLoading(false); } };
   const saveConditionResponse = async (conditionId) => { setLoading(true); setError(''); try { await customerService.submitFeasibilityCondition(project._id, conditionId, conditionText[conditionId] || ''); await onRefreshProject(project._id); setConditionText((current) => ({ ...current, [conditionId]: '' })); } catch (err) { setError(err.message || 'Could not submit the condition response.'); } finally { setLoading(false); } };
   const uploadRequirementFiles = async () => {
@@ -231,17 +240,15 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
             <div className="flex justify-between items-center py-2.5">
               <span className="text-slate-500 font-medium">Feasibility Status:</span>
               <span className={`px-2.5 py-0.5 rounded-md text-xs font-semibold ${
-                !propertyEvidenceVerified && ['submitted', 'under_review', 'in_progress'].includes(String(project.submissionStatus || '').toLowerCase())
-                  ? 'bg-red-100 text-red-800 border border-red-200'
+                !propertyEvidenceVerified && hasBeenSubmitted
+                  ? ownershipVerification.isPending ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-red-100 text-red-800 border border-red-200'
                   : feasibilityStatus?.toLowerCase() === 'passed'
                   ? 'bg-emerald-100 text-emerald-800'
                   : feasibilityStatus?.toLowerCase() === 'failed'
                   ? 'bg-red-100 text-red-700'
                   : 'bg-slate-100 text-slate-600'
               }`}>
-                {!propertyEvidenceVerified && ['submitted', 'under_review', 'in_progress'].includes(String(project.submissionStatus || '').toLowerCase())
-                  ? 'Blocked · Ownership Evidence Required'
-                  : readableStatus(feasibilityStatus)}
+                {feasibilityDisplayLabel}
               </span>
             </div>
             <div className="py-2.5"><span className="text-slate-500 font-medium">Reviewer Observations:</span><p className="mt-1 whitespace-pre-wrap text-slate-900">{displayValue(project.feasibilityRemarks)}</p></div>

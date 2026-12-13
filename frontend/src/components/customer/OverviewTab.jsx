@@ -1,6 +1,7 @@
 import { getProjectMilestoneProgress } from '../../utils/milestoneProgress';
 import { MapPin, Wallet, Building2, Landmark, HardHat, Zap, Check, ClipboardCheck, Handshake, Folder, CreditCard, ArrowRight } from 'lucide-react';
 import { formatCustomerDate } from '../../utils/formatCustomerDate';
+import { getOwnershipVerificationState } from '../../utils/projectWorkflowStatus';
 
 export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRequestProjectDetailsRevision }) {
   if (!project) return null;
@@ -18,10 +19,14 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
   ).length;
   const scopeApproval = String(project.scopeApprovalStatus || '').toLowerCase();
   const submission = String(project.submissionStatus || '').toLowerCase();
+  const ownershipState = getOwnershipVerificationState(project);
+  const hasBeenSubmitted = Boolean(project.submittedAt || Number(project.submittedRequirementsVersion || 0) > 0 || ['submitted', 'under_review', 'reviewed', 'changes_requested'].includes(submission));
   const scopeShortcutStatus = project.scopeApproved || scopeApproval === 'approved'
     ? { label: 'Approved', tone: 'green' }
     : submission === 'changes_requested' || scopeApproval === 'changes_requested'
       ? { label: 'Changes Requested', tone: 'amber' }
+      : ownershipState.isBlocked && hasBeenSubmitted
+        ? { label: ownershipState.label, tone: ownershipState.isPending ? 'amber' : 'red' }
       : ['submitted', 'under_review'].includes(submission) || project.feasibilityStatus === 'pending_review'
         ? { label: 'Under Review', tone: 'blue' }
         : submission === 'draft' || project.status === 'draft'
@@ -85,6 +90,7 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
     green: 'bg-emerald-100 text-emerald-800',
     blue: 'bg-blue-100 text-blue-800',
     amber: 'bg-amber-100 text-amber-800',
+    red: 'bg-red-100 text-red-800',
     slate: 'bg-slate-100 text-slate-700',
   };
   const shortcutBadge = (status) => (

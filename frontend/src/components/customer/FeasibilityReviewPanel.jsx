@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { customerService } from '../../services/customerService';
+import { getReadableWorkflowStatus } from '../../utils/projectWorkflowStatus';
 import { Button } from '../Button';
 import { Card } from '../Card';
 import { formatCustomerDate } from '../../utils/formatCustomerDate';
@@ -91,7 +92,7 @@ export function FeasibilityReviewPanel({ role = 'architect' }) {
         ['Additional Notes', project.additionalRequirementsNotes], ['Description', project.projectDescription], ['Objectives', project.projectObjectives],
       ];
       const requirementDocuments = Array.isArray(project.projectRequirementDocuments) ? project.projectRequirementDocuments : [];
-      return <Card key={project._id} title={`${project.name || 'Project'} · ${project.feasibilityStatus || 'Pending review'}`}>
+      return <Card key={project._id} title={`${project.name || 'Project'} · ${getReadableWorkflowStatus(project.feasibilityStatus, 'Pending Review')}`}>
         {role === 'admin' && ['submitted', 'under_review'].includes(project.submissionStatus) && <div className="mb-3 flex flex-wrap items-end gap-2"><label className="text-sm font-semibold text-slate-700">Assign verified architect<select className="mt-1 block rounded border border-slate-300 bg-white p-2" defaultValue={project.feasibilityReviewerId || ''} onChange={(event) => event.target.value && assignReviewer(project._id, event.target.value)}><option value="">Select reviewer</option>{reviewers.map((reviewer) => <option key={reviewer.id} value={reviewer.id}>{reviewer.name} ({reviewer.email})</option>)}</select></label></div>}
         <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2"><div><dt className="font-semibold">Project ID</dt><dd className="break-all text-slate-600">{project._id}</dd></div><div><dt className="font-semibold">Submitted version</dt><dd className="text-slate-600">{project.submittedRequirementsVersion ?? 'Unavailable'}</dd></div></dl>
         <details className="mt-3 rounded border border-slate-200 p-3"><summary className="cursor-pointer text-sm font-semibold">Submitted project brief</summary><dl className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">{requirementFields.map(([label, value]) => <div key={label}><dt className="font-semibold">{label}</dt><dd className="whitespace-pre-wrap text-slate-600">{Array.isArray(value) ? value.filter(Boolean).join(', ') || 'Not provided' : value == null || value === '' ? 'Not provided' : String(value)}</dd></div>)}</dl>

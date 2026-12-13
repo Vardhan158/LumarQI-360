@@ -77,11 +77,11 @@ export function ForgotPasswordForm({ onBackToLogin }) {
     return (
       <div className="space-y-4 text-center">
         <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold rounded-xl space-y-2">
-          <div className="text-2xl">âœ…</div>
+          <div className="text-2xl" aria-hidden="true">✓</div>
           <p>{successMsg}</p>
         </div>
         <Button variant="primary" onClick={onBackToLogin} fullWidth size="large">
-          Proceed to Sign In â†’
+          Proceed to Sign In →
         </Button>
       </div>
     );
@@ -92,7 +92,7 @@ export function ForgotPasswordForm({ onBackToLogin }) {
       <form onSubmit={handleResetSubmit} className="space-y-[20px]">
         {successMsg && (
           <div className="p-3 bg-blue-50 border border-blue-200 text-blue-800 text-xs rounded-lg font-medium">
-            â„¹ï¸ {successMsg}
+            ℹ {successMsg}
           </div>
         )}
         <AuthErrorBanner message={resetError} onDismiss={() => { setResetError(''); clearError(); }} />
@@ -158,7 +158,7 @@ export function ForgotPasswordForm({ onBackToLogin }) {
             className="text-xs text-slate-500 hover:text-slate-800 cursor-pointer"
             onClick={onBackToLogin}
           >
-            â† Cancel and Return to Sign In
+            ← Cancel and Return to Sign In
           </button>
         </div>
       </form>
@@ -199,7 +199,7 @@ export function ForgotPasswordForm({ onBackToLogin }) {
           className="text-xs text-slate-500 hover:text-slate-800 cursor-pointer"
           onClick={onBackToLogin}
         >
-          â† Return to Sign In
+          ← Return to Sign In
         </button>
       </div>
     </form>

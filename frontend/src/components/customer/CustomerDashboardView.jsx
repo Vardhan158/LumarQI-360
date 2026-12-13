@@ -1,5 +1,6 @@
 import { Card } from '../Card';
 import { Button } from '../Button';
+import { getOwnershipVerificationState } from '../../utils/projectWorkflowStatus';
 import { getProjectMilestoneProgress, getUpcomingProjectActivities } from '../../utils/milestoneProgress';
 import { MapPin, Folder, CircleCheck, Layers3, ClipboardCheck, Wallet, BadgeDollarSign, CircleDollarSign, CreditCard, ChartNoAxesCombined, ArrowRight, Building2, AlertTriangle, CheckCircle2, Clock, ShieldAlert, UserCheck } from 'lucide-react';
 
@@ -96,15 +97,11 @@ export function CustomerDashboardView({
     const phase = String(project.currentPhase || '').toLowerCase();
     const subStatus = String(project.submissionStatus || '').toLowerCase();
     const holds = Array.isArray(project.progressionHolds) ? project.progressionHolds : [];
-    const hasHolds = holds.some((h) => h.status === 'open' || h.active === true);
+    const hasHolds = holds.some((h) => ['open', 'active'].includes(String(h.status || '').toLowerCase()) || h.active === true);
     const isCompleted = project.completionVerified === true && project.handoverAccepted === true;
-    const ownershipStatus = String(project.ownershipVerificationStatus || '').trim().toLowerCase();
-    const ownershipDocuments = Array.isArray(project.ownershipDocuments) ? project.ownershipDocuments : [];
-    const activeOwnershipDocuments = ownershipDocuments.filter((document) => !document?.coOwnerId && document?.verificationStatus !== 'Superseded');
-    const ownershipPending = ['pending verification', 'pending review', 'pending'].includes(ownershipStatus)
-      || activeOwnershipDocuments.some((document) => ['pending verification', 'pending review', 'pending'].includes(String(document?.verificationStatus || '').trim().toLowerCase()));
-    const propertyEvidenceVerified = !ownershipPending && (ownershipStatus === 'verified'
-      || (!ownershipStatus && project.titleEvidenceVerified === true));
+    const ownershipState = getOwnershipVerificationState(project);
+    const ownershipPending = ownershipState.isPending;
+    const propertyEvidenceVerified = ownershipState.isVerified;
 
     if (isCompleted || status === 'completed' || phase === 'handover') {
       return {
@@ -208,7 +205,8 @@ export function CustomerDashboardView({
         });
       }
 
-      holds.filter(h => h.status === 'open' || h.active === true).forEach((h, idx) => {
+      const currentBlockerIds = new Set(Array.isArray(proj.progressionBlockers) ? proj.progressionBlockers.map((blocker) => blocker?.id) : []);
+      holds.filter((h) => (['open', 'active'].includes(String(h.status || '').toLowerCase()) || h.active === true) && !currentBlockerIds.has(h.id)).forEach((h, idx) => {
         activeBlockers.push({
           id: `hold-${proj._id}-${idx}`,
           projectId: proj._id,
