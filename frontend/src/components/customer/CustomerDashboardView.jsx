@@ -104,6 +104,16 @@ export function CustomerDashboardView({
       };
     }
 
+    // MANDATORY GATE: If ownership evidence is unverified/missing, Feasibility Review CANNOT be In Progress
+    if (!propertyEvidenceVerified) {
+      return {
+        label: 'Blocked · Ownership Evidence Required',
+        badge: 'bg-red-50 text-red-700 border border-red-200 font-bold',
+        type: 'blocked_evidence',
+        summary: 'Feasibility review is blocked until property title deed is verified'
+      };
+    }
+
     if (hasHolds || subStatus === 'changes_requested') {
       const reason = subStatus === 'changes_requested'
         ? 'Feasibility review changes requested by architect'
@@ -117,14 +127,6 @@ export function CustomerDashboardView({
     }
 
     if (status === 'draft' || phase === 'onboarding') {
-      if (!propertyEvidenceVerified) {
-        return {
-          label: 'Draft · Action Required',
-          badge: 'bg-amber-50 text-amber-800 border border-amber-200 font-bold',
-          type: 'draft_action',
-          summary: 'Upload ownership evidence & complete brief'
-        };
-      }
       return {
         label: 'Draft Brief',
         badge: 'bg-amber-50 text-amber-800 border border-amber-200',

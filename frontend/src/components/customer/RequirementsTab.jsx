@@ -128,8 +128,18 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
             {project.submittedAt && <div className="flex justify-between items-center py-2.5"><span className="text-slate-500 font-medium">Submitted At:</span><span className="text-slate-900 font-semibold">{new Date(project.submittedAt).toLocaleString()}</span></div>}
             <div className="flex justify-between items-center py-2.5">
               <span className="text-slate-500 font-medium">Feasibility Status:</span>
-              <span className={`px-2.5 py-0.5 rounded-md text-xs font-semibold ${feasibilityStatus?.toLowerCase() === 'passed' ? 'bg-emerald-100 text-emerald-800' : feasibilityStatus?.toLowerCase() === 'failed' ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}`}>
-                {feasibilityStatus || 'Not provided'}
+              <span className={`px-2.5 py-0.5 rounded-md text-xs font-semibold ${
+                !propertyEvidenceVerified && ['submitted', 'under_review', 'in_progress'].includes(String(project.submissionStatus || '').toLowerCase())
+                  ? 'bg-red-100 text-red-800 border border-red-200'
+                  : feasibilityStatus?.toLowerCase() === 'passed'
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : feasibilityStatus?.toLowerCase() === 'failed'
+                  ? 'bg-red-100 text-red-700'
+                  : 'bg-slate-100 text-slate-600'
+              }`}>
+                {!propertyEvidenceVerified && ['submitted', 'under_review', 'in_progress'].includes(String(project.submissionStatus || '').toLowerCase())
+                  ? 'Blocked · Ownership Evidence Required'
+                  : feasibilityStatus || 'Not provided'}
               </span>
             </div>
             <div className="py-2.5"><span className="text-slate-500 font-medium">Reviewer Observations:</span><p className="mt-1 whitespace-pre-wrap text-slate-900">{displayValue(project.feasibilityRemarks)}</p></div>
