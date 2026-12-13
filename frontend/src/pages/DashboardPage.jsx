@@ -1049,13 +1049,13 @@ export function DashboardPage() {
         {activeNav === 'my_projects' && (
           <div className="flex flex-col" style={{ gap: '24px' }}>
             {/* High-Contrast Stepper Sub-Navigation for Construction Lifecycle */}
-            <div className="flex bg-white rounded-2xl border border-slate-200 p-2 shadow-xs overflow-x-auto gap-2 text-xs" role="tablist" aria-label="Project lifecycle steps">
+            <div className="flex bg-white rounded-2xl border border-slate-200 p-2.5 shadow-xs overflow-x-auto gap-3 text-xs sm:text-sm" role="tablist" aria-label="Project lifecycle steps">
               {lifecycleTabs.map((t) => {
                 const isActive = activeLifecycleSubtab === t.id;
                 return (
                   <button
                     key={t.id}
-                    className={`flex items-center gap-2.5 px-3.5 py-2 rounded-xl transition-all whitespace-nowrap cursor-pointer shrink-0 border ${
+                    className={`flex items-center gap-3 px-4 py-3 min-h-[48px] rounded-xl transition-all whitespace-nowrap cursor-pointer shrink-0 border ${
                       isActive
                         ? 'bg-blue-600 text-white font-bold border-blue-600 shadow-md shadow-blue-600/20'
                         : 'bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-900 font-semibold border-slate-200/80'
@@ -1064,12 +1064,12 @@ export function DashboardPage() {
                     role="tab"
                     aria-selected={isActive}
                   >
-                    <span className={`w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-bold ${
-                      isActive ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-600'
+                    <span className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${
+                      isActive ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-700'
                     }`}>
                       {t.step}
                     </span>
-                    <span>{t.label}</span>
+                    <span className="tracking-tight">{t.label}</span>
                   </button>
                 );
               })}
