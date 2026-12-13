@@ -54,24 +54,33 @@ export function CustomerDashboardView({
   onNavigateNav,
 }) {
   const totalProjectsCount = projectsLoaded ? projects.length : null;
-  const activeLifecycleStatuses = new Set(['active', 'in_progress']);
-  const inactiveLifecycleStatuses = new Set([
-    'draft', 'completed', 'cancelled', 'canceled', 'on_hold', 'on-hold', 'on hold',
-  ]);
-  const activeLifecyclePhases = new Set([
-    'onboarding', 'design', 'contracting', 'approvals', 'procurement', 'construction',
-  ]);
   const isProjectCompleted = (project) =>
-    project.completionVerified === true && project.handoverAccepted === true;
-  const completedProjectsCount = projectsLoaded ? projects.filter(isProjectCompleted).length : null;
-  const activeProjectsCount = projectsLoaded ? projects.filter((project) => {
+    Boolean(project && ((project.completionVerified === true && project.handoverAccepted === true) || String(project.status || '').toLowerCase() === 'completed'));
+
+  const isProjectActive = (project) => {
+    if (!project) return false;
     if (isProjectCompleted(project)) return false;
-    const status = project.status == null ? null : String(project.status).toLowerCase();
+
+    const status = String(project.status || '').toLowerCase();
     const phase = String(project.currentPhase || '').toLowerCase();
-    if (inactiveLifecycleStatuses.has(status || '') || inactiveLifecycleStatuses.has(phase)) return false;
-    if (status != null) return activeLifecycleStatuses.has(status);
-    return activeLifecyclePhases.has(phase);
-  }).length : null;
+    const subStatus = String(project.submissionStatus || '').toLowerCase();
+    const holds = Array.isArray(project.progressionHolds) ? project.progressionHolds : [];
+
+    if (status === 'draft' || phase === 'onboarding' || subStatus === 'draft' || subStatus === 'changes_requested' || !project.scopeApproved) {
+      return false;
+    }
+    if (['cancelled', 'canceled', 'on_hold', 'on-hold', 'on hold'].includes(status) || ['cancelled', 'canceled', 'on_hold', 'on-hold', 'on hold'].includes(phase)) {
+      return false;
+    }
+    if (holds.some((h) => h.status === 'open' || h.active === true)) {
+      return false;
+    }
+
+    return true;
+  };
+
+  const completedProjectsCount = projectsLoaded ? projects.filter(isProjectCompleted).length : null;
+  const activeProjectsCount = projectsLoaded ? projects.filter(isProjectActive).length : null;
 
   const pendingApprovalsCount = approvalsLoaded ? pendingApprovals.length : null;
 
