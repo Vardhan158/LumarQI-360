@@ -80,8 +80,12 @@ export function CustomerDashboardView({
     return true;
   };
 
+  const isProjectDraft = (project) =>
+    Boolean(project && (String(project.status || '').toLowerCase() === 'draft' || String(project.submissionStatus || '').toLowerCase() === 'draft' || String(project.currentPhase || '').toLowerCase() === 'onboarding' || !project.scopeApproved));
+
   const completedProjectsCount = projectsLoaded ? projects.filter(isProjectCompleted).length : null;
   const activeProjectsCount = projectsLoaded ? projects.filter(isProjectActive).length : null;
+  const draftProjectsCount = projectsLoaded ? projects.filter(isProjectDraft).length : null;
 
   const pendingApprovalsCount = approvalsLoaded ? pendingApprovals.length : null;
 
@@ -593,6 +597,12 @@ export function CustomerDashboardView({
             <KpiLabel icon={CircleCheck} colorClass="bg-slate-100 text-slate-700">Completed Projects</KpiLabel>
             <div className="dashboard-kpi__value text-2xl font-semibold tracking-tight text-slate-900 mt-1 mb-2">{completedProjectsCount ?? 'Unavailable'}</div>
             <span className="text-xs text-slate-500 font-medium mt-auto">Projects through handover</span>
+          </div>
+
+          <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
+            <KpiLabel icon={Building2} colorClass="bg-slate-100 text-slate-700">Draft Projects</KpiLabel>
+            <div className="dashboard-kpi__value text-2xl font-semibold tracking-tight text-amber-700 mt-1 mb-2">{draftProjectsCount ?? 'Unavailable'}</div>
+            <span className="text-xs text-slate-500 font-medium mt-auto">Projects pending brief submission</span>
           </div>
 
           <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
