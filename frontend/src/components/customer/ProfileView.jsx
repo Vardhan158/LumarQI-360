@@ -10,6 +10,9 @@ export function ProfileView() {
   const [formData, setFormData] = useState({
     name: user?.name || '',
     phone: user?.phone || '',
+    ownerClassification: user?.ownerClassification || 'Individual Owner',
+    alternatePhone: user?.alternatePhone || '',
+    preferredLanguage: user?.preferredLanguage || 'English',
   });
 
   const [formErrors, setFormErrors] = useState({});
@@ -20,6 +23,9 @@ export function ProfileView() {
       setFormData({
         name: user.name || '',
         phone: user.phone || '',
+        ownerClassification: user.ownerClassification || 'Individual Owner',
+        alternatePhone: user.alternatePhone || '',
+        preferredLanguage: user.preferredLanguage || 'English',
       });
     }
   }, [user]);
@@ -116,7 +122,52 @@ export function ProfileView() {
               value={formData.phone}
               onChange={handleChange}
               error={formErrors.phone}
+              helperText={formData.phone !== user?.phone ? "⚠️ Modifying verified mobile number will trigger OTP re-verification." : undefined}
               required
+            />
+
+            <InputField
+              id="profile-classification"
+              name="ownerClassification"
+              label="Owner Classification"
+              type="select"
+              options={[
+                { value: 'Individual Owner', label: 'Individual Owner' },
+                { value: 'Joint Ownership', label: 'Joint Ownership' },
+                { value: 'Corporate Entity', label: 'Corporate Entity / Firm' },
+                { value: 'Trust / Non-Profit', label: 'Trust / Non-Profit' },
+              ]}
+              value={formData.ownerClassification}
+              onChange={handleChange}
+              required
+            />
+
+            <InputField
+              id="profile-alternate-phone"
+              name="alternatePhone"
+              label="Alternate Contact Number (Optional)"
+              type="tel"
+              placeholder="Enter alternate contact number"
+              value={formData.alternatePhone}
+              onChange={handleChange}
+            />
+
+            <InputField
+              id="profile-language"
+              name="preferredLanguage"
+              label="Preferred Communication Language (Optional)"
+              type="select"
+              options={[
+                { value: 'English', label: 'English' },
+                { value: 'Hindi', label: 'Hindi' },
+                { value: 'Kannada', label: 'Kannada' },
+                { value: 'Tamil', label: 'Tamil' },
+                { value: 'Telugu', label: 'Telugu' },
+                { value: 'Marathi', label: 'Marathi' },
+                { value: 'Bengali', label: 'Bengali' },
+              ]}
+              value={formData.preferredLanguage}
+              onChange={handleChange}
             />
 
             <Button type="submit" variant="primary" loading={isLoading} fullWidth>
