@@ -257,6 +257,7 @@ export function CustomerConsultationWorkspace({ project }) {
               required
               options={[
                 { value: 'video', label: 'Video Call' },
+                { value: 'site_visit', label: 'Site Visit' },
                 { value: 'in_person', label: 'In-Person Meeting' },
                 { value: 'phone', label: 'Phone Call' },
               ]}
