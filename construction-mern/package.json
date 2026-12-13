@@ -1,0 +1,28 @@
+{
+  "name": "construction-mern",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w @construction/api",
+    "dev:web": "npm run dev -w @construction/web",
+    "build": "npm run build --workspaces",
+    "test": "npm run test -w @construction/api",
+    "lint": "eslint apps",
+    "format": "prettier --write apps docs",
+    "format:check": "prettier --check apps docs",
+    "architecture": "node scripts/check-boundaries.mjs",
+    "verify": "npm run architecture && npm run lint && npm run build && npm test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "version": "2.0.0",
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "typescript-eslint": "^8.0.0",
+    "prettier": "^3.5.0",
+    "typescript": "^5.8.0"
+  }
+}
