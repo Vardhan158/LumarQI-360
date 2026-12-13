@@ -1,6 +1,25 @@
 import { useNavigate } from 'react';
 import { Button } from '../components/Button';
-import { Building2, ShieldCheck, FileCheck, Layers, ArrowRight, CheckCircle2, Zap, Sparkles, HardHat, Landmark, CreditCard, Ruler, Compass, Hammer, Truck, Activity } from 'lucide-react';
+import { Building2, ShieldCheck, FileCheck, Layers, ArrowRight, CheckCircle2, Zap, Sparkles, HardHat, Landmark, CreditCard, Ruler, Compass, Hammer, Truck, Activity, CheckCircle, GitFork } from 'lucide-react';
+
+const checkpoints = [
+  { id: 'CP-01', title: 'Registration, OTP & Auth', desc: 'Secure HttpOnly auth, SMS OTP verification & RBAC role provisioning.', category: 'Onboarding' },
+  { id: 'CP-02', title: 'Customer Profile & Brief', desc: 'Property brief definition, land plot dimensions & owner identity setup.', category: 'Onboarding' },
+  { id: 'CP-03', title: 'Requirements & Feasibility', desc: 'Title deed evidence, co-owner authorization & architect feasibility gate.', category: 'Scope' },
+  { id: 'CP-04', title: 'Architect Selection', desc: 'Credentials review, proposal comparison & architect engagement signoff.', category: 'Selection' },
+  { id: 'CP-05', title: 'Contractor Selection', desc: 'General contractor bidding, rate comparison & engagement contracts.', category: 'Selection' },
+  { id: 'CP-06', title: 'Consultation & Planning', desc: 'Site survey, initial consultation appointments & planning alignment.', category: 'Planning' },
+  { id: 'CP-07', title: 'Design & Scope Lock', desc: 'Versioned architectural CAD blueprints, structural RFIs & baseline lock.', category: 'Design' },
+  { id: 'CP-08', title: 'Govt Approvals & Permits', desc: 'Municipal building sanctions, NOC clearances & statutory work-hold gates.', category: 'Permits' },
+  { id: 'CP-09', title: 'BOQ & Budget Approval', desc: 'Bill of Quantities (BOQ), line-item cost estimation & commercial signoff.', category: 'Commercial' },
+  { id: 'CP-10', title: 'Material Procurement', desc: 'Material requisitions, purchase orders, substitution approvals & receipts.', category: 'Procurement' },
+  { id: 'CP-11', title: 'Construction Execution', desc: 'Work breakdown structure (WBS), daily site logs & milestone progress.', category: 'Execution' },
+  { id: 'CP-12', title: 'Quality & Defect QA/QC', desc: 'Independent inspection checklists, Non-Conformance Reports (NCR) & rectifications.', category: 'Quality' },
+  { id: 'CP-13', title: 'Interior Design & Finish', desc: 'Room-by-room architectural specifications, finish selection & snagging.', category: 'Interior' },
+  { id: 'CP-14', title: 'Payments & Reconcile', desc: 'Milestone escrow billing, tax invoices, dispute holds & payment reconciliation.', category: 'Finance' },
+  { id: 'CP-15', title: 'Completion & Handover', desc: 'Final occupancy certificates, asset transfer & digital twin handover.', category: 'Handover' },
+  { id: 'CP-16', title: 'Warranty & Support', desc: 'Post-handover warranty defect claims, engineering support & production audit.', category: 'Warranty' },
+];
 
 export function LandingPage() {
   const navigate = useNavigate();
@@ -36,7 +55,7 @@ export function LandingPage() {
 
           {/* Subtitle */}
           <p className="text-base sm:text-xl text-slate-400 max-w-2xl font-normal leading-relaxed">
-            Real-time CAD blueprint versioning, statutory municipal permitting, automated BOQ reconciliation, and autonomous civil inspection gates in one unified platform.
+            Real-time CAD blueprint versioning, municipal permit clearances, automated BOQ reconciliation, and autonomous civil inspection gates in one unified platform.
           </p>
 
           {/* Call to Action Buttons */}
@@ -88,10 +107,60 @@ export function LandingPage() {
             <div className="p-3 bg-slate-900/40 rounded-xl border border-slate-800/60">
               <div className="text-xl sm:text-2xl font-black text-white flex items-center sm:justify-center gap-1">
                 <Building2 size={20} className="text-indigo-400 shrink-0" />
-                <span>R01 - R04</span>
+                <span>16 CP</span>
               </div>
-              <div className="text-slate-400 text-xs mt-0.5">Role Governance</div>
+              <div className="text-slate-400 text-xs mt-0.5">Customer Journey Atlas</div>
             </div>
+          </div>
+        </section>
+
+        {/* 16-Checkpoint Customer Journey Atlas Section */}
+        <section className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
+            <div>
+              <div className="inline-flex items-center gap-2 text-xs font-bold text-blue-400 uppercase tracking-wider mb-1">
+                <GitFork size={16} />
+                <span>Module Implementation Sequence</span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">16-Checkpoint End-to-End Customer Journey Atlas</h2>
+            </div>
+            <span className="text-xs text-slate-400 max-w-sm text-right hidden md:block">
+              Sequential module pipeline with parallel activity execution & cross-cutting governance services.
+            </span>
+          </div>
+
+          {/* Cross-cutting banner */}
+          <div className="p-4 bg-blue-950/40 border border-blue-800/60 rounded-xl text-xs text-blue-200 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Zap size={16} className="text-blue-400 shrink-0" />
+              <span><strong>Cross-Cutting Functions:</strong> Payments, Quality Inspections, Municipal Approvals, System Notifications, and Document Vault operate continuously across all checkpoints.</span>
+            </div>
+            <span className="px-2.5 py-1 bg-blue-500/20 text-blue-300 font-bold rounded text-[10px] uppercase shrink-0">
+              Parallel Execution Supported
+            </span>
+          </div>
+
+          {/* 16 Checkpoints Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {checkpoints.map((cp) => (
+              <div
+                key={cp.id}
+                className="p-4 bg-slate-900/70 rounded-xl border border-slate-800/90 hover:border-blue-500/60 transition-all duration-200 group flex flex-col justify-between gap-3"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="px-2 py-0.5 bg-blue-500/20 text-blue-300 font-bold text-[10px] rounded uppercase tracking-wider">
+                      {cp.id}
+                    </span>
+                    <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                      {cp.category}
+                    </span>
+                  </div>
+                  <h4 className="font-bold text-white text-xs group-hover:text-blue-400 transition-colors leading-snug">{cp.title}</h4>
+                  <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">{cp.desc}</p>
+                </div>
+              </div>
+            ))}
           </div>
         </section>
 
@@ -139,51 +208,6 @@ export function LandingPage() {
               </div>
               <h4 className="font-bold text-white text-sm">Building Permits & Statutory Work-Holds</h4>
               <p className="text-slate-400 text-[11px]">Municipal building plan approval, environmental clearances & statutory safety certificates on record.</p>
-            </div>
-          </div>
-        </section>
-
-        {/* Feature Grid Section (Full-Width Responsive Cards) */}
-        <section className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight flex items-center gap-2">
-              <Zap size={20} className="text-blue-400" />
-              <span>Enterprise Platform Capabilities</span>
-            </h2>
-            <span className="text-xs text-slate-500 hidden sm:inline-block">End-to-End Construction Governance</span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-            <div className="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-blue-500/50 transition-all group space-y-3 shadow-lg">
-              <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center font-bold border border-blue-500/20 group-hover:scale-110 transition-transform">
-                <Layers size={20} />
-              </div>
-              <h3 className="text-base font-bold text-white group-hover:text-blue-400 transition-colors">BIM & Blueprint Versioning</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">Real-time version control, spatial CAD coordination, and structural RFIs across civil and architectural engineering.</p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-blue-500/50 transition-all group space-y-3 shadow-lg">
-              <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center font-bold border border-blue-500/20 group-hover:scale-110 transition-transform">
-                <ShieldCheck size={20} />
-              </div>
-              <h3 className="text-base font-bold text-white group-hover:text-blue-400 transition-colors">Autonomous Quality Gates</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">Automated inspection checklists, Non-Conformance Report (NCR) tracking, and milestone quality verification.</p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-blue-500/50 transition-all group space-y-3 shadow-lg">
-              <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center font-bold border border-blue-500/20 group-hover:scale-110 transition-transform">
-                <Landmark size={20} />
-              </div>
-              <h3 className="text-base font-bold text-white group-hover:text-blue-400 transition-colors">Municipal Permitting</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">Statutory work-holds, municipal clearances, regulatory document vaults, and government clearance tracking.</p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-blue-500/50 transition-all group space-y-3 shadow-lg">
-              <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center font-bold border border-blue-500/20 group-hover:scale-110 transition-transform">
-                <CreditCard size={20} />
-              </div>
-              <h3 className="text-base font-bold text-white group-hover:text-blue-400 transition-colors">Supply Chain & Payments</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">Automated BOQ reconciliation, purchase orders, contractor bidding, milestone billing, and escrow payments.</p>
             </div>
           </div>
         </section>
