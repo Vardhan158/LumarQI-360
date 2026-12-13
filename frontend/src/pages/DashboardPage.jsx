@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { customerService } from '../services/customerService';
 import { CustomerDashboardView } from '../components/customer/CustomerDashboardView';
@@ -240,6 +241,8 @@ function PlotFields({ value, onChange, errors = {} }) {
 
 export function DashboardPage() {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+
   const [sidebarOpen, setSidebarOpen] = useState(() => typeof window === 'undefined' || window.innerWidth >= 768);
   const [projectDropdownOpen, setProjectDropdownOpen] = useState(false);
   const [projects, setProjects] = useState([]);
@@ -257,12 +260,46 @@ export function DashboardPage() {
   const [financialSummaryLoaded, setFinancialSummaryLoaded] = useState(false);
   const [financialSummaryError, setFinancialSummaryError] = useState(null);
   const [financialSummaryLoading, setFinancialSummaryLoading] = useState(true);
-  const [selectedProjectId, setSelectedProjectId] = useState(null);
 
-  // Main Workspace Navigation (Section 3 Navigation Requirements)
-  const [activeNav, setActiveNav] = useState('dashboard');
-  // Secondary Lifecycle Subtab when inside 'my_projects'
-  const [activeLifecycleSubtab, setActiveLifecycleSubtab] = useState('overview');
+  // URL search params sync helper
+  const updateUrlParams = useCallback((nav, subtab, projId) => {
+    const params = new URLSearchParams();
+    if (nav) params.set('nav', nav);
+    if (subtab && nav === 'my_projects') params.set('subtab', subtab);
+    if (projId) params.set('projectId', projId);
+    setSearchParams(params, { replace: true });
+  }, [setSearchParams]);
+
+  // Main Workspace Navigation & State with URL parameter persistence
+  const [activeNavState, setActiveNavState] = useState(() => searchParams.get('nav') || 'dashboard');
+  const [activeLifecycleSubtabState, setActiveLifecycleSubtabState] = useState(() => searchParams.get('subtab') || 'overview');
+  const [selectedProjectIdState, setSelectedProjectIdState] = useState(() => searchParams.get('projectId') || null);
+
+  const activeNav = activeNavState;
+  const activeLifecycleSubtab = activeLifecycleSubtabState;
+  const selectedProjectId = selectedProjectIdState;
+
+  const setActiveNav = useCallback((navId, subtab = null) => {
+    const isLifecycleSubtab = ['requirements', 'bidding', 'plans', 'approvals_module', 'execution', 'interior', 'financials', 'handover'].includes(navId);
+    const targetNav = isLifecycleSubtab ? 'my_projects' : navId;
+    const targetSubtab = isLifecycleSubtab ? navId : (subtab || 'overview');
+
+    setActiveNavState(targetNav);
+    if (targetNav === 'my_projects') {
+      setActiveLifecycleSubtabState(targetSubtab);
+    }
+    updateUrlParams(targetNav, targetSubtab, selectedProjectIdState);
+  }, [selectedProjectIdState, updateUrlParams]);
+
+  const setActiveLifecycleSubtab = useCallback((subtabId) => {
+    setActiveLifecycleSubtabState(subtabId);
+    updateUrlParams('my_projects', subtabId, selectedProjectIdState);
+  }, [selectedProjectIdState, updateUrlParams]);
+
+  const setSelectedProjectId = useCallback((id) => {
+    setSelectedProjectIdState(id);
+    updateUrlParams(activeNavState, activeLifecycleSubtabState, id);
+  }, [activeNavState, activeLifecycleSubtabState, updateUrlParams]);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -306,15 +343,20 @@ export function DashboardPage() {
       setProjectsLoaded(true);
       setProjectsError(null);
       setError(null);
-      if (list.length > 0 && !selectedProjectId) {
-        setSelectedProjectId(list[0]._id);
+
+      const urlProjId = searchParams.get('projectId');
+      const validUrlProj = urlProjId && list.find(p => p._id === urlProjId);
+      if (validUrlProj) {
+        setSelectedProjectIdState(validUrlProj._id);
+      } else if (list.length > 0 && !selectedProjectIdState) {
+        setSelectedProjectIdState(list[0]._id);
       }
     } catch (err) {
       setProjectsError(requestErrorMessage(err, 'projects'));
     } finally {
       setLoading(false);
     }
-  }, [selectedProjectId]);
+  }, [selectedProjectIdState, searchParams]);
 
   const fetchPendingApprovals = useCallback(async () => {
     setApprovalsLoading(true);
