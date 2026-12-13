@@ -204,7 +204,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Live Construction BIM & Blueprint Showcase Card */}
+        {/* Automated Construction Governance Controls */}
         <section className="bg-slate-900/90 rounded-2xl border border-slate-800 p-6 sm:p-8 shadow-2xl space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
             <div className="flex items-center gap-3">
@@ -212,42 +212,42 @@ export function LandingPage() {
                 <Compass size={20} />
               </div>
               <div>
-                <h3 className="text-base font-bold text-white leading-tight">Construction Lifecycle Execution & Quality Engine</h3>
-                <p className="text-xs text-slate-400 mt-0.5">Autonomous compliance gates across civil engineering, architectural design & contractor billing</p>
+                <h3 className="text-base font-bold text-white leading-tight">Automated Construction Governance Controls</h3>
+                <p className="text-xs text-slate-400 mt-0.5">Strict compliance rules across civil engineering, architectural design & contractor billing</p>
               </div>
             </div>
-            <span className="px-3 py-1 bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-bold rounded-lg flex items-center gap-1.5">
-              <Activity size={14} className="animate-pulse" />
-              <span>Engine Active</span>
+            <span className="px-3 py-1 bg-blue-500/10 text-blue-300 border border-blue-500/30 text-xs font-bold rounded-lg flex items-center gap-1.5">
+              <ShieldCheck size={14} className="text-blue-400" />
+              <span>Automated Controls</span>
             </span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
             <div className="p-4 bg-slate-950/60 rounded-xl border border-slate-800/80 space-y-2">
               <div className="flex items-center justify-between text-slate-400 font-medium">
-                <span>3D Blueprints</span>
-                <span className="text-emerald-400 font-bold">Approved</span>
+                <span>Architectural CAD</span>
+                <span className="text-blue-300 font-bold">Licensed Sign-off</span>
               </div>
               <h4 className="font-bold text-white text-sm">Architectural & Structural Drawings</h4>
-              <p className="text-slate-400 text-[11px]">Architectural floor plans, 3D design models, and electrical/plumbing layouts verified by licensed professionals.</p>
+              <p className="text-slate-400 text-[11px]">Architectural floor plans, 3D design models, and electrical/plumbing layouts require licensed professional sign-offs before scope lock.</p>
             </div>
 
             <div className="p-4 bg-slate-950/60 rounded-xl border border-slate-800/80 space-y-2">
               <div className="flex items-center justify-between text-slate-400 font-medium">
-                <span>Quality Gate</span>
-                <span className="text-emerald-400 font-bold">Verified</span>
+                <span>Independent QA / QC</span>
+                <span className="text-blue-300 font-bold">Site Audits</span>
               </div>
               <h4 className="font-bold text-white text-sm">Site Inspections & Defect Resolution</h4>
-              <p className="text-slate-400 text-[11px]">Independent QA/QC site inspection checklists, concrete strength tests, and verified defect fixes.</p>
+              <p className="text-slate-400 text-[11px]">Independent QA/QC inspection checklists, concrete strength testing, and non-conformance report (NCR) verification required before payment release.</p>
             </div>
 
             <div className="p-4 bg-slate-950/60 rounded-xl border border-slate-800/80 space-y-2">
               <div className="flex items-center justify-between text-slate-400 font-medium">
-                <span>Municipal Clearances</span>
-                <span className="text-blue-400 font-bold">Approved</span>
+                <span>Municipal Permitting</span>
+                <span className="text-blue-300 font-bold">Statutory Work-Holds</span>
               </div>
               <h4 className="font-bold text-white text-sm">Building Permits & Government Clearances</h4>
-              <p className="text-slate-400 text-[11px]">Municipal building plan approval, environmental clearances & statutory safety certificates on record.</p>
+              <p className="text-slate-400 text-[11px]">Automated municipal work-holds enforce building plan sanctions, environmental NOCs, and safety clearances before site execution.</p>
             </div>
           </div>
         </section>
