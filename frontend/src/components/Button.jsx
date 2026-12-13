@@ -9,6 +9,7 @@ export function Button({
   fullWidth = false,
   icon,
   className = '',
+  ...rest
 }) {
   const baseClasses = 'inline-flex items-center justify-center font-bold tracking-tight transition-all duration-150 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer';
 
@@ -33,6 +34,7 @@ export function Button({
       onClick={onClick}
       disabled={disabled || loading}
       className={`${baseClasses} ${variantClasses} ${sizeClasses} ${widthClass} ${className}`}
+      {...rest}
     >
       {loading ? (
         <span className="flex items-center gap-2">

@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import './App.css';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './components/Navbar';
 import { LandingPage } from './pages/LandingPage';
@@ -7,7 +8,7 @@ import { RegisterPage } from './pages/RegisterPage';
 import { VerifyOtpPage } from './pages/VerifyOtpPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { DashboardPage } from './pages/DashboardPage';
-import { FeasibilityReviewPanel } from './components/customer/FeasibilityReviewPanel';
+import { WorkspacePortalPage } from './pages/WorkspacePortalPage';
 
 function AppRoutes() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -24,11 +25,9 @@ function AppRoutes() {
 
   const renderDashboard = () => (
     <main className="flex-1 flex w-full max-w-[1600px] mx-auto h-[calc(100vh-64px)] overflow-hidden bg-slate-50">
-      {user?.role === 'architect' ? (
-        <div className="w-full h-full overflow-y-auto" style={{ padding: '24px' }}>
-          <FeasibilityReviewPanel role="architect" />
-        </div>
-      ) : ['client', 'admin'].includes(user?.role) ? (
+      {user?.role === 'architect' || user?.role === 'admin' ? (
+        <WorkspacePortalPage />
+      ) : user?.role === 'client' ? (
         <DashboardPage />
       ) : (
         <div className="w-full h-full overflow-y-auto" style={{ padding: '24px' }}>
@@ -82,6 +81,7 @@ function AppRoutes() {
               <RegisterPage
                 onSwitchToLogin={() => navigate('/login')}
                 onRegistrationSuccess={(email) => navigate('/verify', { state: { email } })}
+                onRequiresOtp={() => navigate('/verify')}
               />
             </main>
           )

@@ -44,6 +44,14 @@ export const membershipStore = {
         }, { new: true });
         return Boolean(updated);
     },
+    async removeMembership(input) {
+        const deleted = await Membership.deleteOne({
+            tenantId: input.tenantId,
+            projectId: input.projectId,
+            subject: input.subject,
+        });
+        return (deleted.deletedCount ?? 0) > 0;
+    },
     async listProjectMembers(scope) {
         const rows = await Membership.find({
             tenantId: scope.tenantId,

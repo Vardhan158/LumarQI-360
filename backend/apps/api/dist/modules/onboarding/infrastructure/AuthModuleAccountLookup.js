@@ -1,18 +1,29 @@
-import { User } from '../../auth/domain/User.js';
 export class AuthModuleAccountLookup {
+    authService;
+    constructor(authService) {
+        this.authService = authService;
+    }
     async getAccountById(userId) {
-        const user = await User.findById(userId).select('name email phone role status isVerified');
+        const user = await this.authService.getAccountSummary(userId);
         if (!user)
             return null;
         return {
-            id: user._id.toString(),
+            id: user.id,
             name: user.name,
             email: user.email,
-            mobileNumber: user.phone,
+            mobileNumber: user.mobileNumber,
             role: user.role,
             status: user.status,
-            emailVerified: user.isVerified,
-            mobileVerified: user.isVerified,
+            emailVerified: user.emailVerified,
+            mobileVerified: user.mobileVerified,
+            architectProfileSeed: user.architectProfile
+                ? {
+                    licenseNumber: user.architectProfile.licenseNumber,
+                    firmName: user.architectProfile.firmName,
+                    specialization: user.architectProfile.specialization,
+                    yearsOfExperience: user.architectProfile.yearsOfExperience,
+                }
+                : undefined,
         };
     }
 }

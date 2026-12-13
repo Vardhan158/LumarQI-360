@@ -1,14 +1,17 @@
-import { User } from '../../auth/domain/User.js';
 export class AuthSelectionAccountAdapter {
+    authService;
+    constructor(authService) {
+        this.authService = authService;
+    }
     async getAccountById(userId) {
-        const user = await User.findById(userId).select('name email phone role status');
+        const user = await this.authService.getAccountSummary(userId);
         if (!user)
             return null;
         return {
-            id: user._id.toString(),
+            id: user.id,
             name: user.name,
             email: user.email,
-            mobileNumber: user.phone,
+            mobileNumber: user.mobileNumber,
             role: user.role,
             status: user.status,
         };

@@ -1,8 +1,8 @@
 import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
-import { CustomerProject } from '../modules/customer/domain/CustomerProject.js';
-import { User } from '../modules/auth/domain/User.js';
+import { CustomerProject } from '../modules/customer/index.js';
+import { User } from '../modules/auth/index.js';
 import { PurchaseOrderModel } from '../modules/material-procurement/infrastructure/models/PurchaseOrderModel.js';
 import { MaterialDeliveryModel } from '../modules/material-procurement/infrastructure/models/MaterialDeliveryModel.js';
 import { MaterialSubstitutionModel } from '../modules/material-procurement/infrastructure/models/MaterialSubstitutionModel.js';
@@ -12,7 +12,6 @@ import { generateToken } from '../modules/auth/infrastructure/authUtils.js';
 let app;
 let clientToken;
 let contractorToken;
-let inspectorToken;
 const clientId = '507f1f77bcf86cd799439011';
 const contractorId = '507f1f77bcf86cd799439088';
 const inspectorId = '507f1f77bcf86cd799439077';
@@ -21,7 +20,6 @@ beforeAll(async () => {
     app = (await import('../app.js')).app;
     clientToken = await generateToken({ id: clientId, email: 'client@example.com', name: 'Test Client', role: 'client' });
     contractorToken = await generateToken({ id: contractorId, email: 'contractor@example.com', name: 'Test Contractor', role: 'contractor' });
-    inspectorToken = await generateToken({ id: inspectorId, email: 'inspector@example.com', name: 'Quality Inspector', role: 'quality_inspector' });
 });
 beforeEach(() => {
     vi.restoreAllMocks();
@@ -38,7 +36,7 @@ beforeEach(() => {
         }),
     });
     const createMockUser = (id) => {
-        const userIdStr = typeof id === 'object' && id?._id ? String(id._id) : String(id);
+        const userIdStr = typeof id === 'object' && id !== null && '_id' in id ? String(id._id) : String(id);
         const isContractor = userIdStr === contractorId;
         const isInspector = userIdStr === inspectorId;
         const userDoc = {
@@ -54,9 +52,9 @@ beforeEach(() => {
         userDoc.select = vi.fn().mockImplementation(async () => userDoc);
         return userDoc;
     };
-    vi.spyOn(User, 'findById').mockImplementation((id) => createMockUser(id));
+    vi.spyOn(User, 'findById').mockImplementation(((id) => createMockUser(id)));
     if (mongoose.models.User) {
-        vi.spyOn(mongoose.models.User, 'findById').mockImplementation((id) => createMockUser(id));
+        vi.spyOn(mongoose.models.User, 'findById').mockImplementation(((id) => createMockUser(id)));
     }
 });
 describe('Checkpoint 9: Material Procurement Tracking Tests', () => {
@@ -121,11 +119,11 @@ describe('Checkpoint 9: Material Procurement Tracking Tests', () => {
         };
         vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject);
         vi.spyOn(PurchaseOrderModel, 'findById').mockResolvedValue(mockPO);
-        vi.spyOn(MaterialDeliveryModel, 'create').mockImplementation(async (data) => ({
+        vi.spyOn(MaterialDeliveryModel, 'create').mockImplementation((async (data) => ({
             _id: 'del-101',
             ...data,
             toObject: function () { return this; },
-        }));
+        })));
         vi.spyOn(MaterialDeliveryModel, 'find').mockResolvedValue([
             { deliveredQuantity: 30 },
         ]);

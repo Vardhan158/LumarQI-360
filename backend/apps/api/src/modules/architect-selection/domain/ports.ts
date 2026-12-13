@@ -3,6 +3,8 @@ import type {
   EligibleArchitectCandidate,
   EngagementOfferEntity,
   EngagementOfferStatus,
+  ProjectBriefReadResult,
+  ProjectBudgetInfo,
   ProjectEngagementEntity,
   ProjectEngagementStatus,
   ProjectRequestAttachment,
@@ -10,6 +12,7 @@ import type {
   ProjectRequestStatus,
   ReplacementRequestEntity,
   ReplacementRequestStatus,
+  RequirementsReviewObservationEntity,
   SelectionAccountSummary,
   SelectionAuditEntity,
   SelectionNotificationEntity,
@@ -39,12 +42,22 @@ export interface ProjectMembershipControlPort {
     projectId: string;
     subject: string;
   }): Promise<boolean>;
+  removeMembership(input: {
+    tenantId: string;
+    projectId: string;
+    subject: string;
+  }): Promise<boolean>;
   hasActivePermission(input: {
     tenantId: string;
     projectId: string;
     subject: string;
     permission: string;
   }): Promise<boolean>;
+  getActivePermissions(input: {
+    tenantId: string;
+    projectId: string;
+    subject: string;
+  }): Promise<string[]>;
   listProjectMembers(scope: {
     tenantId: string;
     projectId: string;
@@ -119,6 +132,7 @@ export interface ProjectEngagementRepository {
     architectUserId: string,
     filter?: { status?: ProjectEngagementStatus }
   ): Promise<ProjectEngagementEntity[]>;
+  listActiveByArchitectOrdered(architectUserId: string): Promise<ProjectEngagementEntity[]>;
   listByCustomer(
     customerUserId: string,
     filter?: { status?: ProjectEngagementStatus }
@@ -140,10 +154,18 @@ export interface ReplacementRequestRepository {
   findById(replacementRequestId: string): Promise<ReplacementRequestEntity | null>;
   findPendingByEngagementId(engagementId: string): Promise<ReplacementRequestEntity | null>;
   listByEngagementId(engagementId: string): Promise<ReplacementRequestEntity[]>;
+  listByProposedReplacementArchitect(
+    architectUserId: string,
+    status?: ReplacementRequestStatus
+  ): Promise<ReplacementRequestEntity[]>;
   list(filter?: { status?: ReplacementRequestStatus }): Promise<ReplacementRequestEntity[]>;
   atomicTransitionDecision(
     replacementRequestId: string,
     expectedStatus: ReplacementRequestStatus,
+    patch: Partial<Omit<ReplacementRequestEntity, 'id' | 'createdAt' | 'updatedAt'>>
+  ): Promise<ReplacementRequestEntity | null>;
+  updateById(
+    replacementRequestId: string,
     patch: Partial<Omit<ReplacementRequestEntity, 'id' | 'createdAt' | 'updatedAt'>>
   ): Promise<ReplacementRequestEntity | null>;
 }
@@ -183,3 +205,86 @@ export interface RequestDocumentStorage {
   readFile(storageKey: string): Promise<Buffer>;
   deleteFile(storageKey: string): Promise<void>;
 }
+
+// =========================================================================
+// Checkpoint 5: Anti-Corruption Read Port & Review Observation Repository
+// =========================================================================
+
+export interface ProjectBriefReadPort {
+  getProjectBriefByScope(input: {
+    tenantId: string;
+    projectId: string;
+    architectPermissions: readonly string[];
+  }): Promise<ProjectBriefReadResult>;
+  getSupportingDocumentContent?(input: {
+    tenantId: string;
+    projectId: string;
+    documentId: string;
+    architectPermissions: readonly string[];
+  }): Promise<{
+    fileName: string;
+    mimeType: string;
+    buffer: Buffer;
+  } | null>;
+}
+
+export interface CanonicalProjectIntegrationPort {
+  bindOrResolveProjectScope(input: {
+    customerUserId: string;
+    customerProjectId: string;
+    preferredTenantId?: string;
+    preferredProjectId?: string;
+  }): Promise<{
+    tenantId: string;
+    projectId: string;
+    customerProjectId: string;
+    projectName: string;
+    location: string;
+    propertyType: string;
+    requirementsSummary: string;
+    scopeSummary: string;
+    budget: ProjectBudgetInfo;
+    expectedTimeline: string;
+  }>;
+  recordCustomerClarificationAndRevision(input: {
+    tenantId: string;
+    projectId: string;
+    customerUserId: string;
+    observationId?: string;
+    message: string;
+    revisions?: Record<string, unknown>;
+  }): Promise<{
+    briefId: string;
+    responseId: string;
+    briefVersionAtResponse: number;
+    resultingBriefVersion: number;
+    revisedFields: string[];
+    projectName: string;
+  }>;
+  syncSelectedArchitect(input: {
+    tenantId: string;
+    projectId: string;
+    architectUserId: string;
+  }): Promise<boolean>;
+}
+
+export interface RequirementsReviewObservationRepository {
+  create(
+    data: Omit<RequirementsReviewObservationEntity, 'id' | 'createdAt' | 'updatedAt'>
+  ): Promise<RequirementsReviewObservationEntity>;
+  findById(observationId: string): Promise<RequirementsReviewObservationEntity | null>;
+  listByProject(
+    tenantId: string,
+    projectId: string
+  ): Promise<RequirementsReviewObservationEntity[]>;
+  listByProjectAndVersion(
+    tenantId: string,
+    projectId: string,
+    reviewedBriefVersion: number
+  ): Promise<RequirementsReviewObservationEntity[]>;
+  markCustomerResponded(
+    observationId: string,
+    now?: Date
+  ): Promise<RequirementsReviewObservationEntity | null>;
+}
+

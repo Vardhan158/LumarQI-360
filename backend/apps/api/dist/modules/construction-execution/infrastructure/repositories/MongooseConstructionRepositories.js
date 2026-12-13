@@ -3,8 +3,12 @@ import { WorkPackageModel } from '../models/WorkPackageModel.js';
 import { ConstructionMilestoneModel } from '../models/ConstructionMilestoneModel.js';
 import { DailyLogModel } from '../models/DailyLogModel.js';
 import { SiteEvidenceModel } from '../models/SiteEvidenceModel.js';
+function unwrapDoc(doc) {
+    const candidate = doc;
+    return (candidate && typeof candidate.toObject === 'function' ? candidate.toObject() : doc);
+}
 function toScheduleEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     const idStr = obj._id ? obj._id.toString() : (obj.id || 'sch-id');
     return {
         id: idStr,
@@ -22,7 +26,7 @@ function toScheduleEntity(doc) {
     };
 }
 function toWorkPackageEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     const idStr = obj._id ? obj._id.toString() : (obj.id || 'wp-id');
     return {
         id: idStr,
@@ -41,7 +45,7 @@ function toWorkPackageEntity(doc) {
     };
 }
 function toMilestoneEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     const idStr = obj._id ? obj._id.toString() : (obj.id || 'ms-id');
     return {
         id: idStr,
@@ -57,7 +61,7 @@ function toMilestoneEntity(doc) {
     };
 }
 function toDailyLogEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     const idStr = obj._id ? obj._id.toString() : (obj.id || 'log-id');
     return {
         id: idStr,
@@ -73,7 +77,7 @@ function toDailyLogEntity(doc) {
     };
 }
 function toEvidenceEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     const idStr = obj._id ? obj._id.toString() : (obj.id || 'ev-id');
     return {
         id: idStr,

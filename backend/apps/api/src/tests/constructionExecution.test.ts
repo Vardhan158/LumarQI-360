@@ -1,8 +1,8 @@
 import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
-import { CustomerProject } from '../modules/customer/domain/CustomerProject.js';
-import { User } from '../modules/auth/domain/User.js';
+import { CustomerProject } from '../modules/customer/index.js';
+import { User } from '../modules/auth/index.js';
 import { ConstructionScheduleModel } from '../modules/construction-execution/infrastructure/models/ConstructionScheduleModel.js';
 import { WorkPackageModel } from '../modules/construction-execution/infrastructure/models/WorkPackageModel.js';
 import { ConstructionMilestoneModel } from '../modules/construction-execution/infrastructure/models/ConstructionMilestoneModel.js';
@@ -18,7 +18,6 @@ import { generateToken } from '../modules/auth/infrastructure/authUtils.js';
 
 let app: typeof import('../app.js').app;
 let clientToken: string;
-let contractorToken: string;
 
 const clientId = '507f1f77bcf86cd799439011';
 const contractorId = '507f1f77bcf86cd799439088';
@@ -27,7 +26,6 @@ const projectId = '607f1f77bcf86cd799439008';
 beforeAll(async () => {
   app = (await import('../app.js')).app;
   clientToken = await generateToken({ id: clientId, email: 'client@example.com', name: 'Test Client', role: 'client' });
-  contractorToken = await generateToken({ id: contractorId, email: 'contractor@example.com', name: 'Test Contractor', role: 'contractor' });
 });
 
 beforeEach(() => {
@@ -36,17 +34,17 @@ beforeEach(() => {
   vi.spyOn(membershipStore, 'permissions').mockResolvedValue(['project:read', 'project:write']);
   vi.spyOn(DrawingPackageModel, 'find').mockResolvedValue([
     { title: 'Architectural Plan', category: 'architectural', versionNumber: 1, isLatest: true, status: 'approved', approvedByUserId: clientId, professionalSignoffs: [{ signoffType: 'architect', signedOffByUserId: 'arch-1' }] },
-  ] as any);
-  vi.spyOn(ContractDocumentModel, 'findOne').mockResolvedValue({ status: 'signed', contractSigned: true } as any);
+  ] as never);
+  vi.spyOn(ContractDocumentModel, 'findOne').mockResolvedValue({ status: 'signed', contractSigned: true } as never);
   vi.spyOn(GovernmentApplicationModel, 'find').mockResolvedValue([
     { permitType: 'Building Plan Sanction', authorityName: 'Municipal', requirementLevel: 'mandatory', status: 'approved', workHoldBlocked: false },
-  ] as any);
-  vi.spyOn(ChangeOrderModel, 'find').mockResolvedValue([] as any);
+  ] as never);
+  vi.spyOn(ChangeOrderModel, 'find').mockResolvedValue([] as never);
 
-  const createMockUser = (id: any) => {
-    const userIdStr = typeof id === 'object' && id?._id ? String(id._id) : String(id);
+  const createMockUser = (id: unknown) => {
+    const userIdStr = typeof id === 'object' && id !== null && '_id' in id ? String((id as { _id: unknown })._id) : String(id);
     const isContractor = userIdStr === contractorId;
-    const userDoc: any = {
+    const userDoc: Record<string, unknown> = {
       _id: userIdStr,
       id: userIdStr,
       name: isContractor ? 'Test Contractor' : 'Test Client',
@@ -60,9 +58,9 @@ beforeEach(() => {
     return userDoc;
   };
 
-  vi.spyOn(User, 'findById').mockImplementation((id: any) => createMockUser(id) as any);
+  vi.spyOn(User, 'findById').mockImplementation(((id: unknown) => createMockUser(id)) as never);
   if (mongoose.models.User) {
-    vi.spyOn(mongoose.models.User, 'findById').mockImplementation((id: any) => createMockUser(id) as any);
+    vi.spyOn(mongoose.models.User, 'findById').mockImplementation(((id: unknown) => createMockUser(id)) as never);
   }
 });
 
@@ -76,22 +74,22 @@ describe('Checkpoint 10: Construction Progress Tracking Tests', () => {
       contractSigned: true,
     };
 
-    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as any);
+    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as never);
     vi.spyOn(ConstructionScheduleModel, 'find').mockResolvedValue([
       { phaseName: 'Phase 1', activityName: 'Excavation', plannedStartDate: new Date(), plannedEndDate: new Date(), status: 'in_progress' },
-    ] as any);
+    ] as never);
     vi.spyOn(WorkPackageModel, 'find').mockResolvedValue([
       { packageName: 'Foundation', scope: 'Piling', status: 'in_progress' },
-    ] as any);
+    ] as never);
     vi.spyOn(ConstructionMilestoneModel, 'find').mockResolvedValue([
       { title: 'Milestone 1', progressPercent: 30, status: 'in_progress' },
-    ] as any);
+    ] as never);
     vi.spyOn(DailyLogModel, 'find').mockReturnValue({
       sort: vi.fn().mockResolvedValue([]),
-    } as any);
+    } as never);
     vi.spyOn(SiteEvidenceModel, 'find').mockReturnValue({
       sort: vi.fn().mockResolvedValue([]),
-    } as any);
+    } as never);
 
     const res = await request(app)
       .get(`/api/v1/customer/construction-execution/projects/${projectId}/summary`)
@@ -109,7 +107,7 @@ describe('Checkpoint 10: Construction Progress Tracking Tests', () => {
       ownerId: clientId,
     };
 
-    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as any);
+    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as never);
 
     const res = await request(app)
       .post(`/api/v1/customer/construction-execution/projects/${projectId}/daily-logs`)

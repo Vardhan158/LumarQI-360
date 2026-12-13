@@ -6,23 +6,31 @@ import { Button } from './Button';
 export function ForgotPasswordForm({ onBackToLogin }) {
   const { forgotPassword, resetPassword, isLoading, error, clearError } = useAuth();
   const [step, setStep] = useState('request'); // 'request' | 'reset' | 'success'
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
+  const [channel, setChannel] = useState('email');
   const [otpCode, setOtpCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [devOtp, setDevOtp] = useState('');
   const [formErrors, setFormErrors] = useState({});
   const [successMsg, setSuccessMsg] = useState('');
 
   const handleRequestSubmit = async (e) => {
     e.preventDefault();
-    if (!email || !/\S+@\S+\.\S+/.test(email)) {
-      setFormErrors({ email: 'Please enter a valid email address' });
+    if (!identifier.trim()) {
+      setFormErrors({ identifier: 'Please enter your registered email or mobile number' });
       return;
     }
     try {
-      await forgotPassword(email);
+      const res = await forgotPassword(identifier.trim(), channel);
+      if (res?.verification?.devOtp) {
+        setDevOtp(res.verification.devOtp);
+      }
       setStep('reset');
-      setSuccessMsg('If an account exists with this email address, a password reset OTP has been sent.');
+      setSuccessMsg(
+        res?.message ||
+          'If an account exists with this email or mobile number, a password reset OTP has been sent.'
+      );
     } catch {
       // Error handled in AuthContext
     }
@@ -31,7 +39,7 @@ export function ForgotPasswordForm({ onBackToLogin }) {
   const handleResetSubmit = async (e) => {
     e.preventDefault();
     const errors = {};
-    if (!otpCode || otpCode.length < 6) {
+    if (!otpCode || otpCode.trim().length < 6) {
       errors.otpCode = '6-digit OTP code is required';
     }
     const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,}$/;
@@ -47,7 +55,13 @@ export function ForgotPasswordForm({ onBackToLogin }) {
     if (Object.keys(errors).length > 0) return;
 
     try {
-      await resetPassword(email, otpCode, newPassword);
+      await resetPassword({
+        identifier: identifier.trim(),
+        channel,
+        otp: otpCode.trim(),
+        newPassword,
+        confirmPassword,
+      });
       setStep('success');
       setSuccessMsg('Password has been reset successfully! You may now sign in with your new password.');
     } catch {
@@ -77,6 +91,11 @@ export function ForgotPasswordForm({ onBackToLogin }) {
             ℹ️ {successMsg}
           </div>
         )}
+        {devOtp && (
+          <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-lg font-medium">
+            🛠️ <strong>Local Dev Recovery OTP:</strong> <code>{devOtp}</code>
+          </div>
+        )}
         {error && (
           <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg flex items-center gap-2">
             <span>⚠️ {error}</span>
@@ -84,7 +103,7 @@ export function ForgotPasswordForm({ onBackToLogin }) {
         )}
 
         <div className="text-xs text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-200">
-          Enter the 6-digit OTP sent to <strong>{email}</strong> along with your new password.
+          Enter the 6-digit OTP sent to <strong>{identifier}</strong> along with your new password.
         </div>
 
         <InputField
@@ -160,23 +179,36 @@ export function ForgotPasswordForm({ onBackToLogin }) {
       )}
 
       <div className="text-xs text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-200">
-        Enter your registered email address below. We will send a 6-digit password recovery OTP to your inbox.
+        Enter your registered email address or mobile number below. We will send a 6-digit password recovery OTP.
       </div>
 
       <InputField
-        id="forgot-email"
-        name="email"
-        label="Registered Email Address"
-        type="email"
-        placeholder="Enter your registered email"
-        value={email}
+        id="forgot-identifier"
+        name="identifier"
+        label="Registered Email or Mobile Number"
+        type="text"
+        placeholder="Enter email or +919876543210"
+        value={identifier}
         onChange={(e) => {
-          setEmail(e.target.value);
-          if (formErrors.email) setFormErrors((prev) => ({ ...prev, email: '' }));
+          setIdentifier(e.target.value);
+          if (formErrors.identifier) setFormErrors((prev) => ({ ...prev, identifier: '' }));
           if (error) clearError();
         }}
-        error={formErrors.email}
+        error={formErrors.identifier}
         required
+      />
+
+      <InputField
+        id="forgot-channel"
+        name="channel"
+        label="Recovery OTP Channel"
+        type="select"
+        value={channel}
+        onChange={(e) => setChannel(e.target.value)}
+        options={[
+          { value: 'email', label: 'Send OTP to Email' },
+          { value: 'mobile', label: 'Send OTP to Mobile SMS' },
+        ]}
       />
 
       <Button type="submit" variant="primary" loading={isLoading} fullWidth size="large">

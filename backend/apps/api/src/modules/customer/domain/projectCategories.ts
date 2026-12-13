@@ -25,5 +25,5 @@ export const OWNERSHIP_TYPES = [
 export const OWNERSHIP_TYPES_REQUIRING_COOWNERS = ['Joint Ownership'] as const;
 export const CO_OWNER_AUTHORIZATION_DOCUMENT_TYPE = 'Co-owner Consent/Authorization';
 
-export type PropertyType = typeof PROPERTY_TYPES[number];
-export type IntendedUse = typeof INTENDED_USES[number];
+export type PropertyType = (typeof PROPERTY_TYPES)[number];
+export type IntendedUse = (typeof INTENDED_USES)[number];

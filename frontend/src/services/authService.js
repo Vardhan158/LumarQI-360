@@ -1,231 +1,202 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1';
-
-let memoryCsrfToken = null;
-
-function getCsrfTokenFromCookie() {
-  if (typeof document === 'undefined') return memoryCsrfToken || '';
-  const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
-  return match ? decodeURIComponent(match[1]) : memoryCsrfToken || '';
-}
+import {
+  API_BASE_URL,
+  apiFetch,
+  clearCsrfToken,
+  parseApiResponse,
+} from './httpClient';
 
 export const authService = {
   getToken() {
-    if (typeof window === 'undefined') return null;
-    return localStorage.getItem('auth_token');
-  },
-
-  setCsrfToken(token) {
-    memoryCsrfToken = token;
+    return null;
   },
 
   clearCsrfToken() {
-    memoryCsrfToken = null;
+    clearCsrfToken();
   },
 
-  async login(email, password) {
-    const response = await fetch(`${API_BASE_URL}/auth/login`, {
+  async registerArchitect(payload) {
+    const response = await apiFetch('/auth/architect/register', {
       method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify(payload),
     });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || 'Failed to sign in. Please check your credentials.');
-    }
-
-    if (data.token && typeof window !== 'undefined') {
-      localStorage.setItem('auth_token', data.token);
-    }
-
-    if (data.csrfToken) {
-      this.setCsrfToken(data.csrfToken);
-    }
-
-    return data;
-  },
-
-  async logout() {
-    const token = this.getToken();
-    const csrfToken = getCsrfTokenFromCookie();
-    try {
-      await fetch(`${API_BASE_URL}/auth/logout`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-        },
-      });
-    } catch {
-      // Ignore network errors during sign out
-    } finally {
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('auth_token');
-      }
-      this.clearCsrfToken();
-    }
+    return parseApiResponse(response, 'Failed to register architect account.');
   },
 
   async register(name, email, phone, password, role = 'client') {
-    const csrfToken = getCsrfTokenFromCookie();
     const registrationPath = role === 'client' ? '/auth/register/customer' : '/auth/register';
-    const response = await fetch(`${API_BASE_URL}${registrationPath}`, {
+    const response = await apiFetch(registrationPath, {
       method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-      },
-      body: JSON.stringify({ name, email, phone, password, role }),
+      body: JSON.stringify({ name, email, phone, mobileNumber: phone, password, role }),
     });
+    return parseApiResponse(response, 'Failed to create account.');
+  },
 
-    const data = await response.json();
+  async authenticateIdpArchitect(payload) {
+    const response = await apiFetch('/auth/idp/architect', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return parseApiResponse(response, 'Identity provider authentication failed.');
+  },
 
-    if (!response.ok) {
-      throw new Error(data.error || 'Failed to create account.');
-    }
-
-    return data;
+  async verifyOtp(payload) {
+    const response = await apiFetch('/auth/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return parseApiResponse(response, 'OTP verification failed.');
   },
 
   async verifyAccount(email, otpCode) {
-    const csrfToken = getCsrfTokenFromCookie();
-    const response = await fetch(`${API_BASE_URL}/auth/verify-account`, {
+    const response = await apiFetch('/auth/verify-account', {
       method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-      },
-      body: JSON.stringify({ email, otpCode }),
+      body: JSON.stringify({ email, otpCode, channel: 'email' }),
     });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || 'Failed to verify account.');
-    }
-
-    return data;
+    return parseApiResponse(response, 'Failed to verify account.');
   },
 
-  async resendOtp(email) {
-    const csrfToken = getCsrfTokenFromCookie();
-    const response = await fetch(`${API_BASE_URL}/auth/resend-otp`, {
+  async resendOtp(payloadOrEmail) {
+    const body =
+      typeof payloadOrEmail === 'string'
+        ? { email: payloadOrEmail, channel: 'email' }
+        : payloadOrEmail;
+    const response = await apiFetch('/auth/resend-otp', {
       method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-      },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify(body),
     });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || 'Failed to resend OTP.');
-    }
-
-    return data;
+    return parseApiResponse(response, 'Failed to resend OTP.');
   },
 
-  async forgotPassword(email) {
-    const csrfToken = getCsrfTokenFromCookie();
-    const response = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
+  async login(identifier, password) {
+    const response = await apiFetch('/auth/login', {
       method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-      },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ identifier, password }),
     });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || 'Failed to request password reset.');
-    }
-
-    return data;
+    return parseApiResponse(
+      response,
+      'Failed to sign in. Please check your credentials.'
+    );
   },
 
-  async resetPassword(email, otpCode, newPassword) {
-    const csrfToken = getCsrfTokenFromCookie();
-    const response = await fetch(`${API_BASE_URL}/auth/reset-password`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-      },
-      body: JSON.stringify({ email, otpCode, newPassword }),
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || 'Failed to reset password.');
+  async logout() {
+    try {
+      await apiFetch('/auth/logout', { method: 'POST' });
+    } finally {
+      clearCsrfToken();
     }
+  },
 
+  async logoutAll() {
+    try {
+      const response = await apiFetch('/auth/logout-all', { method: 'POST' });
+      await parseApiResponse(response, 'Failed to revoke all sessions.');
+    } finally {
+      clearCsrfToken();
+    }
+  },
+
+  async forgotPassword(identifier, channel) {
+    const payload =
+      channel !== undefined
+        ? { identifier, channel }
+        : { identifier, email: identifier, channel: 'email' };
+    const response = await apiFetch('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return parseApiResponse(response, 'Failed to request password recovery.');
+  },
+
+  async resetPassword(payloadOrEmail, otpCode, newPassword) {
+    const payload =
+      typeof payloadOrEmail === 'object' && payloadOrEmail !== null
+        ? payloadOrEmail
+        : {
+            identifier: payloadOrEmail,
+            email: payloadOrEmail,
+            channel: 'email',
+            otpCode,
+            newPassword,
+            confirmPassword: newPassword,
+          };
+    const response = await apiFetch('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return parseApiResponse(response, 'Failed to reset password.');
+  },
+
+  async changePassword(payload) {
+    const response = await apiFetch('/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseApiResponse(response, 'Failed to change password.');
+    clearCsrfToken();
     return data;
   },
 
   async getCurrentUser() {
-    const token = this.getToken();
-    const hasCookie = typeof document !== 'undefined' && document.cookie.includes('auth_token');
-    if (!token && !hasCookie) {
+    const response = await apiFetch('/auth/me', { method: 'GET' });
+    if (response.status === 401) {
+      clearCsrfToken();
       return null;
     }
-
-    const response = await fetch(`${API_BASE_URL}/auth/me`, {
-      method: 'GET',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      this.clearCsrfToken();
-      if (typeof window !== 'undefined') localStorage.removeItem('auth_token');
-      throw new Error(data.error || 'Session expired. Please sign in again.');
-    }
-
+    const data = await parseApiResponse(response, 'Session expired. Please sign in again.');
     return data.user;
   },
 
-  async updateProfile(name, phone) {
-    const token = this.getToken();
-    const csrfToken = getCsrfTokenFromCookie();
-    const response = await fetch(`${API_BASE_URL}/auth/me`, {
-      method: 'PUT',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-      },
-      body: JSON.stringify({ name, phone }),
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || 'Failed to update profile.');
+  async updateProfile(payloadOrName, phone) {
+    if (typeof payloadOrName === 'object' && payloadOrName !== null) {
+      const response = await apiFetch('/auth/me', {
+        method: 'PATCH',
+        body: JSON.stringify(payloadOrName),
+      });
+      return parseApiResponse(response, 'Failed to update profile.');
     }
+    const response = await apiFetch('/auth/me', {
+      method: 'PUT',
+      body: JSON.stringify({ name: payloadOrName, phone }),
+    });
+    return parseApiResponse(response, 'Failed to update profile.');
+  },
 
-    return data;
+  async verifyPhoneUpdate(otp) {
+    const response = await apiFetch('/auth/verify-phone-update', {
+      method: 'POST',
+      body: JSON.stringify({ otp }),
+    });
+    return parseApiResponse(response, 'Failed to verify mobile number.');
+  },
+
+  async getSessions() {
+    const response = await apiFetch('/auth/sessions', { method: 'GET' });
+    return parseApiResponse(response, 'Failed to fetch active sessions.');
+  },
+
+  async adminListUsers(filters = {}) {
+    const params = new URLSearchParams();
+    if (filters.role) params.set('role', filters.role);
+    if (filters.status) params.set('status', filters.status);
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    const response = await apiFetch(`/auth/admin/users${qs}`, { method: 'GET' });
+    return parseApiResponse(response, 'Failed to load accounts.');
+  },
+
+  async adminUpdateUserStatus(userId, status, reason) {
+    const response = await apiFetch(`/auth/admin/users/${userId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, reason }),
+    });
+    return parseApiResponse(response, 'Failed to update account status.');
+  },
+
+  async adminAssignRole(userId, role) {
+    const response = await apiFetch(`/auth/admin/users/${userId}/role`, {
+      method: 'PATCH',
+      body: JSON.stringify({ role }),
+    });
+    return parseApiResponse(response, 'Failed to assign role.');
   },
 
   async checkApiHealth() {

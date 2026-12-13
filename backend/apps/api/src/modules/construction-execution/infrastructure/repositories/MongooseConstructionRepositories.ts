@@ -18,8 +18,16 @@ import { ConstructionMilestoneModel } from '../models/ConstructionMilestoneModel
 import { DailyLogModel } from '../models/DailyLogModel.js';
 import { SiteEvidenceModel } from '../models/SiteEvidenceModel.js';
 
-function toScheduleEntity(doc: any): ConstructionScheduleEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function unwrapDoc<T>(doc: unknown): T & { _id?: { toString(): string }; id?: string } {
+  const candidate = doc as { toObject?: () => unknown } | null;
+  return (candidate && typeof candidate.toObject === 'function' ? candidate.toObject() : doc) as T & {
+    _id?: { toString(): string };
+    id?: string;
+  };
+}
+
+function toScheduleEntity(doc: unknown): ConstructionScheduleEntity {
+  const obj = unwrapDoc<Omit<ConstructionScheduleEntity, 'id'>>(doc);
   const idStr = obj._id ? obj._id.toString() : (obj.id || 'sch-id');
   return {
     id: idStr,
@@ -37,8 +45,8 @@ function toScheduleEntity(doc: any): ConstructionScheduleEntity {
   };
 }
 
-function toWorkPackageEntity(doc: any): WorkPackageEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function toWorkPackageEntity(doc: unknown): WorkPackageEntity {
+  const obj = unwrapDoc<Omit<WorkPackageEntity, 'id'>>(doc);
   const idStr = obj._id ? obj._id.toString() : (obj.id || 'wp-id');
   return {
     id: idStr,
@@ -57,8 +65,8 @@ function toWorkPackageEntity(doc: any): WorkPackageEntity {
   };
 }
 
-function toMilestoneEntity(doc: any): ConstructionMilestoneEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function toMilestoneEntity(doc: unknown): ConstructionMilestoneEntity {
+  const obj = unwrapDoc<Omit<ConstructionMilestoneEntity, 'id'>>(doc);
   const idStr = obj._id ? obj._id.toString() : (obj.id || 'ms-id');
   return {
     id: idStr,
@@ -74,8 +82,8 @@ function toMilestoneEntity(doc: any): ConstructionMilestoneEntity {
   };
 }
 
-function toDailyLogEntity(doc: any): DailyLogEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function toDailyLogEntity(doc: unknown): DailyLogEntity {
+  const obj = unwrapDoc<Omit<DailyLogEntity, 'id'>>(doc);
   const idStr = obj._id ? obj._id.toString() : (obj.id || 'log-id');
   return {
     id: idStr,
@@ -91,8 +99,8 @@ function toDailyLogEntity(doc: any): DailyLogEntity {
   };
 }
 
-function toEvidenceEntity(doc: any): SiteEvidenceEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function toEvidenceEntity(doc: unknown): SiteEvidenceEntity {
+  const obj = unwrapDoc<Omit<SiteEvidenceEntity, 'id'>>(doc);
   const idStr = obj._id ? obj._id.toString() : (obj.id || 'ev-id');
   return {
     id: idStr,

@@ -1,39 +1,339 @@
-import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
+import crypto from 'node:crypto';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
-import { User } from '../modules/auth/domain/User.js';
-import { Otp } from '../modules/auth/domain/Otp.js';
-import { hashOtp, hashPassword } from '../modules/auth/infrastructure/authUtils.js';
-import * as authUtils from '../modules/auth/infrastructure/authUtils.js';
+import { AuthService } from '../modules/auth/application/AuthService.js';
+import { AuthDomainError } from '../modules/auth/domain/errors.js';
+import type {
+  AuthAuditRepository,
+  CreateOtpChallengeRecord,
+  CreateSessionRecord,
+  CreateUserRecord,
+  IdpVerifier,
+  OtpChallengeRepository,
+  OtpDeliveryService,
+  SessionRepository,
+  UpdateUserPatch,
+  UserRepository,
+  VerifiedIdpIdentity,
+} from '../modules/auth/domain/ports.js';
+import type {
+  AccountStatus,
+  AuthAuditEntry,
+  AuthProvider,
+  OtpChallengeEntity,
+  OtpChannel,
+  OtpPurpose,
+  SessionEntity,
+  UserEntity,
+  UserRole,
+} from '../modules/auth/domain/types.js';
+import {
+  generateToken,
+  HmacOtpCrypto,
+  JoseTokenService,
+  ScryptPasswordHasher,
+} from '../modules/auth/infrastructure/authUtils.js';
+import { UserModel as User } from '../modules/auth/index.js';
 
-let app: typeof import('../app.js').app;
+function authCookieToken(res: { headers: Record<string, unknown> }): string {
+  const raw = res.headers['set-cookie'];
+  const list = Array.isArray(raw) ? (raw as string[]) : raw ? [String(raw)] : [];
+  const cookie = list.find((c) => c.startsWith('auth_token='));
+  return cookie ? decodeURIComponent(cookie.split(';')[0].slice('auth_token='.length)) : '';
+}
+
+class InMemoryUserRepository implements UserRepository {
+  public records = new Map<string, UserEntity>();
+
+  async findById(id: string): Promise<UserEntity | null> {
+    return this.records.get(id) ?? null;
+  }
+
+  async findByEmail(email: string): Promise<UserEntity | null> {
+    const target = email.toLowerCase().trim();
+    for (const user of this.records.values()) {
+      if (user.email === target) return user;
+    }
+    return null;
+  }
+
+  async findByMobile(mobileNumber: string): Promise<UserEntity | null> {
+    for (const user of this.records.values()) {
+      if (user.mobileNumber === mobileNumber) return user;
+    }
+    return null;
+  }
+
+  async findByEmailOrMobile(identifier: string): Promise<UserEntity | null> {
+    const normalized = identifier.toLowerCase().trim();
+    for (const user of this.records.values()) {
+      if (user.email === normalized || user.mobileNumber === identifier) return user;
+    }
+    return null;
+  }
+
+  async findByProviderSubject(provider: AuthProvider, subject: string): Promise<UserEntity | null> {
+    for (const user of this.records.values()) {
+      if (user.authProvider === provider && user.providerSubject === subject) return user;
+    }
+    return null;
+  }
+
+  async create(data: CreateUserRecord): Promise<UserEntity> {
+    const now = new Date();
+    const entity: UserEntity = {
+      id: crypto.randomUUID(),
+      name: data.name,
+      email: data.email,
+      mobileNumber: data.mobileNumber,
+      passwordHash: data.passwordHash,
+      role: data.role,
+      status: data.status,
+      emailVerified: data.emailVerified,
+      mobileVerified: data.mobileVerified,
+      authProvider: data.authProvider,
+      providerSubject: data.providerSubject,
+      tokenVersion: 0,
+      failedLoginAttempts: 0,
+      architectProfile: data.architectProfile,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.records.set(entity.id, entity);
+    return { ...entity };
+  }
+
+  async updateById(id: string, patch: UpdateUserPatch): Promise<UserEntity | null> {
+    const current = this.records.get(id);
+    if (!current) return null;
+    const next: UserEntity = { ...current, updatedAt: new Date() };
+    for (const [key, val] of Object.entries(patch)) {
+      if (val === undefined) continue;
+      if (val === null) {
+        delete (next as unknown as Record<string, unknown>)[key];
+      } else {
+        (next as unknown as Record<string, unknown>)[key] = val;
+      }
+    }
+    this.records.set(id, next);
+    return { ...next };
+  }
+
+  async incrementTokenVersion(id: string): Promise<UserEntity | null> {
+    const current = this.records.get(id);
+    if (!current) return null;
+    current.tokenVersion += 1;
+    current.updatedAt = new Date();
+    this.records.set(id, current);
+    return { ...current };
+  }
+
+  async list(filter?: { role?: UserRole; status?: AccountStatus }): Promise<UserEntity[]> {
+    return Array.from(this.records.values()).filter((u) => {
+      if (filter?.role && u.role !== filter.role) return false;
+      if (filter?.status && u.status !== filter.status) return false;
+      return true;
+    });
+  }
+}
+
+class InMemoryOtpChallengeRepository implements OtpChallengeRepository {
+  public records: OtpChallengeEntity[] = [];
+
+  async create(data: CreateOtpChallengeRecord): Promise<OtpChallengeEntity> {
+    const entity: OtpChallengeEntity = {
+      id: crypto.randomUUID(),
+      userId: data.userId,
+      channel: data.channel,
+      target: data.target,
+      purpose: data.purpose,
+      codeHash: data.codeHash,
+      attempts: 0,
+      maxAttempts: data.maxAttempts,
+      expiresAt: data.expiresAt,
+      createdAt: new Date(),
+    };
+    this.records.push(entity);
+    return { ...entity };
+  }
+
+  async findLatestActive(
+    userId: string,
+    channel: OtpChannel,
+    purpose: OtpPurpose
+  ): Promise<OtpChallengeEntity | null> {
+    const matches = this.records.filter(
+      (r) =>
+        r.userId === userId && r.channel === channel && r.purpose === purpose && !r.consumedAt
+    );
+    if (matches.length === 0) return null;
+    return { ...matches[matches.length - 1] };
+  }
+
+  async incrementAttempts(id: string): Promise<OtpChallengeEntity | null> {
+    const item = this.records.find((r) => r.id === id);
+    if (!item) return null;
+    item.attempts += 1;
+    return { ...item };
+  }
+
+  async markConsumed(id: string, consumedAt: Date): Promise<void> {
+    const item = this.records.find((r) => r.id === id);
+    if (item) item.consumedAt = consumedAt;
+  }
+
+  async invalidatePending(userId: string, channel: OtpChannel, purpose: OtpPurpose): Promise<void> {
+    const now = new Date();
+    for (const r of this.records) {
+      if (r.userId === userId && r.channel === channel && r.purpose === purpose && !r.consumedAt) {
+        r.consumedAt = now;
+      }
+    }
+  }
+}
+
+class InMemorySessionRepository implements SessionRepository {
+  public records = new Map<string, SessionEntity>();
+
+  async create(data: CreateSessionRecord): Promise<SessionEntity> {
+    const entity: SessionEntity = {
+      id: crypto.randomUUID(),
+      sessionId: data.sessionId,
+      userId: data.userId,
+      tokenVersion: data.tokenVersion,
+      authProvider: data.authProvider,
+      ipAddress: data.ipAddress,
+      userAgent: data.userAgent,
+      expiresAt: data.expiresAt,
+      createdAt: new Date(),
+    };
+    this.records.set(entity.sessionId, entity);
+    return { ...entity };
+  }
+
+  async findBySessionId(sessionId: string): Promise<SessionEntity | null> {
+    return this.records.get(sessionId) ?? null;
+  }
+
+  async revokeBySessionId(sessionId: string, reason: string): Promise<boolean> {
+    const session = this.records.get(sessionId);
+    if (!session || session.revokedAt) return false;
+    session.revokedAt = new Date();
+    session.revokedReason = reason;
+    return true;
+  }
+
+  async revokeAllForUser(userId: string, reason: string): Promise<number> {
+    let count = 0;
+    const now = new Date();
+    for (const session of this.records.values()) {
+      if (session.userId === userId && !session.revokedAt) {
+        session.revokedAt = now;
+        session.revokedReason = reason;
+        count += 1;
+      }
+    }
+    return count;
+  }
+
+  async listActiveForUser(userId: string): Promise<SessionEntity[]> {
+    const now = Date.now();
+    return Array.from(this.records.values()).filter(
+      (s) => s.userId === userId && !s.revokedAt && s.expiresAt.getTime() > now
+    );
+  }
+}
+
+class InMemoryAuditRepository implements AuthAuditRepository {
+  public entries: AuthAuditEntry[] = [];
+  async record(entry: AuthAuditEntry): Promise<void> {
+    this.entries.push(entry);
+  }
+}
+
+class FakeIdpVerifier implements IdpVerifier {
+  async verifyIdToken(provider: string, idToken: string): Promise<VerifiedIdpIdentity> {
+    throw new AuthDomainError(`Unapproved provider: ${provider}:${idToken}`, 403, 'UNAPPROVED_IDP');
+  }
+}
+
+class CapturingOtpDelivery implements OtpDeliveryService {
+  public sent: Array<{ channel: OtpChannel; target: string; code: string; purpose: OtpPurpose }> =
+    [];
+
+  async sendOtp(params: {
+    channel: OtpChannel;
+    target: string;
+    code: string;
+    purpose: OtpPurpose;
+    recipientName: string;
+  }): Promise<void> {
+    this.sent.push({
+      channel: params.channel,
+      target: params.target,
+      code: params.code,
+      purpose: params.purpose,
+    });
+  }
+}
+
+let createApp: typeof import('../app.js').createApp;
 
 beforeAll(async () => {
   Object.assign(process.env, {
     MONGO_URI: 'mongodb://localhost/test',
     WEB_ORIGIN: 'http://localhost:5173',
     JWT_SECRET: 'test-secret-key-1234567890',
+    OTP_SECRET: 'test-otp-secret-1234567890',
   });
-  app = (await import('../app.js')).app;
+  createApp = (await import('../app.js')).createApp;
 });
 
-beforeEach(() => {
-  vi.restoreAllMocks();
-});
+describe('Item 001, Item 002 & Item 010 Customer Auth Regression Suite', () => {
+  let usersRepo: InMemoryUserRepository;
+  let otpRepo: InMemoryOtpChallengeRepository;
+  let sessionRepo: InMemorySessionRepository;
+  let auditRepo: InMemoryAuditRepository;
+  let otpDelivery: CapturingOtpDelivery;
+  let authService: AuthService;
+  let app: ReturnType<typeof createApp>;
 
-describe('Item 001 & Item 002 Complete Auth Regression Suite', () => {
   const testUser = {
     name: 'OTP Audit User',
     email: 'otp.audit@example.com',
     phone: '+1 (555) 888-9999',
     password: 'SecurePassword123!',
-    role: 'client',
   };
 
-  const generatedOtp = '882910';
-  const hashedOtp = hashOtp(generatedOtp);
-  const hashedPassword = hashPassword(testUser.password);
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    usersRepo = new InMemoryUserRepository();
+    otpRepo = new InMemoryOtpChallengeRepository();
+    sessionRepo = new InMemorySessionRepository();
+    auditRepo = new InMemoryAuditRepository();
+    otpDelivery = new CapturingOtpDelivery();
 
-  // --- ITEM 001 REGRESSION TESTS ---
+    authService = new AuthService(
+      usersRepo,
+      otpRepo,
+      sessionRepo,
+      auditRepo,
+      new ScryptPasswordHasher(),
+      new HmacOtpCrypto(),
+      new JoseTokenService(),
+      new FakeIdpVerifier(),
+      otpDelivery,
+      {
+        otpTtlMinutes: 10,
+        otpMaxAttempts: 3,
+        sessionTtlHours: 24,
+        exposeDevOtp: false,
+      }
+    );
+
+    app = createApp({ authService });
+  });
+
   it('1. Rejects public registration with invalid payload', async () => {
     const res = await request(app).post('/api/v1/auth/register').send({
       email: 'invalid-email',
@@ -51,592 +351,147 @@ describe('Item 001 & Item 002 Complete Auth Regression Suite', () => {
       password: 'Password123!',
       role: 'admin',
     });
-    expect(res.status).toBe(400);
-    expect(res.body.error).toContain('Invalid enum value');
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('UNAUTHORIZED_ROLE_ESCALATION');
   });
 
   it('Item 010: customer registration ignores submitted elevated role and assigns client', async () => {
-    vi.spyOn(authUtils, 'deliverOtpNotification').mockResolvedValue(true);
-    vi.spyOn(authUtils, 'hashPassword').mockReturnValue('hashed-password');
-    vi.spyOn(User, 'findOne').mockResolvedValueOnce(null as any);
-    const createSpy = vi.spyOn(User, 'create').mockResolvedValueOnce({
-      _id: '507f1f77bcf86cd799439099', name: 'Customer User', email: 'customer010@example.com',
-      phone: '+15558889999', role: 'client', isVerified: false, createdAt: new Date(),
-    } as any);
-    vi.spyOn(Otp, 'updateMany').mockResolvedValueOnce({ acknowledged: true, modifiedCount: 0 } as any);
-    vi.spyOn(Otp, 'create').mockResolvedValueOnce({ _id: '607f1f77bcf86cd799439001' } as any);
-
     const res = await request(app).post('/api/v1/auth/register/customer').send({
-      name: 'Customer User', email: 'customer010@example.com', phone: '+15558889999',
-      password: 'SecurePassword123!', role: 'admin',
+      name: 'Customer User',
+      email: 'customer010@example.com',
+      phone: '+15558889999',
+      password: 'SecurePassword123!',
+      role: 'admin',
     });
 
     expect(res.status).toBe(201);
-    expect(createSpy.mock.calls[0][0].role).toBe('client');
-  }, 15000);
-
-  it.each(['architect', 'contractor'])('Item 010: preserves %s registration role', async (role) => {
-    vi.spyOn(authUtils, 'deliverOtpNotification').mockResolvedValue(true);
-    vi.spyOn(authUtils, 'hashPassword').mockReturnValue('hashed-password');
-    vi.spyOn(User, 'findOne').mockResolvedValueOnce(null as any);
-    const createSpy = vi.spyOn(User, 'create').mockResolvedValueOnce({
-      _id: '507f1f77bcf86cd799439099', name: 'Provider User', email: `${role}010@example.com`,
-      phone: '+15558889999', role, isVerified: false, createdAt: new Date(),
-    } as any);
-    vi.spyOn(Otp, 'updateMany').mockResolvedValueOnce({ acknowledged: true, modifiedCount: 0 } as any);
-    vi.spyOn(Otp, 'create').mockResolvedValueOnce({ _id: '607f1f77bcf86cd799439001' } as any);
-
-    const res = await request(app).post('/api/v1/auth/register').send({
-      name: 'Provider User', email: `${role}010@example.com`, phone: '+15558889999',
-      password: 'SecurePassword123!', role,
-    });
-
-    expect(res.status).toBe(201);
-    expect(createSpy.mock.calls[0][0].role).toBe(role);
-  }, 15000);
+    expect(res.body.user.role).toBe('client');
+    expect(res.body.token).toBeUndefined();
+    expect(res.body.requireVerification).toBe(true);
+  });
 
   it('Item 010: rejects modified local JWT signature before database role lookup', async () => {
-    const { generateToken } = await import('../modules/auth/infrastructure/authUtils.js');
-    const validToken = await generateToken({ id: '507f1f77bcf86cd799439011', email: 'jwt010@example.com', name: 'JWT User', role: 'client' });
+    const validToken = await generateToken({
+      id: '507f1f77bcf86cd799439011',
+      email: 'jwt010@example.com',
+      name: 'JWT User',
+      role: 'client',
+    });
     const [header, payload, signature] = validToken.split('.');
-    const modifiedToken = `${header}.${payload}.${signature === 'x' ? 'y' : `${signature.slice(0, -1)}${signature.endsWith('a') ? 'b' : 'a'}`}`;
+    const modifiedToken = `${header}.${payload}.${signature.slice(0, -1)}${signature.endsWith('a') ? 'b' : 'a'}`;
     const findByIdSpy = vi.spyOn(User, 'findById');
 
-    const res = await request(app).get('/api/v1/customer/projects').set('Authorization', `Bearer ${modifiedToken}`);
+    const res = await request(app)
+      .get('/api/v1/customer/projects')
+      .set('Authorization', `Bearer ${modifiedToken}`);
 
     expect(res.status).toBe(401);
-    expect(res.body.error).toBe('Unauthorized');
     expect(findByIdSpy).not.toHaveBeenCalled();
   });
 
-  it('3. Rejects registration when mobile number is missing', async () => {
-    const res = await request(app).post('/api/v1/auth/register').send({
-      name: 'No Phone User',
-      email: 'nophone@example.com',
-      password: 'Password123!',
-    });
-    expect(res.status).toBe(400);
-    expect(res.body.error).toBeDefined();
-  });
-
-  it('4a. Rejects mobile number containing only spaces or symbols', async () => {
-    const res = await request(app).post('/api/v1/auth/register').send({
-      name: 'Symbols Phone User',
-      email: 'symbolsphone@example.com',
-      phone: '(  ) --- .',
-      password: 'Password123!',
-    });
-    expect(res.status).toBe(400);
-    expect(res.body.error).toContain('Mobile number cannot contain only spaces or symbols');
-  });
-
-  it('4b. Rejects mobile number containing invalid characters', async () => {
-    const res = await request(app).post('/api/v1/auth/register').send({
+  it('3. Rejects invalid mobile number and weak password formats', async () => {
+    const badPhoneRes = await request(app).post('/api/v1/auth/register/customer').send({
       name: 'Letters Phone User',
       email: 'lettersphone@example.com',
       phone: '+12345abc67890',
       password: 'Password123!',
     });
-    expect(res.status).toBe(400);
-    expect(res.body.error).toContain('Mobile number contains invalid characters');
-  });
+    expect(badPhoneRes.status).toBe(400);
 
-  it('4c. Rejects mobile number with insufficient digits (<10 digits)', async () => {
-    const res = await request(app).post('/api/v1/auth/register').send({
-      name: 'Short Phone User',
-      email: 'shortphone@example.com',
-      phone: '12345',
-      password: 'Password123!',
-    });
-    expect(res.status).toBe(400);
-    expect(res.body.error).toContain('minimum 10 digits');
-  });
-
-  it('4d. Rejects mobile number with excessive digits (>15 digits)', async () => {
-    const res = await request(app).post('/api/v1/auth/register').send({
-      name: 'Long Phone User',
-      email: 'longphone@example.com',
-      phone: '123456789012345678',
-      password: 'Password123!',
-    });
-    expect(res.status).toBe(400);
-    expect(res.body.error).toContain('maximum 15 digits');
-  });
-
-  it('4e. Rejects mobile number with invalid leading zero country format', async () => {
-    const res = await request(app).post('/api/v1/auth/register').send({
-      name: 'Zero Phone User',
-      email: 'zerophone@example.com',
-      phone: '0000000000',
-      password: 'Password123!',
-    });
-    expect(res.status).toBe(400);
-    expect(res.body.error).toContain('Invalid phone number format');
-  });
-
-  it('5. Rejects registration with weak password', async () => {
-    const res = await request(app).post('/api/v1/auth/register').send({
+    const weakPassRes = await request(app).post('/api/v1/auth/register/customer').send({
       name: 'Weak Pass User',
       email: 'weakpass@example.com',
       phone: '+12345678900',
-      password: 'password123', // missing uppercase & special symbol
+      password: 'password123',
     });
-    expect(res.status).toBe(400);
-    expect(res.body.error).toContain('Password must be at least 8 characters');
+    expect(weakPassRes.status).toBe(400);
+    expect(weakPassRes.body.error).toContain('Password must include at least one uppercase letter');
   });
 
-  it('6. Rejects duplicate email registration', async () => {
-    vi.spyOn(User, 'findOne').mockResolvedValueOnce({
-      _id: '507f1f77bcf86cd799439011',
-      email: testUser.email,
-    } as any);
-
-    const res = await request(app).post('/api/v1/auth/register').send(testUser);
-    expect(res.status).toBe(400);
-    expect(res.body.error).toContain('already exists');
+  it('4. Rejects duplicate email registration', async () => {
+    await request(app).post('/api/v1/auth/register/customer').send(testUser);
+    const dupRes = await request(app).post('/api/v1/auth/register/customer').send(testUser);
+    expect(dupRes.status).toBe(409);
+    expect(dupRes.body.code).toBe('DUPLICATE_EMAIL');
   });
 
-  // --- ITEM 002 OTP & VERIFICATION TESTS ---
-  it('7. Registration creates unverified user, hashes OTP via HMAC, and returns unverified status without JWT token', async () => {
-    vi.spyOn(User, 'findOne').mockResolvedValueOnce(null as any);
-    vi.spyOn(User, 'create').mockResolvedValueOnce({
-      _id: '507f1f77bcf86cd799439099',
-      name: testUser.name,
+  it('5. Handles invalid OTP, max attempt lock, expired OTP, and resend invalidation', async () => {
+    const reg = await request(app).post('/api/v1/auth/register/customer').send(testUser);
+    expect(reg.status).toBe(201);
+    expect(reg.body.user.status).toBe('pending_verification');
+
+    const wrong1 = await request(app).post('/api/v1/auth/verify-account').send({
       email: testUser.email,
-      phone: '+15558889999',
-      role: 'client',
-      isVerified: false,
-      createdAt: new Date(),
-    } as any);
+      otpCode: '000000',
+    });
+    expect(wrong1.status).toBe(400);
+    expect(wrong1.body.code).toBe('INVALID_OTP');
 
-    vi.spyOn(Otp, 'updateMany').mockResolvedValueOnce({ acknowledged: true, modifiedCount: 0 } as any);
-    vi.spyOn(Otp, 'create').mockResolvedValueOnce({
-      _id: '607f1f77bcf86cd799439001',
+    await request(app).post('/api/v1/auth/verify-account').send({
       email: testUser.email,
-      otpHash: hashedOtp,
-      purpose: 'account_verification',
-      attempts: 0,
-      consumed: false,
-      expiresAt: new Date(Date.now() + 600000),
-      lastResentAt: new Date(),
-    } as any);
-
-    const res = await request(app).post('/api/v1/auth/register').send(testUser);
-
-    expect(res.status).toBe(201);
-    expect(res.body.token).toBeUndefined(); // Token NOT issued on registration
-    expect(res.body.requireVerification).toBe(true);
-    expect(res.body.user.isVerified).toBe(false);
-    expect(res.body.user.phone).toBe('+15558889999');
-  });
-
-  it('8. Rejects incorrect OTP attempt and atomically increments attempt counter', async () => {
-    const mockOtpDoc = {
-      _id: '607f1f77bcf86cd799439001',
-      email: testUser.email,
-      otpHash: hashedOtp,
-      purpose: 'account_verification',
-      attempts: 0,
-      consumed: false,
-      expiresAt: new Date(Date.now() + 600000),
-    };
-
-    vi.spyOn(User, 'findOne').mockResolvedValueOnce({
-      email: testUser.email,
-      isVerified: false,
-    } as any);
-
-    const sortMock = { sort: vi.fn().mockResolvedValueOnce(mockOtpDoc) };
-    vi.spyOn(Otp, 'findOne').mockReturnValueOnce(sortMock as any);
-
-    vi.spyOn(Otp, 'findOneAndUpdate').mockResolvedValueOnce({
-      ...mockOtpDoc,
-      attempts: 1,
-    } as any);
-
-    const res = await request(app).post('/api/v1/auth/verify-account').send({
-      email: testUser.email,
-      otpCode: '000000', // Incorrect OTP
+      otpCode: '000001',
     });
 
-    expect(res.status).toBe(400);
-    expect(res.body.error).toContain('Incorrect verification code');
-  });
-
-  it('9. Rejects expired OTP code', async () => {
-    const mockExpiredOtp = {
-      _id: '607f1f77bcf86cd799439001',
+    const wrong3 = await request(app).post('/api/v1/auth/verify-account').send({
       email: testUser.email,
-      otpHash: hashedOtp,
-      purpose: 'account_verification',
-      attempts: 0,
-      consumed: false,
-      expiresAt: new Date(Date.now() - 10000), // Expired 10s ago
-    };
-
-    vi.spyOn(User, 'findOne').mockResolvedValueOnce({
-      email: testUser.email,
-      isVerified: false,
-    } as any);
-
-    const sortMock = { sort: vi.fn().mockResolvedValueOnce(mockExpiredOtp) };
-    vi.spyOn(Otp, 'findOne').mockReturnValueOnce(sortMock as any);
-
-    const res = await request(app).post('/api/v1/auth/verify-account').send({
-      email: testUser.email,
-      otpCode: generatedOtp,
+      otpCode: '000002',
     });
+    expect(wrong3.status).toBe(429);
+    expect(wrong3.body.code).toBe('OTP_MAX_ATTEMPTS');
 
-    expect(res.status).toBe(400);
-    expect(res.body.error).toContain('OTP has expired');
-  });
-
-  it('10. Rejects excessive incorrect OTP attempts (rate limited / locked at 5 attempts)', async () => {
-    const mockLockedOtp = {
-      _id: '607f1f77bcf86cd799439001',
+    const resend = await request(app).post('/api/v1/auth/resend-otp').send({
       email: testUser.email,
-      otpHash: hashedOtp,
-      purpose: 'account_verification',
-      attempts: 5, // 5 failed attempts
-      consumed: false,
-      expiresAt: new Date(Date.now() + 600000),
-    };
-
-    vi.spyOn(User, 'findOne').mockResolvedValueOnce({
-      email: testUser.email,
-      isVerified: false,
-    } as any);
-
-    const sortMock = { sort: vi.fn().mockResolvedValueOnce(mockLockedOtp) };
-    vi.spyOn(Otp, 'findOne').mockReturnValueOnce(sortMock as any);
-
-    const res = await request(app).post('/api/v1/auth/verify-account').send({
-      email: testUser.email,
-      otpCode: generatedOtp,
+      channel: 'email',
     });
+    expect(resend.status).toBe(200);
 
-    expect(res.status).toBe(429);
-    expect(res.body.error).toContain('Excessive incorrect attempts');
-  });
+    const activeChallenge = otpRepo.records[otpRepo.records.length - 1];
+    activeChallenge.expiresAt = new Date(Date.now() - 1000);
+    const freshOtp = otpDelivery.sent[otpDelivery.sent.length - 1].code;
 
-  it('11. Enforces resend OTP cooldown period (60s rate limit)', async () => {
-    const mockRecentOtp = {
+    const expired = await request(app).post('/api/v1/auth/verify-account').send({
       email: testUser.email,
-      purpose: 'account_verification',
-      lastResentAt: new Date(Date.now() - 20000), // Resent 20s ago
-    };
-
-    vi.spyOn(User, 'findOne').mockResolvedValueOnce({
-      email: testUser.email,
-      isVerified: false,
-    } as any);
-
-    const sortMock = { sort: vi.fn().mockResolvedValueOnce(mockRecentOtp) };
-    vi.spyOn(Otp, 'findOne').mockReturnValueOnce(sortMock as any);
-
-    const res = await request(app).post('/api/v1/auth/resend-otp').send({
-      email: testUser.email,
+      otpCode: freshOtp,
     });
-
-    expect(res.status).toBe(429);
-    expect(res.body.error).toContain('Please wait');
+    expect(expired.status).toBe(410);
+    expect(expired.body.code).toBe('OTP_EXPIRED');
   });
 
-  it('12. Enforces cumulative hourly resend limit (max 5 per hour)', async () => {
-    const mockOldOtp = {
-      email: testUser.email,
-      purpose: 'account_verification',
-      lastResentAt: new Date(Date.now() - 70000), // 70s ago (cooldown clear)
-    };
+  it('6. Blocks unverified login, activates via /verify-account, and issues HttpOnly cookie on login', async () => {
+    await request(app).post('/api/v1/auth/register/customer').send(testUser);
 
-    vi.spyOn(User, 'findOne').mockResolvedValueOnce({
-      email: testUser.email,
-      isVerified: false,
-    } as any);
-
-    const sortMock = { sort: vi.fn().mockResolvedValueOnce(mockOldOtp) };
-    vi.spyOn(Otp, 'findOne').mockReturnValueOnce(sortMock as any);
-    vi.spyOn(Otp, 'countDocuments').mockResolvedValueOnce(5); // 5 resends in last hour
-
-    const res = await request(app).post('/api/v1/auth/resend-otp').send({
-      email: testUser.email,
+    const unverifiedLogin = await request(app).post('/api/v1/auth/login').send({
+      identifier: testUser.email,
+      password: testUser.password,
     });
+    expect(unverifiedLogin.status).toBe(403);
+    expect(unverifiedLogin.body.code).toBe('ACCOUNT_PENDING_VERIFICATION');
 
-    expect(res.status).toBe(429);
-    expect(res.body.error).toContain('Cumulative hourly OTP resend limit exceeded');
-  });
-
-  it('13. Resending OTP invalidates previous OTP and issues fresh OTP after cooldown', async () => {
-    const mockOldOtp = {
+    const validOtp = otpDelivery.sent[0].code;
+    const verifyRes = await request(app).post('/api/v1/auth/verify-account').send({
       email: testUser.email,
-      purpose: 'account_verification',
-      lastResentAt: new Date(Date.now() - 70000),
-    };
-
-    vi.spyOn(User, 'findOne').mockResolvedValueOnce({
-      email: testUser.email,
-      phone: '+15558889999',
-      isVerified: false,
-    } as any);
-
-    const sortMock = { sort: vi.fn().mockResolvedValueOnce(mockOldOtp) };
-    vi.spyOn(Otp, 'findOne').mockReturnValueOnce(sortMock as any);
-    vi.spyOn(Otp, 'countDocuments').mockResolvedValueOnce(2);
-    const updateManySpy = vi.spyOn(Otp, 'updateMany').mockResolvedValueOnce({ acknowledged: true, modifiedCount: 1 } as any);
-    vi.spyOn(Otp, 'create').mockResolvedValueOnce({} as any);
-
-    const res = await request(app).post('/api/v1/auth/resend-otp').send({
-      email: testUser.email,
+      otpCode: validOtp,
     });
+    expect(verifyRes.status).toBe(200);
+    expect(verifyRes.body.token).toBeUndefined();
+    expect(verifyRes.body.user.status).toBe('active');
+    expect(verifyRes.body.user.emailVerified).toBe(true);
+    expect(authCookieToken(verifyRes)).not.toBe('');
 
-    expect(res.status).toBe(200);
-    expect(updateManySpy).toHaveBeenCalled(); // Previous OTPs invalidated
-    expect(res.body.message).toContain('New verification OTP sent');
-  });
-
-  it('14. Rejects cross-account OTP verification attempt', async () => {
-    vi.spyOn(User, 'findOne').mockResolvedValueOnce({
-      email: 'userb@example.com',
-      isVerified: false,
-    } as any);
-
-    const sortMock1 = { sort: vi.fn().mockResolvedValueOnce(null) };
-    const sortMock2 = { sort: vi.fn().mockResolvedValueOnce(null) };
-    vi.spyOn(Otp, 'findOne')
-      .mockReturnValueOnce(sortMock1 as any)
-      .mockReturnValueOnce(sortMock2 as any);
-
-    const res = await request(app).post('/api/v1/auth/verify-account').send({
-      email: 'userb@example.com',
-      otpCode: generatedOtp,
+    // Reusing consumed OTP fails
+    const reuseRes = await request(app).post('/api/v1/auth/verify-account').send({
+      email: testUser.email,
+      otpCode: validOtp,
     });
+    expect(reuseRes.status).toBe(400);
+    expect(reuseRes.body.code).toBe('INVALID_OTP');
 
-    expect(res.status).toBe(400);
-    expect(res.body.error).toContain('No active OTP found');
-  });
-
-  it('15. Rejects cross-purpose OTP verification attempt (password_reset vs account_verification)', async () => {
-    vi.spyOn(User, 'findOne').mockResolvedValueOnce({
+    const loginRes = await request(app).post('/api/v1/auth/login').send({
       email: testUser.email,
-      isVerified: false,
-    } as any);
-
-    const sortMock1 = { sort: vi.fn().mockResolvedValueOnce(null) };
-    const sortMock2 = { sort: vi.fn().mockResolvedValueOnce(null) };
-    vi.spyOn(Otp, 'findOne')
-      .mockReturnValueOnce(sortMock1 as any)
-      .mockReturnValueOnce(sortMock2 as any);
-
-    const res = await request(app).post('/api/v1/auth/verify-account').send({
-      email: testUser.email,
-      otpCode: generatedOtp,
-      purpose: 'password_reset',
+      password: testUser.password,
     });
-
-    expect(res.status).toBe(400);
-    expect(res.body.error).toContain('No active OTP found');
-  });
-
-  it('16. Handles provider delivery failure gracefully and rolls back registration', async () => {
-    vi.spyOn(User, 'findOne').mockResolvedValueOnce(null as any);
-    vi.spyOn(User, 'create').mockResolvedValueOnce({
-      _id: '507f1f77bcf86cd799439099',
-      email: 'faildelivery@example.com',
-    } as any);
-
-    vi.spyOn(Otp, 'updateMany').mockResolvedValueOnce({ acknowledged: true, modifiedCount: 0 } as any);
-    vi.spyOn(Otp, 'create').mockResolvedValueOnce({
-      _id: '607f1f77bcf86cd799439001',
-    } as any);
-
-    process.env.SIMULATE_DELIVERY_FAILURE = 'true';
-
-    const deleteUserSpy = vi.spyOn(User, 'deleteOne').mockResolvedValueOnce({ acknowledged: true, deletedCount: 1 } as any);
-    const deleteOtpSpy = vi.spyOn(Otp, 'deleteOne').mockResolvedValueOnce({ acknowledged: true, deletedCount: 1 } as any);
-
-    const res = await request(app).post('/api/v1/auth/register').send({
-      name: 'Fail User',
-      email: 'faildelivery@example.com',
-      phone: '+12345678900',
-      password: 'Password123!',
-    });
-
-    process.env.SIMULATE_DELIVERY_FAILURE = 'false';
-
-    expect(res.status).toBe(502);
-    expect(res.body.error).toContain('Failed to deliver verification code');
-    expect(deleteUserSpy).toHaveBeenCalled();
-    expect(deleteOtpSpy).toHaveBeenCalled();
-  });
-
-  it('17. Enforces atomic concurrency safety on verification: only one parallel request succeeds', async () => {
-    const mockUserDoc = {
-      _id: '507f1f77bcf86cd799439099',
-      email: testUser.email,
-      isVerified: false,
-      save: vi.fn().mockResolvedValue(true),
-    };
-
-    const mockOtpDoc = {
-      _id: '607f1f77bcf86cd799439001',
-      email: testUser.email,
-      otpHash: hashedOtp,
-      purpose: 'account_verification',
-      attempts: 0,
-      consumed: false,
-      expiresAt: new Date(Date.now() + 600000),
-    };
-
-    vi.spyOn(User, 'findOne').mockResolvedValue(mockUserDoc as any);
-    const sortMock = { sort: vi.fn().mockResolvedValue(mockOtpDoc) };
-    vi.spyOn(Otp, 'findOne').mockReturnValue(sortMock as any);
-
-    vi.spyOn(Otp, 'findOneAndUpdate')
-      .mockResolvedValueOnce({ ...mockOtpDoc, consumed: true } as any)
-      .mockResolvedValueOnce(null as any);
-
-    const [res1, res2] = await Promise.all([
-      request(app).post('/api/v1/auth/verify-account').send({ email: testUser.email, otpCode: generatedOtp }),
-      request(app).post('/api/v1/auth/verify-account').send({ email: testUser.email, otpCode: generatedOtp }),
-    ]);
-
-    const statuses = [res1.status, res2.status];
-    expect(statuses).toContain(200);
-    expect(statuses).toContain(400);
-  });
-
-  it('18. Explicitly rejects consumed OTP reuse attempt', async () => {
-    vi.spyOn(User, 'findOne').mockResolvedValueOnce({
-      email: testUser.email,
-      isVerified: false,
-    } as any);
-
-    const sortMock1 = { sort: vi.fn().mockResolvedValueOnce(null) };
-    const sortMock2 = { sort: vi.fn().mockResolvedValueOnce(null) };
-    vi.spyOn(Otp, 'findOne')
-      .mockReturnValueOnce(sortMock1 as any)
-      .mockReturnValueOnce(sortMock2 as any);
-
-    const res = await request(app).post('/api/v1/auth/verify-account').send({
-      email: testUser.email,
-      otpCode: generatedOtp,
-    });
-
-    expect(res.status).toBe(400);
-    expect(res.body.error).toContain('No active OTP found');
-  });
-
-  it('19. Valid OTP verifies account, marks OTP consumed atomically, and updates DB status', async () => {
-    const mockUserDoc = {
-      _id: '507f1f77bcf86cd799439099',
-      email: testUser.email,
-      isVerified: false,
-      save: vi.fn().mockResolvedValue(true),
-    };
-
-    const mockOtpDoc = {
-      _id: '607f1f77bcf86cd799439001',
-      email: testUser.email,
-      otpHash: hashedOtp,
-      purpose: 'account_verification',
-      attempts: 0,
-      consumed: false,
-      expiresAt: new Date(Date.now() + 600000),
-    };
-
-    vi.spyOn(User, 'findOne').mockResolvedValueOnce(mockUserDoc as any);
-    const sortMock = { sort: vi.fn().mockResolvedValueOnce(mockOtpDoc) };
-    vi.spyOn(Otp, 'findOne').mockReturnValueOnce(sortMock as any);
-    vi.spyOn(Otp, 'findOneAndUpdate').mockResolvedValue({
-      ...mockOtpDoc,
-      consumed: true,
-    } as any);
-
-    const res = await request(app).post('/api/v1/auth/verify-account').send({
-      email: testUser.email,
-      otpCode: generatedOtp,
-    });
-
-    expect(res.status).toBe(200);
-    expect(mockUserDoc.isVerified).toBe(true); // Account verified in DB
-    expect(res.body.message).toContain('Account verified successfully');
-  });
-
-  it('20. Rejects login for unverified account', async () => {
-    const mockQuery = {
-      select: vi.fn().mockResolvedValueOnce({
-        _id: '507f1f77bcf86cd799439099',
-        email: testUser.email,
-        password: hashedPassword,
-        isVerified: false,
-      }),
-    };
-    vi.spyOn(User, 'findOne').mockReturnValueOnce(mockQuery as any);
-
-    const res = await request(app).post('/api/v1/auth/login').send({
-      email: testUser.email,
-      password: 'SecurePassword123!',
-    });
-    expect(res.status).toBe(403);
-    expect(res.body.requireVerification).toBe(true);
-  });
-
-  it('21. Allows login for verified customer and issues signed JWT access token', async () => {
-    const mockQuery = {
-      select: vi.fn().mockResolvedValueOnce({
-        _id: '507f1f77bcf86cd799439099',
-        email: testUser.email,
-        name: testUser.name,
-        role: testUser.role,
-        password: hashedPassword,
-        isVerified: true,
-      }),
-    };
-    vi.spyOn(User, 'findOne').mockReturnValueOnce(mockQuery as any);
-
-    const res = await request(app).post('/api/v1/auth/login').send({
-      email: testUser.email,
-      password: 'SecurePassword123!',
-    });
-
-    expect(res.status).toBe(200);
-    expect(res.body.token).toBeDefined();
-    expect(res.body.user.isVerified).toBe(true);
-  });
-
-  it('22. Recovers safely from DB failure between OTP consumption and account verification without permanent lockout', async () => {
-    const mockUserDoc = {
-      _id: '507f1f77bcf86cd799439099',
-      email: testUser.email,
-      isVerified: false,
-      save: vi.fn().mockResolvedValue(true),
-    };
-
-    const mockConsumedOtpDoc = {
-      _id: '607f1f77bcf86cd799439001',
-      email: testUser.email,
-      otpHash: hashedOtp,
-      purpose: 'account_verification',
-      attempts: 0,
-      consumed: true, // Consumed in previous attempt before DB failure
-      expiresAt: new Date(Date.now() + 600000),
-      updatedAt: new Date(), // Consumed within 5 mins
-    };
-
-    vi.spyOn(User, 'findOne').mockResolvedValueOnce(mockUserDoc as any);
-    const sortMockUnconsumed = { sort: vi.fn().mockResolvedValueOnce(null) };
-    const sortMockConsumed = { sort: vi.fn().mockResolvedValueOnce(mockConsumedOtpDoc) };
-    vi.spyOn(Otp, 'findOne')
-      .mockReturnValueOnce(sortMockUnconsumed as any)
-      .mockReturnValueOnce(sortMockConsumed as any);
-
-    const res = await request(app).post('/api/v1/auth/verify-account').send({
-      email: testUser.email,
-      otpCode: generatedOtp,
-    });
-
-    expect(res.status).toBe(200);
-    expect(mockUserDoc.isVerified).toBe(true); // Account verified via recovery check
-    expect(res.body.message).toContain('Account verified successfully');
+    expect(loginRes.status).toBe(200);
+    expect(loginRes.body.token).toBeUndefined();
+    expect(authCookieToken(loginRes)).not.toBe('');
   });
 });

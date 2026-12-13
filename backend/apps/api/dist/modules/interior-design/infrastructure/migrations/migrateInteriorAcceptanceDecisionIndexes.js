@@ -10,7 +10,8 @@ export async function migrateInteriorAcceptanceDecisionIndexes() {
         await InteriorAcceptanceModel.createCollection();
     }
     catch (err) {
-        if (err?.code !== 48 && err?.codeName !== 'NamespaceExists')
+        const mongoErr = err;
+        if (mongoErr?.code !== 48 && mongoErr?.codeName !== 'NamespaceExists')
             throw err;
     }
     const incomplete = await collection.countDocuments({ $or: [

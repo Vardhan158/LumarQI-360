@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from 'express';
 import { authenticate, requireRole } from '../../../shared/security/auth.js';
 import { ContractorSelectionService } from '../application/ContractorSelectionService.js';
 import { ContractorSelectionDomainError } from '../domain/errors.js';
+import type { ContractorReplacementRequestStatus } from '../domain/types.js';
 
 function handleControllerError(res: Response, err: unknown, defaultMessage: string) {
   if (err instanceof ContractorSelectionDomainError) {
@@ -278,7 +279,7 @@ export function createAdminContractorSelectionRouter(service: ContractorSelectio
   router.get('/engagement-replacements', async (req: Request, res: Response): Promise<void> => {
     try {
       const userId = res.locals.subject;
-      const status = (req.query.status as string) || '';
+      const status = (req.query.status as ContractorReplacementRequestStatus | undefined) || undefined;
       const list = await service.adminListReplacements(userId, status);
       res.json({ status: 'success', data: list });
     } catch (err) {

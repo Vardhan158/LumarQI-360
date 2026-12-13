@@ -4,9 +4,13 @@ import { InteriorProposalModel } from '../models/InteriorProposalModel.js';
 import { InteriorSelectionModel } from '../models/InteriorSelectionModel.js';
 import { InteriorInstallationModel } from '../models/InteriorInstallationModel.js';
 import { InteriorAcceptanceModel } from '../models/InteriorAcceptanceModel.js';
-import { CustomerProject } from '../../../customer/domain/CustomerProject.js';
+import { CustomerProject } from '../../../customer/index.js';
+function unwrapDoc(doc) {
+    const candidate = doc;
+    return (candidate && typeof candidate.toObject === 'function' ? candidate.toObject() : doc);
+}
 function toScopeEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     const idStr = obj._id ? obj._id.toString() : (obj.id || 'scope-id');
     return {
         id: idStr,
@@ -25,7 +29,7 @@ function toScopeEntity(doc) {
     };
 }
 function toRoomEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     const idStr = obj._id ? obj._id.toString() : (obj.id || 'room-id');
     return {
         id: idStr,
@@ -37,7 +41,7 @@ function toRoomEntity(doc) {
     };
 }
 function toProposalEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     const idStr = obj._id ? obj._id.toString() : (obj.id || 'prop-id');
     return {
         id: idStr,
@@ -57,7 +61,7 @@ function toProposalEntity(doc) {
     };
 }
 function toSelectionEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     const idStr = obj._id ? obj._id.toString() : (obj.id || 'sel-id');
     return {
         id: idStr,
@@ -70,7 +74,7 @@ function toSelectionEntity(doc) {
     };
 }
 function toInstallationEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     const idStr = obj._id ? obj._id.toString() : (obj.id || 'inst-id');
     return {
         id: idStr,
@@ -87,7 +91,7 @@ function toInstallationEntity(doc) {
     };
 }
 function toAcceptanceEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     const idStr = obj._id ? obj._id.toString() : (obj.id || 'acc-id');
     return {
         id: idStr,

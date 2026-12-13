@@ -1,14 +1,14 @@
 import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
-import { CustomerProject } from '../modules/customer/domain/CustomerProject.js';
-import { User } from '../modules/auth/domain/User.js';
+import { CustomerProject } from '../modules/customer/index.js';
+import { User } from '../modules/auth/index.js';
 import { ProjectEngagementModel } from '../modules/architect-selection/infrastructure/models/ProjectEngagementModel.js';
+import { ArchitectProfileModel } from '../modules/onboarding/infrastructure/models/ArchitectProfileModel.js';
 import * as authUtils from '../modules/auth/infrastructure/authUtils.js';
 import { generateToken } from '../modules/auth/infrastructure/authUtils.js';
 
 let app: typeof import('../app.js').app;
 let clientToken: string;
-let adminToken: string;
 
 const clientId = '507f1f77bcf86cd799439011';
 const adminId = '507f1f77bcf86cd799439033';
@@ -16,33 +16,35 @@ const adminId = '507f1f77bcf86cd799439033';
 beforeAll(async () => {
   app = (await import('../app.js')).app;
   clientToken = await generateToken({ id: clientId, email: 'client@example.com', name: 'Test Client', role: 'client' });
-  adminToken = await generateToken({ id: adminId, email: 'admin@example.com', name: 'Test Admin', role: 'admin' });
 });
 
 beforeEach(() => {
   vi.restoreAllMocks();
   vi.spyOn(authUtils, 'isTokenRevoked').mockResolvedValue(false);
-  vi.spyOn(User, 'findById').mockImplementation((id: any) => ({
+  vi.spyOn(User, 'findById').mockImplementation(((id: unknown) => ({
     select: vi.fn().mockImplementation(async () => ({
       _id: String(id),
       role: String(id) === adminId ? 'admin' : 'client',
       status: 'active',
     })),
-  } as any));
+  })) as never);
 });
 
 describe('Checkpoint 4: Architect Selection & Verification Tests', () => {
 
   it('1. GET /api/v1/customer/eligible-architects returns active verified architects from database', async () => {
     const mockArchitects = [
-      { _id: '507f1f77bcf86cd799439099', name: 'Architect Alpha', email: 'alpha@example.com', phone: '+15551112222', status: 'active', isVerified: true, createdAt: new Date() },
+      { _id: '507f1f77bcf86cd799439099', name: 'Architect Alpha', email: 'alpha@example.com', mobileNumber: '+15551112222', status: 'active', emailVerified: true, createdAt: new Date() },
     ];
 
     vi.spyOn(User, 'find').mockReturnValue({
       select: vi.fn().mockReturnValue({
         sort: vi.fn().mockResolvedValue(mockArchitects),
       }),
-    } as any);
+    } as never);
+    vi.spyOn(ArchitectProfileModel, 'find').mockReturnValue({
+      select: vi.fn().mockResolvedValue([]),
+    } as never);
 
     const res = await request(app)
       .get('/api/v1/customer/eligible-architects')
@@ -73,16 +75,16 @@ describe('Checkpoint 4: Architect Selection & Verification Tests', () => {
       feasibilityReviewedRequirementsVersion: 1,
       architects: [],
       selectedArchitectId: undefined as string | undefined,
-      activityLog: [] as any[],
-      progressionHolds: [] as any[],
+      activityLog: [] as unknown[],
+      progressionHolds: [] as unknown[],
       markModified: vi.fn(),
       save: vi.fn().mockResolvedValue(true),
       toObject: function() { return this; },
     };
 
-    vi.spyOn(CustomerProject, 'findOne').mockResolvedValue(mockProject as any);
+    vi.spyOn(CustomerProject, 'findOne').mockResolvedValue(mockProject as never);
     // Direct assignment without mutual engagement acceptance is rejected
-    vi.spyOn(ProjectEngagementModel, 'findOne').mockResolvedValue(null as any);
+    vi.spyOn(ProjectEngagementModel, 'findOne').mockResolvedValue(null as never);
 
     const res = await request(app)
       .post('/api/v1/customer/projects/607f1f77bcf86cd799439008/select-architect')
@@ -110,8 +112,8 @@ describe('Checkpoint 4: Architect Selection & Verification Tests', () => {
       feasibilityReviewedRequirementsVersion: 1,
       architects: [],
       selectedArchitectId: undefined as string | undefined,
-      activityLog: [] as any[],
-      progressionHolds: [] as any[],
+      activityLog: [] as unknown[],
+      progressionHolds: [] as unknown[],
       markModified: vi.fn(),
       save: vi.fn().mockResolvedValue(true),
       toObject: function() { return this; },
@@ -126,8 +128,8 @@ describe('Checkpoint 4: Architect Selection & Verification Tests', () => {
       status: 'active',
     };
 
-    vi.spyOn(CustomerProject, 'findOne').mockResolvedValue(mockProject as any);
-    vi.spyOn(ProjectEngagementModel, 'findOne').mockResolvedValue(mockEngagement as any);
+    vi.spyOn(CustomerProject, 'findOne').mockResolvedValue(mockProject as never);
+    vi.spyOn(ProjectEngagementModel, 'findOne').mockResolvedValue(mockEngagement as never);
 
     const res = await request(app)
       .post('/api/v1/customer/projects/607f1f77bcf86cd799439008/select-architect')
@@ -147,13 +149,13 @@ describe('Checkpoint 4: Architect Selection & Verification Tests', () => {
       scopeApprovalStatus: 'pending',
       currentPhase: 'onboarding',
       status: 'draft',
-      progressionHolds: [] as any[],
+      progressionHolds: [] as unknown[],
       markModified: vi.fn(),
       save: vi.fn().mockResolvedValue(true),
       toObject: function() { return this; },
     };
 
-    vi.spyOn(CustomerProject, 'findOne').mockResolvedValue(mockUnapprovedProject as any);
+    vi.spyOn(CustomerProject, 'findOne').mockResolvedValue(mockUnapprovedProject as never);
 
     const res = await request(app)
       .post('/api/v1/customer/projects/607f1f77bcf86cd799439009/select-architect')

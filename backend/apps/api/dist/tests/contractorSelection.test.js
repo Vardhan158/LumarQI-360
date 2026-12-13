@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
-import { CustomerProject } from '../modules/customer/domain/CustomerProject.js';
-import { User } from '../modules/auth/domain/User.js';
+import { CustomerProject } from '../modules/customer/index.js';
+import { User } from '../modules/auth/index.js';
 import { ContractorProjectEngagementModel } from '../modules/contractor-selection/infrastructure/models/ContractorProjectEngagementModel.js';
 import { ContractorProfileModel } from '../modules/contractor-selection/infrastructure/models/ContractorProfileModel.js';
 import { ContractorCredentialDocumentModel } from '../modules/contractor-selection/infrastructure/models/ContractorCredentialDocumentModel.js';
@@ -9,24 +9,22 @@ import * as authUtils from '../modules/auth/infrastructure/authUtils.js';
 import { generateToken } from '../modules/auth/infrastructure/authUtils.js';
 let app;
 let clientToken;
-let adminToken;
 const clientId = '507f1f77bcf86cd799439011';
 const adminId = '507f1f77bcf86cd799439033';
 beforeAll(async () => {
     app = (await import('../app.js')).app;
     clientToken = await generateToken({ id: clientId, email: 'client@example.com', name: 'Test Client', role: 'client' });
-    adminToken = await generateToken({ id: adminId, email: 'admin@example.com', name: 'Test Admin', role: 'admin' });
 });
 beforeEach(() => {
     vi.restoreAllMocks();
     vi.spyOn(authUtils, 'isTokenRevoked').mockResolvedValue(false);
-    vi.spyOn(User, 'findById').mockImplementation((id) => ({
+    vi.spyOn(User, 'findById').mockImplementation(((id) => ({
         select: vi.fn().mockImplementation(async () => ({
             _id: String(id),
             role: String(id) === adminId ? 'admin' : 'client',
             status: 'active',
         })),
-    }));
+    })));
 });
 describe('Checkpoint 5: Contractor Selection & Verification Tests', () => {
     it('1. GET /api/v1/customer/eligible-contractors returns active verified contractors from database', async () => {

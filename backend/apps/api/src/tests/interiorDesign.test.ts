@@ -1,8 +1,8 @@
 import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
-import { CustomerProject } from '../modules/customer/domain/CustomerProject.js';
-import { User } from '../modules/auth/domain/User.js';
+import { CustomerProject } from '../modules/customer/index.js';
+import { User } from '../modules/auth/index.js';
 import { InteriorScopeModel } from '../modules/interior-design/infrastructure/models/InteriorScopeModel.js';
 import { RoomRequirementModel } from '../modules/interior-design/infrastructure/models/RoomRequirementModel.js';
 import { InteriorProposalModel } from '../modules/interior-design/infrastructure/models/InteriorProposalModel.js';
@@ -25,22 +25,27 @@ import { generateToken } from '../modules/auth/infrastructure/authUtils.js';
 
 let app: typeof import('../app.js').app;
 let clientToken: string;
-let contractorToken: string;
 
 const clientId = '507f1f77bcf86cd799439011';
 const contractorId = '507f1f77bcf86cd799439088';
 const projectId = '607f1f77bcf86cd799439008';
 
-const mockQuery = (data: any = []) => {
-  const p: any = Promise.resolve(data);
+const mockQuery = <T = unknown[]>(data: T = [] as unknown as T) => {
+  const p = Promise.resolve(data) as Promise<T> & {
+    sort: ReturnType<typeof vi.fn>;
+    session: ReturnType<typeof vi.fn>;
+    select: ReturnType<typeof vi.fn>;
+  };
   p.sort = vi.fn().mockResolvedValue(data);
   p.session = vi.fn().mockReturnThis();
   p.select = vi.fn().mockResolvedValue(data);
   return p;
 };
 
-const mockProjectQuery = (proj: any) => {
-  const q: any = Promise.resolve(proj);
+const mockProjectQuery = <T>(proj: T) => {
+  const q = Promise.resolve(proj) as Promise<T> & {
+    select: ReturnType<typeof vi.fn>;
+  };
   q.select = vi.fn().mockResolvedValue(proj);
   return q;
 };
@@ -48,33 +53,32 @@ const mockProjectQuery = (proj: any) => {
 beforeAll(async () => {
   app = (await import('../app.js')).app;
   clientToken = await generateToken({ id: clientId, email: 'client@example.com', name: 'Test Client', role: 'client' });
-  contractorToken = await generateToken({ id: contractorId, email: 'contractor@example.com', name: 'Test Contractor', role: 'contractor' });
 });
 
 beforeEach(() => {
   vi.restoreAllMocks();
   vi.spyOn(authUtils, 'isTokenRevoked').mockResolvedValue(false);
   vi.spyOn(membershipStore, 'permissions').mockResolvedValue(['project:read', 'project:write']);
-  vi.spyOn(DrawingPackageModel, 'find').mockImplementation(() => mockQuery([
+  vi.spyOn(DrawingPackageModel, 'find').mockImplementation((() => mockQuery([
     { _id: 'dwg-1', versionNumber: 1, category: 'architecture', approvedByUserId: 'arch-1', professionalSignoffs: [{ signoffType: 'architect', signedOffByUserId: 'arch-1' }] },
-  ]));
-  vi.spyOn(DrawingPackageModel, 'findOne').mockResolvedValue({ versionNumber: 1, status: 'approved' } as any);
-  vi.spyOn(ContractDocumentModel, 'findOne').mockImplementation(() => mockQuery({ status: 'signed', contractSigned: true, contractVersion: 1, _id: 'cont-1' }));
-  vi.spyOn(QuotationPackageModel, 'findOne').mockImplementation(() => mockQuery({ totalAmount: 100000, versionNumber: 1, _id: 'quot-1', isApprovedBaseline: true, status: 'approved' }));
+  ])) as never);
+  vi.spyOn(DrawingPackageModel, 'findOne').mockResolvedValue({ versionNumber: 1, status: 'approved' } as never);
+  vi.spyOn(ContractDocumentModel, 'findOne').mockImplementation((() => mockQuery({ status: 'signed', contractSigned: true, contractVersion: 1, _id: 'cont-1' })) as never);
+  vi.spyOn(QuotationPackageModel, 'findOne').mockImplementation((() => mockQuery({ totalAmount: 100000, versionNumber: 1, _id: 'quot-1', isApprovedBaseline: true, status: 'approved' })) as never);
 
   vi.spyOn(GovernmentApplicationModel, 'find').mockImplementation(() => mockQuery([
     { permitType: 'Building Plan Sanction', authorityName: 'Municipal', requirementLevel: 'mandatory', status: 'approved', workHoldBlocked: false },
-  ]));
-  vi.spyOn(ChangeOrderModel, 'find').mockImplementation(() => mockQuery([]));
-  vi.spyOn(DefectNcrModel, 'find').mockImplementation(() => mockQuery([]));
+  ]) as never);
+  vi.spyOn(ChangeOrderModel, 'find').mockImplementation(() => mockQuery([]) as never);
+  vi.spyOn(DefectNcrModel, 'find').mockImplementation(() => mockQuery([]) as never);
   vi.spyOn(QualityInspectionModel, 'find').mockImplementation(() => mockQuery([
     { _id: 'insp-1', inspectionReference: 'Q-1', status: 'passed', evidenceKeys: ['photo1.jpg'], specVersion: 'v1.0', qualityPurpose: 'predecessor', workPackageId: 'wp-1', inspectionType: 'Structural Foundation Rebar & Concrete Inspection' },
-  ]));
-  vi.spyOn(QualityCertificateModel, 'find').mockImplementation(() => mockQuery([]));
-  vi.spyOn(QualityCertificateModel, 'findOne').mockImplementation(() => mockQuery(null) as any);
-  vi.spyOn(ConstructionScheduleModel, 'find').mockImplementation(() => mockQuery([{ status: 'completed' }]));
-  vi.spyOn(WorkPackageModel, 'find').mockImplementation(() => mockQuery([{ status: 'completed' }]));
-  vi.spyOn(InteriorAcceptanceModel, 'findOne').mockImplementation(() => mockQuery(null) as any);
+  ]) as never);
+  vi.spyOn(QualityCertificateModel, 'find').mockImplementation(() => mockQuery([]) as never);
+  vi.spyOn(QualityCertificateModel, 'findOne').mockImplementation((() => mockQuery(null)) as never);
+  vi.spyOn(ConstructionScheduleModel, 'find').mockImplementation(() => mockQuery([{ status: 'completed' }]) as never);
+  vi.spyOn(WorkPackageModel, 'find').mockImplementation(() => mockQuery([{ status: 'completed' }]) as never);
+  vi.spyOn(InteriorAcceptanceModel, 'findOne').mockImplementation((() => mockQuery(null)) as never);
   vi.spyOn(InteriorScopeModel, 'findOne').mockResolvedValue({
     projectId,
     interiorIncluded: true,
@@ -92,12 +96,12 @@ beforeEach(() => {
         requiredDocumentTypes: ['blueprint.pdf'],
       },
     ],
-  } as any);
-  vi.spyOn(RoomRequirementModel, 'find').mockImplementation(() => mockQuery([{ roomName: 'Living Room' }]));
-  vi.spyOn(InteriorProposalModel, 'find').mockImplementation(() => mockQuery([{ proposalReference: 'INT-PROP-101', title: 'Concept v1', status: 'approved', versionNumber: 1, scopeVersion: 'v1.0', drawingPackageIds: ['dwg-1'] }]));
-  vi.spyOn(InteriorProposalModel, 'findOne').mockImplementation(() => mockQuery(null));
-  vi.spyOn(InteriorSelectionModel, 'find').mockImplementation(() => mockQuery([{ category: 'Flooring', itemName: 'Tile', status: 'selected' }]));
-  vi.spyOn(InteriorInstallationModel, 'find').mockImplementation(() => mockQuery([{ activityName: 'Framing', status: 'completed' }]));
+  } as never);
+  vi.spyOn(RoomRequirementModel, 'find').mockImplementation(() => mockQuery([{ roomName: 'Living Room' }]) as never);
+  vi.spyOn(InteriorProposalModel, 'find').mockImplementation(() => mockQuery([{ proposalReference: 'INT-PROP-101', title: 'Concept v1', status: 'approved', versionNumber: 1, scopeVersion: 'v1.0', drawingPackageIds: ['dwg-1'] }]) as never);
+  vi.spyOn(InteriorProposalModel, 'findOne').mockImplementation((() => mockQuery(null)) as never);
+  vi.spyOn(InteriorSelectionModel, 'find').mockImplementation(() => mockQuery([{ category: 'Flooring', itemName: 'Tile', status: 'selected' }]) as never);
+  vi.spyOn(InteriorInstallationModel, 'find').mockImplementation(() => mockQuery([{ activityName: 'Framing', status: 'completed' }]) as never);
   vi.spyOn(InteriorProposalModel, 'findOneAndUpdate').mockResolvedValue({
     _id: 'prop-101',
     proposalReference: 'INT-PROP-101',
@@ -109,12 +113,12 @@ beforeEach(() => {
     scopeVersion: 'v1.0',
     createdAt: new Date(),
     updatedAt: new Date(),
-  } as any);
+  } as never);
 
-  const createMockUser = (id: any) => {
-    const userIdStr = typeof id === 'object' && id?._id ? String(id._id) : String(id);
+  const createMockUser = (id: unknown) => {
+    const userIdStr = typeof id === 'object' && id !== null && '_id' in id ? String((id as { _id: unknown })._id) : String(id);
     const isContractor = userIdStr === contractorId;
-    const userDoc: any = {
+    const userDoc: Record<string, unknown> = {
       _id: userIdStr,
       id: userIdStr,
       name: isContractor ? 'Test Contractor' : 'Test Client',
@@ -128,42 +132,42 @@ beforeEach(() => {
     return userDoc;
   };
 
-  vi.spyOn(User, 'findById').mockImplementation((id: any) => createMockUser(id) as any);
+  vi.spyOn(User, 'findById').mockImplementation(((id: unknown) => createMockUser(id)) as never);
   if (mongoose.models.User) {
-    vi.spyOn(mongoose.models.User, 'findById').mockImplementation((id: any) => createMockUser(id) as any);
+    vi.spyOn(mongoose.models.User, 'findById').mockImplementation(((id: unknown) => createMockUser(id)) as never);
   }
 
-  vi.spyOn(CustomerProject, 'findById').mockImplementation((id: any) => mockProjectQuery({
+  vi.spyOn(CustomerProject, 'findById').mockImplementation(((id: unknown) => mockProjectQuery({
     _id: id || projectId,
     ownerId: clientId,
     scopeVersion: 'v1.0',
     scopeApproved: true,
     interiorAcceptanceRevision: 0,
-  }));
-  vi.spyOn(CustomerProject, 'findOne').mockImplementation(() => mockProjectQuery({
+  })) as never);
+  vi.spyOn(CustomerProject, 'findOne').mockImplementation((() => mockProjectQuery({
     _id: projectId,
     ownerId: clientId,
     scopeVersion: 'v1.0',
     scopeApproved: true,
     scopeApprovalStatus: 'approved',
     interiorAcceptanceRevision: 0,
-  }));
-  vi.spyOn(CustomerProject, 'findOneAndUpdate').mockImplementation(() => mockProjectQuery({
+  })) as never);
+  vi.spyOn(CustomerProject, 'findOneAndUpdate').mockImplementation((() => mockProjectQuery({
     _id: projectId,
     ownerId: clientId,
     scopeVersion: 'v1.0',
     scopeApproved: true,
     interiorAcceptanceRevision: 1,
-  }));
+  })) as never);
 
   if (mongoose.models.CustomerProject) {
-    vi.spyOn(mongoose.models.CustomerProject, 'findById').mockImplementation((id: any) => mockProjectQuery({
+    vi.spyOn(mongoose.models.CustomerProject, 'findById').mockImplementation(((id: unknown) => mockProjectQuery({
       _id: id || projectId,
       ownerId: clientId,
       scopeVersion: 'v1.0',
       scopeApproved: true,
       interiorAcceptanceRevision: 0,
-    }));
+    })) as never);
   }
 });
 
@@ -194,8 +198,8 @@ describe('Checkpoint 12: Interior Design & Installation Tests', () => {
       toObject: function() { return this; },
     };
 
-    vi.spyOn(InteriorProposalModel, 'findById').mockResolvedValue(mockProposal as any);
-    vi.spyOn(InteriorProposalModel, 'find').mockImplementation(() => mockQuery([mockProposal]));
+    vi.spyOn(InteriorProposalModel, 'findById').mockResolvedValue(mockProposal as never);
+    vi.spyOn(InteriorProposalModel, 'find').mockImplementation(() => mockQuery([mockProposal]) as never);
 
     const res = await request(app)
       .post('/api/v1/customer/interior-design/proposals/prop-101/approve')

@@ -1,10 +1,9 @@
 import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
-import { CustomerProject } from '../modules/customer/domain/CustomerProject.js';
-import { User } from '../modules/auth/domain/User.js';
+import { CustomerProject } from '../modules/customer/index.js';
+import { User } from '../modules/auth/index.js';
 import { GovernmentApplicationModel } from '../modules/government-approvals/infrastructure/models/GovernmentApplicationModel.js';
-import { GovernmentChecklistModel } from '../modules/government-approvals/infrastructure/models/GovernmentChecklistModel.js';
 import { DrawingPackageModel } from '../modules/consultation-planning/infrastructure/models/DrawingPackageModel.js';
 import { ContractDocumentModel } from '../modules/quotation-contracts/infrastructure/models/ContractDocumentModel.js';
 import { ChangeOrderModel } from '../modules/quotation-contracts/infrastructure/models/ChangeOrderModel.js';
@@ -30,15 +29,15 @@ beforeEach(() => {
   vi.restoreAllMocks();
   vi.spyOn(authUtils, 'isTokenRevoked').mockResolvedValue(false);
   vi.spyOn(membershipStore, 'permissions').mockResolvedValue(['project:read', 'project:write']);
-  vi.spyOn(DrawingPackageModel, 'find').mockResolvedValue([] as any);
-  vi.spyOn(ContractDocumentModel, 'findOne').mockResolvedValue(null as any);
-  vi.spyOn(ChangeOrderModel, 'find').mockResolvedValue([] as any);
+  vi.spyOn(DrawingPackageModel, 'find').mockResolvedValue([] as never);
+  vi.spyOn(ContractDocumentModel, 'findOne').mockResolvedValue(null as never);
+  vi.spyOn(ChangeOrderModel, 'find').mockResolvedValue([] as never);
 
-  const createMockUser = (id: any) => {
-    const userIdStr = typeof id === 'object' && id?._id ? String(id._id) : String(id);
+  const createMockUser = (id: unknown) => {
+    const userIdStr = typeof id === 'object' && id !== null && '_id' in id ? String((id as { _id: unknown })._id) : String(id);
     const isAssistant = userIdStr === assistantId;
-    const isAdmin = userIdStr === 'admin-99';
-    const userDoc: any = {
+    const isAdmin = userIdStr === '507f1f77bcf86cd799439099';
+    const userDoc: Record<string, unknown> = {
       _id: userIdStr,
       id: userIdStr,
       name: isAssistant ? 'Government Assistant' : isAdmin ? 'Admin' : 'Test Client',
@@ -52,9 +51,9 @@ beforeEach(() => {
     return userDoc;
   };
 
-  vi.spyOn(User, 'findById').mockImplementation((id: any) => createMockUser(id) as any);
+  vi.spyOn(User, 'findById').mockImplementation(((id: unknown) => createMockUser(id)) as never);
   if (mongoose.models.User) {
-    vi.spyOn(mongoose.models.User, 'findById').mockImplementation((id: any) => createMockUser(id) as any);
+    vi.spyOn(mongoose.models.User, 'findById').mockImplementation(((id: unknown) => createMockUser(id)) as never);
   }
 });
 
@@ -68,18 +67,18 @@ describe('Checkpoint 8: Government Approval Tracking Tests', () => {
       numberOfFloors: 2,
     };
 
-    const createdApps: any[] = [];
+    const createdApps: Record<string, unknown>[] = [];
 
-    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as any);
-    vi.spyOn(GovernmentApplicationModel, 'find').mockImplementation(() => ({
+    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as never);
+    vi.spyOn(GovernmentApplicationModel, 'find').mockImplementation((() => ({
       sort: vi.fn().mockResolvedValue(createdApps),
-    } as any));
+    })) as never);
 
-    vi.spyOn(GovernmentApplicationModel, 'create').mockImplementation(async (data: any) => {
+    vi.spyOn(GovernmentApplicationModel, 'create').mockImplementation((async (data: Record<string, unknown>) => {
       const appDoc = { _id: `gov-${createdApps.length + 1}`, ...data, toObject: function() { return this; } };
       createdApps.push(appDoc);
-      return appDoc as any;
-    });
+      return appDoc;
+    }) as never);
 
     const res = await request(app)
       .get(`/api/v1/customer/government-approvals/projects/${projectId}/checklist`)
@@ -111,10 +110,10 @@ describe('Checkpoint 8: Government Approval Tracking Tests', () => {
       },
     ];
 
-    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as any);
+    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as never);
     vi.spyOn(GovernmentApplicationModel, 'find').mockReturnValue({
       sort: vi.fn().mockResolvedValue(mockApps),
-    } as any);
+    } as never);
 
     const res = await request(app)
       .get(`/api/v1/customer/government-approvals/projects/${projectId}/work-hold-status`)
@@ -140,8 +139,8 @@ describe('Checkpoint 8: Government Approval Tracking Tests', () => {
       status: 'under_review',
     };
 
-    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as any);
-    vi.spyOn(GovernmentApplicationModel, 'findById').mockResolvedValue(mockApp as any);
+    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as never);
+    vi.spyOn(GovernmentApplicationModel, 'findById').mockResolvedValue(mockApp as never);
 
     // Customer (client) attempts to self-issue permit
     const res = await request(app)
@@ -167,15 +166,15 @@ describe('Checkpoint 8: Government Approval Tracking Tests', () => {
       status: 'under_review',
     };
 
-    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as any);
-    vi.spyOn(GovernmentApplicationModel, 'findById').mockResolvedValue(mockApp as any);
-    vi.spyOn(GovernmentApplicationModel, 'findByIdAndUpdate').mockImplementation(((_id: any, updates: any) => ({
+    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as never);
+    vi.spyOn(GovernmentApplicationModel, 'findById').mockResolvedValue(mockApp as never);
+    vi.spyOn(GovernmentApplicationModel, 'findByIdAndUpdate').mockImplementation(((_id: unknown, updates: { $set?: Record<string, unknown> }) => ({
       ...mockApp,
       ...updates.$set,
       status: 'approved',
       workHoldBlocked: false,
-    })) as any);
-    vi.spyOn(CustomerProject, 'findByIdAndUpdate').mockResolvedValue(true as any);
+    })) as never);
+    vi.spyOn(CustomerProject, 'findByIdAndUpdate').mockResolvedValue(true as never);
 
     const res = await request(app)
       .post('/api/v1/customer/government-approvals/applications/gov-101/issue-permit')
@@ -189,12 +188,12 @@ describe('Checkpoint 8: Government Approval Tracking Tests', () => {
   });
 
   it('5. POST /api/v1/customer/government-approvals/applications/:id/issue-permit blocks admin without statutory:verify permission (Item 094 & 098)', async () => {
-    const adminToken = await generateToken({ id: 'admin-99', email: 'admin@example.com', name: 'Admin', role: 'admin' });
+    const adminToken = await generateToken({ id: '507f1f77bcf86cd799439099', email: 'admin@example.com', name: 'Admin', role: 'admin' });
     const mockProject = { _id: projectId, ownerId: clientId };
     const mockApp = { _id: 'gov-102', id: 'gov-102', projectId, permitType: 'NOC Fire & Safety', status: 'under_review' };
 
-    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as any);
-    vi.spyOn(GovernmentApplicationModel, 'findById').mockResolvedValue(mockApp as any);
+    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as never);
+    vi.spyOn(GovernmentApplicationModel, 'findById').mockResolvedValue(mockApp as never);
 
     const res = await request(app)
       .post('/api/v1/customer/government-approvals/applications/gov-102/issue-permit')

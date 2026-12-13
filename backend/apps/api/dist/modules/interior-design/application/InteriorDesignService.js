@@ -1,17 +1,9 @@
 import { InteriorDesignDomainError } from '../domain/errors.js';
-import { User } from '../../auth/domain/User.js';
-import { CustomerProject } from '../../customer/domain/CustomerProject.js';
+import { UserModel as User } from '../../auth/index.js';
+import { CustomerProject } from '../../customer/index.js';
 import { membershipStore } from '../../../shared/persistence/membership.js';
 import { governmentApprovalsService } from '../../government-approvals/index.js';
 import { qualityInspectionService } from '../../quality-inspection/index.js';
-import { DefectNcrModel } from '../../quality-inspection/infrastructure/models/DefectNcrModel.js';
-import { ContractDocumentModel } from '../../quotation-contracts/infrastructure/models/ContractDocumentModel.js';
-import { QuotationPackageModel } from '../../quotation-contracts/infrastructure/models/QuotationPackageModel.js';
-import { ConstructionScheduleModel } from '../../construction-execution/infrastructure/models/ConstructionScheduleModel.js';
-import { WorkPackageModel } from '../../construction-execution/infrastructure/models/WorkPackageModel.js';
-import { InteriorProposalModel } from '../infrastructure/models/InteriorProposalModel.js';
-import { InteriorAcceptanceModel } from '../infrastructure/models/InteriorAcceptanceModel.js';
-import { InteriorScopeModel } from '../infrastructure/models/InteriorScopeModel.js';
 import mongoose from 'mongoose';
 function buildReferenceCode(prefix) {
     const timestampPart = Date.now().toString(36).toUpperCase();
@@ -30,13 +22,15 @@ export class InteriorDesignService {
     selectionRepo;
     installationRepo;
     acceptanceRepo;
-    constructor(scopeRepo, roomRepo, proposalRepo, selectionRepo, installationRepo, acceptanceRepo) {
+    deps;
+    constructor(scopeRepo, roomRepo, proposalRepo, selectionRepo, installationRepo, acceptanceRepo, deps) {
         this.scopeRepo = scopeRepo;
         this.roomRepo = roomRepo;
         this.proposalRepo = proposalRepo;
         this.selectionRepo = selectionRepo;
         this.installationRepo = installationRepo;
         this.acceptanceRepo = acceptanceRepo;
+        this.deps = deps;
     }
     async verifyProjectAccess(userId, projectId) {
         const user = await User.findById(userId);
@@ -176,7 +170,7 @@ export class InteriorDesignService {
             evidenceKeys: payload.evidenceKeys || [],
         });
     }
-    async completeInstallationActivity(userId, projectId, activityId, evidenceByWorkPackage) {
+    async completeInstallationActivity(userId, projectId, activityId, _evidenceByWorkPackage) {
         await this.verifyProjectAccess(userId, projectId);
         const updated = await this.installationRepo.updateById(activityId, { status: 'completed' });
         return updated;
@@ -197,7 +191,7 @@ export class InteriorDesignService {
         const proposal = await this.proposalRepo.findById(proposalId);
         if (!proposal)
             throw new InteriorDesignDomainError('Proposal not found.', 404, 'NOT_FOUND');
-        const { project } = await this.verifyProjectAccess(userId, proposal.projectId);
+        await this.verifyProjectAccess(userId, proposal.projectId);
         if (!comments || !comments.trim()) {
             throw new InteriorDesignDomainError('Revision comments are required.', 400, 'COMMENTS_REQUIRED');
         }
@@ -205,30 +199,32 @@ export class InteriorDesignService {
         if (!projectDoc)
             throw new InteriorDesignDomainError('Proposal is no longer current for an approved project scope.', 409, 'STALE_SCOPE_VERSION');
         const session = (mongoose.connection && mongoose.connection.readyState === 1) ? await mongoose.startSession() : null;
-        let updated;
+        let updated = null;
         try {
             if (session) {
                 await session.withTransaction(async () => {
                     const lock = await CustomerProject.findOneAndUpdate({ _id: projectDoc._id, scopeVersion: proposal.scopeVersion, ...interiorAcceptanceRevisionCondition(projectDoc.interiorAcceptanceRevision) }, { $inc: { interiorAcceptanceRevision: 1 } }, { new: true, session });
                     if (!lock)
                         throw new InteriorDesignDomainError('Proposal changed while requesting revision.', 409, 'STALE_PROPOSAL_VERSION');
-                    updated = await InteriorProposalModel.findOneAndUpdate({ _id: proposal.id, tenantId: proposal.tenantId || 'default-tenant', projectId: proposal.projectId, scopeVersion: proposal.scopeVersion, versionNumber: proposal.versionNumber, status: { $in: ['pending', 'approved', 'rejected'] } }, { $set: { status: 'revision_requested', customerComments: comments.trim(), customerDecisionStatus: 'pending' } }, { new: true, session });
+                    updated = await this.deps.InteriorProposalModel.findOneAndUpdate({ _id: proposal.id, tenantId: proposal.tenantId || 'default-tenant', projectId: proposal.projectId, scopeVersion: proposal.scopeVersion, versionNumber: proposal.versionNumber, status: { $in: ['pending', 'approved', 'rejected'] } }, { $set: { status: 'revision_requested', customerComments: comments.trim(), customerDecisionStatus: 'pending' } }, { new: true, session });
                     if (!updated)
                         throw new InteriorDesignDomainError('Proposal changed while requesting revision.', 409, 'STALE_PROPOSAL_VERSION');
                 });
             }
             else {
-                updated = await InteriorProposalModel.findOneAndUpdate({ _id: proposal.id, status: { $in: ['pending', 'approved', 'rejected'] } }, { $set: { status: 'revision_requested', customerComments: comments.trim(), customerDecisionStatus: 'pending' } }, { new: true });
+                updated = await this.deps.InteriorProposalModel.findOneAndUpdate({ _id: proposal.id, status: { $in: ['pending', 'approved', 'rejected'] } }, { $set: { status: 'revision_requested', customerComments: comments.trim(), customerDecisionStatus: 'pending' } }, { new: true });
             }
         }
         finally {
             if (session)
                 await session.endSession();
         }
+        if (!updated)
+            throw new InteriorDesignDomainError('Proposal changed while requesting revision.', 409, 'STALE_PROPOSAL_VERSION');
         return this.proposalRepo.findById(updated._id.toString());
     }
     async validateProposalApprovalReferences(actorId, projectId, scopeVersion, proposal) {
-        const scope = await InteriorScopeModel.findOne({ tenantId: 'default-tenant', projectId, scopeVersion, status: 'approved', interiorIncluded: true });
+        const scope = await this.deps.InteriorScopeModel.findOne({ tenantId: 'default-tenant', projectId, scopeVersion, status: 'approved', interiorIncluded: true });
         if (!scope?.mandatoryInstallationRequirements?.length)
             throw new InteriorDesignDomainError('Approved interior requirements are missing; proposal approval is blocked.', 409, 'MANDATORY_REQUIREMENTS_MISSING');
         const ids = proposal.drawingPackageIds || [];
@@ -244,10 +240,10 @@ export class InteriorDesignService {
                 throw new InteriorDesignDomainError(`CP6 drawing ${drawing._id} lacks customer acceptance or required ${signoffType} signoff.`, 409, 'PROFESSIONAL_APPROVAL_PENDING');
             }
         }
-        const baseline = await QuotationPackageModel.findOne({ tenantId: 'default-tenant', projectId, scopeVersion, isLatest: true, isApprovedBaseline: true, status: 'approved' });
+        const baseline = await this.deps.QuotationPackageModel.findOne({ tenantId: 'default-tenant', projectId, scopeVersion, isLatest: true, isApprovedBaseline: true, status: 'approved' });
         if (!baseline)
             throw new InteriorDesignDomainError('CP7 approved commercial baseline for the current scope is missing.', 409, 'COMMERCIAL_APPROVAL_PENDING');
-        const contract = await ContractDocumentModel.findOne({ tenantId: 'default-tenant', projectId, scopeVersion, quotationId: baseline._id.toString(), quotationVersion: baseline.versionNumber, status: 'signed', contractSigned: true });
+        const contract = await this.deps.ContractDocumentModel.findOne({ tenantId: 'default-tenant', projectId, scopeVersion, quotationId: baseline._id.toString(), quotationVersion: baseline.versionNumber, status: 'signed', contractSigned: true });
         if (!contract)
             throw new InteriorDesignDomainError('Executed CP7 contract matching the approved commercial baseline is missing.', 409, 'EXECUTED_CONTRACT_REQUIRED');
         const statutory = await governmentApprovalsService.authorizeConstructionActivity(actorId, projectId, 'interior_installation');
@@ -276,20 +272,20 @@ export class InteriorDesignService {
         const approvalReferences = await this.validateProposalApprovalReferences(customerUserId, proposal.projectId, project.scopeVersion, proposal);
         const decidedAt = new Date();
         const session = (mongoose.connection && mongoose.connection.readyState === 1) ? await mongoose.startSession() : null;
-        let updated;
+        let updated = null;
         try {
             if (session) {
                 await session.withTransaction(async () => {
                     const lock = await CustomerProject.findOneAndUpdate({ _id: project._id, ownerId: customerUserId, scopeVersion: project.scopeVersion, scopeApproved: true, ...interiorAcceptanceRevisionCondition(project.interiorAcceptanceRevision) }, { $inc: { interiorAcceptanceRevision: 1 } }, { new: true, session });
                     if (!lock)
                         throw new InteriorDesignDomainError('Project scope or lifecycle changed during customer decision.', 409, 'STALE_PROPOSAL_VERSION');
-                    updated = await InteriorProposalModel.findOneAndUpdate({ _id: proposalId, tenantId: 'default-tenant', projectId: proposal.projectId, proposalReference: proposal.proposalReference, scopeVersion: project.scopeVersion, versionNumber, status: { $in: ['pending', 'revision_requested'] }, customerDecisionStatus: 'pending' }, { $set: { customerDecisionStatus: 'approved', status: 'approved', approvalReferences }, $push: { customerDecisionHistory: { versionNumber, decision: 'approved', actorId: customerUserId, decidedAt, comments: '' } } }, { new: true, session });
+                    updated = await this.deps.InteriorProposalModel.findOneAndUpdate({ _id: proposalId, tenantId: 'default-tenant', projectId: proposal.projectId, proposalReference: proposal.proposalReference, scopeVersion: project.scopeVersion, versionNumber, status: { $in: ['pending', 'revision_requested'] }, customerDecisionStatus: 'pending' }, { $set: { customerDecisionStatus: 'approved', status: 'approved', approvalReferences }, $push: { customerDecisionHistory: { versionNumber, decision: 'approved', actorId: customerUserId, decidedAt, comments: '' } } }, { new: true, session });
                     if (!updated)
                         throw new InteriorDesignDomainError('Stale proposal version conflict, concurrent modification or duplicate decision detected.', 409, 'STALE_PROPOSAL_VERSION');
                 });
             }
             else {
-                updated = await InteriorProposalModel.findOneAndUpdate({ _id: proposalId, versionNumber, status: { $in: ['pending', 'revision_requested'] } }, { $set: { customerDecisionStatus: 'approved', status: 'approved', approvalReferences } }, { new: true });
+                updated = await this.deps.InteriorProposalModel.findOneAndUpdate({ _id: proposalId, versionNumber, status: { $in: ['pending', 'revision_requested'] } }, { $set: { customerDecisionStatus: 'approved', status: 'approved', approvalReferences } }, { new: true });
             }
         }
         finally {
@@ -299,18 +295,19 @@ export class InteriorDesignService {
         if (!updated) {
             throw new InteriorDesignDomainError('Stale proposal version conflict, concurrent modification or duplicate decision detected.', 409, 'STALE_PROPOSAL_VERSION');
         }
+        const approvedDoc = updated;
         return {
-            id: updated._id.toString(),
-            proposalReference: updated.proposalReference,
-            projectId: updated.projectId,
-            title: updated.title,
-            versionNumber: updated.versionNumber,
-            drawings: updated.drawings,
-            status: updated.status,
-            customerDecisionStatus: updated.customerDecisionStatus,
-            customerComments: updated.customerComments,
-            createdAt: updated.createdAt,
-            updatedAt: updated.updatedAt,
+            id: approvedDoc._id.toString(),
+            proposalReference: approvedDoc.proposalReference,
+            projectId: approvedDoc.projectId,
+            title: approvedDoc.title,
+            versionNumber: approvedDoc.versionNumber,
+            drawings: approvedDoc.drawings,
+            status: approvedDoc.status,
+            customerDecisionStatus: approvedDoc.customerDecisionStatus,
+            customerComments: approvedDoc.customerComments,
+            createdAt: approvedDoc.createdAt,
+            updatedAt: approvedDoc.updatedAt,
         };
     }
     async rejectProposal(customerUserId, proposalId, versionNumber, reason) {
@@ -334,17 +331,17 @@ export class InteriorDesignService {
             throw new InteriorDesignDomainError('Cannot reject an outdated proposal version; only the latest proposal version may be rejected.', 409, 'OUTDATED_PROPOSAL_VERSION');
         }
         const session = (mongoose.connection && mongoose.connection.readyState === 1) ? await mongoose.startSession() : null;
-        let updated;
+        let updated = null;
         try {
             if (session) {
                 await session.withTransaction(async () => {
-                    updated = await InteriorProposalModel.findOneAndUpdate({ _id: proposalId, versionNumber, status: { $in: ['pending', 'revision_requested'] } }, { $set: { status: 'rejected', customerComments: reason.trim(), customerDecisionStatus: 'rejected' } }, { new: true, session });
+                    updated = await this.deps.InteriorProposalModel.findOneAndUpdate({ _id: proposalId, versionNumber, status: { $in: ['pending', 'revision_requested'] } }, { $set: { status: 'rejected', customerComments: reason.trim(), customerDecisionStatus: 'rejected' } }, { new: true, session });
                     if (!updated)
                         throw new InteriorDesignDomainError('Stale proposal version conflict, concurrent modification or duplicate decision detected.', 409, 'STALE_PROPOSAL_VERSION');
                 });
             }
             else {
-                updated = await InteriorProposalModel.findOneAndUpdate({ _id: proposalId, versionNumber, status: { $in: ['pending', 'revision_requested'] } }, { $set: { status: 'rejected', customerComments: reason.trim(), customerDecisionStatus: 'rejected' } }, { new: true });
+                updated = await this.deps.InteriorProposalModel.findOneAndUpdate({ _id: proposalId, versionNumber, status: { $in: ['pending', 'revision_requested'] } }, { $set: { status: 'rejected', customerComments: reason.trim(), customerDecisionStatus: 'rejected' } }, { new: true });
             }
         }
         finally {
@@ -354,18 +351,19 @@ export class InteriorDesignService {
         if (!updated) {
             throw new InteriorDesignDomainError('Stale proposal version conflict, concurrent modification or duplicate decision detected.', 409, 'STALE_PROPOSAL_VERSION');
         }
+        const rejectedDoc = updated;
         return {
-            id: updated._id.toString(),
-            proposalReference: updated.proposalReference,
-            projectId: updated.projectId,
-            title: updated.title,
-            versionNumber: updated.versionNumber,
-            drawings: updated.drawings,
-            status: updated.status,
-            customerDecisionStatus: updated.customerDecisionStatus,
-            customerComments: updated.customerComments,
-            createdAt: updated.createdAt,
-            updatedAt: updated.updatedAt,
+            id: rejectedDoc._id.toString(),
+            proposalReference: rejectedDoc.proposalReference,
+            projectId: rejectedDoc.projectId,
+            title: rejectedDoc.title,
+            versionNumber: rejectedDoc.versionNumber,
+            drawings: rejectedDoc.drawings,
+            status: rejectedDoc.status,
+            customerDecisionStatus: rejectedDoc.customerDecisionStatus,
+            customerComments: rejectedDoc.customerComments,
+            createdAt: rejectedDoc.createdAt,
+            updatedAt: rejectedDoc.updatedAt,
         };
     }
     // 144 Item 144 — Installation Readiness Authorization Gate (Canonical CP8, CP10, CP11 Integration)
@@ -376,8 +374,8 @@ export class InteriorDesignService {
             blockingReasons.push('Interior design scope is not included or approved for this project.');
         }
         const contract = session
-            ? await ContractDocumentModel.findOne({ projectId, contractSigned: true }).session(session)
-            : await ContractDocumentModel.findOne({ projectId, contractSigned: true });
+            ? await this.deps.ContractDocumentModel.findOne({ projectId, contractSigned: true }).session(session)
+            : await this.deps.ContractDocumentModel.findOne({ projectId, contractSigned: true });
         if (!contract) {
             blockingReasons.push('Executed master construction agreement/contract is required before installation.');
         }
@@ -392,8 +390,8 @@ export class InteriorDesignService {
             blockingReasons.push(`CP8 statutory approval gate is not satisfied: ${workHoldStatus.blockingReasons.join('; ')}`);
         }
         // CP10 Construction & Site Readiness
-        const schedules = session ? await ConstructionScheduleModel.find({ projectId }).session(session) : await ConstructionScheduleModel.find({ projectId });
-        const workPackages = session ? await WorkPackageModel.find({ projectId }).session(session) : await WorkPackageModel.find({ projectId });
+        const schedules = session ? await this.deps.ConstructionScheduleModel.find({ projectId }).session(session) : await this.deps.ConstructionScheduleModel.find({ projectId });
+        const workPackages = session ? await this.deps.WorkPackageModel.find({ projectId }).session(session) : await this.deps.WorkPackageModel.find({ projectId });
         if (schedules.length === 0 || workPackages.length === 0) {
             blockingReasons.push('CP10 construction schedule and work packages are required to verify site readiness.');
         }
@@ -418,7 +416,7 @@ export class InteriorDesignService {
         if (!qualityCheck.eligible) {
             blockingReasons.push(...qualityCheck.blockingReasons);
         }
-        const snags = session ? await DefectNcrModel.find({ projectId, status: { $ne: 'closed' } }).session(session) : await DefectNcrModel.find({ projectId, status: { $ne: 'closed' } });
+        const snags = session ? await this.deps.DefectNcrModel.find({ projectId, status: { $ne: 'closed' } }).session(session) : await this.deps.DefectNcrModel.find({ projectId, status: { $ne: 'closed' } });
         if (snags.length > 0) {
             blockingReasons.push(`Unresolved blocking interior snags / NCRs remain active (${snags.length}).`);
         }
@@ -457,7 +455,7 @@ export class InteriorDesignService {
                 throw new InteriorDesignDomainError('Mandatory rejection reason is required for rejecting interior design acceptance.', 400, 'REJECTION_REASON_REQUIRED');
             }
             try {
-                const acceptance = await InteriorAcceptanceModel.create({
+                const acceptance = await this.deps.InteriorAcceptanceModel.create({
                     projectId,
                     scopeVersion: payload.scopeVersion,
                     proposalVersion: 1,
@@ -480,7 +478,7 @@ export class InteriorDesignService {
                 };
             }
             catch (err) {
-                if (err && err.code === 11000) {
+                if (err?.code === 11000) {
                     throw new InteriorDesignDomainError('Customer interior acceptance decision has already been recorded.', 409, 'DUPLICATE_ACCEPTANCE');
                 }
                 throw err;
@@ -515,7 +513,7 @@ export class InteriorDesignService {
             throw new InteriorDesignDomainError('No approved interior proposal found.', 400, 'APPROVED_PROPOSAL_REQUIRED');
         }
         try {
-            const acceptance = await InteriorAcceptanceModel.create({
+            const acceptance = await this.deps.InteriorAcceptanceModel.create({
                 projectId,
                 scopeVersion: payload.scopeVersion,
                 proposalVersion: approvedProposal.versionNumber,
@@ -538,7 +536,7 @@ export class InteriorDesignService {
             };
         }
         catch (err) {
-            if (err && err.code === 11000) {
+            if (err?.code === 11000) {
                 throw new InteriorDesignDomainError('Customer interior acceptance decision has already been recorded.', 409, 'DUPLICATE_ACCEPTANCE');
             }
             throw err;

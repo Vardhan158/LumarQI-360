@@ -5,6 +5,7 @@ import { config } from '../../../config.js';
 import { membershipStore } from '../../../shared/persistence/membership.js';
 import { authorize } from '../../../shared/security/access.js';
 import { authenticate, requireRole, } from '../../../shared/security/auth.js';
+import { defaultAuthService } from '../../auth/index.js';
 import { OnboardingService } from '../application/OnboardingService.js';
 import { OnboardingDomainError } from '../domain/errors.js';
 import { AuthModuleAccountLookup } from '../infrastructure/AuthModuleAccountLookup.js';
@@ -135,8 +136,8 @@ function getParam(req, name) {
     const raw = req.params[name];
     return Array.isArray(raw) ? raw[0] : raw ?? '';
 }
-export function createDefaultOnboardingService(options) {
-    return new OnboardingService(new AuthModuleAccountLookup(), new MongooseOnboardingProfileRepository(), new MongooseCredentialDocumentRepository(), new MongooseCredentialRevisionRepository(), new MongooseVerificationHistoryRepository(), new MongooseArchitectNotificationRepository(), new MongooseEligibilityPolicyRepository(), new LocalSecureDocumentStorage(options?.uploadDir ?? config.UPLOAD_DIR, options?.maxDocumentBytes ?? config.MAX_DOCUMENT_BYTES), new SharedMembershipAdapter());
+export function createDefaultOnboardingService(authService = defaultAuthService, options) {
+    return new OnboardingService(new AuthModuleAccountLookup(authService), new MongooseOnboardingProfileRepository(), new MongooseCredentialDocumentRepository(), new MongooseCredentialRevisionRepository(), new MongooseVerificationHistoryRepository(), new MongooseArchitectNotificationRepository(), new MongooseEligibilityPolicyRepository(), new LocalSecureDocumentStorage(options?.uploadDir ?? config.UPLOAD_DIR, options?.maxDocumentBytes ?? config.MAX_DOCUMENT_BYTES), new SharedMembershipAdapter());
 }
 export function createArchitectOnboardingRouter(onboardingService) {
     const router = Router();

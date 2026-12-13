@@ -5,6 +5,9 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    env:
+      # Isolated test database supplied as a repository secret — never a production URI in source.
+      MONGO_URI: ${{ secrets.CI_MONGO_URI }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

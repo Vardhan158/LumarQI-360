@@ -14,14 +14,46 @@ import type {
   WorkPackageEntity,
 } from '../domain/types.js';
 import { ConstructionExecutionDomainError } from '../domain/errors.js';
-import { User } from '../../auth/domain/User.js';
-import { CustomerProject } from '../../customer/domain/CustomerProject.js';
+import { UserModel as User } from '../../auth/index.js';
+import { CustomerProject } from '../../customer/index.js';
 import { membershipStore } from '../../../shared/persistence/membership.js';
 import { governmentApprovalsService } from '../../government-approvals/index.js';
-import { WorkPackageModel } from '../infrastructure/models/WorkPackageModel.js';
-import { InteriorScopeModel } from '../../interior-design/infrastructure/models/InteriorScopeModel.js';
-import { SiteEvidenceModel } from '../infrastructure/models/SiteEvidenceModel.js';
-import { InteriorAcceptanceModel } from '../../interior-design/infrastructure/models/InteriorAcceptanceModel.js';
+import type { InteriorAcceptanceModel, InteriorScopeModel } from '../../interior-design/index.js';
+import type { ClientSession } from 'mongoose';
+
+interface WorkPackageDocLike {
+  _id: { toString(): string };
+  packageVersion: number;
+  packageName: string;
+  safetyHold?: boolean;
+  status: string;
+  actualCompletionDate?: Date;
+  completionEvidenceKeys?: string[];
+}
+
+interface QueryLike<T> extends PromiseLike<T> {
+  session(session: ClientSession | null): QueryLike<T>;
+}
+
+export interface WorkPackageModelPort {
+  find(filter: Record<string, unknown>): PromiseLike<WorkPackageDocLike[]>;
+  findOneAndUpdate(
+    filter: Record<string, unknown>,
+    update: Record<string, unknown>,
+    options?: Record<string, unknown>
+  ): PromiseLike<WorkPackageDocLike | null>;
+}
+
+export interface SiteEvidenceModelPort {
+  find(filter: Record<string, unknown>): QueryLike<unknown[]>;
+}
+
+export interface ConstructionExecutionServiceDeps {
+  readonly WorkPackageModel: WorkPackageModelPort;
+  readonly SiteEvidenceModel: SiteEvidenceModelPort;
+  readonly InteriorScopeModel: typeof InteriorScopeModel;
+  readonly InteriorAcceptanceModel: typeof InteriorAcceptanceModel;
+}
 
 const VALID_TRANSITIONS: Record<ActivityStatus, ActivityStatus[]> = {
   not_started: ['ready_to_start', 'in_progress', 'cancelled'],
@@ -41,20 +73,21 @@ export class ConstructionExecutionService {
     private readonly wpRepo: WorkPackageRepositoryPort,
     private readonly milestoneRepo: ConstructionMilestoneRepositoryPort,
     private readonly dailyLogRepo: DailyLogRepositoryPort,
-    private readonly evidenceRepo: SiteEvidenceRepositoryPort
+    private readonly evidenceRepo: SiteEvidenceRepositoryPort,
+    private readonly deps: ConstructionExecutionServiceDeps
   ) {}
 
   /** Canonical CP10 readiness check for exact approved interior-scope predecessors. */
   async validateInteriorPredecessorReadiness(input: { tenantId: string; projectId: string; scopeVersion: string; actorUserId: string }): Promise<{ ready: boolean; blockingReasons: string[]; workPackageVersions: Record<string, number> }> {
     const blockingReasons: string[] = [];
-    const scope = await InteriorScopeModel.findOne({ tenantId: input.tenantId, projectId: input.projectId, scopeVersion: input.scopeVersion });
+    const scope = await this.deps.InteriorScopeModel.findOne({ tenantId: input.tenantId, projectId: input.projectId, scopeVersion: input.scopeVersion });
     if (!scope || !Array.isArray(scope.mandatoryInstallationRequirements) || scope.mandatoryInstallationRequirements.length === 0) {
       return { ready: false, blockingReasons: ['Approved interior scope has no persisted mandatory predecessor mappings.'], workPackageVersions: {} };
     }
     const workPackageVersions: Record<string, number> = {};
     const ids = [...new Set(scope.mandatoryInstallationRequirements.flatMap((r) => r.predecessorWorkPackageIds || []))];
     if (!ids.length) return { ready: false, blockingReasons: ['Mandatory interior installation requirements have no predecessor work-package mappings.'], workPackageVersions };
-    const packages = await WorkPackageModel.find({ tenantId: input.tenantId, projectId: input.projectId, _id: { $in: ids } });
+    const packages = await this.deps.WorkPackageModel.find({ tenantId: input.tenantId, projectId: input.projectId, _id: { $in: ids } });
     const byId = new Map(packages.map((p) => [p._id.toString(), p]));
     for (const requirement of scope.mandatoryInstallationRequirements) {
       if (!requirement.predecessorWorkPackageIds?.length) {
@@ -80,27 +113,27 @@ export class ConstructionExecutionService {
     return { ready: blockingReasons.length === 0, blockingReasons, workPackageVersions };
   }
 
-  async recordWorkPackageCompletion(userId: string, projectId: string, workPackageId: string, payload: { expectedPackageVersion: number; evidenceKeys: string[] }, session?: any): Promise<any> {
+  async recordWorkPackageCompletion(userId: string, projectId: string, workPackageId: string, payload: { expectedPackageVersion: number; evidenceKeys: string[] }, session?: ClientSession | null): Promise<WorkPackageDocLike> {
     const { user, project } = await this.verifyProjectAccess(userId, projectId);
     const permissions = await membershipStore.permissions(userId, { tenantId: 'default-tenant', projectId });
-    if (user.role !== 'contractor' || project.selectedContractorId !== userId || !permissions.includes('project:write') && !(user as any).permissions?.includes('construction:execute')) throw new ConstructionExecutionDomainError('Only the assigned contractor with positive construction write permission may complete a work package.', 403, 'FORBIDDEN_ROLE');
+    if (user.role !== 'contractor' || project.selectedContractorId !== userId || !permissions.includes('project:write') && !(user as { permissions?: string[] }).permissions?.includes('construction:execute')) throw new ConstructionExecutionDomainError('Only the assigned contractor with positive construction write permission may complete a work package.', 403, 'FORBIDDEN_ROLE');
     if (!Number.isSafeInteger(payload.expectedPackageVersion) || !payload.evidenceKeys?.length) throw new ConstructionExecutionDomainError('Expected work-package version and persisted completion evidence are required.', 400, 'COMPLETION_EVIDENCE_REQUIRED');
-    const evidenceQuery = SiteEvidenceModel.find({ projectId, referenceId: workPackageId, referenceType: 'work_package', storageKey: { $in: payload.evidenceKeys }, uploaderUserId: userId });
+    const evidenceQuery = this.deps.SiteEvidenceModel.find({ projectId, referenceId: workPackageId, referenceType: 'work_package', storageKey: { $in: payload.evidenceKeys }, uploaderUserId: userId });
     const evidence = session ? await evidenceQuery.session(session) : await evidenceQuery;
     if (evidence.length !== new Set(payload.evidenceKeys).size) throw new ConstructionExecutionDomainError('Completion evidence must reference files actually stored for this work package by an authorized uploader.', 400, 'INVALID_COMPLETION_EVIDENCE');
     const auth = await governmentApprovalsService.authorizeConstructionActivity(userId, projectId, 'site_execution');
     if (!auth.authorized) throw new ConstructionExecutionDomainError(`CP8 execution hold blocks work-package completion: ${auth.blockingReasons.join('; ')}`, 409, 'WORK_HOLD_ENFORCED');
-    const acceptedQuery = InteriorAcceptanceModel.findOne({ tenantId: 'default-tenant', projectId, scopeVersion: project.scopeVersion, decision: 'accepted' });
+    const acceptedQuery = this.deps.InteriorAcceptanceModel.findOne({ tenantId: 'default-tenant', projectId, scopeVersion: project.scopeVersion, decision: 'accepted' });
     if (session ? await acceptedQuery.session(session) : await acceptedQuery) throw new ConstructionExecutionDomainError('Work-package state cannot change after final interior acceptance.', 409, 'INTERIOR_ALREADY_ACCEPTED');
     const projectLockQuery = CustomerProject.findOneAndUpdate({ _id: projectId, scopeVersion: project.scopeVersion, scopeApproved: true }, { $inc: { interiorAcceptanceRevision: 1 } }, { new: true, ...(session ? { session } : {}) });
     if (!await projectLockQuery) throw new ConstructionExecutionDomainError('Project scope changed while completing work package.', 409, 'STALE_SCOPE_VERSION');
-    const updateQuery = WorkPackageModel.findOneAndUpdate({ _id: workPackageId, tenantId: 'default-tenant', projectId, assignedContractorId: userId, packageVersion: payload.expectedPackageVersion, status: { $in: ['in_progress', 'pending_inspection'] }, safetyHold: { $ne: true } }, { $set: { status: 'completed', actualCompletionDate: new Date(), completionEvidenceKeys: [...new Set(payload.evidenceKeys)] }, $inc: { recordRevision: 1 } }, { new: true, runValidators: true, ...(session ? { session } : {}) });
+    const updateQuery = this.deps.WorkPackageModel.findOneAndUpdate({ _id: workPackageId, tenantId: 'default-tenant', projectId, assignedContractorId: userId, packageVersion: payload.expectedPackageVersion, status: { $in: ['in_progress', 'pending_inspection'] }, safetyHold: { $ne: true } }, { $set: { status: 'completed', actualCompletionDate: new Date(), completionEvidenceKeys: [...new Set(payload.evidenceKeys)] }, $inc: { recordRevision: 1 } }, { new: true, runValidators: true, ...(session ? { session } : {}) });
     const updated = await updateQuery;
     if (!updated) throw new ConstructionExecutionDomainError('Work package version, assignment, status or safety hold changed; refresh and retry.', 409, 'STALE_WORK_PACKAGE');
     return updated;
   }
 
-  private async verifyProjectAccess(userId: string, projectId: string): Promise<any> {
+  private async verifyProjectAccess(userId: string, projectId: string) {
     const user = await User.findById(userId);
     if (!user || user.status === 'suspended') {
       throw new ConstructionExecutionDomainError('Account is suspended or invalid.', 403, 'SUSPENDED_ACCOUNT');
@@ -137,7 +170,7 @@ export class ConstructionExecutionService {
     dailyLogs: DailyLogEntity[];
     evidence: SiteEvidenceEntity[];
     overallProgressPercent: number;
-    workHoldReport: any;
+    workHoldReport: Awaited<ReturnType<typeof governmentApprovalsService.getWorkHoldStatus>>;
   }> {
     const { project } = await this.verifyProjectAccess(userId, projectId);
     let schedule = await this.scheduleRepo.listByProject(projectId);
@@ -231,7 +264,6 @@ export class ConstructionExecutionService {
     }
   ): Promise<DailyLogEntity> {
     const { user, project } = await this.verifyProjectAccess(contractorUserId, projectId);
-    const userPermissions: string[] = (user as any).permissions || [];
     const isAssignedContractor = project.selectedContractorId === contractorUserId || user.role === 'contractor';
 
     // Positive Backend Authorization (122): Prohibit customers from creating/modifying contractor execution logs.
@@ -274,8 +306,8 @@ export class ConstructionExecutionService {
     activityId: string,
     newStatus: ActivityStatus
   ): Promise<ConstructionScheduleEntity> {
-    const { user, project } = await this.verifyProjectAccess(userId, projectId);
-    const userPermissions: string[] = (user as any).permissions || [];
+    const { user } = await this.verifyProjectAccess(userId, projectId);
+    const userPermissions: string[] = (user as { permissions?: string[] }).permissions || [];
     const isAuthorizedActor = (user.role === 'contractor' || user.role === 'admin' || user.role === 'architect') && (userPermissions.includes('procurement:manage') || user.role === 'contractor');
 
     if (!isAuthorizedActor || user.role === 'client') {

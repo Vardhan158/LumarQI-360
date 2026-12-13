@@ -1,11 +1,9 @@
 import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
-import { CustomerProject } from '../modules/customer/domain/CustomerProject.js';
-import { User } from '../modules/auth/domain/User.js';
+import { CustomerProject } from '../modules/customer/index.js';
+import { User } from '../modules/auth/index.js';
 import { QualityInspectionModel } from '../modules/quality-inspection/infrastructure/models/QualityInspectionModel.js';
-import { DefectNcrModel } from '../modules/quality-inspection/infrastructure/models/DefectNcrModel.js';
-import { QualityCertificateModel } from '../modules/quality-inspection/infrastructure/models/QualityCertificateModel.js';
 import { DrawingPackageModel } from '../modules/consultation-planning/infrastructure/models/DrawingPackageModel.js';
 import { membershipStore } from '../shared/persistence/membership.js';
 import * as authUtils from '../modules/auth/infrastructure/authUtils.js';
@@ -13,7 +11,6 @@ import { generateToken } from '../modules/auth/infrastructure/authUtils.js';
 
 let app: typeof import('../app.js').app;
 let clientToken: string;
-let inspectorToken: string;
 
 const clientId = '507f1f77bcf86cd799439011';
 const inspectorId = '507f1f77bcf86cd799439077';
@@ -22,19 +19,18 @@ const projectId = '607f1f77bcf86cd799439008';
 beforeAll(async () => {
   app = (await import('../app.js')).app;
   clientToken = await generateToken({ id: clientId, email: 'client@example.com', name: 'Test Client', role: 'client' });
-  inspectorToken = await generateToken({ id: inspectorId, email: 'inspector@example.com', name: 'Quality Inspector', role: 'quality_inspector' });
 });
 
 beforeEach(() => {
   vi.restoreAllMocks();
   vi.spyOn(authUtils, 'isTokenRevoked').mockResolvedValue(false);
   vi.spyOn(membershipStore, 'permissions').mockResolvedValue(['project:read', 'project:write']);
-  vi.spyOn(DrawingPackageModel, 'findOne').mockResolvedValue({ versionNumber: 1, status: 'approved' } as any);
+  vi.spyOn(DrawingPackageModel, 'findOne').mockResolvedValue({ versionNumber: 1, status: 'approved' } as never);
 
-  const createMockUser = (id: any) => {
-    const userIdStr = typeof id === 'object' && id?._id ? String(id._id) : String(id);
+  const createMockUser = (id: unknown) => {
+    const userIdStr = typeof id === 'object' && id !== null && '_id' in id ? String((id as { _id: unknown })._id) : String(id);
     const isInspector = userIdStr === inspectorId;
-    const userDoc: any = {
+    const userDoc: Record<string, unknown> = {
       _id: userIdStr,
       id: userIdStr,
       name: isInspector ? 'Quality Inspector' : 'Test Client',
@@ -48,9 +44,9 @@ beforeEach(() => {
     return userDoc;
   };
 
-  vi.spyOn(User, 'findById').mockImplementation((id: any) => createMockUser(id) as any);
+  vi.spyOn(User, 'findById').mockImplementation(((id: unknown) => createMockUser(id)) as never);
   if (mongoose.models.User) {
-    vi.spyOn(mongoose.models.User, 'findById').mockImplementation((id: any) => createMockUser(id) as any);
+    vi.spyOn(mongoose.models.User, 'findById').mockImplementation(((id: unknown) => createMockUser(id)) as never);
   }
 });
 
@@ -62,12 +58,12 @@ describe('Checkpoint 11: Quality Inspection Tracking Tests', () => {
       ownerId: clientId,
     };
 
-    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as any);
+    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as never);
     vi.spyOn(QualityInspectionModel, 'find').mockReturnValue({
       sort: vi.fn().mockResolvedValue([
         { _id: 'insp-1', inspectionReference: 'Q-INSP-101', projectId, phaseName: 'Phase 1', inspectionType: 'Foundation', status: 'scheduled', criteria: [] },
       ]),
-    } as any);
+    } as never);
 
     const res = await request(app)
       .get(`/api/v1/customer/quality-inspection/projects/${projectId}/inspections`)
@@ -92,8 +88,8 @@ describe('Checkpoint 11: Quality Inspection Tracking Tests', () => {
       status: 'scheduled',
     };
 
-    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as any);
-    vi.spyOn(QualityInspectionModel, 'findById').mockResolvedValue(mockInsp as any);
+    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as never);
+    vi.spyOn(QualityInspectionModel, 'findById').mockResolvedValue(mockInsp as never);
 
     const res = await request(app)
       .post('/api/v1/customer/quality-inspection/inspections/insp-101/result')

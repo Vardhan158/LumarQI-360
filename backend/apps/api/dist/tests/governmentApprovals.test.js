@@ -1,8 +1,8 @@
 import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
-import { CustomerProject } from '../modules/customer/domain/CustomerProject.js';
-import { User } from '../modules/auth/domain/User.js';
+import { CustomerProject } from '../modules/customer/index.js';
+import { User } from '../modules/auth/index.js';
 import { GovernmentApplicationModel } from '../modules/government-approvals/infrastructure/models/GovernmentApplicationModel.js';
 import { DrawingPackageModel } from '../modules/consultation-planning/infrastructure/models/DrawingPackageModel.js';
 import { ContractDocumentModel } from '../modules/quotation-contracts/infrastructure/models/ContractDocumentModel.js';
@@ -29,9 +29,9 @@ beforeEach(() => {
     vi.spyOn(ContractDocumentModel, 'findOne').mockResolvedValue(null);
     vi.spyOn(ChangeOrderModel, 'find').mockResolvedValue([]);
     const createMockUser = (id) => {
-        const userIdStr = typeof id === 'object' && id?._id ? String(id._id) : String(id);
+        const userIdStr = typeof id === 'object' && id !== null && '_id' in id ? String(id._id) : String(id);
         const isAssistant = userIdStr === assistantId;
-        const isAdmin = userIdStr === 'admin-99';
+        const isAdmin = userIdStr === '507f1f77bcf86cd799439099';
         const userDoc = {
             _id: userIdStr,
             id: userIdStr,
@@ -45,9 +45,9 @@ beforeEach(() => {
         userDoc.select = vi.fn().mockImplementation(async () => userDoc);
         return userDoc;
     };
-    vi.spyOn(User, 'findById').mockImplementation((id) => createMockUser(id));
+    vi.spyOn(User, 'findById').mockImplementation(((id) => createMockUser(id)));
     if (mongoose.models.User) {
-        vi.spyOn(mongoose.models.User, 'findById').mockImplementation((id) => createMockUser(id));
+        vi.spyOn(mongoose.models.User, 'findById').mockImplementation(((id) => createMockUser(id)));
     }
 });
 describe('Checkpoint 8: Government Approval Tracking Tests', () => {
@@ -60,14 +60,14 @@ describe('Checkpoint 8: Government Approval Tracking Tests', () => {
         };
         const createdApps = [];
         vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject);
-        vi.spyOn(GovernmentApplicationModel, 'find').mockImplementation(() => ({
+        vi.spyOn(GovernmentApplicationModel, 'find').mockImplementation((() => ({
             sort: vi.fn().mockResolvedValue(createdApps),
-        }));
-        vi.spyOn(GovernmentApplicationModel, 'create').mockImplementation(async (data) => {
+        })));
+        vi.spyOn(GovernmentApplicationModel, 'create').mockImplementation((async (data) => {
             const appDoc = { _id: `gov-${createdApps.length + 1}`, ...data, toObject: function () { return this; } };
             createdApps.push(appDoc);
             return appDoc;
-        });
+        }));
         const res = await request(app)
             .get(`/api/v1/customer/government-approvals/projects/${projectId}/checklist`)
             .set('Authorization', `Bearer ${clientToken}`);
@@ -159,7 +159,7 @@ describe('Checkpoint 8: Government Approval Tracking Tests', () => {
         expect(res.body.data.workHoldBlocked).toBe(false);
     });
     it('5. POST /api/v1/customer/government-approvals/applications/:id/issue-permit blocks admin without statutory:verify permission (Item 094 & 098)', async () => {
-        const adminToken = await generateToken({ id: 'admin-99', email: 'admin@example.com', name: 'Admin', role: 'admin' });
+        const adminToken = await generateToken({ id: '507f1f77bcf86cd799439099', email: 'admin@example.com', name: 'Admin', role: 'admin' });
         const mockProject = { _id: projectId, ownerId: clientId };
         const mockApp = { _id: 'gov-102', id: 'gov-102', projectId, permitType: 'NOC Fire & Safety', status: 'under_review' };
         vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject);

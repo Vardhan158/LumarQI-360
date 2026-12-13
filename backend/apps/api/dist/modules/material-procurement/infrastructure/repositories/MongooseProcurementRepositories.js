@@ -3,8 +3,12 @@ import { MaterialDeliveryModel } from '../models/MaterialDeliveryModel.js';
 import { MaterialInspectionModel } from '../models/MaterialInspectionModel.js';
 import { MaterialReplacementModel } from '../models/MaterialReplacementModel.js';
 import { MaterialSubstitutionModel } from '../models/MaterialSubstitutionModel.js';
+function unwrapDoc(doc) {
+    const candidate = doc;
+    return (candidate && typeof candidate.toObject === 'function' ? candidate.toObject() : doc);
+}
 function toPOEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     const idStr = obj._id ? obj._id.toString() : (obj.id || 'po-id');
     return {
         id: idStr,
@@ -30,7 +34,7 @@ function toPOEntity(doc) {
     };
 }
 function toDeliveryEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     const idStr = obj._id ? obj._id.toString() : (obj.id || 'del-id');
     return {
         id: idStr,
@@ -48,7 +52,7 @@ function toDeliveryEntity(doc) {
     };
 }
 function toInspectionEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     const idStr = obj._id ? obj._id.toString() : (obj.id || 'insp-id');
     return {
         id: idStr,
@@ -71,7 +75,7 @@ function toInspectionEntity(doc) {
     };
 }
 function toReplacementEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     const idStr = obj._id ? obj._id.toString() : (obj.id || 'rep-id');
     return {
         id: idStr,
@@ -97,7 +101,7 @@ function toReplacementEntity(doc) {
     };
 }
 function toSubstitutionEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     const idStr = obj._id ? obj._id.toString() : (obj.id || 'sub-id');
     return {
         id: idStr,

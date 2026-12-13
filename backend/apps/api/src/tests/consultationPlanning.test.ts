@@ -1,8 +1,8 @@
 import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
-import { CustomerProject } from '../modules/customer/domain/CustomerProject.js';
-import { User } from '../modules/auth/domain/User.js';
+import { CustomerProject } from '../modules/customer/index.js';
+import { User } from '../modules/auth/index.js';
 import { DrawingPackageModel } from '../modules/consultation-planning/infrastructure/models/DrawingPackageModel.js';
 import { DesignApprovalHistoryModel } from '../modules/consultation-planning/infrastructure/models/DesignApprovalHistoryModel.js';
 import { SiteSurveyReportModel } from '../modules/consultation-planning/infrastructure/models/SiteSurveyReportModel.js';
@@ -30,12 +30,12 @@ beforeEach(() => {
   vi.spyOn(membershipStore, 'permissions').mockResolvedValue(['project:read', 'project:write']);
   vi.spyOn(DesignApprovalHistoryModel, 'find').mockReturnValue({
     sort: vi.fn().mockResolvedValue([]),
-  } as any);
+  } as never);
 
-  const createMockUser = (id: any) => {
-    const userIdStr = typeof id === 'object' && id?._id ? String(id._id) : String(id);
+  const createMockUser = (id: unknown) => {
+    const userIdStr = typeof id === 'object' && id !== null && '_id' in id ? String((id as { _id: unknown })._id) : String(id);
     const isArch = userIdStr === architectId;
-    const userDoc: any = {
+    const userDoc: Record<string, unknown> = {
       _id: userIdStr,
       id: userIdStr,
       name: isArch ? 'Test Architect' : 'Test Client',
@@ -49,9 +49,9 @@ beforeEach(() => {
     return userDoc;
   };
 
-  vi.spyOn(User, 'findById').mockImplementation((id: any) => createMockUser(id) as any);
+  vi.spyOn(User, 'findById').mockImplementation(((id: unknown) => createMockUser(id)) as never);
   if (mongoose.models.User) {
-    vi.spyOn(mongoose.models.User, 'findById').mockImplementation((id: any) => createMockUser(id) as any);
+    vi.spyOn(mongoose.models.User, 'findById').mockImplementation(((id: unknown) => createMockUser(id)) as never);
   }
 });
 
@@ -69,13 +69,13 @@ describe('Checkpoint 6: Consultation & Planning Tests', () => {
       plotAreaSqFt: 1500,
     };
 
-    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as any);
-    vi.spyOn(SiteSurveyReportModel, 'findOne').mockResolvedValue(null as any);
-    vi.spyOn(SiteSurveyReportModel, 'create').mockImplementation(async (data: any) => ({
+    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as never);
+    vi.spyOn(SiteSurveyReportModel, 'findOne').mockResolvedValue(null as never);
+    vi.spyOn(SiteSurveyReportModel, 'create').mockImplementation((async (data: Record<string, unknown>) => ({
       _id: 'survey-1',
       ...data,
       toObject: function() { return this; },
-    }) as any);
+    })) as never);
 
     const res = await request(app)
       .get(`/api/v1/customer/consultation-planning/projects/${projectId}/site-survey`)
@@ -105,8 +105,8 @@ describe('Checkpoint 6: Consultation & Planning Tests', () => {
       professionalSignoffs: [{ signoffType: 'architect', signedOffByUserId: architectId, signedOffByName: 'Test Architect', signedOffAt: new Date() }],
     };
 
-    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as any);
-    vi.spyOn(DrawingPackageModel, 'findById').mockResolvedValue(mockDrawing as any);
+    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as never);
+    vi.spyOn(DrawingPackageModel, 'findById').mockResolvedValue(mockDrawing as never);
 
     // Client attempts to approve v1 when latest is v2 (stale version)
     const res = await request(app)
@@ -137,8 +137,8 @@ describe('Checkpoint 6: Consultation & Planning Tests', () => {
       professionalSignoffs: [], // No professional sign-off
     };
 
-    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as any);
-    vi.spyOn(DrawingPackageModel, 'findById').mockResolvedValue(mockDrawingNoSignoff as any);
+    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as never);
+    vi.spyOn(DrawingPackageModel, 'findById').mockResolvedValue(mockDrawingNoSignoff as never);
 
     const res = await request(app)
       .post('/api/v1/customer/consultation-planning/drawings/drw-101/approve')
@@ -167,8 +167,8 @@ describe('Checkpoint 6: Consultation & Planning Tests', () => {
       professionalSignoffs: [],
     };
 
-    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as any);
-    vi.spyOn(DrawingPackageModel, 'findById').mockResolvedValue(mockDrawing as any);
+    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as never);
+    vi.spyOn(DrawingPackageModel, 'findById').mockResolvedValue(mockDrawing as never);
 
     // Customer (client) attempts professional sign-off
     const res = await request(app)
@@ -198,8 +198,8 @@ describe('Checkpoint 6: Consultation & Planning Tests', () => {
       professionalSignoffs: [],
     };
 
-    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as any);
-    vi.spyOn(DrawingPackageModel, 'findById').mockResolvedValue(mockDrawing as any);
+    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as never);
+    vi.spyOn(DrawingPackageModel, 'findById').mockResolvedValue(mockDrawing as never);
 
     // Architect role without structural specialist permission attempts structural sign-off
     const res = await request(app)

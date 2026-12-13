@@ -3,10 +3,10 @@ import { useAuth } from '../context/AuthContext';
 import { InputField } from './InputField';
 import { Button } from './Button';
 
-export function LoginForm({ onSwitchToRegister, onForgotPassword }) {
+export function LoginForm({ onSwitchToRegister, onForgotPassword, onVerifyOtp }) {
   const { login, isLoading, error, clearError } = useAuth();
   const [formData, setFormData] = useState({
-    email: '',
+    identifier: '',
     password: '',
   });
   const [formErrors, setFormErrors] = useState({});
@@ -22,14 +22,14 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const emailVal = formData.email || document.getElementById('login-email')?.value || '';
-    const passwordVal = formData.password || document.getElementById('login-password')?.value || '';
+    const identifierVal =
+      formData.identifier || document.getElementById('login-identifier')?.value || '';
+    const passwordVal =
+      formData.password || document.getElementById('login-password')?.value || '';
 
     const errors = {};
-    if (!emailVal.trim()) {
-      errors.email = 'Email is required';
-    } else if (!/\S+@\S+\.\S+/.test(emailVal)) {
-      errors.email = 'Invalid email address';
+    if (!identifierVal.trim()) {
+      errors.identifier = 'Email or mobile number is required';
     }
     if (!passwordVal) {
       errors.password = 'Password is required';
@@ -38,9 +38,11 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword }) {
     if (Object.keys(errors).length > 0) return;
 
     try {
-      await login(emailVal, passwordVal);
-    } catch {
-      // Handled in AuthContext
+      await login(identifierVal.trim(), passwordVal);
+    } catch (err) {
+      if (err?.code === 'ACCOUNT_PENDING_VERIFICATION') {
+        onVerifyOtp?.();
+      }
     }
   };
 
@@ -53,14 +55,14 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword }) {
       )}
 
       <InputField
-        id="login-email"
-        name="email"
-        label="Email Address"
-        type="email"
-        placeholder="Enter your email"
-        value={formData.email}
+        id="login-identifier"
+        name="identifier"
+        label="Email or Mobile Number"
+        type="text"
+        placeholder="Enter your email or +919876543210"
+        value={formData.identifier}
         onChange={handleChange}
-        error={formErrors.email}
+        error={formErrors.identifier}
         required
       />
 
@@ -95,7 +97,7 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword }) {
 
       <div className="text-center text-xs text-slate-500 pt-2">
         <p>
-          Don't have an enterprise account?{' '}
+          Don&apos;t have an enterprise account?{' '}
           <button type="button" className="text-blue-600 font-semibold hover:underline cursor-pointer" onClick={onSwitchToRegister}>
             Register
           </button>

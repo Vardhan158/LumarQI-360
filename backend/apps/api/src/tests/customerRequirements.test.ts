@@ -1,14 +1,12 @@
 import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
-import { CustomerProject } from '../modules/customer/domain/CustomerProject.js';
-import { User } from '../modules/auth/domain/User.js';
+import { CustomerProject } from '../modules/customer/index.js';
+import { User } from '../modules/auth/index.js';
 import * as authUtils from '../modules/auth/infrastructure/authUtils.js';
 import { generateToken } from '../modules/auth/infrastructure/authUtils.js';
 
 let app: typeof import('../app.js').app;
 let clientToken: string;
-let architectToken: string;
-let adminToken: string;
 
 const clientId = '507f1f77bcf86cd799439011';
 const architectId = '507f1f77bcf86cd799439022';
@@ -25,20 +23,18 @@ beforeAll(async () => {
   app = (await import('../app.js')).app;
 
   clientToken = await generateToken({ id: clientId, email: 'client@example.com', name: 'Test Client', role: 'client' });
-  architectToken = await generateToken({ id: architectId, email: 'architect@example.com', name: 'Test Architect', role: 'architect' });
-  adminToken = await generateToken({ id: adminId, email: 'admin@example.com', name: 'Test Admin', role: 'admin' });
 });
 
 beforeEach(() => {
   vi.restoreAllMocks();
   vi.spyOn(authUtils, 'isTokenRevoked').mockResolvedValue(false);
-  vi.spyOn(User, 'findById').mockImplementation((id: any) => ({
+  vi.spyOn(User, 'findById').mockImplementation(((id: unknown) => ({
     select: vi.fn().mockImplementation(async () => ({
       _id: String(id),
       role: String(id) === architectId ? 'architect' : String(id) === adminId ? 'admin' : 'client',
       status: 'active',
     })),
-  } as any));
+  })) as never);
 });
 
 describe('Item 027 (Budget & Timeline) & Item 028 (Project Requirements) Verification', () => {
@@ -58,11 +54,11 @@ describe('Item 027 (Budget & Timeline) & Item 028 (Project Requirements) Verific
   });
 
   it('2. Item 027: Allows saving incomplete budget and timeline during draft saving', async () => {
-    vi.spyOn(CustomerProject, 'findOne').mockReturnValue({ select: vi.fn().mockResolvedValue(null) } as any);
-    vi.spyOn(CustomerProject.prototype, 'save').mockImplementation(async function(this: any) {
+    vi.spyOn(CustomerProject, 'findOne').mockReturnValue({ select: vi.fn().mockResolvedValue(null) } as never);
+    vi.spyOn(CustomerProject.prototype, 'save').mockImplementation((async function(this: Record<string, unknown>) {
       this._id ||= '607f1f77bcf86cd799439001';
       return this;
-    });
+    }) as never);
 
     const res = await request(app)
       .post('/api/v1/customer/projects/drafts')
@@ -96,7 +92,7 @@ describe('Item 027 (Budget & Timeline) & Item 028 (Project Requirements) Verific
       save: vi.fn().mockResolvedValue(true),
     };
 
-    vi.spyOn(CustomerProject, 'findOne').mockResolvedValue(mockProject as any);
+    vi.spyOn(CustomerProject, 'findOne').mockResolvedValue(mockProject as never);
 
     const res = await request(app)
       .post('/api/v1/customer/projects/607f1f77bcf86cd799439002/submit-feasibility')
@@ -130,7 +126,7 @@ describe('Item 027 (Budget & Timeline) & Item 028 (Project Requirements) Verific
       save: vi.fn().mockResolvedValue(true),
     };
 
-    vi.spyOn(CustomerProject, 'findOne').mockResolvedValue(mockProject as any);
+    vi.spyOn(CustomerProject, 'findOne').mockResolvedValue(mockProject as never);
 
     const res = await request(app)
       .post('/api/v1/customer/projects/607f1f77bcf86cd799439003/submit-feasibility')
@@ -183,7 +179,7 @@ describe('Item 027 (Budget & Timeline) & Item 028 (Project Requirements) Verific
       toObject: function() { return this; },
     };
 
-    vi.spyOn(CustomerProject, 'findOne').mockResolvedValue(mockProject as any);
+    vi.spyOn(CustomerProject, 'findOne').mockResolvedValue(mockProject as never);
 
     const res = await request(app)
       .post('/api/v1/customer/projects/607f1f77bcf86cd799439004/submit-feasibility')
@@ -215,7 +211,7 @@ describe('Item 027 (Budget & Timeline) & Item 028 (Project Requirements) Verific
       toObject: function() { return this; },
     };
 
-    vi.spyOn(CustomerProject, 'findOne').mockResolvedValue(mockProject as any);
+    vi.spyOn(CustomerProject, 'findOne').mockResolvedValue(mockProject as never);
 
     const res = await request(app)
       .post('/api/v1/customer/projects/607f1f77bcf86cd799439005/submit-feasibility')
@@ -240,7 +236,7 @@ describe('Item 027 (Budget & Timeline) & Item 028 (Project Requirements) Verific
       save: vi.fn().mockResolvedValue(true),
     };
 
-    vi.spyOn(CustomerProject, 'findOne').mockResolvedValue(mockProject as any);
+    vi.spyOn(CustomerProject, 'findOne').mockResolvedValue(mockProject as never);
 
     const res = await request(app)
       .patch('/api/v1/customer/projects/607f1f77bcf86cd799439006/details')
@@ -265,7 +261,7 @@ describe('Item 027 (Budget & Timeline) & Item 028 (Project Requirements) Verific
       toObject: function() { return this; },
     };
 
-    vi.spyOn(CustomerProject, 'findOne').mockResolvedValue(mockProject as any);
+    vi.spyOn(CustomerProject, 'findOne').mockResolvedValue(mockProject as never);
 
     const res = await request(app)
       .patch('/api/v1/customer/projects/607f1f77bcf86cd799439007/details')
@@ -293,7 +289,7 @@ describe('Item 027 (Budget & Timeline) & Item 028 (Project Requirements) Verific
       toObject: function() { return this; },
     };
 
-    vi.spyOn(CustomerProject, 'findOne').mockResolvedValue(mockApprovedProject as any);
+    vi.spyOn(CustomerProject, 'findOne').mockResolvedValue(mockApprovedProject as never);
 
     const res = await request(app)
       .patch('/api/v1/customer/projects/607f1f77bcf86cd799439008/details')

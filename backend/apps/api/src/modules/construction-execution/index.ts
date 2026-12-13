@@ -7,6 +7,9 @@ import {
 } from './infrastructure/repositories/MongooseConstructionRepositories.js';
 import { ConstructionExecutionService } from './application/ConstructionExecutionService.js';
 import { createConstructionExecutionRouter } from './presentation/constructionRoutes.js';
+import { WorkPackageModel } from './infrastructure/models/WorkPackageModel.js';
+import { SiteEvidenceModel } from './infrastructure/models/SiteEvidenceModel.js';
+import { InteriorScopeModel, InteriorAcceptanceModel } from '../interior-design/index.js';
 
 const scheduleRepo = new MongooseConstructionScheduleRepository();
 const wpRepo = new MongooseWorkPackageRepository();
@@ -19,7 +22,25 @@ export const constructionExecutionService = new ConstructionExecutionService(
   wpRepo,
   milestoneRepo,
   dailyLogRepo,
-  evidenceRepo
+  evidenceRepo,
+  {
+    get WorkPackageModel() {
+      return WorkPackageModel;
+    },
+    get SiteEvidenceModel() {
+      return SiteEvidenceModel;
+    },
+    get InteriorScopeModel() {
+      return InteriorScopeModel;
+    },
+    get InteriorAcceptanceModel() {
+      return InteriorAcceptanceModel;
+    },
+  }
 );
 
 export const constructionExecutionRouter = createConstructionExecutionRouter(constructionExecutionService);
+
+export { WorkPackageModel };
+export { ConstructionScheduleModel } from './infrastructure/models/ConstructionScheduleModel.js';
+export { SiteEvidenceModel };

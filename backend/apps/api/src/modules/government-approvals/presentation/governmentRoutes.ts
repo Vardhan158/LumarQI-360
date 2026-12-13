@@ -4,8 +4,9 @@ import { GovernmentApprovalsService } from '../application/GovernmentApprovalsSe
 import { GovernmentApprovalsDomainError } from '../domain/errors.js';
 
 function handleControllerError(res: Response, err: unknown, defaultMessage: string) {
+  const errObj = err as { code?: number | string; errmsg?: string; message?: string; name?: string; statusCode?: number; details?: unknown } | null;
   // Handle MongoDB E11000 Duplicate Key Error specifically for receiptStorageKey (090)
-  if (err && typeof err === 'object' && (err as any).code === 11000 && String((err as any).errmsg || (err as any).message || '').includes('receiptStorageKey')) {
+  if (errObj && typeof errObj === 'object' && errObj.code === 11000 && String(errObj.errmsg || errObj.message || '').includes('receiptStorageKey')) {
     res.status(409).json({
       error: 'Duplicate receipt evidence detected: Receipt storage key has already been processed for another application.',
       code: 'DUPLICATE_RECEIPT_PROCESSING',
@@ -13,12 +14,11 @@ function handleControllerError(res: Response, err: unknown, defaultMessage: stri
     return;
   }
 
-  if (err instanceof GovernmentApprovalsDomainError || (err && typeof err === 'object' && (err as any).name === 'GovernmentApprovalsDomainError')) {
-    const domainErr = err as any;
-    res.status(domainErr.statusCode || 400).json({
-      error: domainErr.message,
-      code: domainErr.code,
-      details: domainErr.details,
+  if (err instanceof GovernmentApprovalsDomainError || (errObj && typeof errObj === 'object' && errObj.name === 'GovernmentApprovalsDomainError')) {
+    res.status(errObj?.statusCode || 400).json({
+      error: errObj?.message || defaultMessage,
+      code: errObj?.code,
+      details: errObj?.details,
     });
     return;
   }

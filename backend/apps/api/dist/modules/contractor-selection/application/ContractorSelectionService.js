@@ -115,7 +115,7 @@ export class ContractorSelectionService {
         const contractor = await this.requireActiveContractor(payload.contractorUserId);
         const tenantId = payload.tenantId || 'default-tenant';
         // Verify scope approval gate on CustomerProject
-        const { CustomerProject } = await import('../../customer/domain/CustomerProject.js');
+        const { CustomerProject } = await import('../../customer/index.js');
         const project = await CustomerProject.findOne({ _id: payload.projectId, ownerId: customerUserId });
         if (!project) {
             throw new ContractorSelectionDomainError('Project not found or not owned by customer.', 404, 'PROJECT_NOT_FOUND');
@@ -321,7 +321,7 @@ export class ContractorSelectionService {
         });
         // Update CustomerProject selectedContractorId
         try {
-            const { CustomerProject } = await import('../../customer/domain/CustomerProject.js');
+            const { CustomerProject } = await import('../../customer/index.js');
             await CustomerProject.findByIdAndUpdate(syncedReq.projectId, {
                 $set: {
                     selectedContractorId: syncedReq.contractorUserId,
@@ -488,7 +488,7 @@ export class ContractorSelectionService {
             });
             // Reset selectedContractorId on CustomerProject
             try {
-                const { CustomerProject } = await import('../../customer/domain/CustomerProject.js');
+                const { CustomerProject } = await import('../../customer/index.js');
                 await CustomerProject.findByIdAndUpdate(engagement.projectId, {
                     $unset: { selectedContractorId: 1 },
                 });

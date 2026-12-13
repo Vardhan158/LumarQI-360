@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import { Card } from '../Card';
 import { CustomerSelectionWorkspace } from '../CustomerSelectionWorkspace';
 import { CustomerContractorSelectionWorkspace } from '../CustomerContractorSelectionWorkspace';
 
-export function BiddingTab({ project, onSelectArchitect, onSelectContractor }) {
-  const [activeTabMode, setActiveTabMode] = useState('architects'); // 'architects' | 'contractors'
+export function BiddingTab({ project }) {
+  const { user } = useAuth();
+  const [activeTabMode, setActiveTabMode] = useState('architects'); // 'architects' | 'engagements' | 'contractors'
 
   if (!project) return null;
 
@@ -18,7 +20,7 @@ export function BiddingTab({ project, onSelectArchitect, onSelectContractor }) {
       </div>
 
       {/* Mode Switcher */}
-      <div className="flex gap-2 border-b border-slate-200 pb-2">
+      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
         <button
           type="button"
           onClick={() => setActiveTabMode('architects')}
@@ -26,7 +28,16 @@ export function BiddingTab({ project, onSelectArchitect, onSelectContractor }) {
             activeTabMode === 'architects' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
           }`}
         >
-          Architect Proposals
+          Find Architects & Requests
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTabMode('engagements')}
+          className={`px-4 py-2 text-sm font-bold rounded-lg ${
+            activeTabMode === 'engagements' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+          }`}
+        >
+          Confirmed Engagements & Clarifications
         </button>
         <button
           type="button"
@@ -42,7 +53,21 @@ export function BiddingTab({ project, onSelectArchitect, onSelectContractor }) {
       {/* Architect Selection Workspace */}
       {activeTabMode === 'architects' && (
         <Card title="Architect Proposals & Mutual Engagements">
-          <CustomerSelectionWorkspace mode="requests" />
+          <CustomerSelectionWorkspace
+            mode="requests"
+            user={user}
+            preselectedCustomerProjectId={project._id || project.id || ''}
+          />
+        </Card>
+      )}
+
+      {activeTabMode === 'engagements' && (
+        <Card title="Confirmed Architectural Engagements & Clarifications">
+          <CustomerSelectionWorkspace
+            mode="engagements"
+            user={user}
+            preselectedCustomerProjectId={project._id || project.id || ''}
+          />
         </Card>
       )}
 

@@ -1,8 +1,8 @@
 import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
-import { CustomerProject } from '../modules/customer/domain/CustomerProject.js';
-import { User } from '../modules/auth/domain/User.js';
+import { CustomerProject } from '../modules/customer/index.js';
+import { User } from '../modules/auth/index.js';
 import { QualityInspectionModel } from '../modules/quality-inspection/infrastructure/models/QualityInspectionModel.js';
 import { DrawingPackageModel } from '../modules/consultation-planning/infrastructure/models/DrawingPackageModel.js';
 import { membershipStore } from '../shared/persistence/membership.js';
@@ -10,14 +10,12 @@ import * as authUtils from '../modules/auth/infrastructure/authUtils.js';
 import { generateToken } from '../modules/auth/infrastructure/authUtils.js';
 let app;
 let clientToken;
-let inspectorToken;
 const clientId = '507f1f77bcf86cd799439011';
 const inspectorId = '507f1f77bcf86cd799439077';
 const projectId = '607f1f77bcf86cd799439008';
 beforeAll(async () => {
     app = (await import('../app.js')).app;
     clientToken = await generateToken({ id: clientId, email: 'client@example.com', name: 'Test Client', role: 'client' });
-    inspectorToken = await generateToken({ id: inspectorId, email: 'inspector@example.com', name: 'Quality Inspector', role: 'quality_inspector' });
 });
 beforeEach(() => {
     vi.restoreAllMocks();
@@ -25,7 +23,7 @@ beforeEach(() => {
     vi.spyOn(membershipStore, 'permissions').mockResolvedValue(['project:read', 'project:write']);
     vi.spyOn(DrawingPackageModel, 'findOne').mockResolvedValue({ versionNumber: 1, status: 'approved' });
     const createMockUser = (id) => {
-        const userIdStr = typeof id === 'object' && id?._id ? String(id._id) : String(id);
+        const userIdStr = typeof id === 'object' && id !== null && '_id' in id ? String(id._id) : String(id);
         const isInspector = userIdStr === inspectorId;
         const userDoc = {
             _id: userIdStr,
@@ -40,9 +38,9 @@ beforeEach(() => {
         userDoc.select = vi.fn().mockImplementation(async () => userDoc);
         return userDoc;
     };
-    vi.spyOn(User, 'findById').mockImplementation((id) => createMockUser(id));
+    vi.spyOn(User, 'findById').mockImplementation(((id) => createMockUser(id)));
     if (mongoose.models.User) {
-        vi.spyOn(mongoose.models.User, 'findById').mockImplementation((id) => createMockUser(id));
+        vi.spyOn(mongoose.models.User, 'findById').mockImplementation(((id) => createMockUser(id)));
     }
 });
 describe('Checkpoint 11: Quality Inspection Tracking Tests', () => {

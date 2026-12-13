@@ -1,0 +1,164 @@
+import { Router } from 'express';
+import { authenticate, requireRole } from '../../../shared/security/auth.js';
+function handleControllerError(res, err, defaultMessage) {
+    const errObj = err;
+    const code = errObj?.code || errObj?.name;
+    const statusCode = errObj?.statusCode || 400;
+    if (code && typeof statusCode === 'number' && statusCode >= 400 && statusCode < 500) {
+        res.status(statusCode).json({
+            error: errObj?.message || defaultMessage,
+            code,
+            details: errObj?.details,
+        });
+        return;
+    }
+    const msg = err instanceof Error ? err.message : defaultMessage;
+    res.status(500).json({ error: msg });
+}
+export function createR01ConsultationDrawingRouter(service) {
+    const router = Router();
+    router.use(authenticate);
+    // 060 Site Survey Report
+    router.get('/projects/:projectId/site-survey', async (req, res) => {
+        try {
+            const userId = res.locals.subject;
+            const projectId = req.params.projectId;
+            const report = await service.getSiteSurveyReport(userId, projectId);
+            res.json({ status: 'success', data: report });
+        }
+        catch (err) {
+            handleControllerError(res, err, 'Failed to load site survey report.');
+        }
+    });
+    // 062, 063 Drawings & Structural/MEP Packages
+    router.get('/projects/:projectId/drawings', async (req, res) => {
+        try {
+            const userId = res.locals.subject;
+            const projectId = req.params.projectId;
+            const category = req.query.category;
+            const drawings = await service.listProjectDrawings(userId, projectId, category);
+            res.json({ status: 'success', data: drawings });
+        }
+        catch (err) {
+            handleControllerError(res, err, 'Failed to load drawing packages.');
+        }
+    });
+    router.post('/projects/:projectId/drawings', requireRole('architect', 'admin'), async (req, res) => {
+        try {
+            const userId = res.locals.subject;
+            const projectId = req.params.projectId;
+            const created = await service.uploadDrawingPackage(userId, { ...req.body, projectId });
+            res.status(201).json({ status: 'success', message: 'Drawing package uploaded.', data: created });
+        }
+        catch (err) {
+            handleControllerError(res, err, 'Failed to upload drawing package.');
+        }
+    });
+    // 065 Revision History
+    router.get('/projects/:projectId/drawings/revisions', async (req, res) => {
+        try {
+            const userId = res.locals.subject;
+            const projectId = req.params.projectId;
+            const title = req.query.title || '';
+            const revisions = await service.listDrawingRevisions(userId, projectId, title);
+            res.json({ status: 'success', data: revisions });
+        }
+        catch (err) {
+            handleControllerError(res, err, 'Failed to load drawing revisions.');
+        }
+    });
+    // 066 RFI
+    router.post('/projects/:projectId/rfis', requireRole('client', 'admin'), async (req, res) => {
+        try {
+            const userId = res.locals.subject;
+            const projectId = req.params.projectId;
+            const rfi = await service.submitRfi(userId, { ...req.body, projectId });
+            res.status(201).json({ status: 'success', message: 'RFI submitted to architect.', data: rfi });
+        }
+        catch (err) {
+            handleControllerError(res, err, 'Failed to submit RFI.');
+        }
+    });
+    router.get('/projects/:projectId/rfis', async (req, res) => {
+        try {
+            const userId = res.locals.subject;
+            const projectId = req.params.projectId;
+            const list = await service.listRfisForProject(userId, projectId);
+            res.json({ status: 'success', data: list });
+        }
+        catch (err) {
+            handleControllerError(res, err, 'Failed to load RFIs.');
+        }
+    });
+    // 067 Comments
+    router.post('/drawings/:drawingId/comments', async (req, res) => {
+        try {
+            const userId = res.locals.subject;
+            const drawingId = req.params.drawingId;
+            const comment = await service.addDrawingComment(userId, { ...req.body, drawingId });
+            res.status(201).json({ status: 'success', message: 'Comment added.', data: comment });
+        }
+        catch (err) {
+            handleControllerError(res, err, 'Failed to add comment.');
+        }
+    });
+    router.get('/drawings/:drawingId/comments', async (req, res) => {
+        try {
+            const userId = res.locals.subject;
+            const drawingId = req.params.drawingId;
+            const comments = await service.listCommentsForDrawing(userId, drawingId);
+            res.json({ status: 'success', data: comments });
+        }
+        catch (err) {
+            handleControllerError(res, err, 'Failed to load comments.');
+        }
+    });
+    // 068 Revision Request
+    router.post('/drawings/:drawingId/request-revision', requireRole('client', 'admin'), async (req, res) => {
+        try {
+            const userId = res.locals.subject;
+            const drawingId = req.params.drawingId;
+            const revisionReq = await service.requestDesignRevision(userId, { ...req.body, drawingId });
+            res.status(201).json({ status: 'success', message: 'Design revision requested.', data: revisionReq });
+        }
+        catch (err) {
+            handleControllerError(res, err, 'Failed to request design revision.');
+        }
+    });
+    // 069, 070, 071 Design Approval
+    router.post('/drawings/:drawingId/approve', requireRole('client', 'admin'), async (req, res) => {
+        try {
+            const userId = res.locals.subject;
+            const drawingId = req.params.drawingId;
+            const result = await service.approveDesignPackage(userId, { ...req.body, drawingId });
+            res.json({ status: 'success', message: 'Design package approved.', data: result });
+        }
+        catch (err) {
+            handleControllerError(res, err, 'Failed to approve design package.');
+        }
+    });
+    router.get('/drawings/:drawingId/approval-history', async (req, res) => {
+        try {
+            const userId = res.locals.subject;
+            const drawingId = req.params.drawingId;
+            const history = await service.getDesignApprovalHistory(userId, drawingId);
+            res.json({ status: 'success', data: history });
+        }
+        catch (err) {
+            handleControllerError(res, err, 'Failed to load approval history.');
+        }
+    });
+    // 072 Professional Technical Sign-Off
+    router.post('/drawings/:drawingId/professional-signoff', requireRole('architect', 'admin'), async (req, res) => {
+        try {
+            const userId = res.locals.subject;
+            const drawingId = req.params.drawingId;
+            const updated = await service.submitProfessionalSignoff(userId, drawingId, req.body);
+            res.json({ status: 'success', message: 'Professional technical sign-off recorded.', data: updated });
+        }
+        catch (err) {
+            handleControllerError(res, err, 'Failed to record professional sign-off.');
+        }
+    });
+    return router;
+}

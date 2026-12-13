@@ -19,6 +19,14 @@ export class SharedProjectMembershipControlAdapter implements ProjectMembershipC
     return membershipStore.revokeMembership(input);
   }
 
+  async removeMembership(input: {
+    tenantId: string;
+    projectId: string;
+    subject: string;
+  }): Promise<boolean> {
+    return membershipStore.removeMembership(input);
+  }
+
   async hasActivePermission(input: {
     tenantId: string;
     projectId: string;
@@ -30,6 +38,18 @@ export class SharedProjectMembershipControlAdapter implements ProjectMembershipC
       projectId: input.projectId,
     });
     return perms.includes(input.permission);
+  }
+
+  async getActivePermissions(input: {
+    tenantId: string;
+    projectId: string;
+    subject: string;
+  }): Promise<string[]> {
+    const perms = await membershipStore.permissions(input.subject, {
+      tenantId: input.tenantId,
+      projectId: input.projectId,
+    });
+    return [...perms];
   }
 
   async listProjectMembers(scope: {

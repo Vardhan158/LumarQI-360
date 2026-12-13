@@ -6,7 +6,12 @@ import { InteriorScopeModel } from '../models/InteriorScopeModel.js';
  * approves a scope or invents installation requirements.
  */
 export async function migrateInteriorScopeVersionIndex(): Promise<void> {
-  try { await InteriorScopeModel.createCollection(); } catch (err: any) { if (err?.code !== 48 && err?.codeName !== 'NamespaceExists') throw err; }
+  try {
+    await InteriorScopeModel.createCollection();
+  } catch (err: unknown) {
+    const mongoErr = err as { code?: number; codeName?: string } | null;
+    if (mongoErr?.code !== 48 && mongoErr?.codeName !== 'NamespaceExists') throw err;
+  }
   const duplicates = await InteriorScopeModel.aggregate([
     { $group: { _id: { tenantId: '$tenantId', projectId: '$projectId', scopeVersion: '$scopeVersion' }, count: { $sum: 1 } } },
     { $match: { count: { $gt: 1 } } }, { $limit: 1 },

@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { Organization } from '../domain/Organization.js';
-import { OrganizationMember } from '../domain/OrganizationMember.js';
 import { authenticate } from '../../../shared/security/auth.js';
+import { Organization } from '../infrastructure/models/Organization.js';
+import { OrganizationMember } from '../infrastructure/models/OrganizationMember.js';
 export const organizationRouter = Router();
 organizationRouter.use(authenticate);
 const createOrgSchema = z.object({
@@ -17,17 +17,21 @@ const updateMemberRoleSchema = z.object({
     role: z.enum(['owner', 'admin', 'member', 'guest']),
     status: z.enum(['active', 'pending', 'revoked']).optional(),
 });
-// Middleware: Validate Organization Membership on Backend (Never trust raw frontend orgId headers)
+function getParam(req, name) {
+    const raw = req.params[name];
+    return Array.isArray(raw) ? raw[0] : raw ?? '';
+}
 export const requireOrgMembership = (requiredRoles) => {
     return async (req, res, next) => {
         try {
             const userId = res.locals.subject;
-            const orgId = (req.params.orgId || req.headers['x-organization-id'] || req.query.orgId);
+            const orgId = (getParam(req, 'orgId') ||
+                req.headers['x-organization-id'] ||
+                req.query.orgId);
             if (!orgId) {
                 res.status(400).json({ error: 'Organization ID is required' });
                 return;
             }
-            // Backend Database Membership Validation
             const membership = await OrganizationMember.findOne({
                 organizationId: orgId,
                 userId,
@@ -51,7 +55,6 @@ export const requireOrgMembership = (requiredRoles) => {
         }
     };
 };
-// GET /api/v1/organizations - List organizations where user has active membership
 organizationRouter.get('/', async (_req, res) => {
     try {
         const userId = res.locals.subject;
@@ -65,7 +68,6 @@ organizationRouter.get('/', async (_req, res) => {
         res.status(500).json({ error: msg });
     }
 });
-// POST /api/v1/organizations - Create a new organization
 organizationRouter.post('/', async (req, res) => {
     try {
         const userId = res.locals.subject;
@@ -86,7 +88,6 @@ organizationRouter.post('/', async (req, res) => {
             ownerId: userId,
             status: 'active',
         });
-        // Automatically create owner membership for creator
         await OrganizationMember.create({
             organizationId: org._id.toString(),
             userId,
@@ -100,10 +101,9 @@ organizationRouter.post('/', async (req, res) => {
         res.status(500).json({ error: msg });
     }
 });
-// GET /api/v1/organizations/:orgId - Get organization details (Enforces Backend Membership Verification)
 organizationRouter.get('/:orgId', requireOrgMembership(), async (req, res) => {
     try {
-        const org = await Organization.findOne({ _id: req.params.orgId, status: 'active' });
+        const org = await Organization.findOne({ _id: getParam(req, 'orgId'), status: 'active' });
         if (!org) {
             res.status(404).json({ error: 'Organization not found' });
             return;
@@ -115,10 +115,9 @@ organizationRouter.get('/:orgId', requireOrgMembership(), async (req, res) => {
         res.status(500).json({ error: msg });
     }
 });
-// GET /api/v1/organizations/:orgId/members - List members (Requires Owner or Admin)
 organizationRouter.get('/:orgId/members', requireOrgMembership(['owner', 'admin', 'member']), async (req, res) => {
     try {
-        const members = await OrganizationMember.find({ organizationId: req.params.orgId });
+        const members = await OrganizationMember.find({ organizationId: getParam(req, 'orgId') });
         res.json({ status: 'success', data: members });
     }
     catch (err) {
@@ -126,7 +125,6 @@ organizationRouter.get('/:orgId/members', requireOrgMembership(['owner', 'admin'
         res.status(500).json({ error: msg });
     }
 });
-// POST /api/v1/organizations/:orgId/members - Add member (Requires Owner or Admin, prevents self-assignment)
 organizationRouter.post('/:orgId/members', requireOrgMembership(['owner', 'admin']), async (req, res) => {
     try {
         const callerUserId = res.locals.subject;
@@ -136,13 +134,15 @@ organizationRouter.post('/:orgId/members', requireOrgMembership(['owner', 'admin
             return;
         }
         const { targetUserId, role } = parseResult.data;
-        // Security: Prevent self-assignment of membership or elevated roles
         if (targetUserId === callerUserId) {
-            res.status(400).json({ error: 'Self-assignment of organization membership or role escalation is prohibited' });
+            res.status(400).json({
+                error: 'Self-assignment of organization membership or role escalation is prohibited',
+            });
             return;
         }
+        const orgId = getParam(req, 'orgId');
         const existingMember = await OrganizationMember.findOne({
-            organizationId: req.params.orgId,
+            organizationId: orgId,
             userId: targetUserId,
         });
         if (existingMember) {
@@ -150,7 +150,7 @@ organizationRouter.post('/:orgId/members', requireOrgMembership(['owner', 'admin
             return;
         }
         const newMember = await OrganizationMember.create({
-            organizationId: req.params.orgId,
+            organizationId: orgId,
             userId: targetUserId,
             role: role || 'member',
             status: 'active',
@@ -162,14 +162,14 @@ organizationRouter.post('/:orgId/members', requireOrgMembership(['owner', 'admin
         res.status(500).json({ error: msg });
     }
 });
-// PUT /api/v1/organizations/:orgId/members/:targetUserId - Update member role (Prevents self-escalation)
 organizationRouter.put('/:orgId/members/:targetUserId', requireOrgMembership(['owner', 'admin']), async (req, res) => {
     try {
         const callerUserId = res.locals.subject;
-        const targetUserId = req.params.targetUserId;
-        // Security: Prohibit self-role escalation or self-permission modification
+        const targetUserId = getParam(req, 'targetUserId');
         if (targetUserId === callerUserId) {
-            res.status(403).json({ error: 'Self-escalation of organization role or permissions is prohibited' });
+            res.status(403).json({
+                error: 'Self-escalation of organization role or permissions is prohibited',
+            });
             return;
         }
         const parseResult = updateMemberRoleSchema.safeParse(req.body);
@@ -178,7 +178,7 @@ organizationRouter.put('/:orgId/members/:targetUserId', requireOrgMembership(['o
             return;
         }
         const member = await OrganizationMember.findOne({
-            organizationId: req.params.orgId,
+            organizationId: getParam(req, 'orgId'),
             userId: targetUserId,
         });
         if (!member) {

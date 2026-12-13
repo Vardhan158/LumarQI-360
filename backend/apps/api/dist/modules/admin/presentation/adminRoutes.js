@@ -1,12 +1,10 @@
 import { Router } from 'express';
-import { User } from '../../auth/domain/User.js';
-import { RevokedToken } from '../../auth/domain/RevokedToken.js';
-import { revokeAllUserSessions } from '../../auth/infrastructure/authUtils.js';
+import { RevokedToken, revokeAllUserSessions, SessionModel, UserModel as User, } from '../../auth/index.js';
 import { authenticate } from '../../../shared/security/auth.js';
 export const adminRouter = Router();
 adminRouter.use(authenticate);
 // Middleware: Require Administrator Role
-export const requireAdmin = (req, res, next) => {
+export const requireAdmin = (_req, res, next) => {
     const userRole = res.locals.user?.role;
     if (userRole !== 'admin') {
         res.status(403).json({ error: 'Access denied: Administrator privileges required' });
@@ -18,8 +16,7 @@ export const requireAdmin = (req, res, next) => {
 adminRouter.post('/users/:userId/suspend', requireAdmin, async (req, res) => {
     try {
         const callerId = res.locals.subject;
-        const targetUserId = req.params.userId;
-        // Security: Prevent self-suspension
+        const targetUserId = String(req.params.userId);
         if (targetUserId === callerId) {
             res.status(400).json({ error: 'Self-modification of account status is prohibited' });
             return;
@@ -29,15 +26,16 @@ adminRouter.post('/users/:userId/suspend', requireAdmin, async (req, res) => {
             res.status(404).json({ error: 'Target user account not found' });
             return;
         }
-        // Update DB status to suspended
         targetUser.status = 'suspended';
+        targetUser.suspendedAt = new Date();
+        targetUser.tokenVersion = (targetUser.tokenVersion ?? 0) + 1;
         await targetUser.save();
-        // Revoke active sessions immediately in memory and database
         revokeAllUserSessions(targetUserId);
+        await SessionModel.updateMany({ userId: targetUser._id, revokedAt: null }, { $set: { revokedAt: new Date(), revokedReason: 'account_suspended' } }).catch(() => { });
         await RevokedToken.create({
             tokenHash: `user-suspended-${targetUserId}-${Date.now()}`,
             userId: targetUserId,
-            expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30-day retention
+            expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
         }).catch(() => { });
         res.status(200).json({
             status: 'success',
@@ -57,14 +55,14 @@ adminRouter.post('/users/:userId/suspend', requireAdmin, async (req, res) => {
 // POST /api/v1/admin/users/:userId/reactivate - Reactivate Customer Account
 adminRouter.post('/users/:userId/reactivate', requireAdmin, async (req, res) => {
     try {
-        const targetUserId = req.params.userId;
+        const targetUserId = String(req.params.userId);
         const targetUser = await User.findById(targetUserId);
         if (!targetUser) {
             res.status(404).json({ error: 'Target user account not found' });
             return;
         }
-        // Update DB status to active
         targetUser.status = 'active';
+        targetUser.suspendedAt = undefined;
         await targetUser.save();
         res.status(200).json({
             status: 'success',

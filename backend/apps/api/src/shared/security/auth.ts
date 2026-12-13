@@ -1,14 +1,46 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import type { RequestHandler } from 'express';
 import { config } from '../../config.js';
-import { verifyJwtToken, parseCookies, isTokenRevoked } from '../../modules/auth/infrastructure/authUtils.js';
-import { User } from '../../modules/auth/domain/User.js';
+import {
+  isTokenRevoked,
+  parseCookies,
+  verifyJwtToken,
+} from '../../modules/auth/infrastructure/authUtils.js';
+import type { AccountStatus, SessionTokenClaims, UserRole } from '../../modules/auth/domain/types.js';
+
+export const AUTH_COOKIE_NAME = 'auth_token';
+export const CSRF_COOKIE_NAME = 'XSRF-TOKEN';
+
+const CSRF_EXEMPT_PATHS = new Set([
+  '/api/v1/auth/login',
+  '/api/v1/auth/register',
+  '/api/v1/auth/register/customer',
+  '/api/v1/auth/architect/register',
+  '/api/v1/auth/verify-otp',
+  '/api/v1/auth/verify-account',
+  '/api/v1/auth/resend-otp',
+  '/api/v1/auth/forgot-password',
+  '/api/v1/auth/reset-password',
+  '/api/v1/auth/idp/architect',
+]);
 
 export interface AuthenticatedPrincipal {
   sub: string;
-  id: string;
-  role: string;
-  email?: string;
+  jti: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  status: AccountStatus;
+}
+
+export type SessionValidator = (
+  claims: SessionTokenClaims
+) => Promise<AuthenticatedPrincipal | null>;
+
+let activeSessionValidator: SessionValidator | null = null;
+
+export function setSessionValidator(validator: SessionValidator | null): void {
+  activeSessionValidator = validator;
 }
 
 let jwksKeys: ReturnType<typeof createRemoteJWKSet> | null = null;
@@ -26,14 +58,23 @@ export const verifyCsrf: RequestHandler = (req, res, next) => {
     return;
   }
 
-  const cookies = parseCookies(req.headers.cookie);
-  const cookieCsrf = cookies['XSRF-TOKEN'];
-  const headerCsrf = (req.headers['x-csrf-token'] || req.headers['x-xsrf-token']) as string | undefined;
+  if (CSRF_EXEMPT_PATHS.has(req.path)) {
+    next();
+    return;
+  }
 
-  // If request uses cookie authentication, enforce double-submit CSRF token header check
-  if (cookies.auth_token) {
-    if (!headerCsrf || (cookieCsrf && headerCsrf !== cookieCsrf)) {
-      res.status(403).json({ error: 'CSRF token validation failed' });
+  const cookies = parseCookies(req.headers.cookie);
+  if (cookies[AUTH_COOKIE_NAME]) {
+    const cookieCsrf = cookies[CSRF_COOKIE_NAME];
+    const headerCsrf = (req.headers['x-csrf-token'] || req.headers['x-xsrf-token']) as
+      | string
+      | undefined;
+
+    if (!cookieCsrf || !headerCsrf || headerCsrf !== cookieCsrf) {
+      res.status(403).json({
+        error: 'CSRF token validation failed',
+        code: 'CSRF_TOKEN_INVALID',
+      });
       return;
     }
   }
@@ -41,79 +82,64 @@ export const verifyCsrf: RequestHandler = (req, res, next) => {
   next();
 };
 
-export const requireRole = (...allowedRoles: string[]): RequestHandler => {
-  return async (req, res, next): Promise<void> => {
-    const userId = res.locals.subject;
-    if (!userId) {
-      res.status(401).json({ error: 'Authentication required' });
-      return;
-    }
-
-    // Retrieve live role directly from database to prevent token claim manipulation
-    const dbUser = await User.findById(userId).select('role status');
-    if (!dbUser) {
-      res.status(401).json({ error: 'User account not found' });
-      return;
-    }
-
-    if (dbUser.status === 'suspended') {
-      res.status(403).json({ error: 'Account is suspended. Access denied.' });
-      return;
-    }
-
-    if (!allowedRoles.includes(dbUser.role)) {
-      res.status(403).json({ error: `Access denied: Requires ${allowedRoles.join(' or ')} role privileges` });
-      return;
-    }
-
-    res.locals.role = dbUser.role;
-    next();
-  };
-};
-
 export const authenticate: RequestHandler = async (req, res, next) => {
   const cookies = parseCookies(req.headers.cookie);
-  const cookieToken = cookies.auth_token;
+  const cookieToken = cookies[AUTH_COOKIE_NAME];
   const headerToken = req.headers.authorization?.match(/^Bearer (\S+)$/i)?.[1];
   const token = cookieToken || headerToken;
-
   if (!token) {
-    res.status(401).json({ error: 'Authentication required' });
+    res.sendStatus(401);
     return;
   }
 
   // 1. Try local JWT token verification
   try {
-    const payload = await verifyJwtToken(token);
-    if (payload && payload.sub) {
-      // Check backend session revocation (blacklisted tokens or user-wide revocation)
-      if (await isTokenRevoked(token, payload.sub)) {
-        res.status(401).json({ error: 'Session has been revoked. Please sign in again.' });
+    const claims = await verifyJwtToken(token);
+    if (claims && claims.sub) {
+      if (await isTokenRevoked(token, claims.sub)) {
+        res.status(401).json({
+          error: 'Session has been revoked. Please sign in again.',
+          code: 'SESSION_REVOKED',
+        });
         return;
       }
 
-      // Check real-time database account status
-      const dbUser = await User.findById(payload.sub).select('status role');
-      if (dbUser && dbUser.status === 'suspended') {
-        res.status(403).json({ error: 'Account is suspended. Access denied.' });
+      if (activeSessionValidator) {
+        const principal = await activeSessionValidator(claims);
+        if (!principal) {
+          res.status(401).json({
+            error: 'Session revoked, expired, or account is not active',
+            code: 'SESSION_REVOKED',
+          });
+          return;
+        }
+        res.locals.token = token;
+        res.locals.subject = principal.sub;
+        res.locals.sessionId = principal.jti;
+        res.locals.role = principal.role;
+        res.locals.user = principal;
+        next();
         return;
       }
 
       res.locals.token = token;
-      res.locals.subject = payload.sub;
+      res.locals.subject = claims.sub;
+      res.locals.sessionId = claims.jti;
+      res.locals.role = claims.role;
       res.locals.user = {
-        ...payload,
-        role: dbUser ? dbUser.role : payload.role,
-        status: dbUser ? dbUser.status : 'active',
-      };
+        sub: claims.sub,
+        jti: claims.jti,
+        email: claims.email,
+        name: claims.name,
+        role: claims.role,
+        status: 'active',
+      } satisfies AuthenticatedPrincipal;
       next();
       return;
     }
   } catch {
-    // A three-part JWT is always treated as a local token first. A failed
-    // signature must not be reinterpreted as a token from another issuer.
     if (token.split('.').length === 3) {
-      res.status(401).json({ error: 'Unauthorized' });
+      res.sendStatus(401);
       return;
     }
   }
@@ -127,24 +153,41 @@ export const authenticate: RequestHandler = async (req, res, next) => {
         algorithms: ['RS256'],
       });
       if (!payload.sub || !payload.exp) {
-        res.status(401).json({ error: 'Unauthorized' });
+        res.sendStatus(401);
         return;
       }
-
       if (await isTokenRevoked(token, payload.sub)) {
         res.status(401).json({ error: 'Session has been revoked. Please sign in again.' });
         return;
       }
-
       res.locals.token = token;
       res.locals.subject = payload.sub;
       next();
       return;
     } catch {
-      res.status(401).json({ error: 'Unauthorized' });
+      res.sendStatus(401);
       return;
     }
   }
 
-  res.status(401).json({ error: 'Unauthorized' });
+  res.sendStatus(401);
 };
+
+export function requireRole(...allowedRoles: UserRole[]): RequestHandler {
+  return (_req, res, next) => {
+    const user = res.locals.user as AuthenticatedPrincipal | undefined;
+    if (!user || user.status !== 'active') {
+      res.status(401).json({ error: 'Authentication required' });
+      return;
+    }
+    if (!allowedRoles.includes(user.role)) {
+      res.status(403).json({
+        error: `Forbidden: insufficient permissions for this action. Requires ${allowedRoles.join(' or ')} role privileges`,
+        code: 'UNAUTHORIZED_ROLE_ESCALATION',
+      });
+      return;
+    }
+    res.locals.role = user.role;
+    next();
+  };
+}

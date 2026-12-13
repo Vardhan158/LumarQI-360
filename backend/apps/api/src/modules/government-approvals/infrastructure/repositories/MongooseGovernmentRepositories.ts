@@ -10,8 +10,16 @@ import type {
 import { GovernmentApplicationModel } from '../models/GovernmentApplicationModel.js';
 import { GovernmentChecklistModel } from '../models/GovernmentChecklistModel.js';
 
-function toApplicationEntity(doc: any): GovernmentApplicationEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function unwrapDoc<T>(doc: unknown): T & { _id?: { toString(): string }; id?: string } {
+  const candidate = doc as { toObject?: () => unknown } | null;
+  return (candidate && typeof candidate.toObject === 'function' ? candidate.toObject() : doc) as T & {
+    _id?: { toString(): string };
+    id?: string;
+  };
+}
+
+function toApplicationEntity(doc: unknown): GovernmentApplicationEntity {
+  const obj = unwrapDoc<Omit<GovernmentApplicationEntity, 'id'> & { applicationReferenceCode?: string }>(doc);
   const idStr = obj._id ? obj._id.toString() : (obj.id || 'gov-id');
   return {
     id: idStr,
@@ -52,10 +60,10 @@ function toApplicationEntity(doc: any): GovernmentApplicationEntity {
   };
 }
 
-function toChecklistEntity(doc: any): GovernmentChecklistItemEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function toChecklistEntity(doc: unknown): GovernmentChecklistItemEntity {
+  const obj = unwrapDoc<Omit<GovernmentChecklistItemEntity, 'id'>>(doc);
   return {
-    id: obj._id.toString(),
+    id: obj._id ? obj._id.toString() : (obj.id || 'chk-id'),
     projectId: obj.projectId,
     permitType: obj.permitType,
     authorityName: obj.authorityName,
@@ -82,7 +90,9 @@ export class MongooseGovernmentApplicationRepository implements GovernmentApplic
   }
 
   async listByProject(projectId: string): Promise<GovernmentApplicationEntity[]> {
-    const res: any = GovernmentApplicationModel.find({ projectId });
+    const res = GovernmentApplicationModel.find({ projectId }) as unknown as {
+      sort?: (s: Record<string, number>) => PromiseLike<unknown[]>;
+    } & PromiseLike<unknown[]>;
     const docs = typeof res?.sort === 'function' ? await res.sort({ requirementLevel: 1, permitType: 1 }) : await res;
     const list = Array.isArray(docs) ? docs : [];
     return list.map(toApplicationEntity);

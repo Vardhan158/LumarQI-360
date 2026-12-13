@@ -1,350 +1,293 @@
-import type {
-  ConsultationAppointmentEntity,
-  DesignApprovalHistoryEntity,
-  DesignRevisionRequestEntity,
-  DrawingCommentEntity,
-  DrawingPackageEntity,
-  DrawingStatus,
-  RfiEntity,
-  RfiStatus,
-  SiteSurveyReportEntity,
-} from '../../domain/types.js';
-import type {
-  ConsultationAppointmentRepositoryPort,
-  DesignApprovalHistoryRepositoryPort,
-  DesignRevisionRequestRepositoryPort,
-  DrawingCommentRepositoryPort,
-  DrawingPackageRepositoryPort,
-  RfiRepositoryPort,
-  SiteSurveyReportRepositoryPort,
-} from '../../domain/ports.js';
-import { DrawingPackageModel } from '../models/DrawingPackageModel.js';
-import { DrawingCommentModel } from '../models/DrawingCommentModel.js';
-import { DesignRevisionRequestModel } from '../models/DesignRevisionRequestModel.js';
-import { RfiModel } from '../models/RfiModel.js';
-import { ConsultationAppointmentModel } from '../models/ConsultationAppointmentModel.js';
-import { DesignApprovalHistoryModel } from '../models/DesignApprovalHistoryModel.js';
-import { SiteSurveyReportModel } from '../models/SiteSurveyReportModel.js';
+import mongoose from 'mongoose';
+import { ConsultationPlanningDomainError } from '../../domain/errors.js';
+import type { ConsultationAppointmentRepositoryPort } from '../../domain/ports.js';
+import type { ConsultationAppointmentEntity } from '../../domain/types.js';
+import {
+  ConsultationAppointmentModel,
+  type ConsultationAppointmentDocument,
+} from '../models/ConsultationAppointmentModel.js';
 
-function toDrawingPackageEntity(doc: any): DrawingPackageEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
-  return {
-    id: obj._id.toString(),
-    tenantId: obj.tenantId,
-    projectId: obj.projectId,
-    scopeVersion: obj.scopeVersion,
-    architectUserId: obj.architectUserId,
-    title: obj.title,
-    category: obj.category,
-    versionNumber: obj.versionNumber,
-    isLatest: obj.isLatest,
-    status: obj.status,
-    description: obj.description,
-    files: obj.files || [],
-    professionalSignoffs: obj.professionalSignoffs || [],
-    approvedByUserId: obj.approvedByUserId,
-    approvedAt: obj.approvedAt ? new Date(obj.approvedAt) : undefined,
-    approvalRemarks: obj.approvalRemarks,
-    createdAt: new Date(obj.createdAt),
-    updatedAt: new Date(obj.updatedAt),
-  };
+const ACTIVE_SLOT_STATUSES = [
+  'requested',
+  'confirmed',
+  'reschedule_requested',
+  'rescheduled',
+] as const;
+
+function isDuplicateKeyError(err: unknown): boolean {
+  return (
+    typeof err === 'object' &&
+    err !== null &&
+    'code' in err &&
+    (err as { code?: number }).code === 11000
+  );
 }
 
-function toCommentEntity(doc: any): DrawingCommentEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
-  return {
-    id: obj._id.toString(),
-    drawingId: obj.drawingId,
-    projectId: obj.projectId,
-    versionNumber: obj.versionNumber,
-    authorUserId: obj.authorUserId,
-    authorName: obj.authorName,
-    authorRole: obj.authorRole,
-    commentText: obj.commentText,
-    architectResponse: obj.architectResponse,
-    respondedAt: obj.respondedAt ? new Date(obj.respondedAt) : undefined,
-    createdAt: new Date(obj.createdAt),
-  };
-}
+function getUtcEpochMinutes(dateStr: string, timeStr: string, timeZone: string): number {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const [hour, minute] = timeStr.split(':').map(Number);
+  const targetTime = Date.UTC(year, month - 1, day, hour, minute);
 
-function toRevisionRequestEntity(doc: any): DesignRevisionRequestEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
-  return {
-    id: obj._id.toString(),
-    drawingId: obj.drawingId,
-    projectId: obj.projectId,
-    requestedByUserId: obj.requestedByUserId,
-    versionNumber: obj.versionNumber,
-    reason: obj.reason,
-    impactDescription: obj.impactDescription,
-    scopeImpact: obj.scopeImpact,
-    budgetImpact: obj.budgetImpact,
-    scheduleImpact: obj.scheduleImpact,
-    permitImpact: obj.permitImpact,
-    changeApprovalStatus: obj.changeApprovalStatus || 'pending',
-    changeApprovalBlocked: !!obj.changeApprovalBlocked,
-    status: obj.status,
-    addressedInVersionNumber: obj.addressedInVersionNumber,
-    createdAt: new Date(obj.createdAt),
-    updatedAt: new Date(obj.updatedAt),
-  };
-}
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric', month: 'numeric', day: 'numeric',
+    hour: 'numeric', minute: 'numeric',
+    hour12: false
+  });
 
-function toRfiEntity(doc: any): RfiEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
-  return {
-    id: obj._id.toString(),
-    projectId: obj.projectId,
-    drawingId: obj.drawingId,
-    versionNumber: obj.versionNumber,
-    requestedByUserId: obj.requestedByUserId,
-    requestedByName: obj.requestedByName,
-    assignedArchitectUserId: obj.assignedArchitectUserId,
-    subject: obj.subject,
-    question: obj.question,
-    answer: obj.answer,
-    answeredAt: obj.answeredAt ? new Date(obj.answeredAt) : undefined,
-    status: obj.status,
-    createdAt: new Date(obj.createdAt),
-    updatedAt: new Date(obj.updatedAt),
-  };
-}
+  let guessEpoch = targetTime;
+  for (let i = 0; i < 3; i++) {
+    const parts = formatter.formatToParts(new Date(guessEpoch));
+    const p: Record<string, string> = {};
+    for (const part of parts) p[part.type] = part.value;
 
-function toAppointmentEntity(doc: any): ConsultationAppointmentEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
-  return {
-    id: obj._id.toString(),
-    projectId: obj.projectId,
-    customerUserId: obj.customerUserId,
-    architectUserId: obj.architectUserId,
-    requestedDate: obj.requestedDate,
-    requestedTimeSlot: obj.requestedTimeSlot,
-    purpose: obj.purpose,
-    meetingMode: obj.meetingMode,
-    status: obj.status,
-    cancellationReason: obj.cancellationReason,
-    notes: obj.notes,
-    createdAt: new Date(obj.createdAt),
-    updatedAt: new Date(obj.updatedAt),
-  };
-}
+    let h = parseInt(p.hour, 10);
+    if (h === 24) h = 0;
 
-function toApprovalHistoryEntity(doc: any): DesignApprovalHistoryEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
-  return {
-    id: obj._id.toString(),
-    projectId: obj.projectId,
-    drawingId: obj.drawingId,
-    versionNumber: obj.versionNumber,
-    decision: obj.decision,
-    decisionReason: obj.decisionReason,
-    actorUserId: obj.actorUserId,
-    actorRole: obj.actorRole,
-    timestamp: new Date(obj.timestamp),
-  };
-}
-
-function toSiteSurveyReportEntity(doc: any): SiteSurveyReportEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
-  return {
-    id: obj._id.toString(),
-    projectId: obj.projectId,
-    surveyorUserId: obj.surveyorUserId,
-    surveyorName: obj.surveyorName,
-    surveyDate: new Date(obj.surveyDate),
-    propertyDimensions: obj.propertyDimensions,
-    siteObservations: obj.siteObservations || [],
-    constraints: obj.constraints || [],
-    feasibilityFindings: obj.feasibilityFindings,
-    status: obj.status,
-    conditions: obj.conditions || [],
-    documents: obj.documents || [],
-    createdAt: new Date(obj.createdAt),
-  };
-}
-
-export class MongooseDrawingPackageRepository implements DrawingPackageRepositoryPort {
-  async create(entity: Omit<DrawingPackageEntity, 'id' | 'createdAt' | 'updatedAt'>): Promise<DrawingPackageEntity> {
-    const created = await DrawingPackageModel.create(entity);
-    return toDrawingPackageEntity(created);
-  }
-
-  async findById(id: string): Promise<DrawingPackageEntity | null> {
-    const found = await DrawingPackageModel.findById(id);
-    return found ? toDrawingPackageEntity(found) : null;
-  }
-
-  async findLatestByProjectAndTitle(projectId: string, title: string): Promise<DrawingPackageEntity | null> {
-    const found = await DrawingPackageModel.findOne({ projectId, title, isLatest: true });
-    return found ? toDrawingPackageEntity(found) : null;
-  }
-
-  async listByProject(projectId: string, category?: string): Promise<DrawingPackageEntity[]> {
-    const query: any = { projectId, isLatest: true };
-    if (category) query.category = category;
-    const docs = await DrawingPackageModel.find(query).sort({ category: 1, title: 1 });
-    return docs.map(toDrawingPackageEntity);
-  }
-
-  async listRevisionsForDrawing(projectId: string, title: string): Promise<DrawingPackageEntity[]> {
-    const docs = await DrawingPackageModel.find({ projectId, title }).sort({ versionNumber: -1 });
-    return docs.map(toDrawingPackageEntity);
-  }
-
-  async updateById(id: string, updates: Partial<DrawingPackageEntity>): Promise<DrawingPackageEntity | null> {
-    const updated = await DrawingPackageModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
-    return updated ? toDrawingPackageEntity(updated) : null;
-  }
-
-  async atomicTransitionStatus(
-    id: string,
-    expectedStatuses: DrawingStatus[],
-    updates: Partial<DrawingPackageEntity>
-  ): Promise<DrawingPackageEntity | null> {
-    const updated = await DrawingPackageModel.findOneAndUpdate(
-      { _id: id, status: { $in: expectedStatuses } },
-      { $set: updates },
-      { new: true }
+    const guessLocalTime = Date.UTC(
+      parseInt(p.year, 10),
+      parseInt(p.month, 10) - 1,
+      parseInt(p.day, 10),
+      h,
+      parseInt(p.minute, 10)
     );
-    return updated ? toDrawingPackageEntity(updated) : null;
+    const diff = targetTime - guessLocalTime;
+    if (diff === 0) break;
+    guessEpoch += diff;
   }
+  return Math.floor(guessEpoch / 60000);
 }
 
-export class MongooseDrawingCommentRepository implements DrawingCommentRepositoryPort {
-  async create(entity: Omit<DrawingCommentEntity, 'id' | 'createdAt'>): Promise<DrawingCommentEntity> {
-    const created = await DrawingCommentModel.create(entity);
-    return toCommentEntity(created);
-  }
+function mapConsultation(doc: ConsultationAppointmentDocument): ConsultationAppointmentEntity {
+  const plain = doc.toObject<ConsultationAppointmentDocument & { _id: unknown }>({
+    flattenMaps: true,
+    virtuals: false,
+  });
 
-  async findById(id: string): Promise<DrawingCommentEntity | null> {
-    const found = await DrawingCommentModel.findById(id);
-    return found ? toCommentEntity(found) : null;
-  }
-
-  async listByDrawing(drawingId: string): Promise<DrawingCommentEntity[]> {
-    const docs = await DrawingCommentModel.find({ drawingId }).sort({ createdAt: 1 });
-    return docs.map(toCommentEntity);
-  }
-
-  async updateById(id: string, updates: Partial<DrawingCommentEntity>): Promise<DrawingCommentEntity | null> {
-    const updated = await DrawingCommentModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
-    return updated ? toCommentEntity(updated) : null;
-  }
+  return {
+    id: String(plain._id),
+    tenantId: plain.tenantId,
+    projectId: plain.projectId,
+    customerProjectId: plain.customerProjectId,
+    engagementId: plain.engagementId,
+    projectName: plain.projectName,
+    customerUserId: plain.customerUserId,
+    customerName: plain.customerName,
+    architectUserId: plain.architectUserId,
+    architectName: plain.architectName,
+    title: plain.title,
+    purpose: plain.purpose,
+    agenda: plain.agenda,
+    consultationDate: plain.consultationDate,
+    requestedDate: plain.requestedDate,
+    startTime: plain.startTime,
+    endTime: plain.endTime,
+    requestedTimeSlot: plain.requestedTimeSlot,
+    timezone: plain.timezone,
+    meetingMode: plain.meetingMode,
+    meetingLocationOrNote: plain.meetingLocationOrNote,
+    visitCategory: plain.visitCategory || 'general_consultation',
+    assignedAssessorUserId: plain.assignedAssessorUserId,
+    assignedAssessorName: plain.assignedAssessorName,
+    siteLocation: plain.siteLocation,
+    initiatedBy: plain.initiatedBy,
+    status: plain.status,
+    decisionRemarks: plain.decisionRemarks,
+    declinedReason: plain.declinedReason,
+    cancellationReason: plain.cancellationReason,
+    cancelledByUserId: plain.cancelledByUserId,
+    cancelledAt: plain.cancelledAt,
+    reschedulingHistory: Array.isArray(plain.reschedulingHistory)
+      ? plain.reschedulingHistory.map((h) => ({ ...h }))
+      : [],
+    pendingReschedule: plain.pendingReschedule ? { ...plain.pendingReschedule } : null,
+    associatedRequirementsVersion: plain.associatedRequirementsVersion,
+    discussionSummary: plain.discussionSummary,
+    architectNotes: plain.architectNotes,
+    internalNotes: plain.internalNotes,
+    capturedPreferences: Array.isArray(plain.capturedPreferences)
+      ? [...plain.capturedPreferences]
+      : [],
+    designExpectations: Array.isArray(plain.designExpectations)
+      ? [...plain.designExpectations]
+      : [],
+    functionalRequirements: Array.isArray(plain.functionalRequirements)
+      ? [...plain.functionalRequirements]
+      : [],
+    requiresBriefRevision: Boolean(plain.requiresBriefRevision),
+    suggestedRevisionSummary: plain.suggestedRevisionSummary,
+    actionItems: Array.isArray(plain.actionItems)
+      ? plain.actionItems.map((item) => ({ ...item }))
+      : [],
+    supportingDocuments: Array.isArray(plain.supportingDocuments)
+      ? plain.supportingDocuments.map((d) => ({ ...d }))
+      : [],
+    completedAt: plain.completedAt,
+    completedByUserId: plain.completedByUserId,
+    createdByUserId: plain.createdByUserId,
+    createdByRole: plain.createdByRole,
+    lastUpdatedByUserId: plain.lastUpdatedByUserId,
+    createdAt: plain.createdAt,
+    updatedAt: plain.updatedAt,
+  };
 }
 
-export class MongooseDesignRevisionRequestRepository implements DesignRevisionRequestRepositoryPort {
-  async create(entity: Omit<DesignRevisionRequestEntity, 'id' | 'createdAt' | 'updatedAt'>): Promise<DesignRevisionRequestEntity> {
-    const created = await DesignRevisionRequestModel.create(entity);
-    return toRevisionRequestEntity(created);
+export class MongooseConsultationAppointmentRepository
+  implements ConsultationAppointmentRepositoryPort
+{
+  async create(
+    input: Omit<ConsultationAppointmentEntity, 'id' | 'createdAt' | 'updatedAt'>
+  ): Promise<ConsultationAppointmentEntity> {
+    try {
+      const doc = await ConsultationAppointmentModel.create(input);
+      return mapConsultation(doc);
+    } catch (err) {
+      if (isDuplicateKeyError(err)) {
+        throw new ConsultationPlanningDomainError(
+          'This architect already has an active consultation booked for the selected date and time slot.',
+          409,
+          'CONSULTATION_SLOT_CONFLICT'
+        );
+      }
+      throw err;
+    }
   }
 
-  async findById(id: string): Promise<DesignRevisionRequestEntity | null> {
-    const found = await DesignRevisionRequestModel.findById(id);
-    return found ? toRevisionRequestEntity(found) : null;
+  async findById(consultationId: string): Promise<ConsultationAppointmentEntity | null> {
+    if (!mongoose.isValidObjectId(consultationId)) {
+      return null;
+    }
+    const doc = await ConsultationAppointmentModel.findById(consultationId);
+    return doc ? mapConsultation(doc) : null;
   }
 
-  async listByProject(projectId: string): Promise<DesignRevisionRequestEntity[]> {
-    const docs = await DesignRevisionRequestModel.find({ projectId }).sort({ createdAt: -1 });
-    return docs.map(toRevisionRequestEntity);
+  async save(entity: ConsultationAppointmentEntity): Promise<ConsultationAppointmentEntity> {
+    if (!mongoose.isValidObjectId(entity.id)) {
+      throw new ConsultationPlanningDomainError(
+        'Consultation identifier is invalid.',
+        400,
+        'INVALID_CONSULTATION_ID'
+      );
+    }
+    const rest = { ...entity } as Partial<typeof entity>;
+    delete rest.id;
+    delete rest.createdAt;
+    delete rest.updatedAt;
+
+    const activeMinutes: number[] = [];
+    if (rest.consultationDate && rest.startTime && rest.endTime && rest.timezone) {
+      const sMin = getUtcEpochMinutes(rest.consultationDate, rest.startTime, rest.timezone);
+      const eMin = getUtcEpochMinutes(rest.consultationDate, rest.endTime, rest.timezone);
+      if (sMin < eMin) {
+        for (let i = sMin; i < eMin; i++) {
+          activeMinutes.push(i);
+        }
+      }
+    }
+
+    try {
+      const updated = await ConsultationAppointmentModel.findByIdAndUpdate(
+        entity.id,
+        { $set: { ...rest, activeMinutes } },
+        { new: true, runValidators: true }
+      );
+      if (!updated) {
+        throw new ConsultationPlanningDomainError(
+          'Consultation appointment not found.',
+          404,
+          'CONSULTATION_NOT_FOUND'
+        );
+      }
+      return mapConsultation(updated);
+    } catch (err) {
+      if (isDuplicateKeyError(err)) {
+        throw new ConsultationPlanningDomainError(
+          'This architect already has an active consultation booked for the selected date and time slot.',
+          409,
+          'CONSULTATION_SLOT_CONFLICT'
+        );
+      }
+      throw err;
+    }
   }
 
-  async updateById(id: string, updates: Partial<DesignRevisionRequestEntity>): Promise<DesignRevisionRequestEntity | null> {
-    const updated = await DesignRevisionRequestModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
-    return updated ? toRevisionRequestEntity(updated) : null;
-  }
-}
-
-export class MongooseRfiRepository implements RfiRepositoryPort {
-  async create(entity: Omit<RfiEntity, 'id' | 'createdAt' | 'updatedAt'>): Promise<RfiEntity> {
-    const created = await RfiModel.create(entity);
-    return toRfiEntity(created);
-  }
-
-  async findById(id: string): Promise<RfiEntity | null> {
-    const found = await RfiModel.findById(id);
-    return found ? toRfiEntity(found) : null;
-  }
-
-  async listByProject(projectId: string, status?: RfiStatus): Promise<RfiEntity[]> {
-    const query: any = { projectId };
-    if (status) query.status = status;
-    const docs = await RfiModel.find(query).sort({ createdAt: -1 });
-    return docs.map(toRfiEntity);
-  }
-
-  async updateById(id: string, updates: Partial<RfiEntity>): Promise<RfiEntity | null> {
-    const updated = await RfiModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
-    return updated ? toRfiEntity(updated) : null;
-  }
-}
-
-export class MongooseConsultationAppointmentRepository implements ConsultationAppointmentRepositoryPort {
-  async create(entity: Omit<ConsultationAppointmentEntity, 'id' | 'createdAt' | 'updatedAt'>): Promise<ConsultationAppointmentEntity> {
-    const created = await ConsultationAppointmentModel.create(entity);
-    return toAppointmentEntity(created);
-  }
-
-  async findById(id: string): Promise<ConsultationAppointmentEntity | null> {
-    const found = await ConsultationAppointmentModel.findById(id);
-    return found ? toAppointmentEntity(found) : null;
-  }
-
-  async findConflicting(architectUserId: string, requestedDate: string, requestedTimeSlot: string): Promise<ConsultationAppointmentEntity | null> {
-    const found = await ConsultationAppointmentModel.findOne({
-      architectUserId,
-      requestedDate,
-      requestedTimeSlot,
-      status: { $in: ['requested', 'confirmed'] },
+  async listByProject(
+    tenantId: string,
+    projectId: string
+  ): Promise<ConsultationAppointmentEntity[]> {
+    const docs = await ConsultationAppointmentModel.find({ tenantId, projectId }).sort({
+      consultationDate: 1,
+      startTime: 1,
+      createdAt: -1,
     });
-    return found ? toAppointmentEntity(found) : null;
+    return docs.map(mapConsultation);
   }
 
   async listByCustomer(customerUserId: string): Promise<ConsultationAppointmentEntity[]> {
-    const docs = await ConsultationAppointmentModel.find({ customerUserId }).sort({ requestedDate: 1 });
-    return docs.map(toAppointmentEntity);
+    const docs = await ConsultationAppointmentModel.find({ customerUserId }).sort({
+      consultationDate: 1,
+      startTime: 1,
+      createdAt: -1,
+    });
+    return docs.map(mapConsultation);
   }
 
-  async listByArchitect(architectUserId: string): Promise<ConsultationAppointmentEntity[]> {
-    const docs = await ConsultationAppointmentModel.find({ architectUserId }).sort({ requestedDate: 1 });
-    return docs.map(toAppointmentEntity);
+  async listByArchitect(
+    architectUserId: string,
+    filters?: { projectId?: string; status?: string }
+  ): Promise<ConsultationAppointmentEntity[]> {
+    const query: Record<string, unknown> = { architectUserId };
+    if (filters?.projectId) {
+      query.projectId = filters.projectId;
+    }
+    if (filters?.status) {
+      query.status = filters.status;
+    }
+    const docs = await ConsultationAppointmentModel.find(query).sort({
+      consultationDate: 1,
+      startTime: 1,
+      createdAt: -1,
+    });
+    return docs.map(mapConsultation);
   }
 
-  async listByProject(projectId: string): Promise<ConsultationAppointmentEntity[]> {
-    const docs = await ConsultationAppointmentModel.find({ projectId }).sort({ requestedDate: 1 });
-    return docs.map(toAppointmentEntity);
+  async findActiveForArchitectOnDate(
+    architectUserId: string,
+    consultationDate: string,
+    excludeConsultationId?: string
+  ): Promise<ConsultationAppointmentEntity[]> {
+    const query: Record<string, unknown> = {
+      architectUserId,
+      consultationDate,
+      status: { $in: [...ACTIVE_SLOT_STATUSES] },
+    };
+    if (excludeConsultationId && mongoose.isValidObjectId(excludeConsultationId)) {
+      query._id = { $ne: excludeConsultationId };
+    }
+    const docs = await ConsultationAppointmentModel.find(query);
+    return docs.map(mapConsultation);
   }
 
-  async updateById(id: string, updates: Partial<ConsultationAppointmentEntity>): Promise<ConsultationAppointmentEntity | null> {
-    const updated = await ConsultationAppointmentModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
-    return updated ? toAppointmentEntity(updated) : null;
-  }
-}
-
-export class MongooseDesignApprovalHistoryRepository implements DesignApprovalHistoryRepositoryPort {
-  async record(history: Omit<DesignApprovalHistoryEntity, 'id'>): Promise<DesignApprovalHistoryEntity> {
-    const created = await DesignApprovalHistoryModel.create(history);
-    return toApprovalHistoryEntity(created);
-  }
-
-  async listByDrawing(drawingId: string): Promise<DesignApprovalHistoryEntity[]> {
-    const docs = await DesignApprovalHistoryModel.find({ drawingId }).sort({ timestamp: -1 });
-    return docs.map(toApprovalHistoryEntity);
-  }
-
-  async listByProject(projectId: string): Promise<DesignApprovalHistoryEntity[]> {
-    const docs = await DesignApprovalHistoryModel.find({ projectId }).sort({ timestamp: -1 });
-    return docs.map(toApprovalHistoryEntity);
-  }
-}
-
-export class MongooseSiteSurveyReportRepository implements SiteSurveyReportRepositoryPort {
-  async create(entity: Omit<SiteSurveyReportEntity, 'id' | 'createdAt'>): Promise<SiteSurveyReportEntity> {
-    const created = await SiteSurveyReportModel.create(entity);
-    return toSiteSurveyReportEntity(created);
-  }
-
-  async findByProject(projectId: string): Promise<SiteSurveyReportEntity | null> {
-    const found = await SiteSurveyReportModel.findOne({ projectId });
-    return found ? toSiteSurveyReportEntity(found) : null;
+  async findDuplicateBooking(input: {
+    tenantId: string;
+    projectId: string;
+    consultationDate: string;
+    startTime: string;
+    endTime: string;
+    excludeConsultationId?: string;
+  }): Promise<ConsultationAppointmentEntity | null> {
+    const query: Record<string, unknown> = {
+      tenantId: input.tenantId,
+      projectId: input.projectId,
+      consultationDate: input.consultationDate,
+      startTime: input.startTime,
+      endTime: input.endTime,
+      status: { $in: [...ACTIVE_SLOT_STATUSES] },
+    };
+    if (input.excludeConsultationId && mongoose.isValidObjectId(input.excludeConsultationId)) {
+      query._id = { $ne: input.excludeConsultationId };
+    }
+    const doc = await ConsultationAppointmentModel.findOne(query);
+    return doc ? mapConsultation(doc) : null;
   }
 }

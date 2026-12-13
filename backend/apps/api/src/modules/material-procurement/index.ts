@@ -7,6 +7,7 @@ import {
 } from './infrastructure/repositories/MongooseProcurementRepositories.js';
 import { MaterialProcurementService } from './application/MaterialProcurementService.js';
 import { createMaterialProcurementRouter } from './presentation/procurementRoutes.js';
+import { PurchaseOrderModel } from './infrastructure/models/PurchaseOrderModel.js';
 
 const poRepo = new MongoosePurchaseOrderRepository();
 const deliveryRepo = new MongooseMaterialDeliveryRepository();
@@ -19,7 +20,12 @@ export const materialProcurementService = new MaterialProcurementService(
   deliveryRepo,
   inspectionRepo,
   replacementRepo,
-  substitutionRepo
+  substitutionRepo,
+  {
+    get PurchaseOrderModel() {
+      return PurchaseOrderModel;
+    },
+  }
 );
 
 export const materialProcurementRouter = createMaterialProcurementRouter(materialProcurementService);

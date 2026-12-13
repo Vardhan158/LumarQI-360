@@ -654,7 +654,7 @@ export function DashboardPage() {
 
   const handleApproveScope = async () => {
     try {
-      await customerService.approveScope(activeProject._id);
+      await customerService.approveScope(activeProject._id, activeProject.scopeVersion);
       await handleSelectProject(activeProject._id);
       fetchPendingApprovals();
     } catch (err) {

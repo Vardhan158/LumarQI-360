@@ -1,14 +1,16 @@
 import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
-import { CustomerProject } from '../modules/customer/domain/CustomerProject.js';
-import { User } from '../modules/auth/domain/User.js';
+import { CustomerProject } from '../modules/customer/index.js';
+import { User } from '../modules/auth/index.js';
 import { QuotationPackageModel } from '../modules/quotation-contracts/infrastructure/models/QuotationPackageModel.js';
 import { ContractDocumentModel } from '../modules/quotation-contracts/infrastructure/models/ContractDocumentModel.js';
 import { ChangeOrderModel } from '../modules/quotation-contracts/infrastructure/models/ChangeOrderModel.js';
 import { QuotationAuditModel } from '../modules/quotation-contracts/infrastructure/models/QuotationAuditModel.js';
 import { DrawingPackageModel } from '../modules/consultation-planning/infrastructure/models/DrawingPackageModel.js';
 import { ContractorProjectEngagementModel } from '../modules/contractor-selection/infrastructure/models/ContractorProjectEngagementModel.js';
+import { InteriorAcceptanceModel } from '../modules/interior-design/infrastructure/models/InteriorAcceptanceModel.js';
+import { InteriorProposalModel } from '../modules/interior-design/infrastructure/models/InteriorProposalModel.js';
 import { membershipStore } from '../shared/persistence/membership.js';
 import * as authUtils from '../modules/auth/infrastructure/authUtils.js';
 import { generateToken } from '../modules/auth/infrastructure/authUtils.js';
@@ -31,15 +33,18 @@ beforeEach(() => {
   vi.restoreAllMocks();
   vi.spyOn(authUtils, 'isTokenRevoked').mockResolvedValue(false);
   vi.spyOn(membershipStore, 'permissions').mockResolvedValue(['project:read', 'project:write']);
-  vi.spyOn(QuotationAuditModel, 'create').mockResolvedValue(true as any);
-  vi.spyOn(CustomerProject, 'findByIdAndUpdate').mockResolvedValue(true as any);
-  vi.spyOn(DrawingPackageModel, 'findOne').mockResolvedValue({ status: 'approved' } as any);
-  vi.spyOn(ContractorProjectEngagementModel, 'findOne').mockResolvedValue({ status: 'active' } as any);
+  vi.spyOn(QuotationAuditModel, 'create').mockResolvedValue(true as never);
+  vi.spyOn(CustomerProject, 'findByIdAndUpdate').mockResolvedValue(true as never);
+  vi.spyOn(CustomerProject, 'findOneAndUpdate').mockResolvedValue({ _id: projectId, scopeVersion: 'v1' } as never);
+  vi.spyOn(InteriorAcceptanceModel, 'findOne').mockResolvedValue(null as never);
+  vi.spyOn(InteriorProposalModel, 'updateMany').mockResolvedValue({ acknowledged: true, modifiedCount: 0 } as never);
+  vi.spyOn(DrawingPackageModel, 'findOne').mockResolvedValue({ status: 'approved' } as never);
+  vi.spyOn(ContractorProjectEngagementModel, 'findOne').mockResolvedValue({ status: 'active' } as never);
 
-  const createMockUser = (id: any) => {
-    const userIdStr = typeof id === 'object' && id?._id ? String(id._id) : String(id);
+  const createMockUser = (id: unknown) => {
+    const userIdStr = typeof id === 'object' && id !== null && '_id' in id ? String((id as { _id: unknown })._id) : String(id);
     const isContractor = userIdStr === contractorId;
-    const userDoc: any = {
+    const userDoc: Record<string, unknown> = {
       _id: userIdStr,
       id: userIdStr,
       name: isContractor ? 'Test Contractor' : 'Test Client',
@@ -53,9 +58,9 @@ beforeEach(() => {
     return userDoc;
   };
 
-  vi.spyOn(User, 'findById').mockImplementation((id: any) => createMockUser(id) as any);
+  vi.spyOn(User, 'findById').mockImplementation(((id: unknown) => createMockUser(id)) as never);
   if (mongoose.models.User) {
-    vi.spyOn(mongoose.models.User, 'findById').mockImplementation((id: any) => createMockUser(id) as any);
+    vi.spyOn(mongoose.models.User, 'findById').mockImplementation(((id: unknown) => createMockUser(id)) as never);
   }
 });
 
@@ -70,13 +75,13 @@ describe('Checkpoint 7: Quotation & Contract Approval Tests', () => {
       currency: 'INR',
     };
 
-    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as any);
-    vi.spyOn(QuotationPackageModel, 'findOne').mockResolvedValue(null as any);
-    vi.spyOn(QuotationPackageModel, 'create').mockImplementation(async (data: any) => ({
+    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as never);
+    vi.spyOn(QuotationPackageModel, 'findOne').mockResolvedValue(null as never);
+    vi.spyOn(QuotationPackageModel, 'create').mockImplementation((async (data: Record<string, unknown>) => ({
       _id: 'q-100',
       ...data,
       toObject: function() { return this; },
-    }) as any);
+    })) as never);
 
     const res = await request(app)
       .post(`/api/v1/customer/quotation-contracts/projects/${projectId}/quotations`)
@@ -117,8 +122,8 @@ describe('Checkpoint 7: Quotation & Contract Approval Tests', () => {
       validUntil: new Date(Date.now() + 15 * 86400000),
     };
 
-    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as any);
-    vi.spyOn(QuotationPackageModel, 'findById').mockResolvedValue(mockQuotation as any);
+    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as never);
+    vi.spyOn(QuotationPackageModel, 'findById').mockResolvedValue(mockQuotation as never);
 
     // Customer attempts to approve v1 when latest is v2 (stale version)
     const res = await request(app)
@@ -147,12 +152,12 @@ describe('Checkpoint 7: Quotation & Contract Approval Tests', () => {
       status: 'pending_signature',
     };
 
-    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as any);
-    vi.spyOn(ContractDocumentModel, 'findById').mockResolvedValue(mockContract as any);
-    vi.spyOn(ContractDocumentModel, 'findByIdAndUpdate').mockImplementation(((_id: any, updates: any) => ({
+    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as never);
+    vi.spyOn(ContractDocumentModel, 'findById').mockResolvedValue(mockContract as never);
+    vi.spyOn(ContractDocumentModel, 'findByIdAndUpdate').mockImplementation(((_id: unknown, updates: { $set?: Record<string, unknown> }) => ({
       ...mockContract,
       ...updates.$set,
-    })) as any);
+    })) as never);
 
     // Step 1: Customer signs contract
     const resClient = await request(app)
@@ -167,7 +172,7 @@ describe('Checkpoint 7: Quotation & Contract Approval Tests', () => {
       ...mockContract,
       clientSignedAt: new Date(),
     };
-    vi.spyOn(ContractDocumentModel, 'findById').mockResolvedValue(mockContractWithClientSigned as any);
+    vi.spyOn(ContractDocumentModel, 'findById').mockResolvedValue(mockContractWithClientSigned as never);
 
     const resContractor = await request(app)
       .post('/api/v1/customer/quotation-contracts/contracts/ctr-100/sign')
@@ -195,14 +200,14 @@ describe('Checkpoint 7: Quotation & Contract Approval Tests', () => {
       status: 'pending_customer_review',
     };
 
-    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as any);
-    vi.spyOn(ChangeOrderModel, 'findById').mockResolvedValue(mockChangeOrder as any);
+    vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject as never);
+    vi.spyOn(ChangeOrderModel, 'findById').mockResolvedValue(mockChangeOrder as never);
     vi.spyOn(ChangeOrderModel, 'findOneAndUpdate').mockResolvedValue({
       ...mockChangeOrder,
       status: 'approved',
       changeApprovalBlocked: false,
-    } as any);
-    vi.spyOn(CustomerProject, 'findByIdAndUpdate').mockResolvedValue(true as any);
+    } as never);
+    vi.spyOn(CustomerProject, 'findByIdAndUpdate').mockResolvedValue(true as never);
 
     const res = await request(app)
       .post('/api/v1/customer/quotation-contracts/change-orders/co-100/approve')

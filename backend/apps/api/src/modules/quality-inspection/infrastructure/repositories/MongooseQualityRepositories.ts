@@ -15,8 +15,16 @@ import { DefectNcrModel } from '../models/DefectNcrModel.js';
 import { RectificationModel } from '../models/RectificationModel.js';
 import { QualityCertificateModel } from '../models/QualityCertificateModel.js';
 
-function toInspectionEntity(doc: any): QualityInspectionEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function unwrapDoc<T>(doc: unknown): T & { _id?: { toString(): string }; id?: string } {
+  const candidate = doc as { toObject?: () => unknown } | null;
+  return (candidate && typeof candidate.toObject === 'function' ? candidate.toObject() : doc) as T & {
+    _id?: { toString(): string };
+    id?: string;
+  };
+}
+
+function toInspectionEntity(doc: unknown): QualityInspectionEntity {
+  const obj = unwrapDoc<Omit<QualityInspectionEntity, 'id'>>(doc);
   const idStr = obj._id ? obj._id.toString() : (obj.id || 'insp-id');
   return {
     id: idStr,
@@ -47,8 +55,8 @@ function toInspectionEntity(doc: any): QualityInspectionEntity {
   };
 }
 
-function toDefectEntity(doc: any): DefectNcrEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function toDefectEntity(doc: unknown): DefectNcrEntity {
+  const obj = unwrapDoc<Omit<DefectNcrEntity, 'id'>>(doc);
   const idStr = obj._id ? obj._id.toString() : (obj.id || 'ncr-id');
   return {
     id: idStr,
@@ -69,8 +77,8 @@ function toDefectEntity(doc: any): DefectNcrEntity {
   };
 }
 
-function toRectificationEntity(doc: any): RectificationEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function toRectificationEntity(doc: unknown): RectificationEntity {
+  const obj = unwrapDoc<Omit<RectificationEntity, 'id'>>(doc);
   const idStr = obj._id ? obj._id.toString() : (obj.id || 'rec-id');
   return {
     id: idStr,
@@ -90,8 +98,8 @@ function toRectificationEntity(doc: any): RectificationEntity {
   };
 }
 
-function toCertificateEntity(doc: any): QualityCertificateEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function toCertificateEntity(doc: unknown): QualityCertificateEntity {
+  const obj = unwrapDoc<Omit<QualityCertificateEntity, 'id'>>(doc);
   const idStr = obj._id ? obj._id.toString() : (obj.id || 'cert-id');
   return {
     id: idStr,

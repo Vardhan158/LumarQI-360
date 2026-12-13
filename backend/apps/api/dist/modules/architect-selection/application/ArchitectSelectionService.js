@@ -25,7 +25,10 @@ export class ArchitectSelectionService {
     audits;
     notifications;
     storage;
-    constructor(accounts, eligibilityPort, membershipControl, requests, offers, engagements, replacements, audits, notifications, storage) {
+    canonicalIntegration;
+    observationsRepo;
+    architectCapacityLocks = new Map();
+    constructor(accounts, eligibilityPort, membershipControl, requests, offers, engagements, replacements, audits, notifications, storage, canonicalIntegration, observationsRepo) {
         this.accounts = accounts;
         this.eligibilityPort = eligibilityPort;
         this.membershipControl = membershipControl;
@@ -36,6 +39,8 @@ export class ArchitectSelectionService {
         this.audits = audits;
         this.notifications = notifications;
         this.storage = storage;
+        this.canonicalIntegration = canonicalIntegration;
+        this.observationsRepo = observationsRepo;
     }
     // ---- Discovery & Dashboard Integration ----
     async listEligibleArchitects(now = new Date()) {
@@ -62,8 +67,45 @@ export class ArchitectSelectionService {
             throw new SelectionDomainError('Cannot send a project request to your own account.', 400, 'INVALID_ARCHITECT_TARGET');
         }
         const archCheck = await this.validateArchitectReadyForEngagement(input.architectUserId, undefined, undefined, now);
-        const tenantId = input.tenantId?.trim() || crypto.randomUUID();
-        const projectId = input.projectId?.trim() || crypto.randomUUID();
+        let tenantId = input.tenantId?.trim() || crypto.randomUUID();
+        let projectId = input.projectId?.trim() || crypto.randomUUID();
+        let customerProjectId;
+        let projectName = input.projectName?.trim() || '';
+        let location = input.location?.trim() || '';
+        let propertyType = input.propertyType?.trim() || '';
+        let requirements = input.requirements?.trim() || '';
+        let scope = input.scope?.trim() || '';
+        let budget = input.budget ?? { currency: 'INR' };
+        let expectedTimeline = input.expectedTimeline?.trim() || '';
+        if (input.customerProjectId?.trim()) {
+            if (!this.canonicalIntegration) {
+                throw new SelectionDomainError('Canonical project integration is unavailable.', 503, 'R01_PROJECT_REQUIREMENTS_UNAVAILABLE');
+            }
+            const binding = await this.canonicalIntegration.bindOrResolveProjectScope({
+                customerUserId,
+                customerProjectId: input.customerProjectId.trim(),
+                preferredTenantId: input.tenantId?.trim() || undefined,
+                preferredProjectId: input.projectId?.trim() || undefined,
+            });
+            tenantId = binding.tenantId;
+            projectId = binding.projectId;
+            customerProjectId = binding.customerProjectId;
+            projectName = projectName || binding.projectName;
+            location = location || binding.location;
+            propertyType = propertyType || binding.propertyType;
+            requirements = requirements || binding.requirementsSummary;
+            scope = scope || binding.scopeSummary;
+            budget = input.budget ?? binding.budget;
+            expectedTimeline = expectedTimeline || binding.expectedTimeline;
+        }
+        if (!projectName ||
+            !location ||
+            !propertyType ||
+            !requirements ||
+            !scope ||
+            !expectedTimeline) {
+            throw new SelectionDomainError('Project name, location, propertyType, requirements, scope, and expectedTimeline are required.', 400, 'VALIDATION_ERROR');
+        }
         const existingActiveEngagement = await this.engagements.findActiveByProject(tenantId, projectId);
         if (existingActiveEngagement) {
             throw new SelectionDomainError('This project already has an active confirmed architect engagement.', 409, 'DUPLICATE_ACTIVE_ENGAGEMENT');
@@ -85,20 +127,21 @@ export class ArchitectSelectionService {
             referenceCode: buildReferenceCode('PRJ-REQ'),
             tenantId,
             projectId,
+            customerProjectId,
             customerUserId,
             architectUserId: input.architectUserId,
-            projectName: input.projectName.trim(),
-            location: input.location.trim(),
-            propertyType: input.propertyType.trim(),
-            requirements: input.requirements.trim(),
-            scope: input.scope.trim(),
+            projectName,
+            location,
+            propertyType,
+            requirements,
+            scope,
             budget: {
-                minAmount: input.budget.minAmount,
-                maxAmount: input.budget.maxAmount,
-                currency: (input.budget.currency || 'INR').trim().toUpperCase(),
-                notes: input.budget.notes?.trim() || undefined,
+                minAmount: budget.minAmount,
+                maxAmount: budget.maxAmount,
+                currency: (budget.currency || 'INR').trim().toUpperCase(),
+                notes: budget.notes?.trim() || undefined,
             },
-            expectedTimeline: input.expectedTimeline.trim(),
+            expectedTimeline,
             customerDisclosure: {
                 displayName: input.customerDisclosure?.displayName?.trim() || customer.name,
                 companyOrHousehold: input.customerDisclosure?.companyOrHousehold?.trim() || undefined,
@@ -123,6 +166,7 @@ export class ArchitectSelectionService {
             actorUserId: customerUserId,
             actorRole: customer.role,
             notes: `Sent project request ${created.referenceCode} to ${archCheck.account.name}`,
+            metadata: customerProjectId ? { customerProjectId } : undefined,
             occurredAt: now,
         });
         await this.notifications.create({
@@ -608,7 +652,7 @@ export class ArchitectSelectionService {
             throw new SelectionDomainError(`Offer v${offer.versionNumber} has expired and cannot be accepted.`, 409, 'OFFER_EXPIRED');
         }
         // Re-validate architect eligibility, expiry, policy, availability & project conflicts at confirmation time
-        await this.validateArchitectReadyForEngagement(syncedReq.architectUserId, syncedReq.tenantId, syncedReq.projectId, now);
+        const archCheck = await this.validateArchitectReadyForEngagement(syncedReq.architectUserId, syncedReq.tenantId, syncedReq.projectId, now);
         // Atomic conditional transition on offer to prevent concurrent duplicate acceptance
         const acceptedOffer = await this.offers.atomicTransitionStatus(offer.id, ['pending_customer_review'], {
             status: 'accepted',
@@ -617,143 +661,192 @@ export class ArchitectSelectionService {
         if (!acceptedOffer) {
             throw new SelectionDomainError('This engagement offer is no longer pending review or was already processed concurrently.', 409, 'CONCURRENT_ACCEPTANCE_CONFLICT');
         }
-        let createdEngagement = null;
-        try {
-            const existingProjectEngagement = await this.engagements.findActiveByProject(syncedReq.tenantId, syncedReq.projectId);
-            if (existingProjectEngagement) {
-                throw new SelectionDomainError('Project already has an active architect engagement.', 409, 'DUPLICATE_ACTIVE_ENGAGEMENT');
-            }
-            createdEngagement = await this.engagements.create({
-                engagementCode: buildReferenceCode('ENG'),
-                requestId: syncedReq.id,
-                offerId: acceptedOffer.id,
-                offerVersion: acceptedOffer.versionNumber,
-                tenantId: syncedReq.tenantId,
-                projectId: syncedReq.projectId,
-                customerUserId: syncedReq.customerUserId,
-                architectUserId: syncedReq.architectUserId,
-                projectName: syncedReq.projectName,
-                location: syncedReq.location,
-                propertyType: syncedReq.propertyType,
-                agreedScope: acceptedOffer.proposedServiceScope,
-                agreedFee: acceptedOffer.professionalFee,
-                agreedDeliverables: acceptedOffer.deliverables,
-                agreedTerms: acceptedOffer.engagementTerms,
-                estimatedDuration: acceptedOffer.estimatedDuration,
-                status: 'active',
-                confirmedAt: now,
-            });
-            await this.membershipControl.grantMembership({
-                tenantId: syncedReq.tenantId,
-                projectId: syncedReq.projectId,
-                subject: syncedReq.architectUserId,
-                permissions: ARCHITECT_PROJECT_PERMISSIONS,
-            });
-            await this.membershipControl.grantMembership({
-                tenantId: syncedReq.tenantId,
-                projectId: syncedReq.projectId,
-                subject: syncedReq.customerUserId,
-                permissions: CUSTOMER_PROJECT_PERMISSIONS,
-            });
+        return this.withArchitectCapacityLock(syncedReq.architectUserId, async () => {
+            let createdEngagement = null;
+            let architectMembershipGranted = false;
+            let customerMembershipGranted = false;
+            let requestLinked = false;
+            let customerHadPriorAccess = false;
             try {
-                const { CustomerProject } = await import('../../customer/domain/CustomerProject.js');
-                await CustomerProject.findByIdAndUpdate(syncedReq.projectId, {
-                    $set: {
-                        selectedArchitectId: syncedReq.architectUserId,
-                        currentPhase: 'design',
-                    },
-                });
-            }
-            catch {
-                // CustomerProject sync fallback
-            }
-            const updatedReq = (await this.requests.updateById(syncedReq.id, {
-                engagementId: createdEngagement.id,
-            })) ?? syncedReq;
-            await this.audits.record({
-                tenantId: syncedReq.tenantId,
-                projectId: syncedReq.projectId,
-                requestId: syncedReq.id,
-                offerId: acceptedOffer.id,
-                engagementId: createdEngagement.id,
-                action: 'offer_accepted',
-                actorUserId: customerUserId,
-                actorRole: customer.role,
-                notes: `Customer accepted engagement offer v${acceptedOffer.versionNumber}`,
-                occurredAt: now,
-            });
-            await this.audits.record({
-                tenantId: syncedReq.tenantId,
-                projectId: syncedReq.projectId,
-                requestId: syncedReq.id,
-                offerId: acceptedOffer.id,
-                engagementId: createdEngagement.id,
-                action: 'engagement_confirmed',
-                actorUserId: customerUserId,
-                actorRole: customer.role,
-                notes: `Mutual engagement ${createdEngagement.engagementCode} confirmed.`,
-                occurredAt: now,
-            });
-            await this.audits.record({
-                tenantId: syncedReq.tenantId,
-                projectId: syncedReq.projectId,
-                engagementId: createdEngagement.id,
-                action: 'membership_granted',
-                actorUserId: 'system',
-                actorRole: 'system',
-                metadata: {
-                    architectUserId: syncedReq.architectUserId,
+                const existingProjectEngagement = await this.engagements.findActiveByProject(syncedReq.tenantId, syncedReq.projectId);
+                if (existingProjectEngagement) {
+                    throw new SelectionDomainError('Project already has an active architect engagement.', 409, 'DUPLICATE_ACTIVE_ENGAGEMENT');
+                }
+                // Re-verify active capacity inside lock prior to creating engagement
+                await this.assertArchitectCapacityAvailable(syncedReq.architectUserId, archCheck.availability.maxConcurrentProjects);
+                createdEngagement = await this.engagements.create({
+                    engagementCode: buildReferenceCode('ENG'),
+                    requestId: syncedReq.id,
+                    offerId: acceptedOffer.id,
+                    offerVersion: acceptedOffer.versionNumber,
+                    tenantId: syncedReq.tenantId,
+                    projectId: syncedReq.projectId,
                     customerUserId: syncedReq.customerUserId,
-                    permissions: ARCHITECT_PROJECT_PERMISSIONS,
-                },
-                occurredAt: now,
-            });
-            await Promise.all([
-                this.notifications.create({
-                    recipientUserId: syncedReq.architectUserId,
-                    recipientRole: 'architect',
-                    type: 'ENGAGEMENT_CONFIRMED',
-                    title: `Engagement confirmed: ${syncedReq.projectName}`,
-                    message: `Customer accepted offer v${acceptedOffer.versionNumber}. Engagement ${createdEngagement.engagementCode} is now active and project access has been granted.`,
-                    metadata: {
-                        engagementId: createdEngagement.id,
-                        engagementCode: createdEngagement.engagementCode,
-                        projectId: syncedReq.projectId,
-                    },
-                }),
-                this.notifications.create({
-                    recipientUserId: syncedReq.customerUserId,
-                    recipientRole: 'client',
-                    type: 'ENGAGEMENT_CONFIRMED',
-                    title: `Architect assigned: ${syncedReq.projectName}`,
-                    message: `Your engagement ${createdEngagement.engagementCode} is confirmed.`,
-                    metadata: {
-                        engagementId: createdEngagement.id,
-                        engagementCode: createdEngagement.engagementCode,
-                        projectId: syncedReq.projectId,
-                    },
-                }),
-            ]);
-            const detail = await this.buildRequestDetailView(updatedReq, customerUserId, 'client');
-            return { engagement: createdEngagement, detail };
-        }
-        catch (err) {
-            // Safe compensating rollback if engagement creation or membership grant failed
-            if (createdEngagement) {
-                await this.membershipControl
-                    .revokeMembership({
+                    architectUserId: syncedReq.architectUserId,
+                    projectName: syncedReq.projectName,
+                    location: syncedReq.location,
+                    propertyType: syncedReq.propertyType,
+                    agreedScope: acceptedOffer.proposedServiceScope,
+                    agreedFee: acceptedOffer.professionalFee,
+                    agreedDeliverables: acceptedOffer.deliverables,
+                    agreedTerms: acceptedOffer.engagementTerms,
+                    estimatedDuration: acceptedOffer.estimatedDuration,
+                    status: 'active',
+                    confirmedAt: now,
+                });
+                // Post-insert deterministic slot guard protects across concurrent / multi-instance races
+                await this.enforcePostCreateCapacitySlot(syncedReq.architectUserId, createdEngagement.id, archCheck.availability.maxConcurrentProjects);
+                customerHadPriorAccess = await this.membershipControl.hasActivePermission({
+                    tenantId: syncedReq.tenantId,
+                    projectId: syncedReq.projectId,
+                    subject: syncedReq.customerUserId,
+                    permission: 'project:read',
+                });
+                await this.membershipControl.grantMembership({
                     tenantId: syncedReq.tenantId,
                     projectId: syncedReq.projectId,
                     subject: syncedReq.architectUserId,
+                    permissions: ARCHITECT_PROJECT_PERMISSIONS,
+                });
+                architectMembershipGranted = true;
+                await this.membershipControl.grantMembership({
+                    tenantId: syncedReq.tenantId,
+                    projectId: syncedReq.projectId,
+                    subject: syncedReq.customerUserId,
+                    permissions: CUSTOMER_PROJECT_PERMISSIONS,
+                });
+                customerMembershipGranted = true;
+                const updatedReq = await this.requests.updateById(syncedReq.id, {
+                    engagementId: createdEngagement.id,
+                });
+                requestLinked = Boolean(updatedReq);
+                await this.audits.record({
+                    tenantId: syncedReq.tenantId,
+                    projectId: syncedReq.projectId,
+                    requestId: syncedReq.id,
+                    offerId: acceptedOffer.id,
+                    engagementId: createdEngagement.id,
+                    action: 'offer_accepted',
+                    actorUserId: customerUserId,
+                    actorRole: customer.role,
+                    notes: `Customer accepted engagement offer v${acceptedOffer.versionNumber}`,
+                    occurredAt: now,
+                });
+                await this.audits.record({
+                    tenantId: syncedReq.tenantId,
+                    projectId: syncedReq.projectId,
+                    requestId: syncedReq.id,
+                    offerId: acceptedOffer.id,
+                    engagementId: createdEngagement.id,
+                    action: 'engagement_confirmed',
+                    actorUserId: customerUserId,
+                    actorRole: customer.role,
+                    notes: `Mutual engagement ${createdEngagement.engagementCode} confirmed.`,
+                    occurredAt: now,
+                });
+                await this.audits.record({
+                    tenantId: syncedReq.tenantId,
+                    projectId: syncedReq.projectId,
+                    engagementId: createdEngagement.id,
+                    action: 'membership_granted',
+                    actorUserId: 'system',
+                    actorRole: 'system',
+                    metadata: {
+                        architectUserId: syncedReq.architectUserId,
+                        customerUserId: syncedReq.customerUserId,
+                        permissions: ARCHITECT_PROJECT_PERMISSIONS,
+                    },
+                    occurredAt: now,
+                });
+                await Promise.all([
+                    this.notifications.create({
+                        recipientUserId: syncedReq.architectUserId,
+                        recipientRole: 'architect',
+                        type: 'ENGAGEMENT_CONFIRMED',
+                        title: `Engagement confirmed: ${syncedReq.projectName}`,
+                        message: `Customer accepted offer v${acceptedOffer.versionNumber}. Engagement ${createdEngagement.engagementCode} is now active and project access has been granted.`,
+                        metadata: {
+                            engagementId: createdEngagement.id,
+                            engagementCode: createdEngagement.engagementCode,
+                            projectId: syncedReq.projectId,
+                        },
+                    }),
+                    this.notifications.create({
+                        recipientUserId: syncedReq.customerUserId,
+                        recipientRole: 'client',
+                        type: 'ENGAGEMENT_CONFIRMED',
+                        title: `Architect assigned: ${syncedReq.projectName}`,
+                        message: `Your engagement ${createdEngagement.engagementCode} is confirmed.`,
+                        metadata: {
+                            engagementId: createdEngagement.id,
+                            engagementCode: createdEngagement.engagementCode,
+                            projectId: syncedReq.projectId,
+                        },
+                    }),
+                ]);
+                if (this.canonicalIntegration) {
+                    await this.canonicalIntegration
+                        .syncSelectedArchitect({
+                        tenantId: syncedReq.tenantId,
+                        projectId: syncedReq.projectId,
+                        architectUserId: syncedReq.architectUserId,
+                    })
+                        .catch(() => false);
+                }
+                const detail = await this.buildRequestDetailView(updatedReq ?? syncedReq, customerUserId, 'client');
+                return { engagement: createdEngagement, detail };
+            }
+            catch (err) {
+                // Airtight compensating rollback if engagement creation, capacity check, or membership grant failed
+                if (requestLinked) {
+                    await this.requests
+                        .updateById(syncedReq.id, { engagementId: undefined })
+                        .catch(() => undefined);
+                }
+                if (customerMembershipGranted && !customerHadPriorAccess) {
+                    await this.membershipControl
+                        .removeMembership({
+                        tenantId: syncedReq.tenantId,
+                        projectId: syncedReq.projectId,
+                        subject: syncedReq.customerUserId,
+                    })
+                        .catch(() => undefined);
+                }
+                if (architectMembershipGranted || createdEngagement) {
+                    await this.membershipControl
+                        .removeMembership({
+                        tenantId: syncedReq.tenantId,
+                        projectId: syncedReq.projectId,
+                        subject: syncedReq.architectUserId,
+                    })
+                        .catch(() => undefined);
+                }
+                if (createdEngagement) {
+                    await this.engagements.deleteById(createdEngagement.id).catch(() => undefined);
+                }
+                await this.offers
+                    .updateById(acceptedOffer.id, {
+                    status: 'pending_customer_review',
+                    respondedAt: undefined,
                 })
                     .catch(() => undefined);
-                await this.engagements.deleteById(createdEngagement.id).catch(() => undefined);
+                await this.audits
+                    .record({
+                    tenantId: syncedReq.tenantId,
+                    projectId: syncedReq.projectId,
+                    requestId: syncedReq.id,
+                    offerId: acceptedOffer.id,
+                    action: 'engagement_confirmation_rolled_back',
+                    actorUserId: 'system',
+                    actorRole: 'system',
+                    reason: err instanceof Error ? err.message : 'Engagement confirmation rolled back',
+                    notes: 'Compensating rollback restored offer to pending_customer_review and ensured no engagement or unauthorized membership remained.',
+                    occurredAt: now,
+                })
+                    .catch(() => undefined);
+                throw err;
             }
-            await this.offers
-                .updateById(acceptedOffer.id, { status: 'pending_customer_review', respondedAt: undefined })
-                .catch(() => undefined);
-            throw err;
-        }
+        });
     }
     // ---- Engagements ("My Projects" & Customer Engagements) ----
     async listArchitectEngagements(architectUserId, status) {
@@ -925,12 +1018,19 @@ export class ArchitectSelectionService {
                 newEngagement: null,
             };
         }
-        // Approval path: validate replacement architect BEFORE mutating state if specified
-        if (repReq.requestType === 'replacement' && repReq.proposedReplacementArchitectUserId) {
+        // Approval path: validate proposed replacement architect BEFORE mutating state
+        const hasProposedReplacement = repReq.requestType === 'replacement' && Boolean(repReq.proposedReplacementArchitectUserId);
+        if (hasProposedReplacement && repReq.proposedReplacementArchitectUserId) {
             await this.validateArchitectReadyForEngagement(repReq.proposedReplacementArchitectUserId, undefined, undefined, now);
         }
+        // Admin approval NEVER directly activates the replacement architect or grants membership.
+        // When a replacement architect is proposed, status transitions to awaiting_architect_acceptance
+        // so the replacement architect must explicitly review & accept engagement terms first.
+        const nextRepStatus = hasProposedReplacement
+            ? 'awaiting_architect_acceptance'
+            : 'approved';
         const approvedReq = await this.replacements.atomicTransitionDecision(repReq.id, 'pending_admin_review', {
-            status: 'approved',
+            status: nextRepStatus,
             reviewedByUserId: adminUserId,
             reviewerName: adminAccount?.name ?? 'Administrator',
             reviewNotes: input.notes?.trim() || 'Approved under platform governance policy.',
@@ -939,7 +1039,7 @@ export class ArchitectSelectionService {
         if (!approvedReq) {
             throw new SelectionDomainError('Replacement request was already decided.', 409, 'INVALID_REPLACEMENT_STATE');
         }
-        // Revoke superseded architect membership
+        // Revoke superseded architect membership immediately
         await this.membershipControl.revokeMembership({
             tenantId: engagement.tenantId,
             projectId: engagement.projectId,
@@ -952,36 +1052,6 @@ export class ArchitectSelectionService {
             terminationOrReplacementReason: repReq.reason,
             closedBy: adminUserId,
         })) ?? engagement;
-        let newEngagement = null;
-        if (repReq.requestType === 'replacement' && repReq.proposedReplacementArchitectUserId) {
-            newEngagement = await this.engagements.create({
-                engagementCode: buildReferenceCode('ENG'),
-                requestId: engagement.requestId,
-                offerId: engagement.offerId,
-                offerVersion: engagement.offerVersion,
-                tenantId: engagement.tenantId,
-                projectId: engagement.projectId,
-                customerUserId: engagement.customerUserId,
-                architectUserId: repReq.proposedReplacementArchitectUserId,
-                projectName: engagement.projectName,
-                location: engagement.location,
-                propertyType: engagement.propertyType,
-                agreedScope: engagement.agreedScope,
-                agreedFee: engagement.agreedFee,
-                agreedDeliverables: engagement.agreedDeliverables,
-                agreedTerms: engagement.agreedTerms,
-                estimatedDuration: engagement.estimatedDuration,
-                status: 'active',
-                confirmedAt: now,
-            });
-            await this.membershipControl.grantMembership({
-                tenantId: engagement.tenantId,
-                projectId: engagement.projectId,
-                subject: repReq.proposedReplacementArchitectUserId,
-                permissions: ARCHITECT_PROJECT_PERMISSIONS,
-            });
-            await this.engagements.atomicTransitionStatus(supersededEngagement.id, [targetStatus], { replacedByEngagementId: newEngagement.id });
-        }
         await this.audits.record({
             tenantId: engagement.tenantId,
             projectId: engagement.projectId,
@@ -996,17 +1066,19 @@ export class ArchitectSelectionService {
         await this.audits.record({
             tenantId: engagement.tenantId,
             projectId: engagement.projectId,
-            engagementId: newEngagement?.id ?? engagement.id,
+            engagementId: engagement.id,
             replacementRequestId: repReq.id,
-            action: 'replacement_approved',
+            action: hasProposedReplacement
+                ? 'replacement_awaiting_architect_acceptance'
+                : 'replacement_approved',
             actorUserId: adminUserId,
             actorRole: adminRole,
             reason: repReq.reason,
             notes: approvedReq.reviewNotes,
             metadata: {
                 previousArchitectUserId: engagement.architectUserId,
-                newArchitectUserId: repReq.proposedReplacementArchitectUserId,
-                resultingEngagementId: newEngagement?.id,
+                proposedReplacementArchitectUserId: repReq.proposedReplacementArchitectUserId,
+                awaitingArchitectMutualAcceptance: hasProposedReplacement,
             },
             occurredAt: now,
         });
@@ -1024,29 +1096,460 @@ export class ArchitectSelectionService {
                 recipientRole: 'client',
                 type: 'REPLACEMENT_APPROVED',
                 title: `Architect ${repReq.requestType} approved: ${engagement.projectName}`,
-                message: newEngagement
-                    ? `Replacement approved. New engagement ${newEngagement.engagementCode} is now active.`
-                    : `Engagement termination approved for ${engagement.engagementCode}.`,
+                message: hasProposedReplacement
+                    ? `Governance transition approved for ${engagement.engagementCode}. Awaiting explicit acceptance of engagement terms by the replacement architect before final assignment.`
+                    : repReq.requestType === 'replacement'
+                        ? `Architect replacement approved for ${engagement.engagementCode}. You may now select another eligible verified architect.`
+                        : `Engagement termination approved for ${engagement.engagementCode}.`,
                 metadata: {
                     engagementId: engagement.id,
-                    resultingEngagementId: newEngagement?.id,
+                    replacementRequestId: repReq.id,
+                    status: nextRepStatus,
                 },
             }),
         ]);
-        if (newEngagement) {
+        if (hasProposedReplacement && repReq.proposedReplacementArchitectUserId) {
             await this.notifications.create({
-                recipientUserId: newEngagement.architectUserId,
+                recipientUserId: repReq.proposedReplacementArchitectUserId,
                 recipientRole: 'architect',
-                type: 'ENGAGEMENT_CONFIRMED',
-                title: `Assigned as replacement architect: ${newEngagement.projectName}`,
-                message: `You have been assigned to ${newEngagement.engagementCode} following approved replacement governance.`,
-                metadata: { engagementId: newEngagement.id },
+                type: 'REPLACEMENT_ASSIGNMENT_INVITATION',
+                title: `Replacement engagement invitation: ${engagement.projectName}`,
+                message: `Administrator approved replacement governance for ${engagement.engagementCode}. Review the engagement scope, fee, deliverables, and terms in My Projects and explicitly accept or decline before activation.`,
+                metadata: {
+                    replacementRequestId: repReq.id,
+                    engagementId: engagement.id,
+                    projectId: engagement.projectId,
+                },
             });
         }
         return {
             replacementRequest: approvedReq,
             supersededEngagement,
-            newEngagement,
+            newEngagement: null,
+        };
+    }
+    async listReplacementAssignmentsForArchitect(architectUserId, status) {
+        await this.requireArchitectAccount(architectUserId);
+        const items = await this.replacements.listByProposedReplacementArchitect(architectUserId, status);
+        const views = [];
+        for (const rep of items) {
+            const [supersededEngagement, projectRequest] = await Promise.all([
+                this.engagements.findById(rep.engagementId),
+                this.requests.findById((await this.engagements.findById(rep.engagementId))?.requestId ?? ''),
+            ]);
+            if (!supersededEngagement)
+                continue;
+            views.push({
+                replacementRequest: rep,
+                supersededEngagement,
+                projectRequest,
+                customerSummary: projectRequest
+                    ? {
+                        id: projectRequest.customerUserId,
+                        displayName: projectRequest.customerDisclosure.displayName,
+                        companyOrHousehold: projectRequest.customerDisclosure.companyOrHousehold,
+                    }
+                    : undefined,
+            });
+        }
+        return views;
+    }
+    async acceptReplacementAssignment(architectUserId, replacementRequestId, input, now = new Date()) {
+        await this.requireArchitectAccount(architectUserId);
+        const repReq = await this.replacements.findById(replacementRequestId);
+        if (!repReq) {
+            throw new SelectionDomainError('Replacement assignment invitation not found.', 404, 'REPLACEMENT_REQUEST_NOT_FOUND');
+        }
+        if (repReq.proposedReplacementArchitectUserId !== architectUserId) {
+            throw new SelectionDomainError('Forbidden: you are not the designated replacement architect for this engagement.', 403, 'FORBIDDEN_REPLACEMENT_ACTION');
+        }
+        if (repReq.status !== 'awaiting_architect_acceptance') {
+            throw new SelectionDomainError(`Replacement assignment cannot be accepted from status "${repReq.status}".`, 409, 'INVALID_REPLACEMENT_STATE');
+        }
+        if (input.acceptedTermsConfirmed !== true) {
+            throw new SelectionDomainError('Replacement architect must explicitly confirm acceptance of the engagement terms before activation.', 400, 'TERMS_ACCEPTANCE_REQUIRED');
+        }
+        const supersededEngagement = await this.engagements.findById(repReq.engagementId);
+        if (!supersededEngagement) {
+            throw new SelectionDomainError('Superseded engagement not found.', 404, 'ENGAGEMENT_NOT_FOUND');
+        }
+        // Re-validate eligibility, non-expired credentials, availability & capacity before acceptance
+        const archCheck = await this.validateArchitectReadyForEngagement(architectUserId, supersededEngagement.tenantId, supersededEngagement.projectId, now);
+        const transitionedRep = await this.replacements.atomicTransitionDecision(repReq.id, 'awaiting_architect_acceptance', {
+            status: 'approved',
+            replacementAcceptedAt: now,
+            replacementAcceptanceNotes: input.notes?.trim() || 'Replacement architect explicitly accepted engagement terms.',
+        });
+        if (!transitionedRep) {
+            throw new SelectionDomainError('Replacement assignment was already processed concurrently.', 409, 'CONCURRENT_ACCEPTANCE_CONFLICT');
+        }
+        return this.withArchitectCapacityLock(architectUserId, async () => {
+            let newEngagement = null;
+            let architectMembershipGranted = false;
+            let supersededLinked = false;
+            let requestUpdated = false;
+            try {
+                const existingProjectEngagement = await this.engagements.findActiveByProject(supersededEngagement.tenantId, supersededEngagement.projectId);
+                if (existingProjectEngagement) {
+                    throw new SelectionDomainError('Project already has an active architect engagement.', 409, 'DUPLICATE_ACTIVE_ENGAGEMENT');
+                }
+                await this.assertArchitectCapacityAvailable(architectUserId, archCheck.availability.maxConcurrentProjects);
+                newEngagement = await this.engagements.create({
+                    engagementCode: buildReferenceCode('ENG'),
+                    requestId: supersededEngagement.requestId,
+                    offerId: supersededEngagement.offerId,
+                    offerVersion: supersededEngagement.offerVersion,
+                    tenantId: supersededEngagement.tenantId,
+                    projectId: supersededEngagement.projectId,
+                    customerUserId: supersededEngagement.customerUserId,
+                    architectUserId,
+                    projectName: supersededEngagement.projectName,
+                    location: supersededEngagement.location,
+                    propertyType: supersededEngagement.propertyType,
+                    agreedScope: supersededEngagement.agreedScope,
+                    agreedFee: supersededEngagement.agreedFee,
+                    agreedDeliverables: supersededEngagement.agreedDeliverables,
+                    agreedTerms: supersededEngagement.agreedTerms,
+                    estimatedDuration: supersededEngagement.estimatedDuration,
+                    status: 'active',
+                    confirmedAt: now,
+                });
+                await this.enforcePostCreateCapacitySlot(architectUserId, newEngagement.id, archCheck.availability.maxConcurrentProjects);
+                await this.membershipControl.grantMembership({
+                    tenantId: supersededEngagement.tenantId,
+                    projectId: supersededEngagement.projectId,
+                    subject: architectUserId,
+                    permissions: ARCHITECT_PROJECT_PERMISSIONS,
+                });
+                architectMembershipGranted = true;
+                await this.membershipControl.grantMembership({
+                    tenantId: supersededEngagement.tenantId,
+                    projectId: supersededEngagement.projectId,
+                    subject: supersededEngagement.customerUserId,
+                    permissions: CUSTOMER_PROJECT_PERMISSIONS,
+                });
+                const updatedRep = (await this.replacements.updateById(repReq.id, {
+                    resultingEngagementId: newEngagement.id,
+                })) ?? transitionedRep;
+                const linkedSuperseded = await this.engagements.atomicTransitionStatus(supersededEngagement.id, ['replaced'], { replacedByEngagementId: newEngagement.id });
+                supersededLinked = Boolean(linkedSuperseded);
+                const updatedReq = await this.requests.updateById(supersededEngagement.requestId, {
+                    engagementId: newEngagement.id,
+                });
+                requestUpdated = Boolean(updatedReq);
+                await this.audits.record({
+                    tenantId: supersededEngagement.tenantId,
+                    projectId: supersededEngagement.projectId,
+                    requestId: supersededEngagement.requestId,
+                    engagementId: newEngagement.id,
+                    replacementRequestId: repReq.id,
+                    action: 'replacement_architect_accepted',
+                    actorUserId: architectUserId,
+                    actorRole: 'architect',
+                    notes: updatedRep.replacementAcceptanceNotes,
+                    occurredAt: now,
+                });
+                await this.audits.record({
+                    tenantId: supersededEngagement.tenantId,
+                    projectId: supersededEngagement.projectId,
+                    engagementId: newEngagement.id,
+                    replacementRequestId: repReq.id,
+                    action: 'membership_granted',
+                    actorUserId: 'system',
+                    actorRole: 'system',
+                    metadata: {
+                        architectUserId,
+                        permissions: ARCHITECT_PROJECT_PERMISSIONS,
+                        viaReplacementRequestId: repReq.id,
+                    },
+                    occurredAt: now,
+                });
+                await Promise.all([
+                    this.notifications.create({
+                        recipientUserId: supersededEngagement.customerUserId,
+                        recipientRole: 'client',
+                        type: 'REPLACEMENT_ARCHITECT_ACCEPTED',
+                        title: `Replacement architect accepted terms: ${newEngagement.projectName}`,
+                        message: `Replacement architect explicitly accepted the engagement terms. New engagement ${newEngagement.engagementCode} is now active.`,
+                        metadata: {
+                            engagementId: newEngagement.id,
+                            engagementCode: newEngagement.engagementCode,
+                            replacementRequestId: repReq.id,
+                        },
+                    }),
+                    this.notifications.create({
+                        recipientUserId: architectUserId,
+                        recipientRole: 'architect',
+                        type: 'ENGAGEMENT_CONFIRMED',
+                        title: `Replacement engagement active: ${newEngagement.projectName}`,
+                        message: `You accepted terms for ${newEngagement.engagementCode}. Project RBAC access has been granted.`,
+                        metadata: {
+                            engagementId: newEngagement.id,
+                            engagementCode: newEngagement.engagementCode,
+                            projectId: newEngagement.projectId,
+                        },
+                    }),
+                ]);
+                if (this.canonicalIntegration) {
+                    await this.canonicalIntegration
+                        .syncSelectedArchitect({
+                        tenantId: supersededEngagement.tenantId,
+                        projectId: supersededEngagement.projectId,
+                        architectUserId,
+                    })
+                        .catch(() => false);
+                }
+                const detail = await this.buildEngagementDetailView(newEngagement);
+                return {
+                    replacementRequest: updatedRep,
+                    engagement: newEngagement,
+                    detail,
+                };
+            }
+            catch (err) {
+                if (requestUpdated) {
+                    await this.requests
+                        .updateById(supersededEngagement.requestId, {
+                        engagementId: supersededEngagement.id,
+                    })
+                        .catch(() => undefined);
+                }
+                if (supersededLinked) {
+                    await this.engagements
+                        .atomicTransitionStatus(supersededEngagement.id, ['replaced'], {
+                        replacedByEngagementId: undefined,
+                    })
+                        .catch(() => undefined);
+                }
+                if (architectMembershipGranted || newEngagement) {
+                    await this.membershipControl
+                        .removeMembership({
+                        tenantId: supersededEngagement.tenantId,
+                        projectId: supersededEngagement.projectId,
+                        subject: architectUserId,
+                    })
+                        .catch(() => undefined);
+                }
+                if (newEngagement) {
+                    await this.engagements.deleteById(newEngagement.id).catch(() => undefined);
+                }
+                await this.replacements
+                    .updateById(repReq.id, {
+                    status: 'awaiting_architect_acceptance',
+                    resultingEngagementId: undefined,
+                    replacementAcceptedAt: undefined,
+                    replacementAcceptanceNotes: undefined,
+                })
+                    .catch(() => undefined);
+                await this.audits
+                    .record({
+                    tenantId: supersededEngagement.tenantId,
+                    projectId: supersededEngagement.projectId,
+                    engagementId: supersededEngagement.id,
+                    replacementRequestId: repReq.id,
+                    action: 'engagement_confirmation_rolled_back',
+                    actorUserId: 'system',
+                    actorRole: 'system',
+                    reason: err instanceof Error ? err.message : 'Replacement acceptance rolled back',
+                    occurredAt: now,
+                })
+                    .catch(() => undefined);
+                throw err;
+            }
+        });
+    }
+    async declineReplacementAssignment(architectUserId, replacementRequestId, reason, now = new Date()) {
+        await this.requireArchitectAccount(architectUserId);
+        const trimmedReason = reason?.trim();
+        if (!trimmedReason || trimmedReason.length < 5) {
+            throw new SelectionDomainError('A mandatory reason of at least 5 characters is required when declining a replacement assignment.', 400, 'DECLINE_REASON_REQUIRED');
+        }
+        const repReq = await this.replacements.findById(replacementRequestId);
+        if (!repReq) {
+            throw new SelectionDomainError('Replacement assignment invitation not found.', 404, 'REPLACEMENT_REQUEST_NOT_FOUND');
+        }
+        if (repReq.proposedReplacementArchitectUserId !== architectUserId) {
+            throw new SelectionDomainError('Forbidden: you are not the designated replacement architect for this engagement.', 403, 'FORBIDDEN_REPLACEMENT_ACTION');
+        }
+        const declinedRep = await this.replacements.atomicTransitionDecision(repReq.id, 'awaiting_architect_acceptance', {
+            status: 'architect_declined',
+            replacementDeclinedAt: now,
+            replacementDeclineReason: trimmedReason,
+        });
+        if (!declinedRep) {
+            throw new SelectionDomainError(`Replacement assignment cannot be declined from status "${repReq.status}".`, 409, 'INVALID_REPLACEMENT_STATE');
+        }
+        const engagement = await this.engagements.findById(repReq.engagementId);
+        await this.audits.record({
+            tenantId: repReq.tenantId,
+            projectId: repReq.projectId,
+            engagementId: repReq.engagementId,
+            replacementRequestId: repReq.id,
+            action: 'replacement_architect_declined',
+            actorUserId: architectUserId,
+            actorRole: 'architect',
+            reason: trimmedReason,
+            occurredAt: now,
+        });
+        if (engagement) {
+            await this.notifications.create({
+                recipientUserId: engagement.customerUserId,
+                recipientRole: 'client',
+                type: 'REPLACEMENT_ARCHITECT_DECLINED',
+                title: `Replacement architect declined: ${engagement.projectName}`,
+                message: `The proposed replacement architect declined the assignment for ${engagement.engagementCode}. Reason: ${trimmedReason}. You may submit a new project request to another verified architect.`,
+                metadata: {
+                    engagementId: engagement.id,
+                    replacementRequestId: repReq.id,
+                    reason: trimmedReason,
+                },
+            });
+        }
+        return declinedRep;
+    }
+    // ---- Customer Clarification Loop & Temporary Brief Reconciliation ----
+    async reconcileTemporaryBriefToCanonical(customerUserId, requestId, customerProjectId, now = new Date()) {
+        const customer = await this.requireActiveCustomer(customerUserId);
+        const req = await this.requireRequest(requestId);
+        if (req.customerUserId !== customerUserId) {
+            throw new SelectionDomainError('Forbidden: only the owning customer can reconcile this project brief.', 403, 'FORBIDDEN_REQUEST_ACCESS');
+        }
+        if (!this.canonicalIntegration) {
+            throw new SelectionDomainError('Canonical project integration is unavailable.', 503, 'R01_PROJECT_REQUIREMENTS_UNAVAILABLE');
+        }
+        const binding = await this.canonicalIntegration.bindOrResolveProjectScope({
+            customerUserId,
+            customerProjectId: customerProjectId.trim(),
+            preferredTenantId: req.tenantId,
+            preferredProjectId: req.projectId,
+        });
+        const updated = (await this.requests.updateById(req.id, {
+            customerProjectId: binding.customerProjectId,
+        })) ?? req;
+        const activeEngagement = await this.engagements.findActiveByProject(req.tenantId, req.projectId);
+        if (activeEngagement) {
+            await this.canonicalIntegration
+                .syncSelectedArchitect({
+                tenantId: req.tenantId,
+                projectId: req.projectId,
+                architectUserId: activeEngagement.architectUserId,
+            })
+                .catch(() => false);
+        }
+        await this.audits.record({
+            tenantId: req.tenantId,
+            projectId: req.projectId,
+            requestId: req.id,
+            engagementId: activeEngagement?.id,
+            action: 'brief_scope_reconciled',
+            actorUserId: customerUserId,
+            actorRole: customer.role,
+            notes: `Reconciled CP4 request ${req.referenceCode} to canonical R01 CustomerProject ${binding.customerProjectId} while preserving scope (${req.tenantId}, ${req.projectId}).`,
+            metadata: {
+                customerProjectId: binding.customerProjectId,
+            },
+            occurredAt: now,
+        });
+        return this.buildRequestDetailView(updated, customerUserId, 'client');
+    }
+    async listCustomerEngagementObservations(customerUserId, engagementId) {
+        await this.requireActiveCustomer(customerUserId);
+        const engagement = await this.engagements.findById(engagementId);
+        if (!engagement) {
+            throw new SelectionDomainError('Engagement not found.', 404, 'ENGAGEMENT_NOT_FOUND');
+        }
+        if (engagement.customerUserId !== customerUserId) {
+            throw new SelectionDomainError('Forbidden: you do not own this engagement.', 403, 'FORBIDDEN_CUSTOMER_ACTION');
+        }
+        if (!this.observationsRepo) {
+            return { engagement, observations: [] };
+        }
+        const observations = await this.observationsRepo.listByProject(engagement.tenantId, engagement.projectId);
+        return { engagement, observations };
+    }
+    async respondToRequirementsClarification(customerUserId, engagementId, input, now = new Date()) {
+        const customer = await this.requireActiveCustomer(customerUserId);
+        const engagement = await this.engagements.findById(engagementId);
+        if (!engagement) {
+            throw new SelectionDomainError('Engagement not found.', 404, 'ENGAGEMENT_NOT_FOUND');
+        }
+        if (engagement.customerUserId !== customerUserId) {
+            throw new SelectionDomainError('Forbidden: you do not own this engagement.', 403, 'FORBIDDEN_CUSTOMER_ACTION');
+        }
+        if (engagement.status !== 'active') {
+            throw new SelectionDomainError(`Cannot submit requirements clarifications for engagement in status "${engagement.status}".`, 409, 'ENGAGEMENT_NOT_ACTIVE');
+        }
+        if (!this.canonicalIntegration) {
+            throw new SelectionDomainError('Canonical project integration is unavailable.', 503, 'R01_PROJECT_REQUIREMENTS_UNAVAILABLE');
+        }
+        let targetObs = null;
+        if (input.observationId?.trim()) {
+            if (!this.observationsRepo) {
+                throw new SelectionDomainError('Observations store is unavailable.', 500, 'INTERNAL_ERROR');
+            }
+            targetObs = await this.observationsRepo.findById(input.observationId.trim());
+            if (!targetObs ||
+                targetObs.tenantId !== engagement.tenantId ||
+                targetObs.projectId !== engagement.projectId) {
+                throw new SelectionDomainError('Requirements review observation not found for this engagement.', 404, 'OBSERVATION_NOT_FOUND');
+            }
+        }
+        const clarification = await this.canonicalIntegration.recordCustomerClarificationAndRevision({
+            tenantId: engagement.tenantId,
+            projectId: engagement.projectId,
+            customerUserId,
+            observationId: targetObs?.id,
+            message: input.message,
+            revisions: input.revisions,
+        });
+        let updatedObservation = null;
+        if (targetObs && this.observationsRepo) {
+            updatedObservation = await this.observationsRepo.markCustomerResponded(targetObs.id, now);
+        }
+        await this.audits.record({
+            tenantId: engagement.tenantId,
+            projectId: engagement.projectId,
+            engagementId: engagement.id,
+            action: 'requirements_clarification_responded',
+            actorUserId: customerUserId,
+            actorRole: customer.role,
+            notes: clarification.revisedFields.length > 0
+                ? `Customer responded to clarification and updated brief v${clarification.briefVersionAtResponse} -> v${clarification.resultingBriefVersion} (${clarification.revisedFields.join(', ')})`
+                : `Customer responded to clarification on brief v${clarification.briefVersionAtResponse}`,
+            metadata: {
+                responseId: clarification.responseId,
+                observationId: targetObs?.id,
+                briefId: clarification.briefId,
+                briefVersionAtResponse: clarification.briefVersionAtResponse,
+                resultingBriefVersion: clarification.resultingBriefVersion,
+                revisedFields: clarification.revisedFields,
+            },
+            occurredAt: now,
+        });
+        await this.notifications.create({
+            recipientUserId: engagement.architectUserId,
+            recipientRole: 'architect',
+            type: 'REQUIREMENTS_CLARIFICATION_RESPONDED',
+            title: `Customer responded to clarification: ${clarification.projectName}`,
+            message: clarification.revisedFields.length > 0
+                ? `Customer updated brief to v${clarification.resultingBriefVersion} (${clarification.revisedFields.join(', ')}): ${input.message.trim()}`
+                : `Customer responded on requirements v${clarification.briefVersionAtResponse}: ${input.message.trim()}`,
+            metadata: {
+                tenantId: engagement.tenantId,
+                projectId: engagement.projectId,
+                engagementId: engagement.id,
+                observationId: targetObs?.id,
+                responseId: clarification.responseId,
+                resultingBriefVersion: clarification.resultingBriefVersion,
+            },
+        });
+        const observations = this.observationsRepo
+            ? await this.observationsRepo.listByProject(engagement.tenantId, engagement.projectId)
+            : [];
+        return {
+            clarification,
+            observation: updatedObservation,
+            observations,
         };
     }
     // ---- Notifications ----
@@ -1125,6 +1628,42 @@ export class ArchitectSelectionService {
             }
         }
         return check;
+    }
+    async withArchitectCapacityLock(architectUserId, work) {
+        const previous = this.architectCapacityLocks.get(architectUserId) ?? Promise.resolve();
+        let release;
+        const current = new Promise((resolve) => {
+            release = resolve;
+        });
+        const chained = previous.then(() => current);
+        this.architectCapacityLocks.set(architectUserId, chained);
+        await previous;
+        try {
+            return await work();
+        }
+        finally {
+            release();
+            if (this.architectCapacityLocks.get(architectUserId) === chained) {
+                this.architectCapacityLocks.delete(architectUserId);
+            }
+        }
+    }
+    async assertArchitectCapacityAvailable(architectUserId, maxConcurrentProjects) {
+        if (maxConcurrentProjects === undefined || maxConcurrentProjects < 0)
+            return;
+        const activeCount = await this.engagements.countActiveByArchitect(architectUserId);
+        if (activeCount >= maxConcurrentProjects) {
+            throw new SelectionDomainError(`Architect has reached maximum concurrent project capacity (${maxConcurrentProjects}).`, 409, 'CAPACITY_LIMIT_EXCEEDED');
+        }
+    }
+    async enforcePostCreateCapacitySlot(architectUserId, engagementId, maxConcurrentProjects) {
+        if (maxConcurrentProjects === undefined || maxConcurrentProjects < 0)
+            return;
+        const ordered = await this.engagements.listActiveByArchitectOrdered(architectUserId);
+        const slotIndex = ordered.findIndex((e) => e.id === engagementId);
+        if (slotIndex === -1 || slotIndex >= maxConcurrentProjects) {
+            throw new SelectionDomainError(`Architect has reached maximum concurrent project capacity (${maxConcurrentProjects}).`, 409, 'CAPACITY_LIMIT_EXCEEDED');
+        }
     }
     async requireRequest(requestId) {
         const req = await this.requests.findById(requestId);

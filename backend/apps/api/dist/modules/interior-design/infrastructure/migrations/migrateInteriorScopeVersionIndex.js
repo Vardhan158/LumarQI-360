@@ -9,7 +9,8 @@ export async function migrateInteriorScopeVersionIndex() {
         await InteriorScopeModel.createCollection();
     }
     catch (err) {
-        if (err?.code !== 48 && err?.codeName !== 'NamespaceExists')
+        const mongoErr = err;
+        if (mongoErr?.code !== 48 && mongoErr?.codeName !== 'NamespaceExists')
             throw err;
     }
     const duplicates = await InteriorScopeModel.aggregate([

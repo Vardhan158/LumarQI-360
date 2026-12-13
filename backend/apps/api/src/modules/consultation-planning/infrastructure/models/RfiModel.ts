@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Document } from 'mongoose';
-import type { RfiStatus } from '../../domain/types.js';
+import type { RfiStatus } from '../../domain/r01DrawingTypes.js';
 
 export interface RfiDocument extends Document {
   projectId: string;

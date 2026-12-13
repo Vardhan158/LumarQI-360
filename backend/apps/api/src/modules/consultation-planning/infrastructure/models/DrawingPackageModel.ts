@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Document } from 'mongoose';
-import type { DrawingCategory, DrawingStatus, DrawingFileAttachment, ProfessionalSignoffRecord } from '../../domain/types.js';
+import type { DrawingCategory, DrawingStatus, DrawingFileAttachment, ProfessionalSignoffRecord } from '../../domain/r01DrawingTypes.js';
 
 export interface DrawingPackageDocument extends Document {
   tenantId: string;

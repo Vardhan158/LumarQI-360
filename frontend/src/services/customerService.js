@@ -1,234 +1,374 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1';
+import { apiFetch, fetchApiBlob, parseApiResponse } from './httpClient';
 
-let memoryCsrfToken = null;
-
-function getCsrfTokenFromCookie() {
-  if (typeof document === 'undefined') return memoryCsrfToken || '';
-  const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
-  return match ? decodeURIComponent(match[1]) : memoryCsrfToken || '';
+function normalizeProject(proj) {
+  if (!proj || typeof proj !== 'object') return proj;
+  const resolvedId = proj.id || (proj._id ? String(proj._id) : undefined);
+  return resolvedId ? { ...proj, id: resolvedId } : proj;
 }
 
-function getToken() {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('auth_token');
-}
-
-async function request(endpoint, options = {}) {
-  const method = (options.method || 'GET').toUpperCase();
-  const isMutation = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
-  const csrfToken = getCsrfTokenFromCookie();
-  const token = getToken();
-
-  const headers = {
-    'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...(isMutation && csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-    ...options.headers,
-  };
-
-  const response = await fetch(`${API_BASE_URL}/customer${endpoint}`, {
-    credentials: 'include',
-    ...options,
-    headers,
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    const error = new Error(data.error || 'Customer API request failed');
-    error.fields = data.fields || {};
-    throw error;
+function normalizeProjectResponse(res) {
+  if (!res || !res.data) return res;
+  if (Array.isArray(res.data)) {
+    return { ...res, data: res.data.map(normalizeProject) };
   }
+  return { ...res, data: normalizeProject(res.data) };
+}
 
-  return data;
+function makeIdempotencyKey(prefix = 'r01-ui') {
+  const raw =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+  return `${prefix}-${raw}`;
+}
+
+async function requestCustomer(endpoint, options = {}, fallback = 'Customer API request failed.') {
+  const response = await apiFetch(`/customer${endpoint}`, options);
+  return parseApiResponse(response, fallback);
 }
 
 export const customerService = {
-  async getProjectConfig() { return request('/project-config'); },
+  async getProjectConfig() {
+    return requestCustomer('/project-config', { method: 'GET' }, 'Failed to load project configuration.');
+  },
+
+  async getOwnershipDocumentConfig() {
+    return requestCustomer(
+      '/ownership-document-config',
+      { method: 'GET' },
+      'Failed to load ownership document configuration.'
+    );
+  },
 
   async getProjects() {
-    return request('/projects');
+    const parsed = await requestCustomer('/projects', { method: 'GET' }, 'Failed to load customer projects.');
+    return normalizeProjectResponse(parsed);
+  },
+
+  async listProjects() {
+    return this.getProjects();
   },
 
   async getPendingApprovals() {
-    return request('/approvals');
+    return requestCustomer('/approvals', { method: 'GET' }, 'Failed to load pending approvals.');
   },
 
   async getFinancialSummary() {
-    return request('/financial-summary');
+    return requestCustomer('/financial-summary', { method: 'GET' }, 'Failed to load financial summary.');
   },
 
-  async getProject(id) {
-    return request(`/projects/${id}`);
+  async getProject(projectId) {
+    const parsed = await requestCustomer(
+      `/projects/${encodeURIComponent(projectId)}`,
+      { method: 'GET' },
+      'Failed to load customer project.'
+    );
+    return normalizeProjectResponse(parsed);
   },
 
   async createProject(projectData, idempotencyKey) {
-    return request('/projects', {
-      method: 'POST',
-      headers: {
-        'Idempotency-Key': idempotencyKey,
+    const parsed = await requestCustomer(
+      '/projects',
+      {
+        method: 'POST',
+        headers: { 'Idempotency-Key': idempotencyKey || makeIdempotencyKey('create-proj') },
+        body: JSON.stringify(projectData),
       },
-      body: JSON.stringify(projectData),
-    });
+      'Failed to create project brief.'
+    );
+    return normalizeProjectResponse(parsed);
   },
 
   async saveProjectDraft(projectData, idempotencyKey) {
-    return request('/projects/drafts', {
-      method: 'POST',
-      headers: {
-        'Idempotency-Key': idempotencyKey,
+    const parsed = await requestCustomer(
+      '/projects/drafts',
+      {
+        method: 'POST',
+        headers: { 'Idempotency-Key': idempotencyKey || makeIdempotencyKey('draft-proj') },
+        body: JSON.stringify(projectData),
       },
-      body: JSON.stringify(projectData),
-    });
+      'Failed to save project draft.'
+    );
+    return normalizeProjectResponse(parsed);
   },
 
   async updateProjectDraft(projectId, projectData) {
-    return request(`/projects/drafts/${projectId}`, {
-      method: 'PUT',
-      body: JSON.stringify(projectData),
-    });
+    const parsed = await requestCustomer(
+      `/projects/drafts/${encodeURIComponent(projectId)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(projectData),
+      },
+      'Failed to update project draft.'
+    );
+    return normalizeProjectResponse(parsed);
   },
 
   async updateProjectDetails(projectId, projectData) {
-    return request(`/projects/${projectId}/details`, {
-      method: 'PATCH',
-      body: JSON.stringify(projectData),
-    });
+    const parsed = await requestCustomer(
+      `/projects/${encodeURIComponent(projectId)}/details`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(projectData),
+      },
+      'Failed to update project brief.'
+    );
+    return normalizeProjectResponse(parsed);
   },
 
   async requestProjectDetailsRevision(projectId, payload) {
-    return request(`/projects/${projectId}/details/revision-requests`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
+    return requestCustomer(
+      `/projects/${encodeURIComponent(projectId)}/details/revision-requests`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      'Failed to submit project details revision request.'
+    );
+  },
+
+  async reviewProjectRevision(projectId, revisionId, status, remarks) {
+    return requestCustomer(
+      `/projects/${encodeURIComponent(projectId)}/details/revision-requests/${encodeURIComponent(revisionId)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ status, remarks }),
+      },
+      'Failed to record revision review decision.'
+    );
+  },
+
+  async getProjectRevisionQueue() {
+    return requestCustomer(
+      '/project-detail-revision-requests',
+      { method: 'GET' },
+      'Failed to load project revision queue.'
+    );
   },
 
   async submitProjectForFeasibility(projectId) {
-    return request(`/projects/${projectId}/submit-feasibility`, { method: 'POST' });
+    const parsed = await requestCustomer(
+      `/projects/${encodeURIComponent(projectId)}/submit-feasibility`,
+      {
+        method: 'POST',
+        body: JSON.stringify({}),
+      },
+      'Failed to submit project for feasibility review.'
+    );
+    return normalizeProjectResponse(parsed);
   },
 
-  async getFeasibilityReviews() { return request('/feasibility-reviews'); },
-  async getFeasibilityReviewers() { return request('/feasibility-reviewers'); },
+  async submitFeasibility(projectId) {
+    return this.submitProjectForFeasibility(projectId);
+  },
+
+  async getFeasibilityReviews() {
+    const parsed = await requestCustomer(
+      '/feasibility-reviews',
+      { method: 'GET' },
+      'Failed to load feasibility review queue.'
+    );
+    return normalizeProjectResponse(parsed);
+  },
+
+  async listFeasibilityReviews() {
+    return this.getFeasibilityReviews();
+  },
+
+  async getFeasibilityReviewers() {
+    return requestCustomer(
+      '/feasibility-reviewers',
+      { method: 'GET' },
+      'Failed to load eligible feasibility reviewers.'
+    );
+  },
+
+  async adminListFeasibilityReviewers() {
+    return this.getFeasibilityReviewers();
+  },
+
   async getEligibleArchitects(search = '') {
     const query = search ? `?search=${encodeURIComponent(search)}` : '';
-    return request(`/eligible-architects${query}`);
+    return requestCustomer(
+      `/eligible-architects${query}`,
+      { method: 'GET' },
+      'Failed to load eligible architects.'
+    );
   },
-  async getProjectRevisionQueue() { return request('/project-detail-revision-requests'); },
+
+  async getEligibleContractors(search = '') {
+    const query = search ? `?search=${encodeURIComponent(search)}` : '';
+    return requestCustomer(
+      `/eligible-contractors${query}`,
+      { method: 'GET' },
+      'Failed to load eligible contractors.'
+    );
+  },
 
   async assignFeasibilityReviewer(projectId, architectId) {
-    return request(`/projects/${projectId}/feasibility-review/assign`, { method: 'POST', body: JSON.stringify({ architectId }) });
+    const parsed = await requestCustomer(
+      `/projects/${encodeURIComponent(projectId)}/feasibility-review/assign`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ architectId }),
+      },
+      'Failed to assign feasibility reviewer.'
+    );
+    return normalizeProjectResponse(parsed);
   },
 
   async reviewFeasibility(projectId, decision) {
-    return request(`/projects/${projectId}/feasibility-review`, { method: 'POST', body: JSON.stringify(decision) });
+    const parsed = await requestCustomer(
+      `/projects/${encodeURIComponent(projectId)}/feasibility-review`,
+      {
+        method: 'POST',
+        body: JSON.stringify(decision),
+      },
+      'Failed to submit feasibility review decision.'
+    );
+    return normalizeProjectResponse(parsed);
+  },
+
+  async submitFeasibilityDecision(projectId, { outcome, remarks, conditions }) {
+    return this.reviewFeasibility(projectId, {
+      outcome,
+      remarks,
+      ...(conditions?.length ? { conditions } : {}),
+    });
   },
 
   async submitFeasibilityCondition(projectId, conditionId, evidence) {
-    return request(`/projects/${projectId}/feasibility-conditions/${conditionId}/submit`, { method: 'POST', body: JSON.stringify({ evidence }) });
+    return requestCustomer(
+      `/projects/${encodeURIComponent(projectId)}/feasibility-conditions/${encodeURIComponent(conditionId)}/submit`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ evidence }),
+      },
+      'Failed to submit feasibility condition response.'
+    );
   },
 
   async reviewFeasibilityCondition(projectId, conditionId, decision, remarks) {
-    return request(`/projects/${projectId}/feasibility-conditions/${conditionId}/review`, { method: 'POST', body: JSON.stringify({ decision, remarks }) });
+    return requestCustomer(
+      `/projects/${encodeURIComponent(projectId)}/feasibility-conditions/${encodeURIComponent(conditionId)}/review`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ decision, remarks }),
+      },
+      'Failed to review feasibility condition.'
+    );
   },
 
-  async uploadOwnershipDocuments(projectId, { files, documentType, coOwnerId }) {
+  async getOwnershipDocuments(projectId) {
+    return requestCustomer(
+      `/projects/${encodeURIComponent(projectId)}/ownership-documents`,
+      { method: 'GET' },
+      'Failed to load ownership documents.'
+    );
+  },
+
+  async uploadOwnershipDocuments(projectId, { files, documentType, coOwnerId, replaceDocumentId }) {
     const formData = new FormData();
-    files.forEach((file) => formData.append('files', file));
     if (documentType) formData.append('documentType', documentType);
     if (coOwnerId) formData.append('coOwnerId', coOwnerId);
-
-    const csrfToken = getCsrfTokenFromCookie();
-    const token = getToken();
-    const response = await fetch(`${API_BASE_URL}/customer/projects/${projectId}/ownership-documents`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
+    if (replaceDocumentId) formData.append('replaceDocumentId', replaceDocumentId);
+    for (const file of files) {
+      formData.append('files', file);
+    }
+    const parsed = await requestCustomer(
+      `/projects/${encodeURIComponent(projectId)}/ownership-documents`,
+      {
+        method: 'POST',
+        body: formData,
       },
-      body: formData,
-    });
-
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Failed to upload ownership documents');
-    return data;
+      'Failed to upload ownership documents.'
+    );
+    return normalizeProjectResponse(parsed);
   },
 
-  async addCoOwner(projectId, payload) {
-    return request(`/projects/${projectId}/co-owners`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
+  async getOwnershipReviewQueue() {
+    return requestCustomer(
+      '/ownership-reviews',
+      { method: 'GET' },
+      'Failed to load ownership verification queue.'
+    );
   },
 
-  async updateCoOwner(projectId, coOwnerId, payload) {
-    return request(`/projects/${projectId}/co-owners/${coOwnerId}`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    });
-  },
-
-  async reviewCoOwnerAuthorization(projectId, coOwnerId, decision, remarks) {
-    return request(`/projects/${projectId}/co-owners/${coOwnerId}/review-authorization`, {
-      method: 'POST',
-      body: JSON.stringify({ decision, remarks }),
-    });
+  async adminListOwnershipReviews() {
+    return this.getOwnershipReviewQueue();
   },
 
   async reviewOwnershipDocument(projectId, documentId, decision, remarks) {
-    return request(`/projects/${projectId}/ownership-documents/${documentId}/review`, {
-      method: 'POST',
-      body: JSON.stringify({ decision, remarks }),
-    });
+    const parsed = await requestCustomer(
+      `/projects/${encodeURIComponent(projectId)}/ownership-documents/${encodeURIComponent(documentId)}/review`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ decision, remarks }),
+      },
+      'Failed to record ownership verification decision.'
+    );
+    return normalizeProjectResponse(parsed);
+  },
+
+  async adminReviewOwnershipDocument(projectId, documentId, { decision, remarks }) {
+    return this.reviewOwnershipDocument(projectId, documentId, decision, remarks);
+  },
+
+  async addCoOwner(projectId, payload) {
+    const parsed = await requestCustomer(
+      `/projects/${encodeURIComponent(projectId)}/co-owners`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      'Failed to add co-owner.'
+    );
+    return normalizeProjectResponse(parsed);
+  },
+
+  async updateCoOwner(projectId, coOwnerId, payload) {
+    const parsed = await requestCustomer(
+      `/projects/${encodeURIComponent(projectId)}/co-owners/${encodeURIComponent(coOwnerId)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      },
+      'Failed to update co-owner.'
+    );
+    return normalizeProjectResponse(parsed);
   },
 
   async uploadRequirementDocuments(projectId, { files, category }) {
     const formData = new FormData();
-    files.forEach((file) => formData.append('files', file));
     if (category) formData.append('category', category);
-
-    const csrfToken = getCsrfTokenFromCookie();
-    const token = getToken();
-    const response = await fetch(`${API_BASE_URL}/customer/projects/${projectId}/requirement-documents`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
+    for (const file of files) {
+      formData.append('files', file);
+    }
+    const parsed = await requestCustomer(
+      `/projects/${encodeURIComponent(projectId)}/requirement-documents`,
+      {
+        method: 'POST',
+        body: formData,
       },
-      body: formData,
-    });
-
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Failed to upload requirement documents');
-    return data;
+      'Failed to upload supporting requirement document.'
+    );
+    return normalizeProjectResponse(parsed);
   },
 
   async downloadRequirementDocument(projectId, documentId, { view = false } = {}) {
     const query = view ? '?view=true' : '';
-    const token = getToken();
-    const response = await fetch(`${API_BASE_URL}/customer/projects/${projectId}/requirement-documents/${documentId}/content${query}`, {
-      credentials: 'include',
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-    });
-    if (!response.ok) {
-      const data = await response.json().catch(() => ({}));
-      throw new Error(data.error || 'Could not download supporting document');
-    }
-    const blob = await response.blob();
+    const { blob, fileName } = await fetchApiBlob(
+      `/customer/projects/${encodeURIComponent(projectId)}/requirement-documents/${encodeURIComponent(documentId)}/content${query}`,
+      'Could not download supporting document.'
+    );
     const url = window.URL.createObjectURL(blob);
     if (view) {
       window.open(url, '_blank');
       return;
     }
-    const disposition = response.headers.get('content-disposition');
-    const filenameMatch = disposition && disposition.match(/filename="(.+)"/);
-    const filename = filenameMatch ? filenameMatch[1] : `document-${documentId}`;
     const link = document.createElement('a');
     link.href = url;
-    link.download = filename;
+    link.download = fileName || `document-${documentId}`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -237,54 +377,73 @@ export const customerService = {
 
   async downloadOwnershipDocument(projectId, documentId, { view = false } = {}) {
     const query = view ? '?view=true' : '';
-    const token = getToken();
-    const response = await fetch(`${API_BASE_URL}/customer/projects/${projectId}/ownership-documents/${documentId}/content${query}`, {
-      credentials: 'include',
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-    });
-    if (!response.ok) {
-      const data = await response.json().catch(() => ({}));
-      throw new Error(data.error || 'Could not download ownership document');
-    }
-    const blob = await response.blob();
+    const { blob, fileName } = await fetchApiBlob(
+      `/customer/projects/${encodeURIComponent(projectId)}/ownership-documents/${encodeURIComponent(documentId)}/content${query}`,
+      'Could not download ownership document.'
+    );
     const url = window.URL.createObjectURL(blob);
     if (view) {
       window.open(url, '_blank');
       return;
     }
-    const disposition = response.headers.get('content-disposition');
-    const filenameMatch = disposition && disposition.match(/filename="(.+)"/);
-    const filename = filenameMatch ? filenameMatch[1] : `ownership-${documentId}`;
     const link = document.createElement('a');
     link.href = url;
-    link.download = filename;
+    link.download = fileName || `ownership-${documentId}`;
     document.body.appendChild(link);
     link.click();
     link.remove();
     window.URL.revokeObjectURL(url);
   },
 
-  async approveScope(projectId) {
-    return request(`/projects/${projectId}/approve-scope`, { method: 'POST' });
+  async approveScope(projectId, scopeVersion) {
+    const parsed = await requestCustomer(
+      `/projects/${encodeURIComponent(projectId)}/scope-approve`,
+      {
+        method: 'POST',
+        body: JSON.stringify(scopeVersion ? { scopeVersion } : {}),
+      },
+      'Failed to approve project scope.'
+    );
+    return normalizeProjectResponse(parsed);
   },
 
   async selectArchitect(projectId, architectId) {
-    return request(`/projects/${projectId}/select-architect`, {
-      method: 'POST',
-      body: JSON.stringify({ architectId }),
-    });
+    const parsed = await requestCustomer(
+      `/projects/${encodeURIComponent(projectId)}/select-architect`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ architectId }),
+      },
+      'Failed to select architect.'
+    );
+    return normalizeProjectResponse(parsed);
   },
 
   async selectContractor(projectId, contractorId) {
-    return request(`/projects/${projectId}/select-contractor`, {
-      method: 'POST',
-      body: JSON.stringify({ contractorId }),
-    });
+    const parsed = await requestCustomer(
+      `/projects/${encodeURIComponent(projectId)}/select-contractor`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ contractorId }),
+      },
+      'Failed to select contractor.'
+    );
+    return normalizeProjectResponse(parsed);
   },
 
   async getAuditTrail() {
-    return request('/audit-trail');
+    return requestCustomer('/audit-trail', { method: 'GET' }, 'Failed to load audit trail.');
+  },
+
+  async getNotifications() {
+    return requestCustomer(
+      '/project-notifications',
+      { method: 'GET' },
+      'Failed to load project notifications.'
+    );
+  },
+
+  async listProjectNotifications() {
+    return this.getNotifications();
   },
 };

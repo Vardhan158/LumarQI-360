@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { authService } from '../services/authService';
 
 const AuthContext = createContext(null);
@@ -8,8 +8,8 @@ export function AuthProvider({ children }) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [apiConnected, setApiConnected] = useState(false);
+  const [pendingVerification, setPendingVerification] = useState(null);
 
-  // Check backend server connection and existing session cookie on mount
   useEffect(() => {
     let isMounted = true;
 
@@ -53,30 +53,114 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  const login = useCallback(async (email, password) => {
+  const login = useCallback(async (identifier, password) => {
     setIsLoading(true);
     setError(null);
     try {
-      const data = await authService.login(email, password);
+      const data = await authService.login(identifier, password);
       setUser(data.user);
+      setPendingVerification(null);
       setIsLoading(false);
       return data;
     } catch (err) {
+      if (err.code === 'ACCOUNT_PENDING_VERIFICATION') {
+        const isEmail = typeof identifier === 'string' && identifier.includes('@');
+        setPendingVerification({
+          email: err.details?.email || (isEmail ? identifier : undefined),
+          mobileNumber: !isEmail ? identifier : undefined,
+          channel: isEmail ? 'email' : 'mobile',
+        });
+      }
       setError(err.message || 'Login failed');
       setIsLoading(false);
       throw err;
     }
   }, []);
 
-  const register = useCallback(async (name, email, phone, password, role) => {
+  const register = useCallback(async (name, email, phone, password, role = 'client') => {
     setIsLoading(true);
     setError(null);
     try {
       const data = await authService.register(name, email, phone, password, role);
+      if (data.verification) {
+        setPendingVerification({
+          email: data.user?.email || email,
+          mobileNumber: data.user?.mobileNumber || phone,
+          channel: data.verification.channel,
+          maskedTarget: data.verification.maskedTarget,
+          expiresAt: data.verification.expiresAt,
+          devOtp: data.verification.devOtp,
+        });
+      }
       setIsLoading(false);
       return data;
     } catch (err) {
       setError(err.message || 'Registration failed');
+      setIsLoading(false);
+      throw err;
+    }
+  }, []);
+
+  const registerArchitect = useCallback(async (payload) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const data = await authService.registerArchitect(payload);
+      setPendingVerification({
+        email: data.user.email,
+        mobileNumber: data.user.mobileNumber,
+        channel: data.verification.channel,
+        maskedTarget: data.verification.maskedTarget,
+        expiresAt: data.verification.expiresAt,
+        devOtp: data.verification.devOtp,
+      });
+      setIsLoading(false);
+      return data;
+    } catch (err) {
+      setError(err.message || 'Registration failed');
+      setIsLoading(false);
+      throw err;
+    }
+  }, []);
+
+  const authenticateIdpArchitect = useCallback(async (payload) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const data = await authService.authenticateIdpArchitect(payload);
+      if (data.requiresVerification) {
+        setPendingVerification({
+          email: data.user.email,
+          mobileNumber: data.user.mobileNumber,
+          channel: data.verification.channel,
+          maskedTarget: data.verification.maskedTarget,
+          expiresAt: data.verification.expiresAt,
+          devOtp: data.verification.devOtp,
+        });
+      } else {
+        setUser(data.user);
+        setPendingVerification(null);
+      }
+      setIsLoading(false);
+      return data;
+    } catch (err) {
+      setError(err.message || 'Identity provider sign-in failed');
+      setIsLoading(false);
+      throw err;
+    }
+  }, []);
+
+  const verifyOtp = useCallback(async (payload) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const data = await authService.verifyOtp(payload);
+      setUser(data.user);
+      setPendingVerification(null);
+      setIsLoading(false);
+      return data;
+    } catch (err) {
+      setError(err.message || 'OTP verification failed');
       setIsLoading(false);
       throw err;
     }
@@ -87,6 +171,10 @@ export function AuthProvider({ children }) {
     setError(null);
     try {
       const data = await authService.verifyAccount(email, otpCode);
+      if (data.user) {
+        setUser(data.user);
+      }
+      setPendingVerification(null);
       setIsLoading(false);
       return data;
     } catch (err) {
@@ -96,25 +184,26 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  const resendOtp = useCallback(async (email) => {
-    setIsLoading(true);
+  const resendOtp = useCallback(async (payloadOrEmail) => {
     setError(null);
-    try {
-      const data = await authService.resendOtp(email);
-      setIsLoading(false);
-      return data;
-    } catch (err) {
-      setError(err.message || 'Resend OTP failed');
-      setIsLoading(false);
-      throw err;
+    const data = await authService.resendOtp(payloadOrEmail);
+    if (data.verification) {
+      setPendingVerification((prev) => ({
+        ...(prev || {}),
+        channel: data.verification.channel,
+        maskedTarget: data.verification.maskedTarget,
+        expiresAt: data.verification.expiresAt,
+        devOtp: data.verification.devOtp,
+      }));
     }
+    return data;
   }, []);
 
-  const forgotPassword = useCallback(async (email) => {
+  const forgotPassword = useCallback(async (identifier, channel) => {
     setIsLoading(true);
     setError(null);
     try {
-      const data = await authService.forgotPassword(email);
+      const data = await authService.forgotPassword(identifier, channel);
       setIsLoading(false);
       return data;
     } catch (err) {
@@ -124,11 +213,11 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  const resetPassword = useCallback(async (email, otpCode, newPassword) => {
+  const resetPassword = useCallback(async (payloadOrEmail, otpCode, newPassword) => {
     setIsLoading(true);
     setError(null);
     try {
-      const data = await authService.resetPassword(email, otpCode, newPassword);
+      const data = await authService.resetPassword(payloadOrEmail, otpCode, newPassword);
       setIsLoading(false);
       return data;
     } catch (err) {
@@ -144,11 +233,17 @@ export function AuthProvider({ children }) {
     setError(null);
   }, []);
 
-  const updateProfile = useCallback(async (name, phone) => {
+  const logoutAll = useCallback(async () => {
+    await authService.logoutAll();
+    setUser(null);
+    setError(null);
+  }, []);
+
+  const updateProfile = useCallback(async (payloadOrName, phone) => {
     setIsLoading(true);
     setError(null);
     try {
-      const data = await authService.updateProfile(name, phone);
+      const data = await authService.updateProfile(payloadOrName, phone);
       setUser(data.user);
       setIsLoading(false);
       return data;
@@ -169,20 +264,27 @@ export function AuthProvider({ children }) {
     isLoading,
     error,
     apiConnected,
+    pendingVerification,
+    setPendingVerification,
     login,
     register,
+    registerArchitect,
+    authenticateIdpArchitect,
+    verifyOtp,
     verifyAccount,
     resendOtp,
     forgotPassword,
     resetPassword,
     updateProfile,
     logout,
+    logoutAll,
     clearError,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) {

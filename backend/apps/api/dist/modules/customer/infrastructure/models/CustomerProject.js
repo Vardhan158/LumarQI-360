@@ -1,0 +1,217 @@
+import mongoose, { Schema } from 'mongoose';
+import { INTENDED_USES, OWNERSHIP_TYPES, PROPERTY_TYPES, } from '../../domain/projectCategories.js';
+const customerProjectSchema = new Schema({
+    ownerId: { type: String, required: true, index: true },
+    organizationId: { type: String, index: true },
+    idempotencyKey: { type: String, immutable: true, select: false },
+    idempotencyPayloadHash: { type: String, immutable: true, select: false },
+    name: {
+        type: String,
+        required: function () {
+            return this.status !== 'draft';
+        },
+        trim: true,
+    },
+    propertyType: { type: String, enum: PROPERTY_TYPES },
+    intendedUse: { type: String, enum: INTENDED_USES },
+    ownershipType: { type: String, enum: OWNERSHIP_TYPES },
+    coOwners: {
+        type: [
+            new Schema({
+                id: { type: String, required: true },
+                fullName: { type: String, required: true, trim: true },
+                relationshipToProperty: { type: String, required: true, trim: true },
+                emailAddress: { type: String, required: true, trim: true, lowercase: true },
+                mobileNumber: { type: String, required: true, trim: true },
+                ownershipShare: { type: Number, min: 0, max: 100 },
+                authorizationStatus: {
+                    type: String,
+                    enum: ['Not Submitted', 'Pending Verification', 'Verified', 'Rejected'],
+                    default: 'Not Submitted',
+                },
+                authorizationDocuments: { type: [String], default: [] },
+                authorizationHistory: { type: [Schema.Types.Mixed], default: [] },
+                reviewerRemarks: { type: String, default: '' },
+                createdAt: { type: Date, required: true },
+                updatedAt: { type: Date, required: true },
+            }, { _id: false }),
+        ],
+        default: [],
+    },
+    ownershipVerificationStatus: {
+        type: String,
+        enum: ['Not Submitted', 'Pending Verification', 'Verified', 'Rejected'],
+    },
+    ownershipDocuments: { type: [Object], default: [] },
+    location: {
+        type: String,
+        required: function () {
+            return this.status !== 'draft';
+        },
+    },
+    address: {
+        type: new Schema({
+            addressLine1: { type: String, trim: true },
+            addressLine2: { type: String, trim: true },
+            country: { type: String, trim: true },
+            stateProvince: { type: String, trim: true },
+            city: { type: String, trim: true },
+            postalCode: { type: String, trim: true },
+        }, { _id: false }),
+        required: false,
+    },
+    plotSizeSqFt: { type: Number },
+    plotShape: { type: String, enum: ['Rectangular', 'Square', 'Irregular'] },
+    plotLength: { type: Number, min: 0 },
+    plotWidth: { type: Number, min: 0 },
+    dimensionUnit: { type: String, enum: ['Feet', 'Metres'] },
+    totalPlotArea: { type: Number, min: 0 },
+    areaUnit: { type: String, enum: ['Square Feet', 'Square Metres'] },
+    totalBudget: {
+        type: Number,
+        required: function () {
+            return this.status !== 'draft';
+        },
+        min: 0,
+    },
+    expectedStartDate: { type: String },
+    expectedCompletionDate: { type: String },
+    estimatedDurationDays: { type: Number, min: 1 },
+    approvedBaseCost: { type: Number },
+    currency: { type: String, uppercase: true, trim: true },
+    status: {
+        type: String,
+        enum: [
+            'draft',
+            'active',
+            'in_progress',
+            'completed',
+            'cancelled',
+            'canceled',
+            'on_hold',
+            'on-hold',
+            'on hold',
+        ],
+        default: 'active',
+    },
+    currentPhase: {
+        type: String,
+        enum: [
+            'onboarding',
+            'design',
+            'contracting',
+            'approvals',
+            'procurement',
+            'construction',
+            'handover',
+        ],
+        default: 'onboarding',
+    },
+    scopeApproved: { type: Boolean, default: false },
+    scopeApprovalStatus: { type: String, default: 'pending' },
+    contractApprovalStatus: { type: String },
+    scopeVersion: { type: String, default: 'v1.0' },
+    interiorAcceptanceRevision: { type: Number, default: 0, min: 0 },
+    titleEvidenceVerified: { type: Boolean, default: false },
+    feasibilityStatus: { type: String },
+    feasibilityReviewerId: { type: String },
+    feasibilityRemarks: { type: String },
+    feasibilityConditions: { type: [Object], default: [] },
+    feasibilityHistory: { type: [Object], default: [] },
+    feasibilityReviewedRequirementsVersion: { type: Number },
+    submissionStatus: {
+        type: String,
+        enum: ['draft', 'submitted', 'under_review', 'changes_requested', 'reviewed'],
+    },
+    submittedAt: { type: Date },
+    submittedBy: { type: String },
+    submittedRequirementsVersion: { type: Number },
+    requirementsVersion: { type: Number, default: 1, min: 1 },
+    projectDescription: { type: String, trim: true },
+    projectObjectives: { type: String, trim: true },
+    numberOfFloors: { type: Number, min: 1, max: 200 },
+    architectureTheme: { type: String },
+    architecturalPreferences: { type: String },
+    structuralRequirements: { type: String },
+    amenities: { type: [String] },
+    roomRequirements: { type: [String] },
+    materialPreferences: { type: [String] },
+    interiorDesignRequirements: { type: String },
+    accessibilityRequirements: { type: String },
+    additionalRequirementsNotes: { type: String },
+    targetTimeline: { type: String },
+    requirementsHistory: { type: [Object], default: [] },
+    projectRequirementDocuments: { type: [Object], default: [] },
+    customerResponses: { type: [Object], default: [] },
+    scopeVersions: { type: [Object], default: [] },
+    progressionHolds: { type: [Object], default: [] },
+    siteAssessmentRequiredInvestigations: {
+        type: [
+            new Schema({
+                id: { type: String, required: true },
+                assessmentId: { type: String, required: true },
+                reportReference: { type: String, required: true },
+                discipline: { type: String, required: true },
+                title: { type: String, required: true },
+                status: {
+                    type: String,
+                    enum: ['open', 'in_progress', 'completed', 'waived'],
+                    required: true,
+                },
+                requiredBeforeProgression: { type: Boolean, default: true },
+            }, { _id: false }),
+        ],
+        default: [],
+    },
+    notifications: { type: [Object], default: [] },
+    architects: { type: [Object], default: [] },
+    contractors: { type: [Object], default: [] },
+    selectedArchitectId: { type: String },
+    selectedContractorId: { type: String },
+    drawings: { type: [Object], default: [] },
+    rfis: { type: [Object], default: [] },
+    boq: { type: [Object], default: [] },
+    contractSigned: { type: Boolean, default: false },
+    contractSignedAt: { type: String },
+    variationOrders: { type: [Object], default: [] },
+    permits: { type: [Object], default: [] },
+    materialRequisitions: { type: [Object], default: [] },
+    milestones: { type: [Object], default: [] },
+    dailyLogs: { type: [Object], default: [] },
+    inspections: { type: [Object], default: [] },
+    roomSpecs: { type: [Object], default: [] },
+    paymentMilestones: { type: [Object], default: [] },
+    completionVerified: { type: Boolean, default: false },
+    handoverAccepted: { type: Boolean, default: false },
+    warranties: { type: [Object], default: [] },
+    activityLog: {
+        type: [
+            new Schema({
+                id: { type: String, required: true, immutable: true },
+                projectId: { type: String, immutable: true },
+                milestoneId: { type: String, immutable: true },
+                action: { type: String, required: true, immutable: true },
+                description: { type: String, required: true, immutable: true },
+                previousValue: { type: Schema.Types.Mixed, immutable: true },
+                updatedValue: { type: Schema.Types.Mixed, immutable: true },
+                actorId: { type: String, required: true, immutable: true },
+                timestamp: { type: Date, required: true, immutable: true },
+            }, { _id: false }),
+        ],
+        default: [],
+    },
+    projectDetailRevisionRequests: { type: [Object], default: [] },
+}, { timestamps: true });
+customerProjectSchema.index({ ownerId: 1, idempotencyKey: 1 }, {
+    unique: true,
+    partialFilterExpression: { idempotencyKey: { $type: 'string' } },
+    name: 'uniq_customer_project_owner_idempotency_key',
+});
+export const CustomerProject = mongoose.models.CustomerProject ||
+    mongoose.model('CustomerProject', customerProjectSchema);
+export function interiorAcceptanceRevisionCondition(revision) {
+    const expected = Number.isSafeInteger(revision) && revision > 0 ? revision : 0;
+    return expected === 0
+        ? { $or: [{ interiorAcceptanceRevision: 0 }, { interiorAcceptanceRevision: { $exists: false } }] }
+        : { interiorAcceptanceRevision: expected };
+}

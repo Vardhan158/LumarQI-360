@@ -12,13 +12,21 @@ import type {
   QuotationPackageEntity,
 } from '../domain/types.js';
 import { QuotationContractsDomainError } from '../domain/errors.js';
-import { User } from '../../auth/domain/User.js';
-import { CustomerProject } from '../../customer/domain/CustomerProject.js';
-import { InteriorProposalModel } from '../../interior-design/infrastructure/models/InteriorProposalModel.js';
-import { InteriorAcceptanceModel } from '../../interior-design/infrastructure/models/InteriorAcceptanceModel.js';
+import { UserModel as User } from '../../auth/index.js';
+import { CustomerProject } from '../../customer/index.js';
+import type { InteriorAcceptanceModel, InteriorProposalModel } from '../../interior-design/index.js';
 import { membershipStore } from '../../../shared/persistence/membership.js';
-import { QuotationAuditModel } from '../infrastructure/models/QuotationAuditModel.js';
 import { approvedTaxRatePercent } from '../../../config.js';
+
+export interface QuotationAuditModelPort {
+  create(doc: Record<string, unknown>): Promise<unknown>;
+}
+
+export interface QuotationContractsServiceDeps {
+  readonly QuotationAuditModel: QuotationAuditModelPort;
+  readonly InteriorProposalModel: typeof InteriorProposalModel;
+  readonly InteriorAcceptanceModel: typeof InteriorAcceptanceModel;
+}
 
 export function roundMonetaryAmount(value: number): number {
   if (!Number.isFinite(value)) return 0;
@@ -37,17 +45,18 @@ export class QuotationContractsService {
   constructor(
     private readonly quotationRepo: QuotationPackageRepositoryPort,
     private readonly contractRepo: ContractDocumentRepositoryPort,
-    private readonly changeOrderRepo: ChangeOrderRepositoryPort
+    private readonly changeOrderRepo: ChangeOrderRepositoryPort,
+    private readonly deps: QuotationContractsServiceDeps
   ) {}
 
   private async advanceInteriorLifecycle(projectId: string, scopeVersion: string): Promise<void> {
-    if (await InteriorAcceptanceModel.findOne({ tenantId: 'default-tenant', projectId, scopeVersion, decision: 'accepted' })) throw new QuotationContractsDomainError('Commercial terms cannot change after final interior acceptance.', 409, 'INTERIOR_ALREADY_ACCEPTED');
+    if (await this.deps.InteriorAcceptanceModel.findOne({ tenantId: 'default-tenant', projectId, scopeVersion, decision: 'accepted' })) throw new QuotationContractsDomainError('Commercial terms cannot change after final interior acceptance.', 409, 'INTERIOR_ALREADY_ACCEPTED');
     const updated = await CustomerProject.findOneAndUpdate({ _id: projectId, scopeVersion }, { $inc: { interiorAcceptanceRevision: 1 } }, { new: true });
     if (!updated) throw new QuotationContractsDomainError('Project scope changed while updating quotation or contract approvals.', 409, 'STALE_SCOPE_VERSION');
-    await InteriorProposalModel.updateMany({ tenantId: 'default-tenant', projectId, scopeVersion, status: 'approved', customerDecisionStatus: 'approved' }, { $set: { status: 'revision_requested', customerDecisionStatus: 'pending', customerComments: 'Approval requires renewed customer review after a CP7 commercial or contract change.' } });
+    await this.deps.InteriorProposalModel.updateMany({ tenantId: 'default-tenant', projectId, scopeVersion, status: 'approved', customerDecisionStatus: 'approved' }, { $set: { status: 'revision_requested', customerDecisionStatus: 'pending', customerComments: 'Approval requires renewed customer review after a CP7 commercial or contract change.' } });
   }
 
-  private async verifyProjectAccess(userId: string, projectId: string): Promise<any> {
+  private async verifyProjectAccess(userId: string, projectId: string) {
     const user = await User.findById(userId);
     if (!user || user.status === 'suspended') {
       throw new QuotationContractsDomainError('Account is suspended or invalid.', 403, 'SUSPENDED_ACCOUNT');
@@ -227,7 +236,7 @@ export class QuotationContractsService {
       submittedAt: now,
     });
 
-    await QuotationAuditModel.create({
+    await this.deps.QuotationAuditModel.create({
       tenantId,
       projectId: payload.projectId,
       quotationId: quotation.id,
@@ -249,7 +258,7 @@ export class QuotationContractsService {
   ): Promise<QuotationPackageEntity> {
     const quotation = await this.quotationRepo.findById(quotationId);
     if (!quotation) throw new QuotationContractsDomainError('Quotation not found.', 404, 'NOT_FOUND');
-    const { user, project } = await this.verifyProjectAccess(customerUserId, quotation.projectId);
+    const { project } = await this.verifyProjectAccess(customerUserId, quotation.projectId);
 
     if (quotation.status !== 'pending_customer_review') {
       throw new QuotationContractsDomainError(`Cannot request correction for quotation in "${quotation.status}" status.`, 409, 'INVALID_STATUS');
@@ -271,7 +280,7 @@ export class QuotationContractsService {
   ): Promise<QuotationPackageEntity> {
     const quotation = await this.quotationRepo.findById(quotationId);
     if (!quotation) throw new QuotationContractsDomainError('Quotation not found.', 404, 'NOT_FOUND');
-    const { user, project } = await this.verifyProjectAccess(customerUserId, quotation.projectId);
+    const { project } = await this.verifyProjectAccess(customerUserId, quotation.projectId);
     await this.advanceInteriorLifecycle(quotation.projectId, project.scopeVersion);
 
     const updated = await this.quotationRepo.updateById(quotation.id, {
@@ -295,7 +304,7 @@ export class QuotationContractsService {
     const quotation = await this.quotationRepo.findById(payload.quotationId);
     if (!quotation) throw new QuotationContractsDomainError('Quotation not found.', 404, 'NOT_FOUND');
 
-    const { user, project } = await this.verifyProjectAccess(customerUserId, quotation.projectId);
+    const { project } = await this.verifyProjectAccess(customerUserId, quotation.projectId);
     await this.advanceInteriorLifecycle(quotation.projectId, project.scopeVersion);
 
     if (!project.scopeApproved) {
@@ -309,7 +318,7 @@ export class QuotationContractsService {
       if (!approvedDrawing) {
         throw new QuotationContractsDomainError('Design package must have an approved drawing baseline before approving quotation.', 409, 'DESIGN_APPROVAL_REQUIRED');
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (err instanceof QuotationContractsDomainError) throw err;
     }
 
@@ -411,7 +420,7 @@ export class QuotationContractsService {
       if (!activeEngagement) {
         throw new QuotationContractsDomainError('Active contractor engagement is required before contract execution.', 409, 'ACTIVE_ENGAGEMENT_REQUIRED');
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (err instanceof QuotationContractsDomainError) throw err;
     }
 
@@ -479,7 +488,7 @@ export class QuotationContractsService {
     },
     now: Date = new Date()
   ): Promise<ChangeOrderEntity> {
-    const { user, project } = await this.verifyProjectAccess(userId, payload.projectId);
+    await this.verifyProjectAccess(userId, payload.projectId);
     const tenantId = payload.tenantId || 'default-tenant';
 
     let scopeImpact = !!payload.scopeImpact;
@@ -558,7 +567,7 @@ export class QuotationContractsService {
     const co = await this.changeOrderRepo.findById(changeOrderId);
     if (!co) throw new QuotationContractsDomainError('Change order not found.', 404, 'NOT_FOUND');
 
-    const { user, project } = await this.verifyProjectAccess(customerUserId, co.projectId);
+    const { project } = await this.verifyProjectAccess(customerUserId, co.projectId);
 
     if (co.status === 'approved') {
       throw new QuotationContractsDomainError('Change order has already been approved.', 409, 'DUPLICATE_APPROVAL');
@@ -591,7 +600,7 @@ export class QuotationContractsService {
     // Update CustomerProject.variationOrders without overwriting totalBudget (Item 084 & 085)
     try {
       const voList = Array.isArray(project.variationOrders) ? [...project.variationOrders] : [];
-      const matchIndex = voList.findIndex((vo: any) => vo.id === co.id);
+      const matchIndex = voList.findIndex((vo) => (vo as { id?: string }).id === co.id);
       if (matchIndex >= 0) {
         voList[matchIndex].status = newStatus === 'approved' ? 'approved' : 'pending';
         await CustomerProject.findByIdAndUpdate(co.projectId, {
@@ -662,7 +671,8 @@ export class QuotationContractsService {
     const currentApprovedProjectCost = Number((currentApprovedProjectCostMinor / 100).toFixed(2));
 
     // Checkpoint 2 Item 015 Reconciled Payments, Refunds & Credits Calculation
-    const reconciledAmount = (records: Array<any> = []) => {
+    type ReconcileRecord = { id?: string; status?: string; confirmedAt?: unknown; reconciledAt?: unknown; amount?: unknown };
+    const reconciledAmount = (records: Array<ReconcileRecord> = []) => {
       const seen = new Set<string>();
       return records.reduce((sum, record) => {
         if (!['confirmed', 'reconciled'].includes(String(record.status || '').toLowerCase()) || !record.confirmedAt || !record.reconciledAt) return sum;

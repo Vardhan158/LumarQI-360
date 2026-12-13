@@ -15,8 +15,15 @@ import { QuotationPackageModel } from '../models/QuotationPackageModel.js';
 import { ContractDocumentModel } from '../models/ContractDocumentModel.js';
 import { ChangeOrderModel } from '../models/ChangeOrderModel.js';
 
-function toQuotationEntity(doc: any): QuotationPackageEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function unwrapDoc<T>(doc: unknown): T & { _id: { toString(): string } } {
+  const candidate = doc as { toObject?: () => unknown } | null;
+  return (candidate && typeof candidate.toObject === 'function' ? candidate.toObject() : doc) as T & {
+    _id: { toString(): string };
+  };
+}
+
+function toQuotationEntity(doc: unknown): QuotationPackageEntity {
+  const obj = unwrapDoc<Omit<QuotationPackageEntity, 'id'>>(doc);
   return {
     id: obj._id.toString(),
     tenantId: obj.tenantId,
@@ -51,8 +58,8 @@ function toQuotationEntity(doc: any): QuotationPackageEntity {
   };
 }
 
-function toContractEntity(doc: any): ContractDocumentEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function toContractEntity(doc: unknown): ContractDocumentEntity {
+  const obj = unwrapDoc<Omit<ContractDocumentEntity, 'id'>>(doc);
   return {
     id: obj._id.toString(),
     tenantId: obj.tenantId,
@@ -78,8 +85,8 @@ function toContractEntity(doc: any): ContractDocumentEntity {
   };
 }
 
-function toChangeOrderEntity(doc: any): ChangeOrderEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function toChangeOrderEntity(doc: unknown): ChangeOrderEntity {
+  const obj = unwrapDoc<Omit<ChangeOrderEntity, 'id'>>(doc);
   return {
     id: obj._id.toString(),
     changeOrderCode: obj.changeOrderCode,
@@ -213,7 +220,7 @@ export class MongooseChangeOrderRepository implements ChangeOrderRepositoryPort 
   }
 
   async listByProject(projectId: string, status?: ChangeOrderStatus): Promise<ChangeOrderEntity[]> {
-    const query: any = { projectId };
+    const query: Record<string, unknown> = { projectId };
     if (status) query.status = status;
     const docs = await ChangeOrderModel.find(query).sort({ createdAt: -1 });
     return docs.map(toChangeOrderEntity);

@@ -2,8 +2,12 @@ import { QualityInspectionModel } from '../models/QualityInspectionModel.js';
 import { DefectNcrModel } from '../models/DefectNcrModel.js';
 import { RectificationModel } from '../models/RectificationModel.js';
 import { QualityCertificateModel } from '../models/QualityCertificateModel.js';
+function unwrapDoc(doc) {
+    const candidate = doc;
+    return (candidate && typeof candidate.toObject === 'function' ? candidate.toObject() : doc);
+}
 function toInspectionEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     const idStr = obj._id ? obj._id.toString() : (obj.id || 'insp-id');
     return {
         id: idStr,
@@ -34,7 +38,7 @@ function toInspectionEntity(doc) {
     };
 }
 function toDefectEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     const idStr = obj._id ? obj._id.toString() : (obj.id || 'ncr-id');
     return {
         id: idStr,
@@ -55,7 +59,7 @@ function toDefectEntity(doc) {
     };
 }
 function toRectificationEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     const idStr = obj._id ? obj._id.toString() : (obj.id || 'rec-id');
     return {
         id: idStr,
@@ -75,7 +79,7 @@ function toRectificationEntity(doc) {
     };
 }
 function toCertificateEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     const idStr = obj._id ? obj._id.toString() : (obj.id || 'cert-id');
     return {
         id: idStr,

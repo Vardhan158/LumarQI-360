@@ -20,10 +20,18 @@ import { InteriorProposalModel } from '../models/InteriorProposalModel.js';
 import { InteriorSelectionModel } from '../models/InteriorSelectionModel.js';
 import { InteriorInstallationModel } from '../models/InteriorInstallationModel.js';
 import { InteriorAcceptanceModel } from '../models/InteriorAcceptanceModel.js';
-import { CustomerProject } from '../../../customer/domain/CustomerProject.js';
+import { CustomerProject } from '../../../customer/index.js';
 
-function toScopeEntity(doc: any): InteriorScopeEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function unwrapDoc<T>(doc: unknown): T & { _id?: { toString(): string }; id?: string } {
+  const candidate = doc as { toObject?: () => unknown } | null;
+  return (candidate && typeof candidate.toObject === 'function' ? candidate.toObject() : doc) as T & {
+    _id?: { toString(): string };
+    id?: string;
+  };
+}
+
+function toScopeEntity(doc: unknown): InteriorScopeEntity {
+  const obj = unwrapDoc<Omit<InteriorScopeEntity, 'id'>>(doc);
   const idStr = obj._id ? obj._id.toString() : (obj.id || 'scope-id');
   return {
     id: idStr,
@@ -42,8 +50,8 @@ function toScopeEntity(doc: any): InteriorScopeEntity {
   };
 }
 
-function toRoomEntity(doc: any): RoomRequirementEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function toRoomEntity(doc: unknown): RoomRequirementEntity {
+  const obj = unwrapDoc<Omit<RoomRequirementEntity, 'id'>>(doc);
   const idStr = obj._id ? obj._id.toString() : (obj.id || 'room-id');
   return {
     id: idStr,
@@ -55,8 +63,8 @@ function toRoomEntity(doc: any): RoomRequirementEntity {
   };
 }
 
-function toProposalEntity(doc: any): InteriorProposalEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function toProposalEntity(doc: unknown): InteriorProposalEntity {
+  const obj = unwrapDoc<Omit<InteriorProposalEntity, 'id'>>(doc);
   const idStr = obj._id ? obj._id.toString() : (obj.id || 'prop-id');
   return {
     id: idStr,
@@ -76,8 +84,8 @@ function toProposalEntity(doc: any): InteriorProposalEntity {
   };
 }
 
-function toSelectionEntity(doc: any): InteriorSelectionEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function toSelectionEntity(doc: unknown): InteriorSelectionEntity {
+  const obj = unwrapDoc<Omit<InteriorSelectionEntity, 'id'>>(doc);
   const idStr = obj._id ? obj._id.toString() : (obj.id || 'sel-id');
   return {
     id: idStr,
@@ -90,8 +98,8 @@ function toSelectionEntity(doc: any): InteriorSelectionEntity {
   };
 }
 
-function toInstallationEntity(doc: any): InteriorInstallationEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function toInstallationEntity(doc: unknown): InteriorInstallationEntity {
+  const obj = unwrapDoc<Omit<InteriorInstallationEntity, 'id'>>(doc);
   const idStr = obj._id ? obj._id.toString() : (obj.id || 'inst-id');
   return {
     id: idStr,
@@ -108,8 +116,8 @@ function toInstallationEntity(doc: any): InteriorInstallationEntity {
   };
 }
 
-function toAcceptanceEntity(doc: any): InteriorAcceptanceEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function toAcceptanceEntity(doc: unknown): InteriorAcceptanceEntity {
+  const obj = unwrapDoc<Omit<InteriorAcceptanceEntity, 'id'>>(doc);
   const idStr = obj._id ? obj._id.toString() : (obj.id || 'acc-id');
   return {
     id: idStr,

@@ -1,7 +1,11 @@
 import { GovernmentApplicationModel } from '../models/GovernmentApplicationModel.js';
 import { GovernmentChecklistModel } from '../models/GovernmentChecklistModel.js';
+function unwrapDoc(doc) {
+    const candidate = doc;
+    return (candidate && typeof candidate.toObject === 'function' ? candidate.toObject() : doc);
+}
 function toApplicationEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     const idStr = obj._id ? obj._id.toString() : (obj.id || 'gov-id');
     return {
         id: idStr,
@@ -42,9 +46,9 @@ function toApplicationEntity(doc) {
     };
 }
 function toChecklistEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     return {
-        id: obj._id.toString(),
+        id: obj._id ? obj._id.toString() : (obj.id || 'chk-id'),
         projectId: obj.projectId,
         permitType: obj.permitType,
         authorityName: obj.authorityName,

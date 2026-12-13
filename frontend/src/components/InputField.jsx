@@ -16,6 +16,7 @@ export function InputField({
   helperText,
   multiple = false,
   accept,
+  ...rest
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const isPassword = type === 'password';
@@ -42,6 +43,7 @@ export function InputField({
             className={`w-full h-12 bg-slate-50/80 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all disabled:opacity-50 ${error ? 'border-red-500 bg-red-50/50' : ''}`}
             style={{ paddingLeft: '20px', paddingRight: '40px' }}
             required={required}
+            {...rest}
           >
             {options.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -61,6 +63,7 @@ export function InputField({
             rows={3}
             className={`w-full bg-slate-50/80 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all disabled:opacity-50 ${error ? 'border-red-500 bg-red-50/50' : ''}`}
             style={{ paddingLeft: '20px', paddingRight: '20px', paddingTop: '12px', paddingBottom: '12px' }}
+            {...rest}
           />
         ) : (
           <input
@@ -79,6 +82,7 @@ export function InputField({
               paddingLeft: icon ? '48px' : '20px',
               paddingRight: isPassword ? '48px' : '20px',
             }}
+            {...rest}
           />
         )}
 

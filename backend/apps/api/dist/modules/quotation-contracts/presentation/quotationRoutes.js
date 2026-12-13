@@ -2,12 +2,12 @@ import { Router } from 'express';
 import { authenticate, requireRole } from '../../../shared/security/auth.js';
 import { QuotationContractsDomainError } from '../domain/errors.js';
 function handleControllerError(res, err, defaultMessage) {
-    if (err instanceof QuotationContractsDomainError || (err && typeof err === 'object' && err.name === 'QuotationContractsDomainError')) {
-        const domainErr = err;
-        res.status(domainErr.statusCode || 400).json({
-            error: domainErr.message,
-            code: domainErr.code,
-            details: domainErr.details,
+    const errObj = err;
+    if (err instanceof QuotationContractsDomainError || (errObj && typeof errObj === 'object' && errObj.name === 'QuotationContractsDomainError')) {
+        res.status(errObj?.statusCode || 400).json({
+            error: errObj?.message || defaultMessage,
+            code: errObj?.code,
+            details: errObj?.details,
         });
         return;
     }

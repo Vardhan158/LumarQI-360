@@ -1,862 +1,799 @@
-import { Router, Request, Response } from 'express';
+import { randomBytes } from 'node:crypto';
+import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
-import { User } from '../domain/User.js';
-import { Otp } from '../domain/Otp.js';
-import { OtpResendLog } from '../domain/OtpResendLog.js';
+import { config } from '../../../config.js';
 import {
-  hashPassword,
-  comparePassword,
-  generateToken,
-  normalizeAndValidatePhone,
-  generateSecureOtp,
-  hashOtp,
-  verifyOtpHash,
-  deliverOtpNotification,
+  AUTH_COOKIE_NAME,
+  authenticate,
+  CSRF_COOKIE_NAME,
+  requireRole,
+} from '../../../shared/security/auth.js';
+import {
+  ConsoleOtpDeliveryService,
+  HmacOtpCrypto,
+  JoseTokenService,
+  OidcIdpVerifier,
   parseCookies,
-  revokeToken,
-  generateCsrfToken,
+  ScryptPasswordHasher,
 } from '../infrastructure/authUtils.js';
-import { authenticate } from '../../../shared/security/auth.js';
+import { AuthService } from '../application/AuthService.js';
+import { AuthDomainError } from '../domain/errors.js';
+import type { RequestContext } from '../domain/types.js';
+import {
+  MongooseAuthAuditRepository,
+  MongooseOtpChallengeRepository,
+  MongooseSessionRepository,
+  MongooseUserRepository,
+} from '../infrastructure/repositories/MongooseAuthRepositories.js';
 
-export const authRouter = Router();
+const architectProfileSchema = z
+  .object({
+    licenseNumber: z.string().trim().min(2).max(64).optional(),
+    firmName: z.string().trim().min(2).max(120).optional(),
+    specialization: z.string().trim().min(2).max(120).optional(),
+    yearsOfExperience: z.coerce.number().int().min(0).max(80).optional(),
+  })
+  .optional();
 
-const registerSchema = z.object({
-  name: z.string().trim().min(2, 'Name must be at least 2 characters'),
+const architectRegisterSchema = z.object({
+  name: z.string().trim().min(2, 'Full name must be at least 2 characters'),
   email: z.string().trim().email('Invalid email address'),
-  phone: z.string().trim().min(1, 'Mobile number is required'),
-  password: z
-    .string()
-    .min(8, 'Password must be at least 8 characters')
-    .regex(
-      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,}$/,
-      'Password must be at least 8 characters and contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character'
-    ),
-  role: z.enum(['client', 'contractor', 'architect']).optional().default('client'),
+  mobileNumber: z.string().trim().min(8, 'Valid mobile number is required'),
+  password: z.string().optional(),
+  confirmPassword: z.string().optional(),
+  verificationChannel: z.enum(['email', 'mobile']).optional(),
+  architectProfile: architectProfileSchema,
+  provider: z.string().trim().optional(),
+  idToken: z.string().trim().optional(),
+  role: z.unknown().optional(),
+  status: z.unknown().optional(),
+  emailVerified: z.unknown().optional(),
+  mobileVerified: z.unknown().optional(),
+  tokenVersion: z.unknown().optional(),
 });
 
-const loginSchema = z.object({
-  email: z.string().trim().email('Invalid email address'),
-  password: z.string().min(1, 'Password is required'),
+const standardRegisterSchema = z
+  .object({
+    name: z.string().trim().min(2, 'Name must be at least 2 characters'),
+    email: z.string().trim().email('Invalid email address'),
+    mobileNumber: z.string().trim().optional(),
+    phone: z.string().trim().optional(),
+    password: z.string().min(8, 'Password must be at least 8 characters'),
+    confirmPassword: z.string().optional(),
+    verificationChannel: z.enum(['email', 'mobile']).optional(),
+    role: z.unknown().optional(),
+    status: z.unknown().optional(),
+    emailVerified: z.unknown().optional(),
+    mobileVerified: z.unknown().optional(),
+    tokenVersion: z.unknown().optional(),
+  })
+  .transform((data) => ({
+    ...data,
+    mobileNumber: data.mobileNumber ?? data.phone,
+  }));
+
+const idpArchitectSchema = z.object({
+  provider: z.string().trim().min(2, 'Identity provider is required'),
+  idToken: z.string().trim().min(10, 'Identity token is required'),
+  mobileNumber: z.string().trim().optional(),
+  name: z.string().trim().optional(),
+  architectProfile: architectProfileSchema,
 });
 
-const verifyAccountSchema = z.object({
-  email: z.string().trim().email('Invalid email address'),
-  otpCode: z.string().trim().min(6, 'Verification code must be a 6-digit OTP'),
-  purpose: z.enum(['account_verification', 'password_reset', 'phone_update']).optional().default('account_verification'),
-});
+const verifyOtpSchema = z
+  .object({
+    email: z.string().trim().email('Invalid email address').optional(),
+    mobileNumber: z.string().trim().min(8, 'Invalid mobile number').optional(),
+    channel: z.enum(['email', 'mobile']).default('email'),
+    otp: z.string().trim().regex(/^\d{6}$/, 'OTP must be a 6-digit code').optional(),
+    otpCode: z.string().trim().regex(/^\d{6}$/, 'OTP must be a 6-digit code').optional(),
+  })
+  .refine((data) => Boolean(data.email || data.mobileNumber), {
+    message: 'Email or mobile number is required',
+  })
+  .refine((data) => Boolean(data.otp || data.otpCode), {
+    message: 'OTP must be a 6-digit code',
+  })
+  .transform((data) => ({
+    email: data.email,
+    mobileNumber: data.mobileNumber,
+    channel: data.channel,
+    otp: (data.otp ?? data.otpCode) as string,
+  }));
 
-const resendOtpSchema = z.object({
-  email: z.string().trim().email('Invalid email address'),
-});
+const resendOtpSchema = z
+  .object({
+    email: z.string().trim().email('Invalid email address').optional(),
+    mobileNumber: z.string().trim().min(8, 'Invalid mobile number').optional(),
+    channel: z.enum(['email', 'mobile']).default('email'),
+    purpose: z.enum(['registration_verify', 'password_reset']).optional(),
+  })
+  .refine((data) => Boolean(data.email || data.mobileNumber), {
+    message: 'Email or mobile number is required',
+  });
 
-const forgotPasswordSchema = z.object({
-  email: z.string().trim().email('Invalid email address'),
-});
+const loginSchema = z
+  .object({
+    identifier: z.string().trim().min(3).optional(),
+    email: z.string().trim().email('Invalid email address').optional(),
+    mobileNumber: z.string().trim().min(8).optional(),
+    password: z.string().min(1, 'Password is required'),
+  })
+  .refine((data) => Boolean(data.identifier || data.email || data.mobileNumber), {
+    message: 'Email or mobile number is required',
+  });
 
-const resetPasswordSchema = z.object({
-  email: z.string().trim().email('Invalid email address'),
-  otpCode: z.string().trim().min(6, 'Verification code must be a 6-digit OTP'),
-  newPassword: z
-    .string()
-    .min(8, 'Password must be at least 8 characters')
-    .regex(
-      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,}$/,
-      'Password must be at least 8 characters and contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character'
-    ),
+const forgotPasswordSchema = z
+  .object({
+    identifier: z.string().trim().min(3).optional(),
+    email: z.string().trim().email().optional(),
+    mobileNumber: z.string().trim().min(8).optional(),
+    channel: z.enum(['email', 'mobile']).default('email'),
+  })
+  .refine((data) => Boolean(data.identifier || data.email || data.mobileNumber), {
+    message: 'Email or mobile number is required',
+  });
+
+const resetPasswordSchema = z
+  .object({
+    identifier: z.string().trim().min(3).optional(),
+    email: z.string().trim().email().optional(),
+    mobileNumber: z.string().trim().min(8).optional(),
+    channel: z.enum(['email', 'mobile']).default('email'),
+    otp: z.string().trim().regex(/^\d{6}$/, 'OTP must be a 6-digit code').optional(),
+    otpCode: z.string().trim().regex(/^\d{6}$/, 'OTP must be a 6-digit code').optional(),
+    newPassword: z.string().min(8, 'New password must be at least 8 characters'),
+    confirmPassword: z.string().min(8, 'Password confirmation is required').optional(),
+  })
+  .refine((data) => Boolean(data.identifier || data.email || data.mobileNumber), {
+    message: 'Email or mobile number is required',
+  })
+  .refine((data) => Boolean(data.otp || data.otpCode), {
+    message: 'OTP must be a 6-digit code',
+  })
+  .transform((data) => ({
+    identifier: data.identifier,
+    email: data.email,
+    mobileNumber: data.mobileNumber,
+    channel: data.channel,
+    otp: (data.otp ?? data.otpCode) as string,
+    newPassword: data.newPassword,
+    confirmPassword: data.confirmPassword ?? data.newPassword,
+  }));
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Current password is required'),
+  newPassword: z.string().min(8, 'New password must be at least 8 characters'),
+  confirmPassword: z.string().min(8, 'Password confirmation is required'),
 });
 
 const updateProfileSchema = z.object({
+  name: z.string().trim().min(2).optional(),
+  architectProfile: architectProfileSchema,
+  role: z.unknown().optional(),
+  status: z.unknown().optional(),
+  emailVerified: z.unknown().optional(),
+  mobileVerified: z.unknown().optional(),
+  tokenVersion: z.unknown().optional(),
+});
+
+const updateCustomerProfileSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters').optional(),
   phone: z.string().trim().optional(),
+  mobileNumber: z.string().trim().optional(),
+  email: z.string().trim().email().optional(),
+  role: z.unknown().optional(),
+  status: z.unknown().optional(),
+  emailVerified: z.unknown().optional(),
+  mobileVerified: z.unknown().optional(),
+  tokenVersion: z.unknown().optional(),
+  isVerified: z.unknown().optional(),
+  permissions: z.unknown().optional(),
+  ownerId: z.unknown().optional(),
 });
 
 const verifyPhoneUpdateSchema = z.object({
-  otpCode: z.string().trim().min(6, 'Verification code must be a 6-digit OTP'),
+  otp: z.string().trim().regex(/^\d{6}$/, 'Verification code must be a 6-digit OTP').optional(),
+  otpCode: z.string().trim().regex(/^\d{6}$/, 'Verification code must be a 6-digit OTP').optional(),
 });
 
-// POST /api/v1/auth/register
-const register = async (req: Request, res: Response, forcedRole?: 'client'): Promise<void> => {
-  try {
-  const registrationBody = forcedRole ? { ...req.body, role: 'client' } : req.body;
-  const parseResult = registerSchema.safeParse(registrationBody);
-    if (!parseResult.success) {
-      const errorMessage = parseResult.error.errors.map((e) => e.message).join(', ');
-      res.status(400).json({ error: errorMessage });
-      return;
-    }
+const updateStatusSchema = z.object({
+  status: z.enum(['pending_verification', 'active', 'suspended', 'deactivated']),
+  reason: z.string().trim().max(300).optional(),
+});
 
-    const { name, email, phone, password, role } = parseResult.data;
-    const assignedRole = forcedRole ?? role;
+const assignRoleSchema = z.object({
+  role: z.enum(['client', 'contractor', 'architect', 'admin']),
+});
 
-    const phoneCheck = normalizeAndValidatePhone(phone);
-    if (!phoneCheck.valid) {
-      res.status(400).json({ error: phoneCheck.error });
-      return;
-    }
+function getRequestContext(req: Request): RequestContext {
+  return {
+    ipAddress: req.ip,
+    userAgent: req.get('user-agent'),
+  };
+}
 
-    const existingUser = await User.findOne({ email: email.toLowerCase() });
-    if (existingUser) {
-      res.status(400).json({ error: 'User with this email already exists' });
-      return;
-    }
+function issueAuthCookies(res: Response, token: string): string {
+  const isProd = config.NODE_ENV === 'production';
+  const maxAgeMs = Math.max(1, config.SESSION_TTL_HOURS) * 60 * 60 * 1000;
+  const csrfToken = randomBytes(24).toString('hex');
+  const sameSite: 'none' | 'lax' = isProd ? 'none' : 'lax';
 
-    const hashedPassword = hashPassword(password);
-    const user = await User.create({
-      name,
-      email: email.toLowerCase(),
-      phone: phoneCheck.normalized,
-      password: hashedPassword,
-      // Public customer registration always creates a client account. The
-      // architect and contractor roles remain available through their explicit
-      // registration paths below.
-      role: assignedRole || 'client',
-      status: 'pending',
-      isVerified: false,
-    });
+  res.cookie(AUTH_COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite,
+    secure: isProd,
+    path: '/',
+    maxAge: maxAgeMs,
+  });
 
-    // Invalidate any existing unconsumed OTPs for this email
-    await Otp.updateMany(
-      { email: user.email, purpose: 'account_verification', consumed: false },
-      { consumed: true }
-    );
+  res.cookie(CSRF_COOKIE_NAME, csrfToken, {
+    httpOnly: false,
+    sameSite,
+    secure: isProd,
+    path: '/',
+    maxAge: maxAgeMs,
+  });
 
-    // Generate secure 6-digit OTP
-    const otpCode = generateSecureOtp();
-    const otpHash = hashOtp(otpCode);
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes expiry
+  return csrfToken;
+}
 
-    const newOtpDoc = await Otp.create({
-      email: user.email,
-      otpHash,
-      purpose: 'account_verification',
-      attempts: 0,
-      consumed: false,
-      expiresAt,
-      lastResentAt: new Date(),
-    });
-
-    await OtpResendLog.create({
-      email: user.email,
-      purpose: 'account_verification',
-      expiresAt: new Date(Date.now() + 3600000), // 1 hour TTL
-    }).catch(() => {});
-
-    // Deliver via SMS/Email provider with error handling
-    try {
-      await deliverOtpNotification({ email: user.email, phone: user.phone }, otpCode, 'account_verification');
-    } catch (deliveryError) {
-      await Otp.deleteOne({ _id: newOtpDoc._id });
-      await User.deleteOne({ _id: user._id });
-      res.status(502).json({ error: 'Failed to deliver verification code through SMS/Email provider. Please try again.' });
-      return;
-    }
-
-    res.status(201).json({
-      status: 'success',
-      message: 'Account registered successfully. Verification OTP has been sent to your contact.',
-      requireVerification: true,
-      email: user.email,
-      user: {
-        id: user._id.toString(),
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        status: user.status || 'pending',
-        isVerified: false,
-        createdAt: user.createdAt,
-      },
-    });
-  } catch (err: unknown) {
-    if (err && typeof err === 'object' && 'code' in err && (err as { code: number }).code === 11000) {
-      res.status(400).json({ error: 'User with this email already exists' });
-      return;
-    }
-    const message = err instanceof Error ? err.message : 'Registration failed';
-    res.status(500).json({ error: message });
+function ensureCsrfCookie(req: Request, res: Response): string {
+  const cookies = parseCookies(req.headers.cookie);
+  if (cookies[CSRF_COOKIE_NAME]) {
+    return cookies[CSRF_COOKIE_NAME];
   }
-};
+  const isProd = config.NODE_ENV === 'production';
+  const sameSite: 'none' | 'lax' = isProd ? 'none' : 'lax';
+  const csrfToken = randomBytes(24).toString('hex');
+  res.cookie(CSRF_COOKIE_NAME, csrfToken, {
+    httpOnly: false,
+    sameSite,
+    secure: isProd,
+    path: '/',
+    maxAge: Math.max(1, config.SESSION_TTL_HOURS) * 60 * 60 * 1000,
+  });
+  return csrfToken;
+}
 
-authRouter.post('/register', (req, res) => register(req, res));
+function clearAuthCookies(res: Response): void {
+  const isProd = config.NODE_ENV === 'production';
+  const sameSite: 'none' | 'lax' = isProd ? 'none' : 'lax';
+  res.clearCookie(AUTH_COOKIE_NAME, { httpOnly: true, sameSite, secure: isProd, path: '/' });
+  res.clearCookie(CSRF_COOKIE_NAME, { httpOnly: false, sameSite, secure: isProd, path: '/' });
+}
 
-// Explicit customer signup path; ignore any supplied role and create only clients.
-authRouter.post('/register/customer', (req, res) => register(req, res, 'client'));
+function handleAuthError(res: Response, err: unknown, fallbackMessage: string): void {
+  if (err instanceof AuthDomainError) {
+    res.status(err.statusCode).json({
+      error: err.message,
+      code: err.code,
+      ...(err.details ? { details: err.details } : {}),
+    });
+    return;
+  }
+  const message = err instanceof Error ? err.message : fallbackMessage;
+  res.status(500).json({ error: message });
+}
 
-// POST /api/v1/auth/forgot-password
-authRouter.post('/forgot-password', async (req: Request, res: Response): Promise<void> => {
-  try {
-    const parseResult = forgotPasswordSchema.safeParse(req.body);
-    if (!parseResult.success) {
-      const errorMessage = parseResult.error.errors.map((e) => e.message).join(', ');
-      res.status(400).json({ error: errorMessage });
-      return;
+export function createDefaultAuthService(): AuthService {
+  const approvedProviders = config.APPROVED_IDP_PROVIDERS.split(',')
+    .map((p) => p.trim().toLowerCase())
+    .filter(Boolean);
+
+  return new AuthService(
+    new MongooseUserRepository(),
+    new MongooseOtpChallengeRepository(),
+    new MongooseSessionRepository(),
+    new MongooseAuthAuditRepository(),
+    new ScryptPasswordHasher(),
+    new HmacOtpCrypto(),
+    new JoseTokenService(),
+    new OidcIdpVerifier(approvedProviders),
+    new ConsoleOtpDeliveryService(),
+    {
+      otpTtlMinutes: config.OTP_TTL_MINUTES,
+      otpMaxAttempts: config.OTP_MAX_ATTEMPTS,
+      sessionTtlHours: config.SESSION_TTL_HOURS,
+      exposeDevOtp:
+        config.NODE_ENV === 'development' ||
+        (config.NODE_ENV !== 'production' && config.DEV_OTP_PREVIEW === true),
     }
+  );
+}
 
-    const { email } = parseResult.data;
-    const user = await User.findOne({ email: email.toLowerCase() });
+export function createAuthRouter(authService: AuthService): Router {
+  const router = Router();
 
-    if (!user) {
-      // Return consistent success message to prevent user enumeration
+  // POST /api/v1/auth/architect/register
+  router.post('/architect/register', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const parsed = architectRegisterSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.errors.map((e) => e.message).join(', ') });
+        return;
+      }
+
+      const result = await authService.registerArchitect(parsed.data, getRequestContext(req));
+      res.status(201).json({
+        status: 'success',
+        message: 'Architect registered. Please complete OTP verification to activate your account.',
+        user: result.user,
+        verification: result.verification,
+      });
+    } catch (err) {
+      handleAuthError(res, err, 'Architect registration failed');
+    }
+  });
+
+  // POST /api/v1/auth/register
+  router.post('/register', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const parsed = standardRegisterSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.errors.map((e) => e.message).join(', ') });
+        return;
+      }
+
+      const result = await authService.registerStandardUser(parsed.data, getRequestContext(req));
+      res.status(201).json({
+        status: 'success',
+        message: 'Account registered. Please complete OTP verification.',
+        requireVerification: true,
+        email: result.user.email,
+        user: result.user,
+        verification: result.verification,
+      });
+    } catch (err) {
+      handleAuthError(res, err, 'Registration failed');
+    }
+  });
+
+  // POST /api/v1/auth/register/customer (R01 alias; forces client role)
+  router.post('/register/customer', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const parsed = standardRegisterSchema.safeParse({ ...req.body, role: undefined });
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.errors.map((e) => e.message).join(', ') });
+        return;
+      }
+
+      const result = await authService.registerStandardUser(parsed.data, getRequestContext(req));
+      res.status(201).json({
+        status: 'success',
+        message: 'Account registered. Please complete OTP verification.',
+        requireVerification: true,
+        email: result.user.email,
+        user: result.user,
+        verification: result.verification,
+      });
+    } catch (err) {
+      handleAuthError(res, err, 'Customer registration failed');
+    }
+  });
+
+  // POST /api/v1/auth/idp/architect
+  router.post('/idp/architect', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const parsed = idpArchitectSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.errors.map((e) => e.message).join(', ') });
+        return;
+      }
+
+      const result = await authService.authenticateWithIdpArchitect(
+        parsed.data,
+        getRequestContext(req)
+      );
+
+      if (result.requiresVerification) {
+        res.status(201).json({
+          status: 'success',
+          requiresVerification: true,
+          message: 'Architect identity verified. Please complete mobile OTP verification.',
+          user: result.user,
+          verification: result.verification,
+        });
+        return;
+      }
+
+      const csrfToken = issueAuthCookies(res, result.session.token);
       res.status(200).json({
         status: 'success',
-        message: 'If an account exists with this email address, a password reset OTP has been sent.',
+        requiresVerification: false,
+        message: 'Identity provider authentication successful',
+        csrfToken,
+        sessionId: result.session.sessionId,
+        user: result.session.user,
       });
-      return;
+    } catch (err) {
+      handleAuthError(res, err, 'Identity provider authentication failed');
     }
+  });
 
-    // Invalidate previous unconsumed password_reset OTPs for this email
-    await Otp.updateMany(
-      { email: user.email, purpose: 'password_reset', consumed: false },
-      { consumed: true }
-    );
-
-    const otpCode = generateSecureOtp();
-    const otpHash = hashOtp(otpCode);
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes expiry
-
-    const newOtpDoc = await Otp.create({
-      email: user.email,
-      otpHash,
-      purpose: 'password_reset',
-      attempts: 0,
-      consumed: false,
-      expiresAt,
-      lastResentAt: new Date(),
-    });
-
-    await OtpResendLog.create({
-      email: user.email,
-      purpose: 'password_reset',
-      expiresAt: new Date(Date.now() + 3600000), // 1 hour TTL
-    }).catch(() => {});
-
+  const handleVerifyOtp = async (req: Request, res: Response): Promise<void> => {
     try {
-      await deliverOtpNotification({ email: user.email, phone: user.phone || '', name: user.name }, otpCode, 'password_reset');
-    } catch (deliveryError) {
-      await Otp.deleteOne({ _id: newOtpDoc._id });
-      res.status(502).json({ error: 'Failed to deliver password reset code through Email provider. Please try again.' });
-      return;
-    }
-
-    res.status(200).json({
-      status: 'success',
-      message: 'If an account exists with this email address, a password reset OTP has been sent.',
-    });
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Forgot password request failed';
-    res.status(500).json({ error: message });
-  }
-});
-
-// POST /api/v1/auth/reset-password
-authRouter.post('/reset-password', async (req: Request, res: Response): Promise<void> => {
-  try {
-    const parseResult = resetPasswordSchema.safeParse(req.body);
-    if (!parseResult.success) {
-      const errorMessage = parseResult.error.errors.map((e) => e.message).join(', ');
-      res.status(400).json({ error: errorMessage });
-      return;
-    }
-
-    const { email, otpCode, newPassword } = parseResult.data;
-    const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
-    if (!user) {
-      res.status(404).json({ error: 'User account not found' });
-      return;
-    }
-
-    const activeOtp = await Otp.findOne({
-      email: user.email,
-      purpose: 'password_reset',
-      consumed: false,
-    }).sort({ createdAt: -1 });
-
-    if (!activeOtp) {
-      res.status(400).json({ error: 'No active password reset OTP found or code has already been used. Please request a new code.' });
-      return;
-    }
-
-    if (activeOtp.expiresAt < new Date()) {
-      res.status(400).json({ error: 'Password reset OTP has expired. Please request a new code.' });
-      return;
-    }
-
-    if (activeOtp.attempts >= 5) {
-      res.status(429).json({ error: 'Excessive incorrect attempts. OTP locked. Please request a new code.' });
-      return;
-    }
-
-    const isValid = verifyOtpHash(otpCode, activeOtp.otpHash);
-    if (!isValid) {
-      const updatedOtp = await Otp.findOneAndUpdate(
-        { _id: activeOtp._id, consumed: false, attempts: { $lt: 5 } },
-        { $inc: { attempts: 1 } },
-        { new: true }
-      );
-      const remaining = updatedOtp ? Math.max(0, 5 - updatedOtp.attempts) : 0;
-      res.status(400).json({ error: `Incorrect verification code. Attempts remaining: ${remaining}` });
-      return;
-    }
-
-    // Atomic Concurrency-Safe Consumption
-    const consumedOtp = await Otp.findOneAndUpdate(
-      { _id: activeOtp._id, consumed: false, attempts: { $lte: 5 } },
-      { $set: { consumed: true } },
-      { new: true }
-    );
-
-    if (!consumedOtp) {
-      res.status(400).json({ error: 'Password reset code already consumed or locked. Please request a new code.' });
-      return;
-    }
-
-    // Hash and update new password
-    const newHashedPassword = hashPassword(newPassword);
-    user.password = newHashedPassword;
-    await user.save();
-
-    res.status(200).json({
-      status: 'success',
-      message: 'Password has been reset successfully. You may now log in with your new password.',
-    });
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Password reset failed';
-    res.status(500).json({ error: message });
-  }
-});
-
-// POST /api/v1/auth/verify-account
-authRouter.post('/verify-account', async (req: Request, res: Response): Promise<void> => {
-  try {
-    const parseResult = verifyAccountSchema.safeParse(req.body);
-    if (!parseResult.success) {
-      const errorMessage = parseResult.error.errors.map((e) => e.message).join(', ');
-      res.status(400).json({ error: errorMessage });
-      return;
-    }
-
-    const { email, otpCode, purpose } = parseResult.data;
-    const user = await User.findOne({ email: email.toLowerCase() });
-    if (!user) {
-      res.status(404).json({ error: 'User account not found' });
-      return;
-    }
-
-    if (user.isVerified && purpose === 'account_verification') {
-      res.status(400).json({ error: 'Account is already verified. You may sign in.' });
-      return;
-    }
-
-    // Account & Purpose Isolated Lookup
-    let activeOtp = await Otp.findOne({
-      email: user.email,
-      purpose: purpose || 'account_verification',
-      consumed: false,
-    }).sort({ createdAt: -1 });
-
-    let isRecoveryMode = false;
-    if (!activeOtp) {
-      // Recovery check for DB failure between OTP consumption and account verification:
-      // If an OTP was recently consumed within 5 minutes, user remains unverified, and OTP code is valid, safely complete verification
-      const recentConsumedOtp = await Otp.findOne({
-        email: user.email,
-        purpose: purpose || 'account_verification',
-        consumed: true,
-        updatedAt: { $gte: new Date(Date.now() - 5 * 60 * 1000) },
-      }).sort({ updatedAt: -1 });
-
-      if (recentConsumedOtp && verifyOtpHash(otpCode, recentConsumedOtp.otpHash)) {
-        activeOtp = recentConsumedOtp;
-        isRecoveryMode = true;
-      }
-    }
-
-    if (!activeOtp) {
-      res.status(400).json({ error: 'No active OTP found for this account and purpose. Please request a new verification code.' });
-      return;
-    }
-
-    if (activeOtp.expiresAt < new Date()) {
-      res.status(400).json({ error: 'Verification OTP has expired. Please request a new code.' });
-      return;
-    }
-
-    if (activeOtp.attempts >= 5) {
-      res.status(429).json({ error: 'Excessive incorrect attempts. OTP locked. Please request a new code.' });
-      return;
-    }
-
-    if (!isRecoveryMode) {
-      const isValid = verifyOtpHash(otpCode, activeOtp.otpHash);
-      if (!isValid) {
-        const updatedOtp = await Otp.findOneAndUpdate(
-          { _id: activeOtp._id, consumed: false, attempts: { $lt: 5 } },
-          { $inc: { attempts: 1 } },
-          { new: true }
-        );
-        const remaining = updatedOtp ? Math.max(0, 5 - updatedOtp.attempts) : 0;
-        res.status(400).json({ error: `Incorrect verification code. Attempts remaining: ${remaining}` });
+      const parsed = verifyOtpSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.errors.map((e) => e.message).join(', ') });
         return;
       }
 
-      // Atomic Concurrency-Safe Consumption
-      const consumedOtp = await Otp.findOneAndUpdate(
-        { _id: activeOtp._id, consumed: false, attempts: { $lte: 5 } },
-        { $set: { consumed: true } },
-        { new: true }
+      const session = await authService.verifyOtp(parsed.data, getRequestContext(req));
+      const csrfToken = issueAuthCookies(res, session.token);
+      res.status(200).json({
+        status: 'success',
+        message: 'OTP verified and account activated',
+        csrfToken,
+        sessionId: session.sessionId,
+        user: session.user,
+      });
+    } catch (err) {
+      handleAuthError(res, err, 'OTP verification failed');
+    }
+  };
+
+  // POST /api/v1/auth/verify-otp & R01 alias /verify-account
+  router.post('/verify-otp', handleVerifyOtp);
+  router.post('/verify-account', handleVerifyOtp);
+
+  // POST /api/v1/auth/resend-otp
+  router.post('/resend-otp', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const parsed = resendOtpSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.errors.map((e) => e.message).join(', ') });
+        return;
+      }
+
+      const verification = await authService.resendOtp(parsed.data, getRequestContext(req));
+      res.status(200).json({
+        status: 'success',
+        message: 'A fresh OTP has been dispatched',
+        verification,
+      });
+    } catch (err) {
+      handleAuthError(res, err, 'Failed to resend OTP');
+    }
+  });
+
+  // POST /api/v1/auth/login
+  router.post('/login', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const parsed = loginSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.errors.map((e) => e.message).join(', ') });
+        return;
+      }
+
+      const identifier =
+        parsed.data.identifier ?? parsed.data.email ?? parsed.data.mobileNumber ?? '';
+      const session = await authService.login(
+        { identifier, password: parsed.data.password },
+        getRequestContext(req)
       );
 
-      if (!consumedOtp) {
-        res.status(400).json({ error: 'Verification code already consumed or locked. Please request a new code.' });
-        return;
-      }
-    }
-
-    user.isVerified = true;
-    user.status = 'active';
-    await user.save();
-
-    res.status(200).json({
-      status: 'success',
-      message: 'Account verified successfully. You may now sign in.',
-    });
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Verification failed';
-    res.status(500).json({ error: message });
-  }
-});
-
-// POST /api/v1/auth/resend-otp
-authRouter.post('/resend-otp', async (req: Request, res: Response): Promise<void> => {
-  try {
-    const parseResult = resendOtpSchema.safeParse(req.body);
-    if (!parseResult.success) {
-      const errorMessage = parseResult.error.errors.map((e) => e.message).join(', ');
-      res.status(400).json({ error: errorMessage });
-      return;
-    }
-
-    const { email } = parseResult.data;
-    const user = await User.findOne({ email: email.toLowerCase() });
-    if (!user) {
-      res.status(404).json({ error: 'User account not found' });
-      return;
-    }
-
-    if (user.isVerified) {
-      res.status(400).json({ error: 'Account is already verified.' });
-      return;
-    }
-
-    // Cooldown check: 60 seconds
-    const lastOtp = await Otp.findOne({ email: user.email, purpose: 'account_verification' }).sort({ createdAt: -1 });
-    if (lastOtp && Date.now() - lastOtp.lastResentAt.getTime() < 60000) {
-      const waitSec = Math.ceil((60000 - (Date.now() - lastOtp.lastResentAt.getTime())) / 1000);
-      res.status(429).json({ error: `Please wait ${waitSec} seconds before requesting a new OTP.` });
-      return;
-    }
-
-    // Cumulative Rate Limit: Max 5 resends per hour tracked via independent OtpResendLog collection (1-hour TTL)
-    const oneHourAgo = new Date(Date.now() - 3600000);
-    const hourlyResendCount = await OtpResendLog.countDocuments({
-      email: user.email,
-      purpose: 'account_verification',
-      createdAt: { $gte: oneHourAgo },
-    });
-
-    if (hourlyResendCount >= 5) {
-      res.status(429).json({ error: 'Cumulative hourly OTP resend limit exceeded (max 5 per hour). Please try again later.' });
-      return;
-    }
-
-    // Resending invalidates previous OTPs
-    await Otp.updateMany(
-      { email: user.email, purpose: 'account_verification', consumed: false },
-      { consumed: true }
-    );
-
-    const otpCode = generateSecureOtp();
-    const otpHash = hashOtp(otpCode);
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
-
-    const newOtpDoc = await Otp.create({
-      email: user.email,
-      otpHash,
-      purpose: 'account_verification',
-      attempts: 0,
-      consumed: false,
-      expiresAt,
-      lastResentAt: new Date(),
-    });
-
-    await OtpResendLog.create({
-      email: user.email,
-      purpose: 'account_verification',
-      expiresAt: new Date(Date.now() + 3600000), // 1 hour TTL
-    }).catch(() => {});
-
-    try {
-      await deliverOtpNotification({ email: user.email, phone: user.phone }, otpCode, 'account_verification');
-    } catch (deliveryError) {
-      await Otp.deleteOne({ _id: newOtpDoc._id });
-      res.status(502).json({ error: 'Failed to deliver verification code through SMS/Email provider. Please try again.' });
-      return;
-    }
-
-    res.status(200).json({
-      status: 'success',
-      message: 'New verification OTP sent to your registered contact.',
-    });
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Resend OTP failed';
-    res.status(500).json({ error: message });
-  }
-});
-
-// POST /api/v1/auth/login
-authRouter.post('/login', async (req: Request, res: Response): Promise<void> => {
-  try {
-    const parseResult = loginSchema.safeParse(req.body);
-    if (!parseResult.success) {
-      const errorMessage = parseResult.error.errors.map((e) => e.message).join(', ');
-      res.status(400).json({ error: errorMessage });
-      return;
-    }
-
-    const { email, password } = parseResult.data;
-
-    const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
-    console.log('LOGIN ATTEMPT:', email, 'USER FOUND:', !!user, 'HAS PASSWORD:', !!user?.password, 'MATCH:', user?.password ? comparePassword(password, user.password) : false);
-    if (!user || !user.password) {
-      res.status(401).json({ error: 'Invalid email or password' });
-      return;
-    }
-
-    const isMatch = comparePassword(password, user.password);
-    if (!isMatch) {
-      res.status(401).json({ error: 'Invalid email or password' });
-      return;
-    }
-
-    if (user.status === 'suspended') {
-      res.status(403).json({ error: 'Account is suspended. Please contact support.' });
-      return;
-    }
-
-    if (!user.isVerified) {
-      res.status(403).json({
-        error: 'Account is pending verification. Please verify your account before signing in.',
-        requireVerification: true,
+      const csrfToken = issueAuthCookies(res, session.token);
+      res.status(200).json({
+        status: 'success',
+        message: 'Login successful',
+        csrfToken,
+        sessionId: session.sessionId,
+        user: session.user,
       });
-      return;
+    } catch (err) {
+      handleAuthError(res, err, 'Login failed');
     }
+  });
 
-    const token = await generateToken({
-      id: user._id.toString(),
-      email: user.email,
-      name: user.name,
-      role: user.role,
-    });
-
-    const isSecure = process.env.NODE_ENV === 'production' || req.secure || req.headers['x-forwarded-proto'] === 'https';
-    const csrfToken = generateCsrfToken();
-
-    // Set secure HttpOnly cookie (SameSite=Lax, Secure in HTTPS)
-    res.cookie('auth_token', token, {
-      httpOnly: true,
-      secure: isSecure,
-      sameSite: 'lax',
-      maxAge: 24 * 60 * 60 * 1000,
-      path: '/',
-    });
-
-    // Set anti-CSRF token cookie for double-submit header validation
-    res.cookie('XSRF-TOKEN', csrfToken, {
-      httpOnly: false,
-      secure: isSecure,
-      sameSite: 'lax',
-      maxAge: 24 * 60 * 60 * 1000,
-      path: '/',
-    });
-
-    res.status(200).json({
-      status: 'success',
-      message: 'Login successful',
-      token,
-      csrfToken,
-      user: {
-        id: user._id.toString(),
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        status: user.status || 'active',
-        isVerified: user.isVerified,
-        createdAt: user.createdAt,
-      },
-    });
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Login failed';
-    res.status(500).json({ error: message });
-  }
-});
-
-// POST /api/v1/auth/logout
-authRouter.post('/logout', authenticate, async (req: Request, res: Response): Promise<void> => {
-  try {
-    const cookies = parseCookies(req.headers.cookie);
-    const token = res.locals.token || cookies.auth_token || req.headers.authorization?.match(/^Bearer (\S+)$/i)?.[1];
-    const userId = res.locals.subject;
-
-    if (token && userId) {
-      await revokeToken(token, userId);
+  // POST /api/v1/auth/logout
+  router.post('/logout', authenticate, async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject as string;
+      const sessionId = (res.locals.sessionId as string) || '';
+      await authService.logout(sessionId, userId, getRequestContext(req));
+      clearAuthCookies(res);
+      res.status(200).json({ status: 'success', message: 'Signed out successfully' });
+    } catch (err) {
+      handleAuthError(res, err, 'Logout failed');
     }
+  });
 
-    const isSecure = process.env.NODE_ENV === 'production' || req.secure || req.headers['x-forwarded-proto'] === 'https';
-
-    res.clearCookie('auth_token', {
-      httpOnly: true,
-      secure: isSecure,
-      sameSite: 'lax',
-      path: '/',
-    });
-
-    res.clearCookie('XSRF-TOKEN', {
-      httpOnly: false,
-      secure: isSecure,
-      sameSite: 'lax',
-      path: '/',
-    });
-
-    res.status(200).json({
-      status: 'success',
-      message: 'Signed out successfully. Session revoked.',
-    });
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Logout failed';
-    res.status(500).json({ error: message });
-  }
-});
-
-// GET /api/v1/auth/me - Fetch Customer Profile Details
-authRouter.get('/me', authenticate, async (req: Request, res: Response): Promise<void> => {
-  try {
-    const userId = res.locals.subject;
-    if (!userId) {
-      res.status(401).json({ error: 'Unauthorized' });
-      return;
+  // POST /api/v1/auth/logout-all
+  router.post('/logout-all', authenticate, async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject as string;
+      const revokedCount = await authService.logoutAll(userId, getRequestContext(req));
+      clearAuthCookies(res);
+      res.status(200).json({
+        status: 'success',
+        message: 'All sessions revoked',
+        revokedCount,
+      });
+    } catch (err) {
+      handleAuthError(res, err, 'Failed to revoke sessions');
     }
+  });
 
-    const user = await User.findById(userId).select('-password');
-    if (!user) {
-      res.status(404).json({ error: 'User not found' });
-      return;
-    }
-
-    res.status(200).json({
-      status: 'success',
-      user: {
-        id: user._id.toString(),
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        pendingPhone: user.pendingPhone,
-        role: user.role,
-        status: user.status || (user.isVerified ? 'active' : 'pending'),
-        isVerified: user.isVerified,
-        createdAt: user.createdAt,
-      },
-    });
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to fetch user profile';
-    res.status(500).json({ error: message });
-  }
-});
-
-// PUT /api/v1/auth/me - Update Customer Profile Details (Requires Phone Verification)
-authRouter.put('/me', authenticate, async (req: Request, res: Response): Promise<void> => {
-  try {
-    const userId = res.locals.subject;
-    const user = await User.findById(userId);
-    if (!user) {
-      res.status(404).json({ error: 'User account not found' });
-      return;
-    }
-
-    // Security Enforcement: Prohibit self-modification of role, status, isVerified, permissions, or ownerId
-    if ('role' in req.body || 'status' in req.body || 'isVerified' in req.body || 'permissions' in req.body || 'ownerId' in req.body) {
-      res.status(400).json({ error: 'Self-modification of account role, status, or membership permissions is prohibited' });
-      return;
-    }
-
-    // Restricted Email Modification Notice
-    if ('email' in req.body && req.body.email.toLowerCase() !== user.email) {
-      res.status(400).json({ error: 'Email changes require re-verification flow or support authorization' });
-      return;
-    }
-
-    const parseResult = updateProfileSchema.safeParse(req.body);
-    if (!parseResult.success) {
-      const errorMessage = parseResult.error.errors.map((e) => e.message).join(', ');
-      res.status(400).json({ error: errorMessage });
-      return;
-    }
-
-    const { name, phone } = parseResult.data;
-    let requirePhoneVerification = false;
-    let pendingPhoneFormatted: string | undefined = undefined;
-
-    if (name) user.name = name;
-
-    if (phone) {
-      const phoneCheck = normalizeAndValidatePhone(phone);
-      if (!phoneCheck.valid) {
-        res.status(400).json({ error: phoneCheck.error });
+  // POST /api/v1/auth/forgot-password
+  router.post('/forgot-password', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const parsed = forgotPasswordSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.errors.map((e) => e.message).join(', ') });
         return;
       }
 
-      // If mobile number changes, require verification before changing user.phone
-      if (phoneCheck.normalized !== user.phone) {
-        user.pendingPhone = phoneCheck.normalized;
-        requirePhoneVerification = true;
-        pendingPhoneFormatted = phoneCheck.normalized;
+      const identifier =
+        parsed.data.identifier ?? parsed.data.email ?? parsed.data.mobileNumber ?? '';
+      const result = await authService.forgotPassword(
+        { identifier, channel: parsed.data.channel },
+        getRequestContext(req)
+      );
 
-        const otpCode = generateSecureOtp();
-        const otpHash = hashOtp(otpCode);
-        const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+      res.status(200).json({
+        status: 'success',
+        message: result.message,
+        ...(result.verification ? { verification: result.verification } : {}),
+      });
+    } catch (err) {
+      handleAuthError(res, err, 'Password recovery request failed');
+    }
+  });
 
-        await Otp.updateMany(
-          { email: user.email, purpose: 'phone_update', consumed: false },
-          { consumed: true }
-        );
+  // POST /api/v1/auth/reset-password
+  router.post('/reset-password', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const parsed = resetPasswordSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.errors.map((e) => e.message).join(', ') });
+        return;
+      }
 
-        const newOtpDoc = await Otp.create({
-          email: user.email,
-          otpHash,
-          purpose: 'phone_update',
-          attempts: 0,
-          consumed: false,
-          expiresAt,
-          lastResentAt: new Date(),
-        });
+      const identifier =
+        parsed.data.identifier ?? parsed.data.email ?? parsed.data.mobileNumber ?? '';
+      await authService.resetPassword(
+        {
+          identifier,
+          channel: parsed.data.channel,
+          otp: parsed.data.otp,
+          newPassword: parsed.data.newPassword,
+          confirmPassword: parsed.data.confirmPassword,
+        },
+        getRequestContext(req)
+      );
 
-        // Require delivery; if mobile delivery is unavailable, block mobile number change
-        try {
-          await deliverOtpNotification({ email: user.email, phone: phoneCheck.normalized, name: user.name }, otpCode, 'phone_update');
-        } catch (deliveryErr) {
-          user.pendingPhone = undefined;
-          await user.save();
-          await Otp.deleteOne({ _id: newOtpDoc._id });
-          res.status(502).json({ error: 'Failed to deliver mobile verification code. Direct mobile number changes are blocked until mobile OTP verification is completed.' });
+      res.status(200).json({
+        status: 'success',
+        message: 'Password reset successful. Please sign in with your new password.',
+      });
+    } catch (err) {
+      handleAuthError(res, err, 'Password reset failed');
+    }
+  });
+
+  // POST /api/v1/auth/change-password
+  router.post(
+    '/change-password',
+    authenticate,
+    async (req: Request, res: Response): Promise<void> => {
+      try {
+        const parsed = changePasswordSchema.safeParse(req.body);
+        if (!parsed.success) {
+          res.status(400).json({ error: parsed.error.errors.map((e) => e.message).join(', ') });
           return;
         }
+        const userId = res.locals.subject as string;
+        await authService.changePassword(userId, parsed.data, getRequestContext(req));
+        clearAuthCookies(res);
+        res.status(200).json({
+          status: 'success',
+          message: 'Password updated. All active sessions have been revoked.',
+        });
+      } catch (err) {
+        handleAuthError(res, err, 'Failed to change password');
       }
     }
+  );
 
-    await user.save();
-
-    res.status(200).json({
-      status: 'success',
-      requireVerification: requirePhoneVerification,
-      message: requirePhoneVerification
-        ? 'Verification OTP sent to your new mobile number. Your registered mobile number remains unchanged until verified.'
-        : 'Profile details updated successfully',
-      pendingPhone: pendingPhoneFormatted,
-      user: {
-        id: user._id.toString(),
-        name: user.name,
-        email: user.email,
-        phone: user.phone, // Existing verified mobile number remains unchanged!
-        pendingPhone: user.pendingPhone,
-        role: user.role,
-        status: user.status || (user.isVerified ? 'active' : 'pending'),
-        isVerified: user.isVerified,
-        createdAt: user.createdAt,
-      },
-    });
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to update user profile';
-    res.status(500).json({ error: message });
-  }
-});
-
-// POST /api/v1/auth/verify-phone-update - Confirm New Mobile Number Verification
-authRouter.post('/verify-phone-update', authenticate, async (req: Request, res: Response): Promise<void> => {
-  try {
-    const parseResult = verifyPhoneUpdateSchema.safeParse(req.body);
-    if (!parseResult.success) {
-      res.status(400).json({ error: 'Verification code must be a 6-digit OTP' });
-      return;
+  // GET /api/v1/auth/me
+  router.get('/me', authenticate, async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject as string;
+      const user = await authService.getProfile(userId);
+      const csrfToken = ensureCsrfCookie(req, res);
+      res.status(200).json({ status: 'success', user, csrfToken });
+    } catch (err) {
+      handleAuthError(res, err, 'Failed to fetch user profile');
     }
+  });
 
-    const { otpCode } = parseResult.data;
-    const userId = res.locals.subject;
-    const user = await User.findById(userId);
+  // PATCH /api/v1/auth/me
+  router.patch('/me', authenticate, async (req: Request, res: Response): Promise<void> => {
+    try {
+      const parsed = updateProfileSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.errors.map((e) => e.message).join(', ') });
+        return;
+      }
 
-    if (!user || !user.pendingPhone) {
-      res.status(400).json({ error: 'No pending mobile number update found to verify.' });
-      return;
+      const userId = res.locals.subject as string;
+      const user = await authService.updateProfile(userId, parsed.data, getRequestContext(req));
+      res.status(200).json({ status: 'success', user });
+    } catch (err) {
+      handleAuthError(res, err, 'Failed to update profile');
     }
+  });
 
-    const activeOtp = await Otp.findOne({
-      email: user.email,
-      purpose: 'phone_update',
-      consumed: false,
-    }).sort({ createdAt: -1 });
+  // PUT /api/v1/auth/me (R01 Customer Profile Update with mobile OTP verification)
+  router.put('/me', authenticate, async (req: Request, res: Response): Promise<void> => {
+    try {
+      const parsed = updateCustomerProfileSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.errors.map((e) => e.message).join(', ') });
+        return;
+      }
 
-    if (!activeOtp) {
-      res.status(400).json({ error: 'No active mobile verification OTP found. Please request a new code.' });
-      return;
-    }
-
-    if (activeOtp.expiresAt < new Date()) {
-      res.status(400).json({ error: 'Mobile verification OTP has expired. Please request a new code.' });
-      return;
-    }
-
-    if (activeOtp.attempts >= 5) {
-      res.status(429).json({ error: 'Excessive incorrect attempts. OTP locked. Please request a new code.' });
-      return;
-    }
-
-    const isValid = verifyOtpHash(otpCode, activeOtp.otpHash);
-    if (!isValid) {
-      const updatedOtp = await Otp.findOneAndUpdate(
-        { _id: activeOtp._id, consumed: false, attempts: { $lt: 5 } },
-        { $inc: { attempts: 1 } },
-        { new: true }
+      const userId = res.locals.subject as string;
+      const result = await authService.updateProfileWithPhoneVerification(
+        userId,
+        {
+          name: parsed.data.name,
+          phone: parsed.data.phone ?? parsed.data.mobileNumber,
+          email: parsed.data.email,
+          role: parsed.data.role,
+          status: parsed.data.status,
+          emailVerified: parsed.data.emailVerified,
+          mobileVerified: parsed.data.mobileVerified,
+          tokenVersion: parsed.data.tokenVersion,
+          isVerified: parsed.data.isVerified,
+          permissions: parsed.data.permissions,
+          ownerId: parsed.data.ownerId,
+        },
+        getRequestContext(req)
       );
-      const remaining = updatedOtp ? Math.max(0, 5 - updatedOtp.attempts) : 0;
-      res.status(400).json({ error: `Incorrect verification code. Attempts remaining: ${remaining}` });
-      return;
+
+      res.status(200).json({
+        status: 'success',
+        requireVerification: result.requireVerification,
+        message: result.requireVerification
+          ? 'Verification OTP sent to your new mobile number. Your registered mobile number remains unchanged until verified.'
+          : 'Profile details updated successfully',
+        pendingPhone: result.pendingPhone,
+        user: result.user,
+      });
+    } catch (err) {
+      handleAuthError(res, err, 'Failed to update user profile');
     }
+  });
 
-    await Otp.findOneAndUpdate(
-      { _id: activeOtp._id, consumed: false, attempts: { $lte: 5 } },
-      { $set: { consumed: true } }
-    );
+  // POST /api/v1/auth/verify-phone-update (R01 confirm pending mobile number)
+  router.post(
+    '/verify-phone-update',
+    authenticate,
+    async (req: Request, res: Response): Promise<void> => {
+      try {
+        const parsed = verifyPhoneUpdateSchema.safeParse(req.body);
+        if (!parsed.success || (!parsed.data.otp && !parsed.data.otpCode)) {
+          res.status(400).json({ error: 'Verification code must be a 6-digit OTP' });
+          return;
+        }
+        const userId = res.locals.subject as string;
+        const otp = (parsed.data.otp ?? parsed.data.otpCode) as string;
+        const user = await authService.verifyPhoneUpdate(userId, otp, getRequestContext(req));
+        res.status(200).json({
+          status: 'success',
+          message: 'Mobile number verified and updated successfully.',
+          user,
+        });
+      } catch (err) {
+        handleAuthError(res, err, 'Mobile verification failed');
+      }
+    }
+  );
 
-    // Promote pending phone to actual verified phone number
-    user.phone = user.pendingPhone;
-    user.pendingPhone = undefined;
-    await user.save();
+  // GET /api/v1/auth/sessions
+  router.get('/sessions', authenticate, async (_req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject as string;
+      const sessions = await authService.listActiveSessions(userId);
+      res.status(200).json({ status: 'success', sessions });
+    } catch (err) {
+      handleAuthError(res, err, 'Failed to load sessions');
+    }
+  });
 
-    res.status(200).json({
-      status: 'success',
-      message: 'Mobile number verified and updated successfully.',
-      user: {
-        id: user._id.toString(),
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        status: user.status || 'active',
-        isVerified: user.isVerified,
-        createdAt: user.createdAt,
-      },
-    });
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Mobile verification failed';
-    res.status(500).json({ error: message });
-  }
-});
+  // GET /api/v1/auth/admin/users
+  router.get(
+    '/admin/users',
+    authenticate,
+    requireRole('admin'),
+    async (req: Request, res: Response): Promise<void> => {
+      try {
+        const actorId = res.locals.subject as string;
+        const filterSchema = z.object({
+          role: z.enum(['client', 'contractor', 'architect', 'admin']).optional(),
+          status: z.enum(['pending_verification', 'active', 'suspended', 'deactivated']).optional(),
+        });
+        const parsed = filterSchema.safeParse(req.query);
+        const users = await authService.listAccounts(
+          actorId,
+          parsed.success ? parsed.data : undefined,
+          getRequestContext(req)
+        );
+        res.status(200).json({ status: 'success', users });
+      } catch (err) {
+        handleAuthError(res, err, 'Failed to list users');
+      }
+    }
+  );
+
+  // PATCH /api/v1/auth/admin/users/:userId/status
+  router.patch(
+    '/admin/users/:userId/status',
+    authenticate,
+    requireRole('admin'),
+    async (req: Request, res: Response): Promise<void> => {
+      try {
+        const parsed = updateStatusSchema.safeParse(req.body);
+        if (!parsed.success) {
+          res.status(400).json({ error: parsed.error.errors.map((e) => e.message).join(', ') });
+          return;
+        }
+        const actorId = res.locals.subject as string;
+        const targetUserId = String(req.params.userId);
+        const result = await authService.updateAccountStatus(
+          actorId,
+          targetUserId,
+          parsed.data.status,
+          parsed.data.reason,
+          getRequestContext(req)
+        );
+        res.status(200).json({
+          status: 'success',
+          message: `Account status updated to ${parsed.data.status}`,
+          user: result.user,
+          revokedSessions: result.revokedSessions,
+        });
+      } catch (err) {
+        handleAuthError(res, err, 'Failed to update account status');
+      }
+    }
+  );
+
+  // PATCH /api/v1/auth/admin/users/:userId/role
+  router.patch(
+    '/admin/users/:userId/role',
+    authenticate,
+    requireRole('admin'),
+    async (req: Request, res: Response): Promise<void> => {
+      try {
+        const parsed = assignRoleSchema.safeParse(req.body);
+        if (!parsed.success) {
+          res.status(400).json({ error: parsed.error.errors.map((e) => e.message).join(', ') });
+          return;
+        }
+        const actorId = res.locals.subject as string;
+        const targetUserId = String(req.params.userId);
+        const user = await authService.assignRole(
+          actorId,
+          targetUserId,
+          parsed.data.role,
+          getRequestContext(req)
+        );
+        res.status(200).json({
+          status: 'success',
+          message: `Role assigned to ${parsed.data.role}`,
+          user,
+        });
+      } catch (err) {
+        handleAuthError(res, err, 'Failed to assign role');
+      }
+    }
+  );
+
+  return router;
+}
+
+export const defaultAuthService = createDefaultAuthService();
+export const authRouter = createAuthRouter(defaultAuthService);

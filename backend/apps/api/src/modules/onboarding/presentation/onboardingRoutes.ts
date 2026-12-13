@@ -9,7 +9,7 @@ import {
   requireRole,
   type AuthenticatedPrincipal,
 } from '../../../shared/security/auth.js';
-
+import { defaultAuthService, type AuthService } from '../../auth/index.js';
 import { OnboardingService } from '../application/OnboardingService.js';
 import { OnboardingDomainError } from '../domain/errors.js';
 import type { CredentialStatus, DocumentCategory } from '../domain/types.js';
@@ -165,10 +165,11 @@ function getParam(req: Request, name: string): string {
 }
 
 export function createDefaultOnboardingService(
+  authService: AuthService = defaultAuthService,
   options?: { uploadDir?: string; maxDocumentBytes?: number }
 ): OnboardingService {
   return new OnboardingService(
-    new AuthModuleAccountLookup(),
+    new AuthModuleAccountLookup(authService),
     new MongooseOnboardingProfileRepository(),
     new MongooseCredentialDocumentRepository(),
     new MongooseCredentialRevisionRepository(),

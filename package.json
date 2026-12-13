@@ -15,7 +15,7 @@
     "format": "prettier --write frontend backend/apps/api docs",
     "format:check": "prettier --check frontend backend/apps/api docs",
     "architecture": "node backend/scripts/check-boundaries.mjs",
-    "verify": "npm run build"
+    "verify": "npm run architecture && npm run lint && npm run build && npm test"
   },
   "engines": {
     "node": ">=22"

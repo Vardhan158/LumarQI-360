@@ -268,7 +268,7 @@ export function createAdminContractorSelectionRouter(service) {
     router.get('/engagement-replacements', async (req, res) => {
         try {
             const userId = res.locals.subject;
-            const status = req.query.status || '';
+            const status = req.query.status || undefined;
             const list = await service.adminListReplacements(userId, status);
             res.json({ status: 'success', data: list });
         }

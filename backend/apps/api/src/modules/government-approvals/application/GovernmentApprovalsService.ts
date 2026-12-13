@@ -4,17 +4,22 @@ import type {
 } from '../domain/ports.js';
 import type {
   GovernmentApplicationEntity,
-  GovernmentApprovalStatus,
   GovernmentChecklistItemEntity,
-  StatutoryDocumentAttachment,
   WorkHoldStatusReport,
 } from '../domain/types.js';
 import { GovernmentApprovalsDomainError } from '../domain/errors.js';
-import { User } from '../../auth/domain/User.js';
-import { CustomerProject } from '../../customer/domain/CustomerProject.js';
+import { UserModel as User } from '../../auth/index.js';
+import { CustomerProject } from '../../customer/index.js';
 import { membershipStore } from '../../../shared/persistence/membership.js';
-import { GovernmentApprovalAuditModel } from '../infrastructure/models/GovernmentApprovalAuditModel.js';
 import { isStatutoryPolicyAvailable, statutoryPolicyMetadata, statutoryPolicyRules } from '../../../config.js';
+
+export interface GovernmentApprovalAuditModelPort {
+  create(doc: Record<string, unknown>): Promise<unknown>;
+}
+
+export interface GovernmentApprovalsServiceDeps {
+  readonly GovernmentApprovalAuditModel: GovernmentApprovalAuditModelPort;
+}
 
 function buildReferenceCode(prefix: string): string {
   const timestampPart = Date.now().toString(36).toUpperCase();
@@ -27,10 +32,11 @@ function buildReferenceCode(prefix: string): string {
 export class GovernmentApprovalsService {
   constructor(
     private readonly applicationRepo: GovernmentApplicationRepositoryPort,
-    private readonly checklistRepo: GovernmentChecklistRepositoryPort
+    private readonly checklistRepo: GovernmentChecklistRepositoryPort,
+    private readonly deps: GovernmentApprovalsServiceDeps
   ) {}
 
-  private async verifyProjectAccess(userId: string, projectId: string): Promise<any> {
+  private async verifyProjectAccess(userId: string, projectId: string) {
     const user = await User.findById(userId);
     if (!user || user.status === 'suspended') {
       throw new GovernmentApprovalsDomainError('Account is suspended or invalid.', 403, 'SUSPENDED_ACCOUNT');
@@ -76,8 +82,10 @@ export class GovernmentApprovalsService {
 
       for (const rule of statutoryPolicyRules) {
         const isMultiFloor = (project.numberOfFloors || 1) >= (rule.minFloors || 1);
-        const isCommercial = rule.commercialOnly ? (project.propertyType === 'Commercial' || project.propertyType === 'Industrial') : true;
-        const isLargePlot = rule.minPlotAreaSqFt ? ((project.plotAreaSqFt || 0) >= rule.minPlotAreaSqFt || project.propertyType === 'Industrial') : true;
+        const propertyTypeStr = String(project.propertyType || '');
+        const plotAreaSqFt = (project as { plotAreaSqFt?: number }).plotAreaSqFt || 0;
+        const isCommercial = rule.commercialOnly ? (propertyTypeStr === 'Commercial' || propertyTypeStr === 'Industrial' || propertyTypeStr === 'Commercial Office' || propertyTypeStr === 'Industrial Warehouse') : true;
+        const isLargePlot = rule.minPlotAreaSqFt ? (plotAreaSqFt >= rule.minPlotAreaSqFt || propertyTypeStr === 'Industrial' || propertyTypeStr === 'Industrial Warehouse') : true;
 
         if (isMultiFloor && isCommercial && isLargePlot) {
           initialApps.push({
@@ -168,7 +176,7 @@ export class GovernmentApprovalsService {
       status: application.status === 'documents_required' ? 'ready_for_submission' : application.status,
     });
 
-    await GovernmentApprovalAuditModel.create({
+    await this.deps.GovernmentApprovalAuditModel.create({
       projectId: application.projectId,
       applicationId: application.id,
       action: 'document_uploaded',
@@ -201,7 +209,7 @@ export class GovernmentApprovalsService {
       feePaymentStatus: 'payment_evidence_submitted',
     });
 
-    await GovernmentApprovalAuditModel.create({
+    await this.deps.GovernmentApprovalAuditModel.create({
       projectId: application.projectId,
       applicationId: application.id,
       action: 'fee_payment_evidence_submitted',
@@ -218,7 +226,10 @@ export class GovernmentApprovalsService {
   async recordFeePayment(
     userId: string,
     applicationId: string,
-    payload: any
+    payload: {
+      receiptStorageKey: string;
+      estimatedFeeAmount?: number;
+    }
   ): Promise<GovernmentApplicationEntity> {
     return this.submitFeePaymentEvidence(userId, applicationId, payload);
   }
@@ -250,7 +261,7 @@ export class GovernmentApprovalsService {
     }
 
     // 3. Administrator privileges alone do not grant fee verification authority (090 & 098)
-    const userPermissions: string[] = (user as any).permissions || [];
+    const userPermissions: string[] = (user as { permissions?: string[] }).permissions || [];
     const isAssistant = user.role === 'government_assistant';
     const hasFeeVerifyPerm = userPermissions.includes('fee:verify');
 
@@ -287,7 +298,7 @@ export class GovernmentApprovalsService {
       );
       if (duplicateApp) {
         throw new GovernmentApprovalsDomainError(
-          `Duplicate receipt evidence detected: Receipt ${receiptKey} has already been processed for application ${(duplicateApp as any).applicationReferenceCode || duplicateApp.internalTrackingCode}.`,
+          `Duplicate receipt evidence detected: Receipt ${receiptKey} has already been processed for application ${(duplicateApp as GovernmentApplicationEntity & { applicationReferenceCode?: string }).applicationReferenceCode || duplicateApp.internalTrackingCode}.`,
           409,
           'DUPLICATE_RECEIPT_PROCESSING'
         );
@@ -405,7 +416,7 @@ export class GovernmentApprovalsService {
     }
 
     // Require explicit statutory verification permission profile (094 & 098)
-    const userPermissions: string[] = (user as any).permissions || [];
+    const userPermissions: string[] = (user as { permissions?: string[] }).permissions || [];
     const isAssistant = user.role === 'government_assistant';
     const hasStatutoryPerm = userPermissions.includes('statutory:verify');
 
@@ -456,7 +467,7 @@ export class GovernmentApprovalsService {
   async issueVerifiedPermit(
     assistantUserId: string,
     applicationId: string,
-    payload: any,
+    payload: Parameters<GovernmentApprovalsService['recordVerifiedPermit']>[2],
     now: Date = new Date()
   ): Promise<GovernmentApplicationEntity> {
     return this.recordVerifiedPermit(assistantUserId, applicationId, payload, now);
@@ -465,7 +476,7 @@ export class GovernmentApprovalsService {
   // 096 - Reusable Backend Construction Authorization & Work Hold Gate Service
   // Note: Construction site execution mutation endpoints belong to Checkpoint 10 / R03 Contractor execution module.
   // This service provides the reusable backend authorization method to be enforced on Checkpoint 10 execution mutation endpoints.
-  async authorizeConstructionActivity(userId: string, projectId: string, activityType = 'site_execution'): Promise<{ authorized: boolean; blockingReasons: string[] }> {
+  async authorizeConstructionActivity(userId: string, projectId: string, _activityType = 'site_execution'): Promise<{ authorized: boolean; blockingReasons: string[] }> {
     // 1. Check statutory policy configuration availability (087 & 096)
     if (!isStatutoryPolicyAvailable || !statutoryPolicyRules || statutoryPolicyRules.length === 0) {
       return {
@@ -496,7 +507,7 @@ export class GovernmentApprovalsService {
           if (drawing.category === 'structural') mandatoryDiscipline = 'structural_engineer';
           else if (drawing.category === 'MEP') mandatoryDiscipline = 'mep_engineer';
 
-          const hasValidSignoff = signoffs.some((s: any) => s.signoffType === mandatoryDiscipline && s.signedOffByUserId);
+          const hasValidSignoff = signoffs.some((s: { signoffType?: string; signedOffByUserId?: string }) => s.signoffType === mandatoryDiscipline && s.signedOffByUserId);
           if (!hasValidSignoff) {
             blockingReasons.push(`Approved drawing package "${drawing.title}" v${drawing.versionNumber} is missing mandatory ${mandatoryDiscipline.replace('_', ' ')} professional sign-off.`);
           }
@@ -560,7 +571,7 @@ export class GovernmentApprovalsService {
   }
 
   async getWorkHoldStatus(userId: string, projectId: string): Promise<WorkHoldStatusReport> {
-    const { project } = await this.verifyProjectAccess(userId, projectId);
+    await this.verifyProjectAccess(userId, projectId);
     const authResult = await this.authorizeConstructionActivity(userId, projectId);
     const applications = await this.applicationRepo.listByProject(projectId);
 
@@ -580,7 +591,7 @@ export class GovernmentApprovalsService {
 
   // 097 - Government Approval Revalidation (Corrected Non-Circular Revalidation Flow)
   // Flow: Proposed revision -> permit impact detected -> statutory review initiated (status = correction_requested, workHoldBlocked = true) -> permit revalidation completed
-  async revalidateStatutoryApprovals(userId: string, projectId: string, designRevisionRequestId?: string): Promise<{ invalidatedApplications: string[] }> {
+  async revalidateStatutoryApprovals(userId: string, projectId: string, _designRevisionRequestId?: string): Promise<{ invalidatedApplications: string[] }> {
     await this.verifyProjectAccess(userId, projectId);
     const applications = await this.applicationRepo.listByProject(projectId);
     const invalidatedApplications: string[] = [];

@@ -19,8 +19,16 @@ import { MaterialInspectionModel } from '../models/MaterialInspectionModel.js';
 import { MaterialReplacementModel } from '../models/MaterialReplacementModel.js';
 import { MaterialSubstitutionModel } from '../models/MaterialSubstitutionModel.js';
 
-function toPOEntity(doc: any): PurchaseOrderEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function unwrapDoc<T>(doc: unknown): T & { _id?: { toString(): string }; id?: string } {
+  const candidate = doc as { toObject?: () => unknown } | null;
+  return (candidate && typeof candidate.toObject === 'function' ? candidate.toObject() : doc) as T & {
+    _id?: { toString(): string };
+    id?: string;
+  };
+}
+
+function toPOEntity(doc: unknown): PurchaseOrderEntity {
+  const obj = unwrapDoc<Omit<PurchaseOrderEntity, 'id'>>(doc);
   const idStr = obj._id ? obj._id.toString() : (obj.id || 'po-id');
   return {
     id: idStr,
@@ -46,8 +54,8 @@ function toPOEntity(doc: any): PurchaseOrderEntity {
   };
 }
 
-function toDeliveryEntity(doc: any): MaterialDeliveryEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function toDeliveryEntity(doc: unknown): MaterialDeliveryEntity {
+  const obj = unwrapDoc<Omit<MaterialDeliveryEntity, 'id'>>(doc);
   const idStr = obj._id ? obj._id.toString() : (obj.id || 'del-id');
   return {
     id: idStr,
@@ -65,8 +73,8 @@ function toDeliveryEntity(doc: any): MaterialDeliveryEntity {
   };
 }
 
-function toInspectionEntity(doc: any): MaterialInspectionEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function toInspectionEntity(doc: unknown): MaterialInspectionEntity {
+  const obj = unwrapDoc<Omit<MaterialInspectionEntity, 'id'>>(doc);
   const idStr = obj._id ? obj._id.toString() : (obj.id || 'insp-id');
   return {
     id: idStr,
@@ -89,8 +97,8 @@ function toInspectionEntity(doc: any): MaterialInspectionEntity {
   };
 }
 
-function toReplacementEntity(doc: any): MaterialReplacementEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function toReplacementEntity(doc: unknown): MaterialReplacementEntity {
+  const obj = unwrapDoc<Omit<MaterialReplacementEntity, 'id'>>(doc);
   const idStr = obj._id ? obj._id.toString() : (obj.id || 'rep-id');
   return {
     id: idStr,
@@ -116,8 +124,8 @@ function toReplacementEntity(doc: any): MaterialReplacementEntity {
   };
 }
 
-function toSubstitutionEntity(doc: any): MaterialSubstitutionEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function toSubstitutionEntity(doc: unknown): MaterialSubstitutionEntity {
+  const obj = unwrapDoc<Omit<MaterialSubstitutionEntity, 'id'>>(doc);
   const idStr = obj._id ? obj._id.toString() : (obj.id || 'sub-id');
   return {
     id: idStr,
@@ -185,14 +193,18 @@ export class MongooseMaterialDeliveryRepository implements MaterialDeliveryRepos
   }
 
   async listByPurchaseOrder(purchaseOrderId: string): Promise<MaterialDeliveryEntity[]> {
-    const res: any = MaterialDeliveryModel.find({ purchaseOrderId });
+    const res = MaterialDeliveryModel.find({ purchaseOrderId }) as unknown as {
+      sort?: (s: Record<string, number>) => PromiseLike<unknown[]>;
+    } & PromiseLike<unknown[]>;
     const docs = typeof res?.sort === 'function' ? await res.sort({ createdAt: 1 }) : await res;
     const list = Array.isArray(docs) ? docs : [];
     return list.map(toDeliveryEntity);
   }
 
   async listByProject(projectId: string): Promise<MaterialDeliveryEntity[]> {
-    const res: any = MaterialDeliveryModel.find({ projectId });
+    const res = MaterialDeliveryModel.find({ projectId }) as unknown as {
+      sort?: (s: Record<string, number>) => PromiseLike<unknown[]>;
+    } & PromiseLike<unknown[]>;
     const docs = typeof res?.sort === 'function' ? await res.sort({ createdAt: -1 }) : await res;
     const list = Array.isArray(docs) ? docs : [];
     return list.map(toDeliveryEntity);

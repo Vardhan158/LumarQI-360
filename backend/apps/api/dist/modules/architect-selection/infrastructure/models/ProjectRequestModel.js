@@ -14,6 +14,7 @@ const projectRequestSchema = new Schema({
     referenceCode: { type: String, required: true, unique: true, index: true },
     tenantId: { type: String, required: true, index: true },
     projectId: { type: String, required: true, index: true },
+    customerProjectId: { type: String, trim: true, index: true },
     customerUserId: { type: String, required: true, index: true },
     architectUserId: { type: String, required: true, index: true },
     projectName: { type: String, required: true, trim: true },

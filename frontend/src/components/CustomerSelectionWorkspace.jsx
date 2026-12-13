@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { customerService } from '../services/customerService';
 import { selectionService } from '../services/selectionService';
 import { Button } from './Button';
 import { Card } from './Card';
@@ -16,15 +17,19 @@ const REQUEST_STATUS_OPTIONS = [
 function statusPillClass(status) {
   switch (status) {
     case 'accepted':
+    case 'approved':
     case 'active':
       return 'pill-green';
     case 'pending':
     case 'pending_customer_review':
+    case 'pending_admin_review':
+    case 'awaiting_architect_acceptance':
     case 'revision_requested':
     case 'replacement_pending':
       return 'pill-amber';
     case 'declined':
     case 'rejected':
+    case 'architect_declined':
     case 'expired':
     case 'replaced':
     case 'terminated':
@@ -45,8 +50,13 @@ function defaultRequestExpiryDate() {
   return new Date(Date.now() + 21 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
-export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
+export function CustomerSelectionWorkspace({
+  mode = 'requests',
+  user,
+  preselectedCustomerProjectId = '',
+}) {
   const [architects, setArchitects] = useState([]);
+  const [canonicalProjects, setCanonicalProjects] = useState([]);
   const [requests, setRequests] = useState([]);
   const [engagements, setEngagements] = useState([]);
   const [notifications, setNotifications] = useState([]);
@@ -57,6 +67,7 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
 
   const [requestForm, setRequestForm] = useState({
     architectUserId: '',
+    customerProjectId: preselectedCustomerProjectId || '',
     projectName: '',
     location: '',
     propertyType: 'Residential Villa',
@@ -73,7 +84,17 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
   });
 
   const [selectedRequestDetail, setSelectedRequestDetail] = useState(null);
+  const [reconcileProjectId, setReconcileProjectId] = useState('');
   const [selectedEngagementDetail, setSelectedEngagementDetail] = useState(null);
+  const [engagementObservations, setEngagementObservations] = useState([]);
+  const [clarificationForm, setClarificationForm] = useState({
+    observationId: '',
+    message: '',
+    projectDescription: '',
+    architecturalPreferences: '',
+    amenitiesText: '',
+    totalBudget: '',
+  });
   const [offerFeedbackByOfferId, setOfferFeedbackByOfferId] = useState({});
   const [confirmAcceptOfferId, setConfirmAcceptOfferId] = useState(null);
 
@@ -93,13 +114,15 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
   const refreshAll = useCallback(async () => {
     setErrorMsg('');
     try {
-      const [archRes, reqRes, engRes, notifRes] = await Promise.all([
+      const [archRes, projRes, reqRes, engRes, notifRes] = await Promise.all([
         selectionService.listEligibleArchitects(),
+        customerService.listProjects().catch(() => ({ data: [] })),
         selectionService.customerListRequests({ status: statusFilter, search: searchQuery }),
         selectionService.customerListEngagements(),
         selectionService.customerListNotifications(),
       ]);
       setArchitects(archRes.architects || []);
+      setCanonicalProjects(projRes.data || []);
       setRequests(reqRes.items || []);
       setEngagements(engRes.engagements || []);
       setNotifications(notifRes.notifications || []);
@@ -114,14 +137,17 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
     let active = true;
     Promise.all([
       selectionService.listEligibleArchitects(),
+      customerService.listProjects().catch(() => ({ data: [] })),
       selectionService.customerListRequests({ status: statusFilter, search: searchQuery }),
       selectionService.customerListEngagements(),
       selectionService.customerListNotifications(),
     ])
-      .then(([archRes, reqRes, engRes, notifRes]) => {
+      .then(([archRes, projRes, reqRes, engRes, notifRes]) => {
         if (!active) return;
         const archList = archRes.architects || [];
+        const projList = projRes.data || [];
         setArchitects(archList);
+        setCanonicalProjects(projList);
         setRequests(reqRes.items || []);
         setEngagements(engRes.engagements || []);
         setNotifications(notifRes.notifications || []);
@@ -129,6 +155,9 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
           setRequestForm((prev) =>
             prev.architectUserId ? prev : { ...prev, architectUserId: archList[0].architectUserId }
           );
+        }
+        if (projList.length > 0) {
+          setReconcileProjectId((prev) => prev || projList[0].id);
         }
       })
       .catch((err) => {
@@ -142,26 +171,42 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
     };
   }, [statusFilter, searchQuery]);
 
+  const selectedCanonicalProject = canonicalProjects.find(
+    (p) => p.id === requestForm.customerProjectId
+  );
+
   const handleCreateRequest = async (e) => {
     e.preventDefault();
     setBusy(true);
     setFeedback('');
     setErrorMsg('');
     try {
+      const hasCanonical = Boolean(requestForm.customerProjectId);
       const payload = {
         architectUserId: requestForm.architectUserId,
-        projectName: requestForm.projectName.trim(),
-        location: requestForm.location.trim(),
-        propertyType: requestForm.propertyType.trim(),
-        requirements: requestForm.requirements.trim(),
-        scope: requestForm.scope.trim(),
-        budget: {
-          minAmount: requestForm.minAmount !== '' ? Number(requestForm.minAmount) : undefined,
-          maxAmount: requestForm.maxAmount !== '' ? Number(requestForm.maxAmount) : undefined,
-          currency: requestForm.currency.trim() || 'INR',
-          notes: requestForm.budgetNotes.trim() || undefined,
-        },
-        expectedTimeline: requestForm.expectedTimeline.trim(),
+        ...(hasCanonical ? { customerProjectId: requestForm.customerProjectId } : {}),
+        ...(requestForm.projectName.trim() ? { projectName: requestForm.projectName.trim() } : {}),
+        ...(requestForm.location.trim() ? { location: requestForm.location.trim() } : {}),
+        ...(requestForm.propertyType.trim()
+          ? { propertyType: requestForm.propertyType.trim() }
+          : {}),
+        ...(requestForm.requirements.trim()
+          ? { requirements: requestForm.requirements.trim() }
+          : {}),
+        ...(requestForm.scope.trim() ? { scope: requestForm.scope.trim() } : {}),
+        ...(!hasCanonical || requestForm.minAmount !== '' || requestForm.maxAmount !== ''
+          ? {
+              budget: {
+                minAmount: requestForm.minAmount !== '' ? Number(requestForm.minAmount) : undefined,
+                maxAmount: requestForm.maxAmount !== '' ? Number(requestForm.maxAmount) : undefined,
+                currency: requestForm.currency.trim() || 'INR',
+                notes: requestForm.budgetNotes.trim() || undefined,
+              },
+            }
+          : {}),
+        ...(requestForm.expectedTimeline.trim()
+          ? { expectedTimeline: requestForm.expectedTimeline.trim() }
+          : {}),
         expiresAt: requestForm.expiresAt
           ? new Date(`${requestForm.expiresAt}T23:59:59Z`).toISOString()
           : undefined,
@@ -186,7 +231,9 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
         budgetNotes: '',
         expectedTimeline: '',
       }));
-      setFeedback(`Project request ${res.request.referenceCode} sent to eligible architect.`);
+      setFeedback(
+        `Project request ${res.request.referenceCode} sent to eligible architect${hasCanonical ? ' (linked to canonical R01 project brief)' : ''}.`
+      );
       await refreshAll();
     } catch (err) {
       setErrorMsg(err.message || 'Could not send project request.');
@@ -317,10 +364,100 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
     setErrorMsg('');
     if (!preserveFeedback) setFeedback('');
     try {
-      const detail = await selectionService.customerGetEngagementDetail(engagementId);
+      const [detail, obsRes] = await Promise.all([
+        selectionService.customerGetEngagementDetail(engagementId),
+        selectionService.customerListEngagementObservations(engagementId).catch(() => ({
+          observations: [],
+        })),
+      ]);
       setSelectedEngagementDetail(detail);
+      const obsList = obsRes.observations || [];
+      setEngagementObservations(obsList);
+      const firstOpen = obsList.find((o) => o.status !== 'customer_responded') || obsList[0];
+      setClarificationForm((prev) => ({
+        ...prev,
+        observationId: firstOpen?.id || '',
+      }));
     } catch (err) {
       setErrorMsg(err.message || 'Could not load engagement detail.');
+    }
+  };
+
+  const handleReconcileBrief = async (requestId) => {
+    if (!reconcileProjectId) {
+      setErrorMsg('Select a canonical R01 project brief to reconcile.');
+      return;
+    }
+    setBusy(true);
+    setErrorMsg('');
+    setFeedback('');
+    try {
+      const updated = await selectionService.customerReconcileBrief(requestId, reconcileProjectId);
+      setSelectedRequestDetail(updated);
+      setFeedback(
+        `Project request ${updated.request.referenceCode} reconciled with canonical R01 brief without duplicate records.`
+      );
+      await refreshAll();
+    } catch (err) {
+      setErrorMsg(err.message || 'Failed to reconcile project brief.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRespondToClarification = async (e) => {
+    e.preventDefault();
+    if (!selectedEngagementDetail) return;
+    setBusy(true);
+    setErrorMsg('');
+    setFeedback('');
+    try {
+      const revisions = {};
+      if (clarificationForm.projectDescription.trim()) {
+        revisions.projectDescription = clarificationForm.projectDescription.trim();
+      }
+      if (clarificationForm.architecturalPreferences.trim()) {
+        revisions.architecturalPreferences = clarificationForm.architecturalPreferences.trim();
+      }
+      if (clarificationForm.amenitiesText.trim()) {
+        revisions.amenities = clarificationForm.amenitiesText
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+      }
+      if (clarificationForm.totalBudget !== '') {
+        revisions.totalBudget = Number(clarificationForm.totalBudget);
+      }
+
+      const res = await selectionService.customerRespondToClarification(
+        selectedEngagementDetail.engagement.id,
+        {
+          observationId: clarificationForm.observationId || undefined,
+          message: clarificationForm.message.trim(),
+          ...(Object.keys(revisions).length > 0 ? { revisions } : {}),
+        }
+      );
+      setEngagementObservations(res.observations || []);
+      setClarificationForm((prev) => ({
+        ...prev,
+        message: '',
+        projectDescription: '',
+        architecturalPreferences: '',
+        amenitiesText: '',
+        totalBudget: '',
+      }));
+      setFeedback(
+        res.clarification?.revisedFields?.length
+          ? `Clarification submitted and canonical R01 brief revised to v${res.clarification.resultingBriefVersion}.`
+          : `Clarification response submitted on canonical brief v${res.clarification?.briefVersionAtResponse || 1}.`
+      );
+      await openEngagementDetail(selectedEngagementDetail.engagement.id, {
+        preserveFeedback: true,
+      });
+    } catch (err) {
+      setErrorMsg(err.message || 'Could not submit clarification response.');
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -413,10 +550,9 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
         <>
           <div className="alert alert-info">
             <span>
-              <strong>R01 Brief Integration Disclosure:</strong> The standalone R01{' '}
-              <code>project-requirements</code> module is currently a scaffold, so you can enter your
-              project brief, budget, timeline, and supporting attachments directly below to engage
-              platform-verified architects.
+              <strong>Canonical R01 Integration Active:</strong> Select one of your saved R01
+              projects below to bind its verified address, plot, ownership readiness, and requirements
+              brief directly to your architect request.
             </span>
           </div>
 
@@ -491,7 +627,7 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
           <Card
             className="dashboard-card"
             title="Send Project Request to Verified Architect"
-            subtitle="Submit your project brief and scope directly to your selected architect."
+            subtitle="Bind a canonical R01 project brief (recommended) or submit a project request directly to your selected architect."
           >
             <form onSubmit={handleCreateRequest} className="auth-form">
               <div className="two-col-grid">
@@ -516,52 +652,121 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
                     ))}
                   </select>
                 </div>
+
+                <div className="input-group">
+                  <label className="input-label" htmlFor="cust-r01-project-select">
+                    Canonical R01 Project Brief (Optional / Recommended)
+                  </label>
+                  <select
+                    id="cust-r01-project-select"
+                    className="input-control select-control"
+                    value={requestForm.customerProjectId}
+                    onChange={(e) =>
+                      setRequestForm((p) => ({ ...p, customerProjectId: e.target.value }))
+                    }
+                    data-testid="select-canonical-r01-project"
+                  >
+                    <option value="">Enter temporary custom brief manually...</option>
+                    {canonicalProjects.map((proj) => (
+                      <option key={proj.id} value={proj.id}>
+                        {proj.name} ({proj.propertyType} · v{proj.requirementsVersion} ·{' '}
+                        {proj.scopeApprovalStatus || 'pending'})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {selectedCanonicalProject && (
+                <div className="decision-box" style={{ marginBottom: '14px' }}>
+                  <div className="doc-title-row">
+                    <strong>Canonical Brief Selected: {selectedCanonicalProject.name}</strong>
+                    <span className="status-pill pill-green">
+                      Req v{selectedCanonicalProject.requirementsVersion} ·{' '}
+                      {selectedCanonicalProject.scopeApprovalStatus || 'pending'}
+                    </span>
+                  </div>
+                  <p className="muted-note">
+                    {selectedCanonicalProject.address?.addressLine1},{' '}
+                    {selectedCanonicalProject.address?.city} · {selectedCanonicalProject.plotShape}{' '}
+                    ({selectedCanonicalProject.totalPlotArea} {selectedCanonicalProject.areaUnit}) ·
+                    Budget: {selectedCanonicalProject.currency}{' '}
+                    {Number(selectedCanonicalProject.totalBudget || 0).toLocaleString()}
+                  </p>
+                </div>
+              )}
+
+              <div className="two-col-grid">
                 <InputField
                   id="cust-proj-name"
-                  label="Project Name"
-                  placeholder="e.g., Horizon Courtyard Residence"
+                  label={
+                    selectedCanonicalProject
+                      ? 'Project Name Override (Optional)'
+                      : 'Project Name'
+                  }
+                  placeholder={selectedCanonicalProject?.name || 'e.g., Horizon Courtyard Residence'}
                   value={requestForm.projectName}
                   onChange={(e) =>
                     setRequestForm((p) => ({ ...p, projectName: e.target.value }))
                   }
-                  required
+                  required={!selectedCanonicalProject}
+                />
+                <InputField
+                  id="cust-location"
+                  label={
+                    selectedCanonicalProject
+                      ? 'Site Location Override (Optional)'
+                      : 'Site Location'
+                  }
+                  placeholder={
+                    selectedCanonicalProject
+                      ? `${selectedCanonicalProject.address?.city}, ${selectedCanonicalProject.address?.stateProvince}`
+                      : 'e.g., Indiranagar, Bengaluru'
+                  }
+                  value={requestForm.location}
+                  onChange={(e) => setRequestForm((p) => ({ ...p, location: e.target.value }))}
+                  required={!selectedCanonicalProject}
                 />
               </div>
 
-              <div className="three-col-grid">
-                <InputField
-                  id="cust-location"
-                  label="Site Location"
-                  placeholder="e.g., Indiranagar, Bengaluru"
-                  value={requestForm.location}
-                  onChange={(e) => setRequestForm((p) => ({ ...p, location: e.target.value }))}
-                  required
-                />
+              <div className="two-col-grid">
                 <InputField
                   id="cust-prop-type"
-                  label="Property Type"
-                  placeholder="Residential Villa / Commercial"
+                  label={
+                    selectedCanonicalProject
+                      ? 'Property Type Override (Optional)'
+                      : 'Property Type'
+                  }
+                  placeholder={
+                    selectedCanonicalProject?.propertyType || 'Residential Villa / Commercial'
+                  }
                   value={requestForm.propertyType}
                   onChange={(e) =>
                     setRequestForm((p) => ({ ...p, propertyType: e.target.value }))
                   }
-                  required
+                  required={!selectedCanonicalProject}
                 />
                 <InputField
                   id="cust-timeline"
-                  label="Expected Timeline"
-                  placeholder="e.g., 12 months"
+                  label={
+                    selectedCanonicalProject
+                      ? 'Expected Timeline Override (Optional)'
+                      : 'Expected Timeline'
+                  }
+                  placeholder={selectedCanonicalProject?.targetTimeline || 'e.g., 12 months'}
                   value={requestForm.expectedTimeline}
                   onChange={(e) =>
                     setRequestForm((p) => ({ ...p, expectedTimeline: e.target.value }))
                   }
-                  required
+                  required={!selectedCanonicalProject}
                 />
               </div>
 
               <div className="input-group">
                 <label className="input-label" htmlFor="cust-scope">
-                  Requested Service Scope
+                  {selectedCanonicalProject
+                    ? 'Requested Service Scope Override (Optional)'
+                    : 'Requested Service Scope'}
                 </label>
                 <input
                   id="cust-scope"
@@ -570,13 +775,15 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
                   placeholder="e.g., Full architectural design, structural coordination, and site supervision"
                   value={requestForm.scope}
                   onChange={(e) => setRequestForm((p) => ({ ...p, scope: e.target.value }))}
-                  required
+                  required={!selectedCanonicalProject}
                 />
               </div>
 
               <div className="input-group">
                 <label className="input-label" htmlFor="cust-requirements">
-                  Detailed Requirements &amp; Brief
+                  {selectedCanonicalProject
+                    ? 'Additional Requirements Override (Optional — auto-populated from R01 brief)'
+                    : 'Detailed Requirements & Brief'}
                 </label>
                 <textarea
                   id="cust-requirements"
@@ -587,10 +794,9 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
                   onChange={(e) =>
                     setRequestForm((p) => ({ ...p, requirements: e.target.value }))
                   }
-                  required
+                  required={!selectedCanonicalProject}
                 />
               </div>
-
               <div className="three-col-grid">
                 <InputField
                   id="cust-budget-min"
@@ -705,6 +911,54 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
               title={`Request Detail: ${selectedRequestDetail.request.projectName} (${selectedRequestDetail.request.referenceCode})`}
               subtitle={`Architect: ${selectedRequestDetail.architectSummary?.name || 'Architect'} · Status: ${selectedRequestDetail.request.status}`}
             >
+              <div className="doc-actions" style={{ marginBottom: '12px' }}>
+                <span
+                  className={`status-pill ${
+                    selectedRequestDetail.request.customerProjectId ? 'pill-green' : 'pill-amber'
+                  }`}
+                >
+                  {selectedRequestDetail.request.customerProjectId
+                    ? `Canonical R01 Brief Linked (${selectedRequestDetail.request.customerProjectId})`
+                    : 'Temporary CP4 Brief (Not yet linked to canonical R01 project)'}
+                </span>
+              </div>
+
+              {!selectedRequestDetail.request.customerProjectId && canonicalProjects.length > 0 && (
+                <div className="decision-box" style={{ marginBottom: '14px' }}>
+                  <h4 className="subsection-heading">
+                    Reconcile Legacy Brief to Canonical R01 Project
+                  </h4>
+                  <p className="muted-note" style={{ marginBottom: '8px' }}>
+                    Link this temporary request to an existing canonical R01 project record without
+                    duplicating engagements or project memberships.
+                  </p>
+                  <div className="two-col-grid">
+                    <select
+                      aria-label="Canonical project to reconcile"
+                      className="input-control select-control"
+                      value={reconcileProjectId}
+                      onChange={(e) => setReconcileProjectId(e.target.value)}
+                    >
+                      {canonicalProjects.map((proj) => (
+                        <option key={proj.id} value={proj.id}>
+                          {proj.name} ({proj.propertyType} · v{proj.requirementsVersion})
+                        </option>
+                      ))}
+                    </select>
+                    <Button
+                      type="button"
+                      size="small"
+                      variant="outline"
+                      loading={busy}
+                      onClick={() => handleReconcileBrief(selectedRequestDetail.request.id)}
+                      data-testid="reconcile-brief-btn"
+                    >
+                      Reconcile to Canonical Project
+                    </Button>
+                  </div>
+                </div>
+              )}
+
               {(selectedRequestDetail.request.status === 'pending' ||
                 selectedRequestDetail.request.status === 'accepted') &&
                 !selectedRequestDetail.engagement && (
@@ -1034,6 +1288,170 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
                   </div>
                   <Button type="submit" variant="primary" loading={busy} data-testid="submit-replacement-btn">
                     Submit Replacement / Termination Request
+                  </Button>
+                </form>
+              )}
+
+              {(selectedEngagementDetail.replacementRequests || []).length > 0 && (
+                <>
+                  <h4 className="subsection-heading">Replacement &amp; Transition Requests</h4>
+                  <div className="admin-users-list" style={{ marginBottom: '16px' }}>
+                    {selectedEngagementDetail.replacementRequests.map((rep) => (
+                      <div key={rep.id} className="admin-user-row">
+                        <div className="doc-title-row">
+                          <strong className="text-capitalize">{rep.requestType}</strong>
+                          <span className={`status-pill ${statusPillClass(rep.status)}`}>
+                            {rep.status}
+                          </span>
+                        </div>
+                        <div className="admin-user-meta">
+                          Reason: {rep.reason}
+                          {rep.status === 'awaiting_architect_acceptance' &&
+                            ' · Admin approved transition; waiting for replacement architect to explicitly accept engagement terms.'}
+                          {rep.replacementAcceptanceNotes &&
+                            ` · Replacement Acceptance: ${rep.replacementAcceptanceNotes}`}
+                          {rep.replacementDeclineReason &&
+                            ` · Replacement Declined: ${rep.replacementDeclineReason}`}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              <h4 className="subsection-heading">
+                Architect Requirements Clarifications &amp; Brief Revisions (
+                {engagementObservations.length})
+              </h4>
+              {engagementObservations.length === 0 ? (
+                <p className="empty-inline" style={{ marginBottom: '16px' }}>
+                  No architect requirements observations or clarification requests yet.
+                </p>
+              ) : (
+                <div className="admin-users-list" style={{ marginBottom: '16px' }}>
+                  {engagementObservations.map((obs) => (
+                    <div key={obs.id} className="admin-user-row">
+                      <div className="doc-title-row">
+                        <strong>
+                          {obs.summary} (Brief v{obs.reviewedBriefVersion} · {obs.targetSection})
+                        </strong>
+                        <span
+                          className={`status-pill ${
+                            obs.status === 'customer_responded' ? 'pill-green' : 'pill-amber'
+                          }`}
+                        >
+                          {obs.status === 'customer_responded' ? 'Responded' : obs.observationType}
+                        </span>
+                      </div>
+                      <div className="admin-user-meta">{obs.details}</div>
+                      {obs.requestedCorrection && (
+                        <div className="admin-user-meta">
+                          <strong>Requested Correction:</strong> {obs.requestedCorrection}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {selectedEngagementDetail.engagement.status === 'active' && (
+                <form
+                  onSubmit={handleRespondToClarification}
+                  className="decision-box"
+                  style={{ marginBottom: '16px' }}
+                  data-testid="customer-clarification-form"
+                >
+                  <h4 className="subsection-heading">
+                    Respond to Architect Clarification &amp; Revise Canonical R01 Brief
+                  </h4>
+                  <div className="input-group">
+                    <label className="input-label" htmlFor="clarif-obs-select">
+                      Target Observation (Optional)
+                    </label>
+                    <select
+                      id="clarif-obs-select"
+                      className="input-control select-control"
+                      value={clarificationForm.observationId}
+                      onChange={(e) =>
+                        setClarificationForm((p) => ({ ...p, observationId: e.target.value }))
+                      }
+                    >
+                      <option value="">General clarification response</option>
+                      {engagementObservations.map((obs) => (
+                        <option key={obs.id} value={obs.id}>
+                          v{obs.reviewedBriefVersion} · {obs.summary} ({obs.status})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="input-group">
+                    <label className="input-label" htmlFor="clarif-message">
+                      Clarification Response Message
+                    </label>
+                    <textarea
+                      id="clarif-message"
+                      rows={2}
+                      className="input-control"
+                      placeholder="Clarify setback constraints, budget updates, or design preferences..."
+                      value={clarificationForm.message}
+                      onChange={(e) =>
+                        setClarificationForm((p) => ({ ...p, message: e.target.value }))
+                      }
+                      required
+                      minLength={2}
+                    />
+                  </div>
+                  <div className="two-col-grid">
+                    <InputField
+                      id="clarif-pref"
+                      label="Revise Architectural Preferences (Optional)"
+                      placeholder="e.g., Double-height central courtyard with timber screens"
+                      value={clarificationForm.architecturalPreferences}
+                      onChange={(e) =>
+                        setClarificationForm((p) => ({
+                          ...p,
+                          architecturalPreferences: e.target.value,
+                        }))
+                      }
+                    />
+                    <InputField
+                      id="clarif-budget"
+                      label="Revise Total Budget (Optional)"
+                      type="number"
+                      placeholder="e.g., 10500000"
+                      value={clarificationForm.totalBudget}
+                      onChange={(e) =>
+                        setClarificationForm((p) => ({ ...p, totalBudget: e.target.value }))
+                      }
+                    />
+                  </div>
+                  <div className="two-col-grid">
+                    <InputField
+                      id="clarif-desc"
+                      label="Revise Construction Description (Optional)"
+                      placeholder="Updated room or floor requirements..."
+                      value={clarificationForm.projectDescription}
+                      onChange={(e) =>
+                        setClarificationForm((p) => ({ ...p, projectDescription: e.target.value }))
+                      }
+                    />
+                    <InputField
+                      id="clarif-amenities"
+                      label="Revise Amenities (comma-separated, Optional)"
+                      placeholder="e.g., Rainwater Harvesting, Rooftop Solar"
+                      value={clarificationForm.amenitiesText}
+                      onChange={(e) =>
+                        setClarificationForm((p) => ({ ...p, amenitiesText: e.target.value }))
+                      }
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    loading={busy}
+                    data-testid="submit-clarification-btn"
+                  >
+                    Submit Clarification &amp; Update Brief
                   </Button>
                 </form>
               )}

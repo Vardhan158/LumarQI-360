@@ -1,8 +1,12 @@
 import { QuotationPackageModel } from '../models/QuotationPackageModel.js';
 import { ContractDocumentModel } from '../models/ContractDocumentModel.js';
 import { ChangeOrderModel } from '../models/ChangeOrderModel.js';
+function unwrapDoc(doc) {
+    const candidate = doc;
+    return (candidate && typeof candidate.toObject === 'function' ? candidate.toObject() : doc);
+}
 function toQuotationEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     return {
         id: obj._id.toString(),
         tenantId: obj.tenantId,
@@ -37,7 +41,7 @@ function toQuotationEntity(doc) {
     };
 }
 function toContractEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     return {
         id: obj._id.toString(),
         tenantId: obj.tenantId,
@@ -63,7 +67,7 @@ function toContractEntity(doc) {
     };
 }
 function toChangeOrderEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     return {
         id: obj._id.toString(),
         changeOrderCode: obj.changeOrderCode,

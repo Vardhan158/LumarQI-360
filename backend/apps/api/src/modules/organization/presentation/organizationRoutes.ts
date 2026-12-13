@@ -1,8 +1,8 @@
-import { Router, Request, Response, RequestHandler } from 'express';
+import { Router, type Request, type RequestHandler, type Response } from 'express';
 import { z } from 'zod';
-import { Organization } from '../domain/Organization.js';
-import { OrganizationMember } from '../domain/OrganizationMember.js';
 import { authenticate } from '../../../shared/security/auth.js';
+import { Organization } from '../infrastructure/models/Organization.js';
+import { OrganizationMember } from '../infrastructure/models/OrganizationMember.js';
 
 export const organizationRouter = Router();
 
@@ -23,19 +23,24 @@ const updateMemberRoleSchema = z.object({
   status: z.enum(['active', 'pending', 'revoked']).optional(),
 });
 
-// Middleware: Validate Organization Membership on Backend (Never trust raw frontend orgId headers)
+function getParam(req: Request, name: string): string {
+  const raw = req.params[name];
+  return Array.isArray(raw) ? raw[0] : raw ?? '';
+}
+
 export const requireOrgMembership = (requiredRoles?: string[]): RequestHandler => {
   return async (req: Request, res: Response, next): Promise<void> => {
     try {
       const userId = res.locals.subject;
-      const orgId = (req.params.orgId || req.headers['x-organization-id'] || req.query.orgId) as string | undefined;
+      const orgId = (getParam(req, 'orgId') ||
+        req.headers['x-organization-id'] ||
+        req.query.orgId) as string | undefined;
 
       if (!orgId) {
         res.status(400).json({ error: 'Organization ID is required' });
         return;
       }
 
-      // Backend Database Membership Validation
       const membership = await OrganizationMember.findOne({
         organizationId: orgId,
         userId,
@@ -62,7 +67,6 @@ export const requireOrgMembership = (requiredRoles?: string[]): RequestHandler =
   };
 };
 
-// GET /api/v1/organizations - List organizations where user has active membership
 organizationRouter.get('/', async (_req: Request, res: Response): Promise<void> => {
   try {
     const userId = res.locals.subject;
@@ -77,7 +81,6 @@ organizationRouter.get('/', async (_req: Request, res: Response): Promise<void> 
   }
 });
 
-// POST /api/v1/organizations - Create a new organization
 organizationRouter.post('/', async (req: Request, res: Response): Promise<void> => {
   try {
     const userId = res.locals.subject;
@@ -102,7 +105,6 @@ organizationRouter.post('/', async (req: Request, res: Response): Promise<void> 
       status: 'active',
     });
 
-    // Automatically create owner membership for creator
     await OrganizationMember.create({
       organizationId: org._id.toString(),
       userId,
@@ -117,10 +119,9 @@ organizationRouter.post('/', async (req: Request, res: Response): Promise<void> 
   }
 });
 
-// GET /api/v1/organizations/:orgId - Get organization details (Enforces Backend Membership Verification)
 organizationRouter.get('/:orgId', requireOrgMembership(), async (req: Request, res: Response): Promise<void> => {
   try {
-    const org = await Organization.findOne({ _id: req.params.orgId, status: 'active' });
+    const org = await Organization.findOne({ _id: getParam(req, 'orgId'), status: 'active' });
     if (!org) {
       res.status(404).json({ error: 'Organization not found' });
       return;
@@ -132,95 +133,107 @@ organizationRouter.get('/:orgId', requireOrgMembership(), async (req: Request, r
   }
 });
 
-// GET /api/v1/organizations/:orgId/members - List members (Requires Owner or Admin)
-organizationRouter.get('/:orgId/members', requireOrgMembership(['owner', 'admin', 'member']), async (req: Request, res: Response): Promise<void> => {
-  try {
-    const members = await OrganizationMember.find({ organizationId: req.params.orgId });
-    res.json({ status: 'success', data: members });
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'Failed to fetch organization members';
-    res.status(500).json({ error: msg });
+organizationRouter.get(
+  '/:orgId/members',
+  requireOrgMembership(['owner', 'admin', 'member']),
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const members = await OrganizationMember.find({ organizationId: getParam(req, 'orgId') });
+      res.json({ status: 'success', data: members });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to fetch organization members';
+      res.status(500).json({ error: msg });
+    }
   }
-});
+);
 
-// POST /api/v1/organizations/:orgId/members - Add member (Requires Owner or Admin, prevents self-assignment)
-organizationRouter.post('/:orgId/members', requireOrgMembership(['owner', 'admin']), async (req: Request, res: Response): Promise<void> => {
-  try {
-    const callerUserId = res.locals.subject;
-    const parseResult = addMemberSchema.safeParse(req.body);
-    if (!parseResult.success) {
-      res.status(400).json({ error: parseResult.error.errors.map((e) => e.message).join(', ') });
-      return;
+organizationRouter.post(
+  '/:orgId/members',
+  requireOrgMembership(['owner', 'admin']),
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const callerUserId = res.locals.subject;
+      const parseResult = addMemberSchema.safeParse(req.body);
+      if (!parseResult.success) {
+        res.status(400).json({ error: parseResult.error.errors.map((e) => e.message).join(', ') });
+        return;
+      }
+
+      const { targetUserId, role } = parseResult.data;
+
+      if (targetUserId === callerUserId) {
+        res.status(400).json({
+          error: 'Self-assignment of organization membership or role escalation is prohibited',
+        });
+        return;
+      }
+
+      const orgId = getParam(req, 'orgId');
+      const existingMember = await OrganizationMember.findOne({
+        organizationId: orgId,
+        userId: targetUserId,
+      });
+
+      if (existingMember) {
+        res.status(400).json({ error: 'User is already a member of this organization' });
+        return;
+      }
+
+      const newMember = await OrganizationMember.create({
+        organizationId: orgId,
+        userId: targetUserId,
+        role: role || 'member',
+        status: 'active',
+      });
+
+      res.status(201).json({ status: 'success', data: newMember });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to add organization member';
+      res.status(500).json({ error: msg });
     }
-
-    const { targetUserId, role } = parseResult.data;
-
-    // Security: Prevent self-assignment of membership or elevated roles
-    if (targetUserId === callerUserId) {
-      res.status(400).json({ error: 'Self-assignment of organization membership or role escalation is prohibited' });
-      return;
-    }
-
-    const existingMember = await OrganizationMember.findOne({
-      organizationId: req.params.orgId,
-      userId: targetUserId,
-    });
-
-    if (existingMember) {
-      res.status(400).json({ error: 'User is already a member of this organization' });
-      return;
-    }
-
-    const newMember = await OrganizationMember.create({
-      organizationId: req.params.orgId,
-      userId: targetUserId,
-      role: role || 'member',
-      status: 'active',
-    });
-
-    res.status(201).json({ status: 'success', data: newMember });
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'Failed to add organization member';
-    res.status(500).json({ error: msg });
   }
-});
+);
 
-// PUT /api/v1/organizations/:orgId/members/:targetUserId - Update member role (Prevents self-escalation)
-organizationRouter.put('/:orgId/members/:targetUserId', requireOrgMembership(['owner', 'admin']), async (req: Request, res: Response): Promise<void> => {
-  try {
-    const callerUserId = res.locals.subject;
-    const targetUserId = req.params.targetUserId;
+organizationRouter.put(
+  '/:orgId/members/:targetUserId',
+  requireOrgMembership(['owner', 'admin']),
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const callerUserId = res.locals.subject;
+      const targetUserId = getParam(req, 'targetUserId');
 
-    // Security: Prohibit self-role escalation or self-permission modification
-    if (targetUserId === callerUserId) {
-      res.status(403).json({ error: 'Self-escalation of organization role or permissions is prohibited' });
-      return;
+      if (targetUserId === callerUserId) {
+        res.status(403).json({
+          error: 'Self-escalation of organization role or permissions is prohibited',
+        });
+        return;
+      }
+
+      const parseResult = updateMemberRoleSchema.safeParse(req.body);
+      if (!parseResult.success) {
+        res.status(400).json({ error: parseResult.error.errors.map((e) => e.message).join(', ') });
+        return;
+      }
+
+      const member = await OrganizationMember.findOne({
+        organizationId: getParam(req, 'orgId'),
+        userId: targetUserId,
+      });
+
+      if (!member) {
+        res.status(404).json({ error: 'Organization member not found' });
+        return;
+      }
+
+      const { role, status } = parseResult.data;
+      if (role) member.role = role;
+      if (status) member.status = status;
+      await member.save();
+
+      res.json({ status: 'success', data: member });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to update member role';
+      res.status(500).json({ error: msg });
     }
-
-    const parseResult = updateMemberRoleSchema.safeParse(req.body);
-    if (!parseResult.success) {
-      res.status(400).json({ error: parseResult.error.errors.map((e) => e.message).join(', ') });
-      return;
-    }
-
-    const member = await OrganizationMember.findOne({
-      organizationId: req.params.orgId,
-      userId: targetUserId,
-    });
-
-    if (!member) {
-      res.status(404).json({ error: 'Organization member not found' });
-      return;
-    }
-
-    const { role, status } = parseResult.data;
-    if (role) member.role = role;
-    if (status) member.status = status;
-    await member.save();
-
-    res.json({ status: 'success', data: member });
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'Failed to update member role';
-    res.status(500).json({ error: msg });
   }
-});
+);

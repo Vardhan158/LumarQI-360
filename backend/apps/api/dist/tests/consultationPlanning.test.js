@@ -1,8 +1,8 @@
 import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
-import { CustomerProject } from '../modules/customer/domain/CustomerProject.js';
-import { User } from '../modules/auth/domain/User.js';
+import { CustomerProject } from '../modules/customer/index.js';
+import { User } from '../modules/auth/index.js';
 import { DrawingPackageModel } from '../modules/consultation-planning/infrastructure/models/DrawingPackageModel.js';
 import { DesignApprovalHistoryModel } from '../modules/consultation-planning/infrastructure/models/DesignApprovalHistoryModel.js';
 import { SiteSurveyReportModel } from '../modules/consultation-planning/infrastructure/models/SiteSurveyReportModel.js';
@@ -28,7 +28,7 @@ beforeEach(() => {
         sort: vi.fn().mockResolvedValue([]),
     });
     const createMockUser = (id) => {
-        const userIdStr = typeof id === 'object' && id?._id ? String(id._id) : String(id);
+        const userIdStr = typeof id === 'object' && id !== null && '_id' in id ? String(id._id) : String(id);
         const isArch = userIdStr === architectId;
         const userDoc = {
             _id: userIdStr,
@@ -43,9 +43,9 @@ beforeEach(() => {
         userDoc.select = vi.fn().mockImplementation(async () => userDoc);
         return userDoc;
     };
-    vi.spyOn(User, 'findById').mockImplementation((id) => createMockUser(id));
+    vi.spyOn(User, 'findById').mockImplementation(((id) => createMockUser(id)));
     if (mongoose.models.User) {
-        vi.spyOn(mongoose.models.User, 'findById').mockImplementation((id) => createMockUser(id));
+        vi.spyOn(mongoose.models.User, 'findById').mockImplementation(((id) => createMockUser(id)));
     }
 });
 describe('Checkpoint 6: Consultation & Planning Tests', () => {
@@ -62,11 +62,11 @@ describe('Checkpoint 6: Consultation & Planning Tests', () => {
         };
         vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject);
         vi.spyOn(SiteSurveyReportModel, 'findOne').mockResolvedValue(null);
-        vi.spyOn(SiteSurveyReportModel, 'create').mockImplementation(async (data) => ({
+        vi.spyOn(SiteSurveyReportModel, 'create').mockImplementation((async (data) => ({
             _id: 'survey-1',
             ...data,
             toObject: function () { return this; },
-        }));
+        })));
         const res = await request(app)
             .get(`/api/v1/customer/consultation-planning/projects/${projectId}/site-survey`)
             .set('Authorization', `Bearer ${clientToken}`);

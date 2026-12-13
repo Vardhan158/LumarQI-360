@@ -1,8 +1,7 @@
 import { GovernmentApprovalsDomainError } from '../domain/errors.js';
-import { User } from '../../auth/domain/User.js';
-import { CustomerProject } from '../../customer/domain/CustomerProject.js';
+import { UserModel as User } from '../../auth/index.js';
+import { CustomerProject } from '../../customer/index.js';
 import { membershipStore } from '../../../shared/persistence/membership.js';
-import { GovernmentApprovalAuditModel } from '../infrastructure/models/GovernmentApprovalAuditModel.js';
 import { isStatutoryPolicyAvailable, statutoryPolicyMetadata, statutoryPolicyRules } from '../../../config.js';
 function buildReferenceCode(prefix) {
     const timestampPart = Date.now().toString(36).toUpperCase();
@@ -14,9 +13,11 @@ function buildReferenceCode(prefix) {
 export class GovernmentApprovalsService {
     applicationRepo;
     checklistRepo;
-    constructor(applicationRepo, checklistRepo) {
+    deps;
+    constructor(applicationRepo, checklistRepo, deps) {
         this.applicationRepo = applicationRepo;
         this.checklistRepo = checklistRepo;
+        this.deps = deps;
     }
     async verifyProjectAccess(userId, projectId) {
         const user = await User.findById(userId);
@@ -51,8 +52,10 @@ export class GovernmentApprovalsService {
             const initialApps = [];
             for (const rule of statutoryPolicyRules) {
                 const isMultiFloor = (project.numberOfFloors || 1) >= (rule.minFloors || 1);
-                const isCommercial = rule.commercialOnly ? (project.propertyType === 'Commercial' || project.propertyType === 'Industrial') : true;
-                const isLargePlot = rule.minPlotAreaSqFt ? ((project.plotAreaSqFt || 0) >= rule.minPlotAreaSqFt || project.propertyType === 'Industrial') : true;
+                const propertyTypeStr = String(project.propertyType || '');
+                const plotAreaSqFt = project.plotAreaSqFt || 0;
+                const isCommercial = rule.commercialOnly ? (propertyTypeStr === 'Commercial' || propertyTypeStr === 'Industrial' || propertyTypeStr === 'Commercial Office' || propertyTypeStr === 'Industrial Warehouse') : true;
+                const isLargePlot = rule.minPlotAreaSqFt ? (plotAreaSqFt >= rule.minPlotAreaSqFt || propertyTypeStr === 'Industrial' || propertyTypeStr === 'Industrial Warehouse') : true;
                 if (isMultiFloor && isCommercial && isLargePlot) {
                     initialApps.push({
                         internalTrackingCode: buildReferenceCode('APP-TRACK'),
@@ -122,7 +125,7 @@ export class GovernmentApprovalsService {
             documents: docList,
             status: application.status === 'documents_required' ? 'ready_for_submission' : application.status,
         });
-        await GovernmentApprovalAuditModel.create({
+        await this.deps.GovernmentApprovalAuditModel.create({
             projectId: application.projectId,
             applicationId: application.id,
             action: 'document_uploaded',
@@ -145,7 +148,7 @@ export class GovernmentApprovalsService {
             receiptStorageKey: payload.receiptStorageKey,
             feePaymentStatus: 'payment_evidence_submitted',
         });
-        await GovernmentApprovalAuditModel.create({
+        await this.deps.GovernmentApprovalAuditModel.create({
             projectId: application.projectId,
             applicationId: application.id,
             action: 'fee_payment_evidence_submitted',
@@ -309,7 +312,7 @@ export class GovernmentApprovalsService {
     // 096 - Reusable Backend Construction Authorization & Work Hold Gate Service
     // Note: Construction site execution mutation endpoints belong to Checkpoint 10 / R03 Contractor execution module.
     // This service provides the reusable backend authorization method to be enforced on Checkpoint 10 execution mutation endpoints.
-    async authorizeConstructionActivity(userId, projectId, activityType = 'site_execution') {
+    async authorizeConstructionActivity(userId, projectId, _activityType = 'site_execution') {
         // 1. Check statutory policy configuration availability (087 & 096)
         if (!isStatutoryPolicyAvailable || !statutoryPolicyRules || statutoryPolicyRules.length === 0) {
             return {
@@ -399,7 +402,7 @@ export class GovernmentApprovalsService {
         };
     }
     async getWorkHoldStatus(userId, projectId) {
-        const { project } = await this.verifyProjectAccess(userId, projectId);
+        await this.verifyProjectAccess(userId, projectId);
         const authResult = await this.authorizeConstructionActivity(userId, projectId);
         const applications = await this.applicationRepo.listByProject(projectId);
         const mandatoryApps = applications.filter((app) => app.requirementLevel === 'mandatory');
@@ -416,7 +419,7 @@ export class GovernmentApprovalsService {
     }
     // 097 - Government Approval Revalidation (Corrected Non-Circular Revalidation Flow)
     // Flow: Proposed revision -> permit impact detected -> statutory review initiated (status = correction_requested, workHoldBlocked = true) -> permit revalidation completed
-    async revalidateStatutoryApprovals(userId, projectId, designRevisionRequestId) {
+    async revalidateStatutoryApprovals(userId, projectId, _designRevisionRequestId) {
         await this.verifyProjectAccess(userId, projectId);
         const applications = await this.applicationRepo.listByProject(projectId);
         const invalidatedApplications = [];

@@ -25,8 +25,15 @@ import { ContractorReplacementRequestModel } from '../models/ContractorReplaceme
 import { ContractorSelectionAuditModel } from '../models/ContractorSelectionAuditModel.js';
 import { ContractorSelectionNotificationModel } from '../models/ContractorSelectionNotificationModel.js';
 
-function toRequestEntity(doc: any): ContractorProjectRequestEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function unwrapDoc<T>(doc: unknown): T & { _id: { toString(): string } } {
+  const candidate = doc as { toObject?: () => unknown } | null;
+  return (candidate && typeof candidate.toObject === 'function' ? candidate.toObject() : doc) as T & {
+    _id: { toString(): string };
+  };
+}
+
+function toRequestEntity(doc: unknown): ContractorProjectRequestEntity {
+  const obj = unwrapDoc<Omit<ContractorProjectRequestEntity, 'id'>>(doc);
   return {
     id: obj._id.toString(),
     referenceCode: obj.referenceCode,
@@ -58,8 +65,8 @@ function toRequestEntity(doc: any): ContractorProjectRequestEntity {
   };
 }
 
-function toOfferEntity(doc: any): ContractorEngagementOfferEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function toOfferEntity(doc: unknown): ContractorEngagementOfferEntity {
+  const obj = unwrapDoc<Omit<ContractorEngagementOfferEntity, 'id'>>(doc);
   return {
     id: obj._id.toString(),
     requestId: obj.requestId,
@@ -86,8 +93,8 @@ function toOfferEntity(doc: any): ContractorEngagementOfferEntity {
   };
 }
 
-function toEngagementEntity(doc: any): ContractorProjectEngagementEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function toEngagementEntity(doc: unknown): ContractorProjectEngagementEntity {
+  const obj = unwrapDoc<Omit<ContractorProjectEngagementEntity, 'id'>>(doc);
   return {
     id: obj._id.toString(),
     engagementCode: obj.engagementCode,
@@ -117,8 +124,8 @@ function toEngagementEntity(doc: any): ContractorProjectEngagementEntity {
   };
 }
 
-function toReplacementEntity(doc: any): ContractorReplacementRequestEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function toReplacementEntity(doc: unknown): ContractorReplacementRequestEntity {
+  const obj = unwrapDoc<Omit<ContractorReplacementRequestEntity, 'id'>>(doc);
   return {
     id: obj._id.toString(),
     engagementId: obj.engagementId,
@@ -141,8 +148,8 @@ function toReplacementEntity(doc: any): ContractorReplacementRequestEntity {
   };
 }
 
-function toAuditEntity(doc: any): ContractorSelectionAuditEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function toAuditEntity(doc: unknown): ContractorSelectionAuditEntity {
+  const obj = unwrapDoc<Omit<ContractorSelectionAuditEntity, 'id'>>(doc);
   return {
     id: obj._id.toString(),
     tenantId: obj.tenantId,
@@ -161,8 +168,8 @@ function toAuditEntity(doc: any): ContractorSelectionAuditEntity {
   };
 }
 
-function toNotificationEntity(doc: any): ContractorSelectionNotificationEntity {
-  const obj = doc.toObject ? doc.toObject() : doc;
+function toNotificationEntity(doc: unknown): ContractorSelectionNotificationEntity {
+  const obj = unwrapDoc<Omit<ContractorSelectionNotificationEntity, 'id'>>(doc);
   return {
     id: obj._id.toString(),
     recipientUserId: obj.recipientUserId,
@@ -204,7 +211,7 @@ export class MongooseContractorProjectRequestRepository implements ContractorPro
   }
 
   async listByCustomer(customerUserId: string, filter?: { status?: string; search?: string }): Promise<ContractorProjectRequestEntity[]> {
-    const query: any = { customerUserId };
+    const query: Record<string, unknown> = { customerUserId };
     if (filter?.status) query.status = filter.status;
     if (filter?.search) {
       query.$or = [
@@ -218,7 +225,7 @@ export class MongooseContractorProjectRequestRepository implements ContractorPro
   }
 
   async listByContractor(contractorUserId: string, filter?: { status?: string; search?: string }): Promise<ContractorProjectRequestEntity[]> {
-    const query: any = { contractorUserId };
+    const query: Record<string, unknown> = { contractorUserId };
     if (filter?.status) query.status = filter.status;
     if (filter?.search) {
       query.$or = [
@@ -316,21 +323,21 @@ export class MongooseContractorProjectEngagementRepository implements Contractor
   }
 
   async listByCustomer(customerUserId: string, status?: string): Promise<ContractorProjectEngagementEntity[]> {
-    const query: any = { customerUserId };
+    const query: Record<string, unknown> = { customerUserId };
     if (status) query.status = status;
     const docs = await ContractorProjectEngagementModel.find(query).sort({ createdAt: -1 });
     return docs.map(toEngagementEntity);
   }
 
   async listByContractor(contractorUserId: string, status?: string): Promise<ContractorProjectEngagementEntity[]> {
-    const query: any = { contractorUserId };
+    const query: Record<string, unknown> = { contractorUserId };
     if (status) query.status = status;
     const docs = await ContractorProjectEngagementModel.find(query).sort({ createdAt: -1 });
     return docs.map(toEngagementEntity);
   }
 
   async listAll(status?: string): Promise<ContractorProjectEngagementEntity[]> {
-    const query: any = {};
+    const query: Record<string, unknown> = {};
     if (status) query.status = status;
     const docs = await ContractorProjectEngagementModel.find(query).sort({ createdAt: -1 });
     return docs.map(toEngagementEntity);
@@ -372,7 +379,7 @@ export class MongooseContractorReplacementRequestRepository implements Contracto
   }
 
   async listAll(status?: ContractorReplacementRequestStatus): Promise<ContractorReplacementRequestEntity[]> {
-    const query: any = {};
+    const query: Record<string, unknown> = {};
     if (status) query.status = status;
     const docs = await ContractorReplacementRequestModel.find(query).sort({ createdAt: -1 });
     return docs.map(toReplacementEntity);
@@ -408,7 +415,7 @@ export class MongooseContractorSelectionNotificationRepository implements Contra
   }
 
   async listForUser(userId: string, unreadOnly?: boolean): Promise<ContractorSelectionNotificationEntity[]> {
-    const query: any = { recipientUserId: userId };
+    const query: Record<string, unknown> = { recipientUserId: userId };
     if (unreadOnly) query.isRead = false;
     const docs = await ContractorSelectionNotificationModel.find(query).sort({ createdAt: -1 });
     return docs.map(toNotificationEntity);

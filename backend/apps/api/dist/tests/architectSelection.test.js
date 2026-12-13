@@ -1,40 +1,42 @@
 import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
-import { CustomerProject } from '../modules/customer/domain/CustomerProject.js';
-import { User } from '../modules/auth/domain/User.js';
+import { CustomerProject } from '../modules/customer/index.js';
+import { User } from '../modules/auth/index.js';
 import { ProjectEngagementModel } from '../modules/architect-selection/infrastructure/models/ProjectEngagementModel.js';
+import { ArchitectProfileModel } from '../modules/onboarding/infrastructure/models/ArchitectProfileModel.js';
 import * as authUtils from '../modules/auth/infrastructure/authUtils.js';
 import { generateToken } from '../modules/auth/infrastructure/authUtils.js';
 let app;
 let clientToken;
-let adminToken;
 const clientId = '507f1f77bcf86cd799439011';
 const adminId = '507f1f77bcf86cd799439033';
 beforeAll(async () => {
     app = (await import('../app.js')).app;
     clientToken = await generateToken({ id: clientId, email: 'client@example.com', name: 'Test Client', role: 'client' });
-    adminToken = await generateToken({ id: adminId, email: 'admin@example.com', name: 'Test Admin', role: 'admin' });
 });
 beforeEach(() => {
     vi.restoreAllMocks();
     vi.spyOn(authUtils, 'isTokenRevoked').mockResolvedValue(false);
-    vi.spyOn(User, 'findById').mockImplementation((id) => ({
+    vi.spyOn(User, 'findById').mockImplementation(((id) => ({
         select: vi.fn().mockImplementation(async () => ({
             _id: String(id),
             role: String(id) === adminId ? 'admin' : 'client',
             status: 'active',
         })),
-    }));
+    })));
 });
 describe('Checkpoint 4: Architect Selection & Verification Tests', () => {
     it('1. GET /api/v1/customer/eligible-architects returns active verified architects from database', async () => {
         const mockArchitects = [
-            { _id: '507f1f77bcf86cd799439099', name: 'Architect Alpha', email: 'alpha@example.com', phone: '+15551112222', status: 'active', isVerified: true, createdAt: new Date() },
+            { _id: '507f1f77bcf86cd799439099', name: 'Architect Alpha', email: 'alpha@example.com', mobileNumber: '+15551112222', status: 'active', emailVerified: true, createdAt: new Date() },
         ];
         vi.spyOn(User, 'find').mockReturnValue({
             select: vi.fn().mockReturnValue({
                 sort: vi.fn().mockResolvedValue(mockArchitects),
             }),
+        });
+        vi.spyOn(ArchitectProfileModel, 'find').mockReturnValue({
+            select: vi.fn().mockResolvedValue([]),
         });
         const res = await request(app)
             .get('/api/v1/customer/eligible-architects')

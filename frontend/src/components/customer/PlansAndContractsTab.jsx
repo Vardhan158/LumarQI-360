@@ -1,20 +1,18 @@
 import { useState } from 'react';
 import { Card } from '../Card';
 import { Button } from '../Button';
-import { InputField } from '../InputField';
 import { CustomerConsultationWorkspace } from '../CustomerConsultationWorkspace';
+import { CustomerConsultationsPanel } from '../CustomerConsultationsPanel';
 import { CustomerMaterialProcurementWorkspace } from '../CustomerMaterialProcurementWorkspace';
 import { CustomerConstructionWorkspace } from '../CustomerConstructionWorkspace';
 import { CustomerQualityWorkspace } from '../CustomerQualityWorkspace';
 
 export function PlansAndContractsTab({
   project,
-  onApproveDrawing,
-  onSubmitRFI,
   onSignContract,
   onApproveVariation,
 }) {
-  const [subTabMode, setSubTabMode] = useState('consultation'); // 'consultation' | 'boq_contract' | 'procurement' | 'construction' | 'quality'
+  const [subTabMode, setSubTabMode] = useState('consultation'); // 'consultation' | 'coordination' | 'boq_contract' | 'procurement' | 'construction' | 'quality'
   const [signing, setSigning] = useState(false);
 
   const handleContractSign = async () => {
@@ -49,6 +47,15 @@ export function PlansAndContractsTab({
           }`}
         >
           Consultation & Design
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTabMode('coordination')}
+          className={`px-4 py-2 text-sm font-bold rounded-lg whitespace-nowrap ${
+            subTabMode === 'coordination' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+          }`}
+        >
+          Architect Calendar &amp; Coordination
         </button>
         <button
           type="button"
@@ -91,6 +98,13 @@ export function PlansAndContractsTab({
       {/* Consultation & Design Workspace */}
       {subTabMode === 'consultation' && (
         <CustomerConsultationWorkspace project={project} />
+      )}
+
+      {/* R02 Architect Calendar, Site Assessment & Design Coordination */}
+      {subTabMode === 'coordination' && (
+        <Card title="Architect Consultations, Site Assessment & Design Revisions">
+          <CustomerConsultationsPanel onNavigateToEngagements={() => setSubTabMode('consultation')} />
+        </Card>
       )}
 
       {/* Bill of Quantities (BOQ) & Contracts */}

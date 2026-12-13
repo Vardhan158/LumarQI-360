@@ -3,8 +3,19 @@ import { useAuth } from '../context/AuthContext';
 import { InputField } from './InputField';
 import { Button } from './Button';
 
-export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
-  const { register, verifyAccount, resendOtp, isLoading, error, clearError } = useAuth();
+export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess, onRequiresOtp }) {
+  const {
+    register,
+    registerArchitect,
+    authenticateIdpArchitect,
+    verifyAccount,
+    resendOtp,
+    isLoading,
+    error,
+    clearError,
+  } = useAuth();
+  const [accountType, setAccountType] = useState('client'); // 'client' | 'architect'
+  const [architectAuthMode, setArchitectAuthMode] = useState('password'); // 'password' | 'idp'
   const [step, setStep] = useState('register'); // 'register' | 'verification' | 'success'
   const [formData, setFormData] = useState({
     name: '',
@@ -12,6 +23,11 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
     phone: '',
     password: '',
     confirmPassword: '',
+    verificationChannel: 'email',
+    licenseNumber: '',
+    firmName: '',
+    provider: 'google',
+    idToken: '',
   });
   const [verificationCode, setVerificationCode] = useState('');
   const [formErrors, setFormErrors] = useState({});
@@ -49,26 +65,38 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
 
   const validateForm = () => {
     const errors = {};
-    if (!formData.name.trim()) {
-      errors.name = 'Full name is required';
-    }
-    if (!formData.email.trim()) {
-      errors.email = 'Email address is required';
-    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      errors.email = 'Invalid email address';
-    }
-    const phoneErr = validatePhone(formData.phone);
-    if (phoneErr) {
-      errors.phone = phoneErr;
-    }
-    const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,}$/;
-    if (!formData.password) {
-      errors.password = 'Password is required';
-    } else if (!strongPasswordRegex.test(formData.password)) {
-      errors.password = 'Password must be at least 8 characters and include 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character';
-    }
-    if (formData.password !== formData.confirmPassword) {
-      errors.confirmPassword = 'Passwords do not match';
+    if (accountType === 'client' || architectAuthMode === 'password') {
+      if (!formData.name.trim()) {
+        errors.name = 'Full name is required';
+      } else if (accountType === 'architect' && formData.name.trim().length < 2) {
+        errors.name = 'Full name must be at least 2 characters';
+      }
+      if (!formData.email.trim()) {
+        errors.email = 'Email address is required';
+      } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
+        errors.email = 'Invalid email address';
+      }
+      const phoneErr = validatePhone(formData.phone);
+      if (phoneErr) {
+        errors.phone = phoneErr;
+      }
+      const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,}$/;
+      if (!formData.password) {
+        errors.password = 'Password is required';
+      } else if (!strongPasswordRegex.test(formData.password)) {
+        errors.password = 'Password must be at least 8 characters and include 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character';
+      }
+      if (formData.password !== formData.confirmPassword) {
+        errors.confirmPassword = 'Passwords do not match';
+      }
+    } else {
+      const phoneErr = validatePhone(formData.phone);
+      if (phoneErr) {
+        errors.phone = phoneErr;
+      }
+      if (!formData.idToken.trim()) {
+        errors.idToken = 'Verified OIDC ID token is required';
+      }
     }
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
@@ -77,16 +105,62 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
     if (!validateForm()) return;
+
     try {
-      const data = await register(
-        formData.name,
-        formData.email,
-        formData.phone,
-        formData.password,
-        'client'
-      );
-      if (data.requireVerification) {
-        onRegistrationSuccess(data.email || formData.email.trim());
+      if (accountType === 'client') {
+        const data = await register(
+          formData.name,
+          formData.email,
+          formData.phone,
+          formData.password,
+          'client'
+        );
+        if (data.requireVerification || data.requiresVerification) {
+          onRegistrationSuccess?.(data.email || formData.email.trim());
+        }
+        return;
+      }
+
+      const architectProfile =
+        formData.licenseNumber.trim() || formData.firmName.trim()
+          ? {
+              ...(formData.licenseNumber.trim()
+                ? { licenseNumber: formData.licenseNumber.trim() }
+                : {}),
+              ...(formData.firmName.trim() ? { firmName: formData.firmName.trim() } : {}),
+            }
+          : undefined;
+
+      if (architectAuthMode === 'password') {
+        const res = await registerArchitect({
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          mobileNumber: formData.phone.trim(),
+          password: formData.password,
+          confirmPassword: formData.confirmPassword,
+          verificationChannel: formData.verificationChannel,
+          architectProfile,
+        });
+        if (onRequiresOtp) {
+          onRequiresOtp();
+        } else {
+          onRegistrationSuccess?.(res.user?.email || formData.email.trim());
+        }
+      } else {
+        const res = await authenticateIdpArchitect({
+          provider: formData.provider,
+          idToken: formData.idToken.trim(),
+          mobileNumber: formData.phone.trim(),
+          name: formData.name.trim() || undefined,
+          architectProfile,
+        });
+        if (res.requiresVerification) {
+          if (onRequiresOtp) {
+            onRequiresOtp();
+          } else {
+            onRegistrationSuccess?.(res.user?.email || '');
+          }
+        }
       }
     } catch {
       // Handled in AuthContext
@@ -189,9 +263,81 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
 
   return (
     <form onSubmit={handleRegisterSubmit} className="flex flex-col" style={{ gap: '20px' }} noValidate>
+      {/* Account Type Switcher: Customer (R01) vs Architect Studio (R02) */}
+      <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl border border-slate-200" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={accountType === 'client'}
+          className={`py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+            accountType === 'client'
+              ? 'bg-white text-blue-600 shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+          onClick={() => {
+            setAccountType('client');
+            setFormErrors({});
+            clearError();
+          }}
+        >
+          Property Owner / Client
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={accountType === 'architect'}
+          className={`py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+            accountType === 'architect'
+              ? 'bg-white text-blue-600 shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+          onClick={() => {
+            setAccountType('architect');
+            setFormErrors({});
+            clearError();
+          }}
+        >
+          Architect Studio
+        </button>
+      </div>
+
+      {accountType === 'architect' && (
+        <div className="mode-tabs" role="tablist">
+          <button
+            type="button"
+            className={`mode-tab ${architectAuthMode === 'password' ? 'active' : ''}`}
+            onClick={() => {
+              setArchitectAuthMode('password');
+              setFormErrors({});
+              clearError();
+            }}
+          >
+            Email &amp; Password
+          </button>
+          <button
+            type="button"
+            className={`mode-tab ${architectAuthMode === 'idp' ? 'active' : ''}`}
+            onClick={() => {
+              setArchitectAuthMode('idp');
+              setFormErrors({});
+              clearError();
+            }}
+          >
+            Approved Identity Provider
+          </button>
+        </div>
+      )}
+
       {error && (
         <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg flex items-center gap-2">
           <span>⚠️ {error}</span>
+        </div>
+      )}
+
+      {accountType === 'architect' && (
+        <div className="p-3 bg-blue-50 border border-blue-200 text-blue-800 text-xs rounded-lg">
+          🏛️ <strong>Architect Onboarding:</strong> Role assignment (<code>architect</code>) is
+          enforced by authorized backend logic after OTP verification.
         </div>
       )}
 
@@ -199,64 +345,145 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
         id="register-name"
         name="name"
         label="Full Name"
-        placeholder="Enter your name"
+        placeholder={accountType === 'architect' ? 'e.g. Arjun Mehta' : 'Enter your name'}
         value={formData.name}
         onChange={handleChange}
         error={formErrors.name}
-        required
+        required={accountType === 'client' || architectAuthMode === 'password'}
       />
 
-      <InputField
-        id="register-email"
-        name="email"
-        label="Email Address"
-        type="email"
-        placeholder="Enter your email"
-        value={formData.email}
-        onChange={handleChange}
-        error={formErrors.email}
-        required
-      />
+      {(accountType === 'client' || architectAuthMode === 'password') ? (
+        <>
+          <InputField
+            id="register-email"
+            name="email"
+            label={accountType === 'architect' ? 'Work Email' : 'Email Address'}
+            type="email"
+            placeholder={accountType === 'architect' ? 'architect@studio.com' : 'Enter your email'}
+            value={formData.email}
+            onChange={handleChange}
+            error={formErrors.email}
+            required
+          />
 
-      <InputField
-        id="register-phone"
-        name="phone"
-        label="Mobile Number"
-        type="tel"
-        placeholder="Enter 10-digit mobile number"
-        value={formData.phone}
-        onChange={handleChange}
-        error={formErrors.phone}
-        required
-      />
+          <InputField
+            id="register-phone"
+            name="phone"
+            label="Mobile Number"
+            type="tel"
+            placeholder={accountType === 'architect' ? '+919876543210' : 'Enter 10-digit mobile number'}
+            value={formData.phone}
+            onChange={handleChange}
+            error={formErrors.phone}
+            required
+          />
 
-      <InputField
-        id="register-password"
-        name="password"
-        label="Password"
-        type="password"
-        placeholder="Enter your password"
-        value={formData.password}
-        onChange={handleChange}
-        error={formErrors.password}
-        helperText="Must be at least 8 chars with uppercase, lowercase, number & special character"
-        required
-      />
+          {accountType === 'architect' && (
+            <InputField
+              id="register-channel"
+              name="verificationChannel"
+              label="OTP Verification Channel"
+              type="select"
+              value={formData.verificationChannel}
+              onChange={handleChange}
+              options={[
+                { value: 'email', label: 'Verify via Email OTP' },
+                { value: 'mobile', label: 'Verify via Mobile SMS OTP' },
+              ]}
+            />
+          )}
 
-      <InputField
-        id="register-confirm-password"
-        name="confirmPassword"
-        label="Confirm Password"
-        type="password"
-        placeholder="Re-enter your password"
-        value={formData.confirmPassword}
-        onChange={handleChange}
-        error={formErrors.confirmPassword}
-        required
-      />
+          <InputField
+            id="register-password"
+            name="password"
+            label="Password"
+            type="password"
+            placeholder="Enter your password"
+            value={formData.password}
+            onChange={handleChange}
+            error={formErrors.password}
+            helperText="Must be at least 8 chars with uppercase, lowercase, number & special character"
+            required
+          />
+
+          <InputField
+            id="register-confirm-password"
+            name="confirmPassword"
+            label="Confirm Password"
+            type="password"
+            placeholder="Re-enter your password"
+            value={formData.confirmPassword}
+            onChange={handleChange}
+            error={formErrors.confirmPassword}
+            required
+          />
+        </>
+      ) : (
+        <>
+          <InputField
+            id="register-idp-provider"
+            name="provider"
+            label="Approved Identity Provider"
+            type="select"
+            value={formData.provider}
+            onChange={handleChange}
+            options={[
+              { value: 'google', label: 'Google Workspace (OIDC)' },
+              { value: 'microsoft', label: 'Microsoft Entra ID (OIDC)' },
+              { value: 'oidc', label: 'Enterprise OIDC Provider' },
+            ]}
+          />
+
+          <InputField
+            id="register-idp-mobile"
+            name="phone"
+            label="Mobile Number (for OTP verification)"
+            type="tel"
+            placeholder="+919876543210"
+            value={formData.phone}
+            onChange={handleChange}
+            error={formErrors.phone}
+            required
+          />
+
+          <InputField
+            id="register-idp-token"
+            name="idToken"
+            label="OIDC ID Token (JWT)"
+            placeholder="Paste verified RS256 ID token"
+            value={formData.idToken}
+            onChange={handleChange}
+            error={formErrors.idToken}
+            required
+          />
+        </>
+      )}
+
+      {accountType === 'architect' && (
+        <div className="two-col-grid">
+          <InputField
+            id="register-license"
+            name="licenseNumber"
+            label="License / COA No."
+            placeholder="Optional"
+            value={formData.licenseNumber}
+            onChange={handleChange}
+          />
+          <InputField
+            id="register-firm"
+            name="firmName"
+            label="Practice / Firm"
+            placeholder="Optional"
+            value={formData.firmName}
+            onChange={handleChange}
+          />
+        </div>
+      )}
 
       <Button type="submit" variant="primary" loading={isLoading} fullWidth size="large">
-        Create Account & Send Verification Code
+        {accountType === 'architect'
+          ? 'Register Architect Account'
+          : 'Create Account & Send Verification Code'}
       </Button>
 
       <div className="text-center text-xs text-slate-500 pt-2">

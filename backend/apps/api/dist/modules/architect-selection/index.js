@@ -1,9 +1,14 @@
 export { ArchitectSelectionService } from './application/ArchitectSelectionService.js';
+export { CanonicalProjectBriefUnavailableAdapter } from './infrastructure/CanonicalProjectBriefUnavailableAdapter.js';
+export { ProjectRequirementsBriefAdapter } from './infrastructure/ProjectRequirementsBriefAdapter.js';
+export { RequirementsReviewService } from './application/RequirementsReviewService.js';
 export { SelectionDomainError } from './domain/errors.js';
 export { EngagementOfferModel } from './infrastructure/models/EngagementOfferModel.js';
 export { ProjectEngagementModel } from './infrastructure/models/ProjectEngagementModel.js';
 export { ProjectRequestModel } from './infrastructure/models/ProjectRequestModel.js';
 export { ReplacementRequestModel } from './infrastructure/models/ReplacementRequestModel.js';
+export { RequirementsReviewObservationModel } from './infrastructure/models/RequirementsReviewObservationModel.js';
 export { SelectionAuditModel } from './infrastructure/models/SelectionAuditModel.js';
 export { SelectionNotificationModel } from './infrastructure/models/SelectionNotificationModel.js';
 export { createAdminSelectionRouter, createArchitectEngagementRouter, createArchitectSelectionDiscoveryRouter, createCustomerSelectionRouter, createDefaultArchitectSelectionService, } from './presentation/selectionRoutes.js';
+export { createArchitectRequirementsReviewRouter, createDefaultRequirementsReviewService, } from './presentation/requirementsReviewRoutes.js';

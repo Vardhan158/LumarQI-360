@@ -1,12 +1,8 @@
 import { ConstructionExecutionDomainError } from '../domain/errors.js';
-import { User } from '../../auth/domain/User.js';
-import { CustomerProject } from '../../customer/domain/CustomerProject.js';
+import { UserModel as User } from '../../auth/index.js';
+import { CustomerProject } from '../../customer/index.js';
 import { membershipStore } from '../../../shared/persistence/membership.js';
 import { governmentApprovalsService } from '../../government-approvals/index.js';
-import { WorkPackageModel } from '../infrastructure/models/WorkPackageModel.js';
-import { InteriorScopeModel } from '../../interior-design/infrastructure/models/InteriorScopeModel.js';
-import { SiteEvidenceModel } from '../infrastructure/models/SiteEvidenceModel.js';
-import { InteriorAcceptanceModel } from '../../interior-design/infrastructure/models/InteriorAcceptanceModel.js';
 const VALID_TRANSITIONS = {
     not_started: ['ready_to_start', 'in_progress', 'cancelled'],
     ready_to_start: ['in_progress', 'on_hold', 'cancelled'],
@@ -24,17 +20,19 @@ export class ConstructionExecutionService {
     milestoneRepo;
     dailyLogRepo;
     evidenceRepo;
-    constructor(scheduleRepo, wpRepo, milestoneRepo, dailyLogRepo, evidenceRepo) {
+    deps;
+    constructor(scheduleRepo, wpRepo, milestoneRepo, dailyLogRepo, evidenceRepo, deps) {
         this.scheduleRepo = scheduleRepo;
         this.wpRepo = wpRepo;
         this.milestoneRepo = milestoneRepo;
         this.dailyLogRepo = dailyLogRepo;
         this.evidenceRepo = evidenceRepo;
+        this.deps = deps;
     }
     /** Canonical CP10 readiness check for exact approved interior-scope predecessors. */
     async validateInteriorPredecessorReadiness(input) {
         const blockingReasons = [];
-        const scope = await InteriorScopeModel.findOne({ tenantId: input.tenantId, projectId: input.projectId, scopeVersion: input.scopeVersion });
+        const scope = await this.deps.InteriorScopeModel.findOne({ tenantId: input.tenantId, projectId: input.projectId, scopeVersion: input.scopeVersion });
         if (!scope || !Array.isArray(scope.mandatoryInstallationRequirements) || scope.mandatoryInstallationRequirements.length === 0) {
             return { ready: false, blockingReasons: ['Approved interior scope has no persisted mandatory predecessor mappings.'], workPackageVersions: {} };
         }
@@ -42,7 +40,7 @@ export class ConstructionExecutionService {
         const ids = [...new Set(scope.mandatoryInstallationRequirements.flatMap((r) => r.predecessorWorkPackageIds || []))];
         if (!ids.length)
             return { ready: false, blockingReasons: ['Mandatory interior installation requirements have no predecessor work-package mappings.'], workPackageVersions };
-        const packages = await WorkPackageModel.find({ tenantId: input.tenantId, projectId: input.projectId, _id: { $in: ids } });
+        const packages = await this.deps.WorkPackageModel.find({ tenantId: input.tenantId, projectId: input.projectId, _id: { $in: ids } });
         const byId = new Map(packages.map((p) => [p._id.toString(), p]));
         for (const requirement of scope.mandatoryInstallationRequirements) {
             if (!requirement.predecessorWorkPackageIds?.length) {
@@ -76,20 +74,20 @@ export class ConstructionExecutionService {
             throw new ConstructionExecutionDomainError('Only the assigned contractor with positive construction write permission may complete a work package.', 403, 'FORBIDDEN_ROLE');
         if (!Number.isSafeInteger(payload.expectedPackageVersion) || !payload.evidenceKeys?.length)
             throw new ConstructionExecutionDomainError('Expected work-package version and persisted completion evidence are required.', 400, 'COMPLETION_EVIDENCE_REQUIRED');
-        const evidenceQuery = SiteEvidenceModel.find({ projectId, referenceId: workPackageId, referenceType: 'work_package', storageKey: { $in: payload.evidenceKeys }, uploaderUserId: userId });
+        const evidenceQuery = this.deps.SiteEvidenceModel.find({ projectId, referenceId: workPackageId, referenceType: 'work_package', storageKey: { $in: payload.evidenceKeys }, uploaderUserId: userId });
         const evidence = session ? await evidenceQuery.session(session) : await evidenceQuery;
         if (evidence.length !== new Set(payload.evidenceKeys).size)
             throw new ConstructionExecutionDomainError('Completion evidence must reference files actually stored for this work package by an authorized uploader.', 400, 'INVALID_COMPLETION_EVIDENCE');
         const auth = await governmentApprovalsService.authorizeConstructionActivity(userId, projectId, 'site_execution');
         if (!auth.authorized)
             throw new ConstructionExecutionDomainError(`CP8 execution hold blocks work-package completion: ${auth.blockingReasons.join('; ')}`, 409, 'WORK_HOLD_ENFORCED');
-        const acceptedQuery = InteriorAcceptanceModel.findOne({ tenantId: 'default-tenant', projectId, scopeVersion: project.scopeVersion, decision: 'accepted' });
+        const acceptedQuery = this.deps.InteriorAcceptanceModel.findOne({ tenantId: 'default-tenant', projectId, scopeVersion: project.scopeVersion, decision: 'accepted' });
         if (session ? await acceptedQuery.session(session) : await acceptedQuery)
             throw new ConstructionExecutionDomainError('Work-package state cannot change after final interior acceptance.', 409, 'INTERIOR_ALREADY_ACCEPTED');
         const projectLockQuery = CustomerProject.findOneAndUpdate({ _id: projectId, scopeVersion: project.scopeVersion, scopeApproved: true }, { $inc: { interiorAcceptanceRevision: 1 } }, { new: true, ...(session ? { session } : {}) });
         if (!await projectLockQuery)
             throw new ConstructionExecutionDomainError('Project scope changed while completing work package.', 409, 'STALE_SCOPE_VERSION');
-        const updateQuery = WorkPackageModel.findOneAndUpdate({ _id: workPackageId, tenantId: 'default-tenant', projectId, assignedContractorId: userId, packageVersion: payload.expectedPackageVersion, status: { $in: ['in_progress', 'pending_inspection'] }, safetyHold: { $ne: true } }, { $set: { status: 'completed', actualCompletionDate: new Date(), completionEvidenceKeys: [...new Set(payload.evidenceKeys)] }, $inc: { recordRevision: 1 } }, { new: true, runValidators: true, ...(session ? { session } : {}) });
+        const updateQuery = this.deps.WorkPackageModel.findOneAndUpdate({ _id: workPackageId, tenantId: 'default-tenant', projectId, assignedContractorId: userId, packageVersion: payload.expectedPackageVersion, status: { $in: ['in_progress', 'pending_inspection'] }, safetyHold: { $ne: true } }, { $set: { status: 'completed', actualCompletionDate: new Date(), completionEvidenceKeys: [...new Set(payload.evidenceKeys)] }, $inc: { recordRevision: 1 } }, { new: true, runValidators: true, ...(session ? { session } : {}) });
         const updated = await updateQuery;
         if (!updated)
             throw new ConstructionExecutionDomainError('Work package version, assignment, status or safety hold changed; refresh and retry.', 409, 'STALE_WORK_PACKAGE');
@@ -194,7 +192,6 @@ export class ConstructionExecutionService {
     // 115 Daily Site Progress Updates & 119 Complete Construction Authorization Gate
     async recordDailyLog(contractorUserId, projectId, payload) {
         const { user, project } = await this.verifyProjectAccess(contractorUserId, projectId);
-        const userPermissions = user.permissions || [];
         const isAssignedContractor = project.selectedContractorId === contractorUserId || user.role === 'contractor';
         // Positive Backend Authorization (122): Prohibit customers from creating/modifying contractor execution logs.
         if (!isAssignedContractor || user.role === 'client' || user.role === 'quality_inspector') {
@@ -219,7 +216,7 @@ export class ConstructionExecutionService {
     }
     // 117 Activity State Transitions Validation
     async updateActivityStatus(userId, projectId, activityId, newStatus) {
-        const { user, project } = await this.verifyProjectAccess(userId, projectId);
+        const { user } = await this.verifyProjectAccess(userId, projectId);
         const userPermissions = user.permissions || [];
         const isAuthorizedActor = (user.role === 'contractor' || user.role === 'admin' || user.role === 'architect') && (userPermissions.includes('procurement:manage') || user.role === 'contractor');
         if (!isAuthorizedActor || user.role === 'client') {

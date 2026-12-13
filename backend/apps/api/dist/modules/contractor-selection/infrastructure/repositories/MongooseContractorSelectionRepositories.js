@@ -4,8 +4,12 @@ import { ContractorProjectEngagementModel } from '../models/ContractorProjectEng
 import { ContractorReplacementRequestModel } from '../models/ContractorReplacementRequestModel.js';
 import { ContractorSelectionAuditModel } from '../models/ContractorSelectionAuditModel.js';
 import { ContractorSelectionNotificationModel } from '../models/ContractorSelectionNotificationModel.js';
+function unwrapDoc(doc) {
+    const candidate = doc;
+    return (candidate && typeof candidate.toObject === 'function' ? candidate.toObject() : doc);
+}
 function toRequestEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     return {
         id: obj._id.toString(),
         referenceCode: obj.referenceCode,
@@ -37,7 +41,7 @@ function toRequestEntity(doc) {
     };
 }
 function toOfferEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     return {
         id: obj._id.toString(),
         requestId: obj.requestId,
@@ -64,7 +68,7 @@ function toOfferEntity(doc) {
     };
 }
 function toEngagementEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     return {
         id: obj._id.toString(),
         engagementCode: obj.engagementCode,
@@ -94,7 +98,7 @@ function toEngagementEntity(doc) {
     };
 }
 function toReplacementEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     return {
         id: obj._id.toString(),
         engagementId: obj.engagementId,
@@ -117,7 +121,7 @@ function toReplacementEntity(doc) {
     };
 }
 function toAuditEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     return {
         id: obj._id.toString(),
         tenantId: obj.tenantId,
@@ -136,7 +140,7 @@ function toAuditEntity(doc) {
     };
 }
 function toNotificationEntity(doc) {
-    const obj = doc.toObject ? doc.toObject() : doc;
+    const obj = unwrapDoc(doc);
     return {
         id: obj._id.toString(),
         recipientUserId: obj.recipientUserId,

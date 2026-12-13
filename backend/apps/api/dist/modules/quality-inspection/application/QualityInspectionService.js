@@ -1,12 +1,7 @@
 import { QualityInspectionDomainError } from '../domain/errors.js';
-import { User } from '../../auth/domain/User.js';
-import { CustomerProject } from '../../customer/domain/CustomerProject.js';
+import { UserModel as User } from '../../auth/index.js';
+import { CustomerProject } from '../../customer/index.js';
 import { membershipStore } from '../../../shared/persistence/membership.js';
-import { QualityCertificateModel } from '../infrastructure/models/QualityCertificateModel.js';
-import { QualityInspectionModel } from '../infrastructure/models/QualityInspectionModel.js';
-import { InteriorScopeModel } from '../../interior-design/infrastructure/models/InteriorScopeModel.js';
-import { InteriorAcceptanceModel } from '../../interior-design/infrastructure/models/InteriorAcceptanceModel.js';
-import { SiteEvidenceModel } from '../../construction-execution/infrastructure/models/SiteEvidenceModel.js';
 import mongoose from 'mongoose';
 function buildReferenceCode(prefix) {
     const timestampPart = Date.now().toString(36).toUpperCase();
@@ -31,14 +26,16 @@ export class QualityInspectionService {
     defectRepo;
     rectificationRepo;
     certificateRepo;
-    constructor(inspectionRepo, defectRepo, rectificationRepo, certificateRepo) {
+    deps;
+    constructor(inspectionRepo, defectRepo, rectificationRepo, certificateRepo, deps) {
         this.inspectionRepo = inspectionRepo;
         this.defectRepo = defectRepo;
         this.rectificationRepo = rectificationRepo;
         this.certificateRepo = certificateRepo;
+        this.deps = deps;
     }
     async advanceInteriorLifecycle(projectId, scopeVersion, session) {
-        const acceptedQuery = InteriorAcceptanceModel.findOne({ tenantId: 'default-tenant', projectId, scopeVersion, decision: 'accepted' });
+        const acceptedQuery = this.deps.InteriorAcceptanceModel.findOne({ tenantId: 'default-tenant', projectId, scopeVersion, decision: 'accepted' });
         const accepted = session ? await acceptedQuery.session(session) : await acceptedQuery;
         if (accepted)
             throw new QualityInspectionDomainError('Quality records for a finally accepted interior scope cannot be changed.', 409, 'INTERIOR_ALREADY_ACCEPTED');
@@ -101,7 +98,7 @@ export class QualityInspectionService {
             throw new QualityInspectionDomainError('Independent quality inspection permission is required.', 403, 'FORBIDDEN_ROLE');
         if (!['predecessor', 'final_acceptance'].includes(payload.qualityPurpose))
             throw new QualityInspectionDomainError('Inspection purpose must be predecessor or final acceptance.', 400, 'INVALID_INSPECTION_PURPOSE');
-        const scope = await InteriorScopeModel.findOne({ tenantId: 'default-tenant', projectId, scopeVersion: project.scopeVersion, status: 'approved', interiorIncluded: true });
+        const scope = await this.deps.InteriorScopeModel.findOne({ tenantId: 'default-tenant', projectId, scopeVersion: project.scopeVersion, status: 'approved', interiorIncluded: true });
         const requirement = scope?.mandatoryInstallationRequirements.find((item) => item.requirementId === payload.requirementId);
         const allowedWorkPackages = payload.qualityPurpose === 'final_acceptance' ? requirement?.installationWorkPackageIds : requirement?.predecessorWorkPackageIds;
         if (!scope || !requirement || !allowedWorkPackages?.includes(payload.workPackageId) || !requirement.requiredInspectionTypes.includes(payload.inspectionType))
@@ -145,7 +142,7 @@ export class QualityInspectionService {
         }
         const resultEvidenceKeys = payload.evidenceKeys || inspection.evidenceKeys;
         if (inspection.qualityPurpose && ['passed', 'failed', 'rectification_required'].includes(payload.status)) {
-            const persistedEvidence = await SiteEvidenceModel.find({ projectId: inspection.projectId, referenceId: inspection.workPackageId, referenceType: 'work_package', storageKey: { $in: resultEvidenceKeys }, uploaderUserId: inspectorUserId });
+            const persistedEvidence = await this.deps.SiteEvidenceModel.find({ projectId: inspection.projectId, referenceId: inspection.workPackageId, referenceType: 'work_package', storageKey: { $in: resultEvidenceKeys }, uploaderUserId: inspectorUserId });
             if (!resultEvidenceKeys?.length || persistedEvidence.length !== new Set(resultEvidenceKeys).size)
                 throw new QualityInspectionDomainError('Interior inspection results require persisted evidence uploaded for the mapped work package.', 400, 'INSPECTION_EVIDENCE_REQUIRED');
         }
@@ -267,13 +264,13 @@ export class QualityInspectionService {
     }
     // Corrections 1, 2 & 3: Mandatory Inspection Completeness, Latest Reinspection Outcome & Spec Validation
     async validatePreCertificationRequirements(projectId, inspectionId, milestoneId, workPackageId, session) {
-        const targetQuery = QualityInspectionModel.findById(inspectionId);
+        const targetQuery = this.deps.QualityInspectionModel.findById(inspectionId);
         const target = session ? await targetQuery.session(session) : await targetQuery;
         if (target?.qualityPurpose && (!target.scopeVersion || !target.sourceDrawingPackageId))
             throw new QualityInspectionDomainError('Interior inspection is missing exact approved scope or specification linkage.', 409, 'INSPECTION_SCOPE_VERSION_MISSING');
         const approvedSpecVersion = await this.getCanonicalApprovedSpecVersion(projectId, session, target?.qualityPurpose ? target.sourceDrawingPackageId : undefined);
         const inspectionFilter = target?.qualityPurpose ? { tenantId: target.tenantId, projectId, scopeVersion: target.scopeVersion, qualityPurpose: target.qualityPurpose } : { projectId };
-        const inspections = session ? await QualityInspectionModel.find(inspectionFilter).session(session) : target?.qualityPurpose ? await QualityInspectionModel.find(inspectionFilter) : await this.inspectionRepo.listByProject(projectId);
+        const inspections = session ? await this.deps.QualityInspectionModel.find(inspectionFilter).session(session) : target?.qualityPurpose ? await this.deps.QualityInspectionModel.find(inspectionFilter) : await this.inspectionRepo.listByProject(projectId);
         const defects = session ? await mongoose.model('DefectNcr').find({ projectId }).session(session) : await this.defectRepo.listByProject(projectId);
         const scopeInspections = inspections.filter((i) => {
             const matchMilestone = milestoneId ? i.milestoneId === milestoneId : true;
@@ -284,7 +281,7 @@ export class QualityInspectionService {
         if (scopeInspections.length === 0) {
             throw new QualityInspectionDomainError('No mandatory inspections found for certification scope. Failing closed.', 400, 'MANDATORY_INSPECTIONS_MISSING');
         }
-        const byId = new Map(scopeInspections.map((i) => [i._id?.toString() || i.id, i]));
+        const byId = new Map(scopeInspections.map((i) => [i._id?.toString() || i.id || '', i]));
         const rootFor = (inspection) => {
             let current = inspection;
             const visited = new Set();
@@ -294,7 +291,7 @@ export class QualityInspectionService {
                 if (current === inspection)
                     break;
             }
-            return current._id?.toString() || current.id;
+            return current._id?.toString() || current.id || '';
         };
         const groups = new Map();
         for (const item of scopeInspections) {
@@ -352,7 +349,7 @@ export class QualityInspectionService {
                 session.startTransaction();
             }
         }
-        catch (err) {
+        catch {
             if (process.env.NODE_ENV !== 'test') {
                 throw new QualityInspectionDomainError('Database transaction required in production environment.', 500, 'TRANSACTION_REQUIRED');
             }
@@ -374,8 +371,8 @@ export class QualityInspectionService {
                     throw new QualityInspectionDomainError('Inspection scope version is stale.', 409, 'INSPECTION_SCOPE_VERSION_STALE');
             }
             const existingCerts = session
-                ? await QualityCertificateModel.find({ projectId: inspection.projectId, status: 'active' }).session(session)
-                : await QualityCertificateModel.find({ projectId: inspection.projectId, status: 'active' });
+                ? await this.deps.QualityCertificateModel.find({ projectId: inspection.projectId, status: 'active' }).session(session)
+                : await this.deps.QualityCertificateModel.find({ projectId: inspection.projectId, status: 'active' });
             const duplicateCert = existingCerts.find((c) => {
                 if (c.inspectionId === inspection.id)
                     return true;
@@ -403,12 +400,12 @@ export class QualityInspectionService {
                 specVersion: approvedSpecVersion,
             };
             const createdCertDoc = session
-                ? await QualityCertificateModel.create([certData], { session })
-                : await QualityCertificateModel.create(certData);
+                ? await this.deps.QualityCertificateModel.create([certData], { session })
+                : await this.deps.QualityCertificateModel.create(certData);
             const createdCert = Array.isArray(createdCertDoc) ? createdCertDoc[0] : createdCertDoc;
             // Conditional update against expected inspection status and version (Correction 5)
             if (session) {
-                const updatedInsp = await QualityInspectionModel.findOneAndUpdate({
+                const updatedInsp = await this.deps.QualityInspectionModel.findOneAndUpdate({
                     _id: inspection.id,
                     status: { $in: ['passed', 'certified'] },
                     specVersion: approvedSpecVersion,
@@ -420,7 +417,7 @@ export class QualityInspectionService {
                 session.endSession();
             }
             else {
-                const updatedInsp = await QualityInspectionModel.findOneAndUpdate({
+                const updatedInsp = await this.deps.QualityInspectionModel.findOneAndUpdate({
                     _id: inspection.id,
                     status: { $in: ['passed', 'certified'] },
                     specVersion: approvedSpecVersion,
@@ -451,7 +448,7 @@ export class QualityInspectionService {
                 await session.abortTransaction();
                 session.endSession();
             }
-            if (err && err.code === 11000) {
+            if (err?.code === 11000) {
                 throw new QualityInspectionDomainError('Duplicate active certificate index violation for certification scope.', 409, 'DUPLICATE_CERTIFICATE');
             }
             throw err;
@@ -480,7 +477,7 @@ export class QualityInspectionService {
         const blockingReasons = [];
         const certificates = [];
         const project = await CustomerProject.findOne({ _id: input.projectId, scopeVersion: input.scopeVersion, scopeApproved: true, scopeApprovalStatus: 'approved' });
-        const scope = await InteriorScopeModel.findOne({ tenantId: input.tenantId, projectId: input.projectId, scopeVersion: input.scopeVersion, status: 'approved' });
+        const scope = await this.deps.InteriorScopeModel.findOne({ tenantId: input.tenantId, projectId: input.projectId, scopeVersion: input.scopeVersion, status: 'approved' });
         if (!project || !scope || !input.requirements?.length)
             return { eligible: false, blockingReasons: ['Exact current approved project and interior scope versions are required.'], certificates };
         const { DrawingPackageModel } = await import('../../consultation-planning/infrastructure/models/DrawingPackageModel.js');
@@ -492,7 +489,7 @@ export class QualityInspectionService {
             }
             for (const workPackageId of targetPackages) {
                 const expectedPurpose = input.purpose === 'final_acceptance' ? 'final_acceptance' : 'predecessor';
-                const rows = await QualityInspectionModel.find({ tenantId: input.tenantId, projectId: input.projectId, scopeVersion: input.scopeVersion, qualityPurpose: expectedPurpose, workPackageId, status: { $ne: 'cancelled' } }).sort({ actualDate: -1, createdAt: -1 });
+                const rows = await this.deps.QualityInspectionModel.find({ tenantId: input.tenantId, projectId: input.projectId, scopeVersion: input.scopeVersion, qualityPurpose: expectedPurpose, workPackageId, status: { $ne: 'cancelled' } }).sort({ actualDate: -1, createdAt: -1 });
                 const passedInspectionIds = [];
                 for (const inspectionType of requirement.requiredInspectionTypes) {
                     const roots = rows.filter((row) => row.inspectionType === inspectionType && !row.originalInspectionId);
@@ -525,13 +522,13 @@ export class QualityInspectionService {
                             await this.validatePreCertificationRequirements(input.projectId, latest._id.toString(), undefined, workPackageId);
                         }
                         catch (err) {
-                            blockingReasons.push(err.message || `Quality validation failed for ${latest.inspectionReference}.`);
+                            blockingReasons.push((err instanceof Error ? err.message : undefined) || `Quality validation failed for ${latest.inspectionReference}.`);
                             continue;
                         }
                         passedInspectionIds.push(latest._id.toString());
                     }
                 }
-                const cert = await QualityCertificateModel.findOne({ tenantId: input.tenantId, projectId: input.projectId, workPackageId, inspectionId: { $in: passedInspectionIds }, scopeVersion: input.scopeVersion, status: 'active' });
+                const cert = await this.deps.QualityCertificateModel.findOne({ tenantId: input.tenantId, projectId: input.projectId, workPackageId, inspectionId: { $in: passedInspectionIds }, scopeVersion: input.scopeVersion, status: 'active' });
                 if (!cert)
                     blockingReasons.push(`A valid active quality certificate for ${requirement.requirementId} and current specification is required.`);
                 else
@@ -555,7 +552,7 @@ export class QualityInspectionService {
                         await this.validatePreCertificationRequirements(projectId, insp.id, milestoneId, insp.workPackageId);
                     }
                     catch (err) {
-                        blockingReasons.push(err.message || 'Pre-certification quality validation failed.');
+                        blockingReasons.push((err instanceof Error ? err.message : undefined) || 'Pre-certification quality validation failed.');
                     }
                 }
             }

@@ -4,12 +4,12 @@ import { QuotationContractsService } from '../application/QuotationContractsServ
 import { QuotationContractsDomainError } from '../domain/errors.js';
 
 function handleControllerError(res: Response, err: unknown, defaultMessage: string) {
-  if (err instanceof QuotationContractsDomainError || (err && typeof err === 'object' && (err as any).name === 'QuotationContractsDomainError')) {
-    const domainErr = err as any;
-    res.status(domainErr.statusCode || 400).json({
-      error: domainErr.message,
-      code: domainErr.code,
-      details: domainErr.details,
+  const errObj = err as { name?: string; statusCode?: number; message?: string; code?: string; details?: unknown } | null;
+  if (err instanceof QuotationContractsDomainError || (errObj && typeof errObj === 'object' && errObj.name === 'QuotationContractsDomainError')) {
+    res.status(errObj?.statusCode || 400).json({
+      error: errObj?.message || defaultMessage,
+      code: errObj?.code,
+      details: errObj?.details,
     });
     return;
   }

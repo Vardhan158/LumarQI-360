@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
-import { CustomerProject } from '../modules/customer/domain/CustomerProject.js';
-import { User } from '../modules/auth/domain/User.js';
+import { CustomerProject } from '../modules/customer/index.js';
+import { User } from '../modules/auth/index.js';
 import { ContractorProjectEngagementModel } from '../modules/contractor-selection/infrastructure/models/ContractorProjectEngagementModel.js';
 import { ContractorProfileModel } from '../modules/contractor-selection/infrastructure/models/ContractorProfileModel.js';
 import { ContractorCredentialDocumentModel } from '../modules/contractor-selection/infrastructure/models/ContractorCredentialDocumentModel.js';
@@ -10,7 +10,6 @@ import { generateToken } from '../modules/auth/infrastructure/authUtils.js';
 
 let app: typeof import('../app.js').app;
 let clientToken: string;
-let adminToken: string;
 
 const clientId = '507f1f77bcf86cd799439011';
 const adminId = '507f1f77bcf86cd799439033';
@@ -18,19 +17,18 @@ const adminId = '507f1f77bcf86cd799439033';
 beforeAll(async () => {
   app = (await import('../app.js')).app;
   clientToken = await generateToken({ id: clientId, email: 'client@example.com', name: 'Test Client', role: 'client' });
-  adminToken = await generateToken({ id: adminId, email: 'admin@example.com', name: 'Test Admin', role: 'admin' });
 });
 
 beforeEach(() => {
   vi.restoreAllMocks();
   vi.spyOn(authUtils, 'isTokenRevoked').mockResolvedValue(false);
-  vi.spyOn(User, 'findById').mockImplementation((id: any) => ({
+  vi.spyOn(User, 'findById').mockImplementation(((id: unknown) => ({
     select: vi.fn().mockImplementation(async () => ({
       _id: String(id),
       role: String(id) === adminId ? 'admin' : 'client',
       status: 'active',
     })),
-  } as any));
+  })) as never);
 });
 
 describe('Checkpoint 5: Contractor Selection & Verification Tests', () => {
@@ -42,13 +40,13 @@ describe('Checkpoint 5: Contractor Selection & Verification Tests', () => {
 
     vi.spyOn(User, 'find').mockReturnValue({
       sort: vi.fn().mockResolvedValue(mockContractorUsers),
-    } as any);
+    } as never);
 
-    vi.spyOn(ContractorProfileModel, 'find').mockResolvedValue([] as any);
+    vi.spyOn(ContractorProfileModel, 'find').mockResolvedValue([] as never);
     vi.spyOn(ContractorCredentialDocumentModel, 'find').mockResolvedValue([
       { contractorUserId: '507f1f77bcf86cd799439088', category: 'license', verified: true },
       { contractorUserId: '507f1f77bcf86cd799439088', category: 'insurance', verified: true },
-    ] as any);
+    ] as never);
 
     const res = await request(app)
       .get('/api/v1/customer/eligible-contractors')
@@ -78,15 +76,15 @@ describe('Checkpoint 5: Contractor Selection & Verification Tests', () => {
       feasibilityReviewedRequirementsVersion: 1,
       contractors: [],
       selectedContractorId: undefined as string | undefined,
-      activityLog: [] as any[],
-      progressionHolds: [] as any[],
+      activityLog: [] as unknown[],
+      progressionHolds: [] as unknown[],
       markModified: vi.fn(),
       save: vi.fn().mockResolvedValue(true),
       toObject: function() { return this; },
     };
 
-    vi.spyOn(CustomerProject, 'findOne').mockResolvedValue(mockProject as any);
-    vi.spyOn(ContractorProjectEngagementModel, 'findOne').mockResolvedValue(null as any);
+    vi.spyOn(CustomerProject, 'findOne').mockResolvedValue(mockProject as never);
+    vi.spyOn(ContractorProjectEngagementModel, 'findOne').mockResolvedValue(null as never);
 
     const res = await request(app)
       .post('/api/v1/customer/projects/607f1f77bcf86cd799439008/select-contractor')
@@ -114,8 +112,8 @@ describe('Checkpoint 5: Contractor Selection & Verification Tests', () => {
       feasibilityReviewedRequirementsVersion: 1,
       contractors: [],
       selectedContractorId: undefined as string | undefined,
-      activityLog: [] as any[],
-      progressionHolds: [] as any[],
+      activityLog: [] as unknown[],
+      progressionHolds: [] as unknown[],
       markModified: vi.fn(),
       save: vi.fn().mockResolvedValue(true),
       toObject: function() { return this; },
@@ -130,8 +128,8 @@ describe('Checkpoint 5: Contractor Selection & Verification Tests', () => {
       status: 'active',
     };
 
-    vi.spyOn(CustomerProject, 'findOne').mockResolvedValue(mockProject as any);
-    vi.spyOn(ContractorProjectEngagementModel, 'findOne').mockResolvedValue(mockEngagement as any);
+    vi.spyOn(CustomerProject, 'findOne').mockResolvedValue(mockProject as never);
+    vi.spyOn(ContractorProjectEngagementModel, 'findOne').mockResolvedValue(mockEngagement as never);
 
     const res = await request(app)
       .post('/api/v1/customer/projects/607f1f77bcf86cd799439008/select-contractor')

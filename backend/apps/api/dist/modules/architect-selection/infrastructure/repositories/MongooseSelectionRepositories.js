@@ -1,4 +1,5 @@
 import { SelectionDomainError } from '../../domain/errors.js';
+import { RequirementsReviewObservationModel, } from '../models/RequirementsReviewObservationModel.js';
 import { EngagementOfferModel, } from '../models/EngagementOfferModel.js';
 import { ProjectEngagementModel, } from '../models/ProjectEngagementModel.js';
 import { ProjectRequestModel, } from '../models/ProjectRequestModel.js';
@@ -11,6 +12,7 @@ function mapRequest(doc) {
         referenceCode: doc.referenceCode,
         tenantId: doc.tenantId,
         projectId: doc.projectId,
+        customerProjectId: doc.customerProjectId,
         customerUserId: doc.customerUserId,
         architectUserId: doc.architectUserId,
         projectName: doc.projectName,
@@ -124,6 +126,24 @@ function mapEngagement(doc) {
         updatedAt: doc.updatedAt,
     };
 }
+function buildMongoPatch(patch) {
+    const $set = {};
+    const $unset = {};
+    for (const [key, value] of Object.entries(patch)) {
+        if (value === undefined) {
+            $unset[key] = 1;
+        }
+        else {
+            $set[key] = value;
+        }
+    }
+    const update = {};
+    if (Object.keys($set).length > 0)
+        update.$set = $set;
+    if (Object.keys($unset).length > 0)
+        update.$unset = $unset;
+    return update;
+}
 function mapReplacement(doc) {
     return {
         id: String(doc._id),
@@ -141,6 +161,10 @@ function mapReplacement(doc) {
         reviewerName: doc.reviewerName,
         reviewNotes: doc.reviewNotes,
         reviewedAt: doc.reviewedAt,
+        replacementAcceptedAt: doc.replacementAcceptedAt,
+        replacementAcceptanceNotes: doc.replacementAcceptanceNotes,
+        replacementDeclinedAt: doc.replacementDeclinedAt,
+        replacementDeclineReason: doc.replacementDeclineReason,
         resultingEngagementId: doc.resultingEngagementId,
         createdAt: doc.createdAt,
         updatedAt: doc.updatedAt,
@@ -234,7 +258,10 @@ export class MongooseProjectRequestRepository {
         return ProjectRequestModel.countDocuments({ architectUserId, status });
     }
     async updateById(requestId, patch) {
-        const doc = await ProjectRequestModel.findByIdAndUpdate(requestId, { $set: patch }, { new: true }).catch(() => null);
+        const update = buildMongoPatch(patch);
+        const doc = await ProjectRequestModel.findByIdAndUpdate(requestId, update, {
+            new: true,
+        }).catch(() => null);
         return doc ? mapRequest(doc) : null;
     }
     async appendAttachment(requestId, attachment) {
@@ -270,7 +297,10 @@ export class MongooseEngagementOfferRepository {
         return doc ? mapOffer(doc) : null;
     }
     async updateById(offerId, patch) {
-        const doc = await EngagementOfferModel.findByIdAndUpdate(offerId, { $set: patch }, { new: true }).catch(() => null);
+        const update = buildMongoPatch(patch);
+        const doc = await EngagementOfferModel.findByIdAndUpdate(offerId, update, {
+            new: true,
+        }).catch(() => null);
         return doc ? mapOffer(doc) : null;
     }
 }
@@ -307,6 +337,13 @@ export class MongooseProjectEngagementRepository {
         if (filter?.status)
             query.status = filter.status;
         const docs = await ProjectEngagementModel.find(query).sort({ confirmedAt: -1 });
+        return docs.map(mapEngagement);
+    }
+    async listActiveByArchitectOrdered(architectUserId) {
+        const docs = await ProjectEngagementModel.find({
+            architectUserId,
+            status: { $in: ['active', 'replacement_pending'] },
+        }).sort({ createdAt: 1, _id: 1 });
         return docs.map(mapEngagement);
     }
     async listByCustomer(customerUserId, filter) {
@@ -350,12 +387,22 @@ export class MongooseReplacementRequestRepository {
     async findPendingByEngagementId(engagementId) {
         const doc = await ReplacementRequestModel.findOne({
             engagementId,
-            status: 'pending_admin_review',
+            status: { $in: ['pending_admin_review', 'awaiting_architect_acceptance'] },
         });
         return doc ? mapReplacement(doc) : null;
     }
     async listByEngagementId(engagementId) {
         const docs = await ReplacementRequestModel.find({ engagementId }).sort({ createdAt: -1 });
+        return docs.map(mapReplacement);
+    }
+    async listByProposedReplacementArchitect(architectUserId, status) {
+        const query = {
+            requestType: 'replacement',
+            proposedReplacementArchitectUserId: architectUserId,
+        };
+        if (status)
+            query.status = status;
+        const docs = await ReplacementRequestModel.find(query).sort({ createdAt: -1 });
         return docs.map(mapReplacement);
     }
     async list(filter) {
@@ -366,7 +413,15 @@ export class MongooseReplacementRequestRepository {
         return docs.map(mapReplacement);
     }
     async atomicTransitionDecision(replacementRequestId, expectedStatus, patch) {
-        const doc = await ReplacementRequestModel.findOneAndUpdate({ _id: replacementRequestId, status: expectedStatus }, { $set: patch }, { new: true }).catch(() => null);
+        const update = buildMongoPatch(patch);
+        const doc = await ReplacementRequestModel.findOneAndUpdate({ _id: replacementRequestId, status: expectedStatus }, update, { new: true }).catch(() => null);
+        return doc ? mapReplacement(doc) : null;
+    }
+    async updateById(replacementRequestId, patch) {
+        const update = buildMongoPatch(patch);
+        const doc = await ReplacementRequestModel.findByIdAndUpdate(replacementRequestId, update, {
+            new: true,
+        }).catch(() => null);
         return doc ? mapReplacement(doc) : null;
     }
 }
@@ -400,5 +455,53 @@ export class MongooseSelectionNotificationRepository {
     async markAsRead(notificationId, recipientUserId) {
         const doc = await SelectionNotificationModel.findOneAndUpdate({ _id: notificationId, recipientUserId }, { $set: { isRead: true, readAt: new Date() } }, { new: true }).catch(() => null);
         return doc ? mapNotification(doc) : null;
+    }
+}
+function mapObservation(doc) {
+    return {
+        id: String(doc._id),
+        tenantId: doc.tenantId,
+        projectId: doc.projectId,
+        engagementId: doc.engagementId,
+        briefId: doc.briefId,
+        reviewedBriefVersion: doc.reviewedBriefVersion,
+        architectUserId: doc.architectUserId,
+        observationType: doc.observationType,
+        targetSection: doc.targetSection,
+        missingFields: [...(doc.missingFields || [])],
+        summary: doc.summary,
+        details: doc.details,
+        requestedCorrection: doc.requestedCorrection,
+        status: doc.status,
+        createdAt: doc.createdAt,
+        updatedAt: doc.updatedAt,
+    };
+}
+export class MongooseRequirementsReviewObservationRepository {
+    async create(data) {
+        const doc = await RequirementsReviewObservationModel.create(data);
+        return mapObservation(doc);
+    }
+    async findById(observationId) {
+        const doc = await RequirementsReviewObservationModel.findById(observationId).catch(() => null);
+        return doc ? mapObservation(doc) : null;
+    }
+    async listByProject(tenantId, projectId) {
+        const docs = await RequirementsReviewObservationModel.find({ tenantId, projectId }).sort({
+            createdAt: -1,
+        });
+        return docs.map(mapObservation);
+    }
+    async listByProjectAndVersion(tenantId, projectId, reviewedBriefVersion) {
+        const docs = await RequirementsReviewObservationModel.find({
+            tenantId,
+            projectId,
+            reviewedBriefVersion,
+        }).sort({ createdAt: -1 });
+        return docs.map(mapObservation);
+    }
+    async markCustomerResponded(observationId, _now = new Date()) {
+        const doc = await RequirementsReviewObservationModel.findOneAndUpdate({ _id: observationId, status: { $in: ['open', 'customer_responded'] } }, { $set: { status: 'customer_responded' } }, { new: true }).catch(() => null);
+        return doc ? mapObservation(doc) : null;
     }
 }

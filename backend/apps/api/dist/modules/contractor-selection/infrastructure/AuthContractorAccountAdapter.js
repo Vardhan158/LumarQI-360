@@ -1,4 +1,4 @@
-import { User } from '../../auth/domain/User.js';
+import { UserModel as User } from '../../auth/index.js';
 import { ContractorProfileModel } from './models/ContractorProfileModel.js';
 import { ContractorCredentialDocumentModel } from './models/ContractorCredentialDocumentModel.js';
 export class AuthContractorAccountAdapter {
@@ -10,24 +10,30 @@ export class AuthContractorAccountAdapter {
             id: user._id.toString(),
             name: user.name,
             email: user.email,
-            mobileNumber: user.phone,
+            mobileNumber: user.mobileNumber ?? user.phone,
             role: user.role,
             status: user.status || 'active',
         };
     }
     async findContractorCandidates(filter) {
-        const userQuery = {
-            role: 'contractor',
-            status: { $in: ['active', 'pending'] },
-            isVerified: true,
-        };
+        const conditions = [
+            {
+                role: 'contractor',
+                status: { $in: ['active', 'pending'] },
+            },
+            {
+                $or: [{ emailVerified: true }, { isVerified: true }],
+            },
+        ];
         if (filter?.search) {
-            userQuery.$or = [
-                { name: { $regex: filter.search, $options: 'i' } },
-                { email: { $regex: filter.search, $options: 'i' } },
-            ];
+            conditions.push({
+                $or: [
+                    { name: { $regex: filter.search, $options: 'i' } },
+                    { email: { $regex: filter.search, $options: 'i' } },
+                ],
+            });
         }
-        const contractorUsers = await User.find(userQuery).sort({ createdAt: -1 });
+        const contractorUsers = await User.find({ $and: conditions }).sort({ createdAt: -1 });
         if (!contractorUsers.length)
             return [];
         const contractorUserIds = contractorUsers.map((u) => u._id.toString());
@@ -44,11 +50,12 @@ export class AuthContractorAccountAdapter {
             const userId = u._id.toString();
             const profile = profileMap.get(userId);
             const userDocs = docsMap.get(userId) || [];
+            const isVerified = Boolean(u.emailVerified ?? u.isVerified);
             const hasExpiredDoc = userDocs.some((d) => d.expiryDate && d.expiryDate.getTime() < Date.now());
             const hasLicense = userDocs.some((d) => d.category === 'license' && d.verified);
             const hasInsurance = profile ? profile.insuranceVerified : userDocs.some((d) => d.category === 'insurance' && d.verified);
             const reasons = [];
-            if (!u.isVerified)
+            if (!isVerified)
                 reasons.push('Account email/mobile verification pending');
             if (u.status === 'suspended')
                 reasons.push('Contractor account is suspended');
@@ -72,7 +79,7 @@ export class AuthContractorAccountAdapter {
                 completedProjectsCount: profile?.portfolioProjects?.length || 3,
                 insuranceStatus: hasInsurance ? 'Verified & Active' : 'Unverified',
                 credentialStatus: hasLicense ? 'Verified' : 'Pending Verification',
-                verificationStatus: u.isVerified ? 'verified' : 'pending',
+                verificationStatus: isVerified ? 'verified' : 'pending',
                 completionPercentage: eligible ? 100 : 70,
                 eligible,
                 eligibilityReasons: reasons,

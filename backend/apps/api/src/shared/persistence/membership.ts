@@ -26,6 +26,11 @@ export const membershipStore: MembershipStore & {
     projectId: string;
     subject: string;
   }) => Promise<boolean>;
+  removeMembership: (input: {
+    tenantId: string;
+    projectId: string;
+    subject: string;
+  }) => Promise<boolean>;
   listProjectMembers: (scope: Scope) => Promise<ProjectMemberRecord[]>;
 } = {
   async permissions(subject, scope) {
@@ -91,6 +96,19 @@ export const membershipStore: MembershipStore & {
       { new: true }
     );
     return Boolean(updated);
+  },
+
+  async removeMembership(input: {
+    tenantId: string;
+    projectId: string;
+    subject: string;
+  }): Promise<boolean> {
+    const deleted = await Membership.deleteOne({
+      tenantId: input.tenantId,
+      projectId: input.projectId,
+      subject: input.subject,
+    });
+    return (deleted.deletedCount ?? 0) > 0;
   },
 
   async listProjectMembers(scope: Scope): Promise<ProjectMemberRecord[]> {

@@ -7,7 +7,12 @@ import { InteriorAcceptanceModel } from '../models/InteriorAcceptanceModel.js';
  */
 export async function migrateInteriorAcceptanceDecisionIndexes(): Promise<void> {
   const collection = InteriorAcceptanceModel.collection;
-  try { await InteriorAcceptanceModel.createCollection(); } catch (err: any) { if (err?.code !== 48 && err?.codeName !== 'NamespaceExists') throw err; }
+  try {
+    await InteriorAcceptanceModel.createCollection();
+  } catch (err: unknown) {
+    const mongoErr = err as { code?: number; codeName?: string } | null;
+    if (mongoErr?.code !== 48 && mongoErr?.codeName !== 'NamespaceExists') throw err;
+  }
   const incomplete = await collection.countDocuments({ $or: [
     { tenantId: { $exists: false } }, { projectId: { $exists: false } }, { scopeVersion: { $exists: false } },
     { proposalReference: { $exists: false } }, { proposalVersion: { $exists: false } }, { decisionRound: { $exists: false } },

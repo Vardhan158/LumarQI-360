@@ -1,8 +1,7 @@
 import { MaterialProcurementDomainError } from '../domain/errors.js';
-import { User } from '../../auth/domain/User.js';
-import { CustomerProject } from '../../customer/domain/CustomerProject.js';
+import { UserModel as User } from '../../auth/index.js';
+import { CustomerProject } from '../../customer/index.js';
 import { membershipStore } from '../../../shared/persistence/membership.js';
-import { PurchaseOrderModel } from '../infrastructure/models/PurchaseOrderModel.js';
 import mongoose from 'mongoose';
 function buildReferenceCode(prefix) {
     const timestampPart = Date.now().toString(36).toUpperCase();
@@ -17,12 +16,14 @@ export class MaterialProcurementService {
     inspectionRepo;
     replacementRepo;
     substitutionRepo;
-    constructor(poRepo, deliveryRepo, inspectionRepo, replacementRepo, substitutionRepo) {
+    deps;
+    constructor(poRepo, deliveryRepo, inspectionRepo, replacementRepo, substitutionRepo, deps) {
         this.poRepo = poRepo;
         this.deliveryRepo = deliveryRepo;
         this.inspectionRepo = inspectionRepo;
         this.replacementRepo = replacementRepo;
         this.substitutionRepo = substitutionRepo;
+        this.deps = deps;
     }
     async verifyProjectAccess(userId, projectId) {
         const user = await User.findById(userId);
@@ -48,8 +49,8 @@ export class MaterialProcurementService {
     // 099 Approved Material Requirements
     async getMaterialRequirements(userId, projectId) {
         const { project } = await this.verifyProjectAccess(userId, projectId);
-        const boqItems = project.boq || [];
-        const variationOrders = project.variationOrders || [];
+        const boqItems = (project.boq || []);
+        const variationOrders = (project.variationOrders || []);
         const requirements = [];
         for (const item of boqItems) {
             if ((item.category || '').toLowerCase().includes('material') || item.unit) {
@@ -146,14 +147,14 @@ export class MaterialProcurementService {
                 session.startTransaction();
             }
         }
-        catch (err) {
+        catch {
             if (process.env.NODE_ENV !== 'test') {
                 throw new MaterialProcurementDomainError('Database transaction required in production environment.', 500, 'TRANSACTION_REQUIRED');
             }
             session = null;
         }
         try {
-            const currentPo = session ? await PurchaseOrderModel.findById(po.id).session(session) : await PurchaseOrderModel.findById(po.id);
+            const currentPo = session ? await this.deps.PurchaseOrderModel.findById(po.id).session(session) : await this.deps.PurchaseOrderModel.findById(po.id);
             if (!currentPo) {
                 throw new MaterialProcurementDomainError('Purchase order not found.', 404, 'NOT_FOUND');
             }
@@ -165,7 +166,7 @@ export class MaterialProcurementService {
             const remainingQuantity = Math.max(0, ordered - newTotalDelivered);
             const status = ordered === newTotalDelivered ? 'fully_delivered' : 'partially_delivered';
             const updatedPo = session
-                ? await PurchaseOrderModel.findOneAndUpdate({
+                ? await this.deps.PurchaseOrderModel.findOneAndUpdate({
                     _id: currentPo._id || currentPo.id,
                     $expr: {
                         $lte: [{ $add: ['$totalDeliveredQuantity', payload.deliveredQuantity] }, '$orderedQuantity'],
@@ -174,7 +175,7 @@ export class MaterialProcurementService {
                     $inc: { totalDeliveredQuantity: payload.deliveredQuantity },
                     $set: { remainingQuantity, status },
                 }, { new: true, session })
-                : await PurchaseOrderModel.findOneAndUpdate({
+                : await this.deps.PurchaseOrderModel.findOneAndUpdate({
                     _id: currentPo._id || currentPo.id,
                     $expr: {
                         $lte: [{ $add: ['$totalDeliveredQuantity', payload.deliveredQuantity] }, '$orderedQuantity'],
@@ -300,7 +301,7 @@ export class MaterialProcurementService {
     async getMaterialCostSummary(userId, projectId) {
         const { project } = await this.verifyProjectAccess(userId, projectId);
         const pos = await this.poRepo.listByProject(projectId);
-        const boqItems = project.boq || [];
+        const boqItems = (project.boq || []);
         const approvedMaterialBudget = boqItems
             .filter((item) => (item.category || '').toLowerCase().includes('material') || item.unit)
             .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
@@ -452,7 +453,7 @@ export class MaterialProcurementService {
         const proposal = await this.substitutionRepo.findById(proposalId);
         if (!proposal)
             throw new MaterialProcurementDomainError('Substitution proposal not found.', 404, 'NOT_FOUND');
-        const { user, project } = await this.verifyProjectAccess(customerUserId, proposal.projectId);
+        const { project } = await this.verifyProjectAccess(customerUserId, proposal.projectId);
         if (project.ownerId !== customerUserId) {
             throw new MaterialProcurementDomainError('Access denied: Only project owners can approve material substitutions.', 403, 'FORBIDDEN_ROLE');
         }

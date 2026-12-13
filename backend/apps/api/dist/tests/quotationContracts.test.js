@@ -1,14 +1,16 @@
 import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
-import { CustomerProject } from '../modules/customer/domain/CustomerProject.js';
-import { User } from '../modules/auth/domain/User.js';
+import { CustomerProject } from '../modules/customer/index.js';
+import { User } from '../modules/auth/index.js';
 import { QuotationPackageModel } from '../modules/quotation-contracts/infrastructure/models/QuotationPackageModel.js';
 import { ContractDocumentModel } from '../modules/quotation-contracts/infrastructure/models/ContractDocumentModel.js';
 import { ChangeOrderModel } from '../modules/quotation-contracts/infrastructure/models/ChangeOrderModel.js';
 import { QuotationAuditModel } from '../modules/quotation-contracts/infrastructure/models/QuotationAuditModel.js';
 import { DrawingPackageModel } from '../modules/consultation-planning/infrastructure/models/DrawingPackageModel.js';
 import { ContractorProjectEngagementModel } from '../modules/contractor-selection/infrastructure/models/ContractorProjectEngagementModel.js';
+import { InteriorAcceptanceModel } from '../modules/interior-design/infrastructure/models/InteriorAcceptanceModel.js';
+import { InteriorProposalModel } from '../modules/interior-design/infrastructure/models/InteriorProposalModel.js';
 import { membershipStore } from '../shared/persistence/membership.js';
 import * as authUtils from '../modules/auth/infrastructure/authUtils.js';
 import { generateToken } from '../modules/auth/infrastructure/authUtils.js';
@@ -29,10 +31,13 @@ beforeEach(() => {
     vi.spyOn(membershipStore, 'permissions').mockResolvedValue(['project:read', 'project:write']);
     vi.spyOn(QuotationAuditModel, 'create').mockResolvedValue(true);
     vi.spyOn(CustomerProject, 'findByIdAndUpdate').mockResolvedValue(true);
+    vi.spyOn(CustomerProject, 'findOneAndUpdate').mockResolvedValue({ _id: projectId, scopeVersion: 'v1' });
+    vi.spyOn(InteriorAcceptanceModel, 'findOne').mockResolvedValue(null);
+    vi.spyOn(InteriorProposalModel, 'updateMany').mockResolvedValue({ acknowledged: true, modifiedCount: 0 });
     vi.spyOn(DrawingPackageModel, 'findOne').mockResolvedValue({ status: 'approved' });
     vi.spyOn(ContractorProjectEngagementModel, 'findOne').mockResolvedValue({ status: 'active' });
     const createMockUser = (id) => {
-        const userIdStr = typeof id === 'object' && id?._id ? String(id._id) : String(id);
+        const userIdStr = typeof id === 'object' && id !== null && '_id' in id ? String(id._id) : String(id);
         const isContractor = userIdStr === contractorId;
         const userDoc = {
             _id: userIdStr,
@@ -47,9 +52,9 @@ beforeEach(() => {
         userDoc.select = vi.fn().mockImplementation(async () => userDoc);
         return userDoc;
     };
-    vi.spyOn(User, 'findById').mockImplementation((id) => createMockUser(id));
+    vi.spyOn(User, 'findById').mockImplementation(((id) => createMockUser(id)));
     if (mongoose.models.User) {
-        vi.spyOn(mongoose.models.User, 'findById').mockImplementation((id) => createMockUser(id));
+        vi.spyOn(mongoose.models.User, 'findById').mockImplementation(((id) => createMockUser(id)));
     }
 });
 describe('Checkpoint 7: Quotation & Contract Approval Tests', () => {
@@ -63,11 +68,11 @@ describe('Checkpoint 7: Quotation & Contract Approval Tests', () => {
         };
         vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject);
         vi.spyOn(QuotationPackageModel, 'findOne').mockResolvedValue(null);
-        vi.spyOn(QuotationPackageModel, 'create').mockImplementation(async (data) => ({
+        vi.spyOn(QuotationPackageModel, 'create').mockImplementation((async (data) => ({
             _id: 'q-100',
             ...data,
             toObject: function () { return this; },
-        }));
+        })));
         const res = await request(app)
             .post(`/api/v1/customer/quotation-contracts/projects/${projectId}/quotations`)
             .set('Authorization', `Bearer ${contractorToken}`)

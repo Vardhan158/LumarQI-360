@@ -16,7 +16,9 @@ import type {
   ContractorProjectEngagementEntity,
   ContractorProjectRequestEntity,
   ContractorReplacementRequestEntity,
+  ContractorReplacementRequestStatus,
   ContractorRequestDetailView,
+  ContractorSelectionNotificationEntity,
   EligibleContractorCandidate,
 } from '../domain/types.js';
 import { ContractorSelectionDomainError } from '../domain/errors.js';
@@ -191,7 +193,7 @@ export class ContractorSelectionService {
     const tenantId = payload.tenantId || 'default-tenant';
 
     // Verify scope approval gate on CustomerProject
-    const { CustomerProject } = await import('../../customer/domain/CustomerProject.js');
+    const { CustomerProject } = await import('../../customer/index.js');
     const project = await CustomerProject.findOne({ _id: payload.projectId, ownerId: customerUserId });
     if (!project) {
       throw new ContractorSelectionDomainError(
@@ -515,7 +517,7 @@ export class ContractorSelectionService {
 
     // Update CustomerProject selectedContractorId
     try {
-      const { CustomerProject } = await import('../../customer/domain/CustomerProject.js');
+      const { CustomerProject } = await import('../../customer/index.js');
       await CustomerProject.findByIdAndUpdate(syncedReq.projectId, {
         $set: {
           selectedContractorId: syncedReq.contractorUserId,
@@ -754,7 +756,7 @@ export class ContractorSelectionService {
 
       // Reset selectedContractorId on CustomerProject
       try {
-        const { CustomerProject } = await import('../../customer/domain/CustomerProject.js');
+        const { CustomerProject } = await import('../../customer/index.js');
         await CustomerProject.findByIdAndUpdate(engagement.projectId, {
           $unset: { selectedContractorId: 1 },
         });
@@ -878,7 +880,7 @@ export class ContractorSelectionService {
     return this.engagements.listByCustomer(customerUserId, status);
   }
 
-  async customerListNotifications(customerUserId: string): Promise<any[]> {
+  async customerListNotifications(customerUserId: string): Promise<ContractorSelectionNotificationEntity[]> {
     await this.requireActiveCustomer(customerUserId);
     return this.notifications.listForUser(customerUserId);
   }
@@ -917,7 +919,7 @@ export class ContractorSelectionService {
     return this.engagements.listByContractor(contractorUserId, status);
   }
 
-  async contractorListNotifications(contractorUserId: string): Promise<any[]> {
+  async contractorListNotifications(contractorUserId: string): Promise<ContractorSelectionNotificationEntity[]> {
     await this.requireActiveContractor(contractorUserId);
     return this.notifications.listForUser(contractorUserId);
   }
@@ -932,7 +934,7 @@ export class ContractorSelectionService {
     return this.engagements.listAll(status);
   }
 
-  async adminListReplacements(adminUserId: string, status?: any): Promise<ContractorReplacementRequestEntity[]> {
+  async adminListReplacements(adminUserId: string, status?: ContractorReplacementRequestStatus): Promise<ContractorReplacementRequestEntity[]> {
     await this.requireActiveCustomer(adminUserId);
     return this.replacements.listAll(status);
   }

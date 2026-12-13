@@ -1,369 +1,1186 @@
+import { randomUUID } from 'node:crypto';
 import { ConsultationPlanningDomainError } from '../domain/errors.js';
-import { User } from '../../auth/domain/User.js';
-import { CustomerProject } from '../../customer/domain/CustomerProject.js';
-import { membershipStore } from '../../../shared/persistence/membership.js';
-import { InteriorProposalModel } from '../../interior-design/infrastructure/models/InteriorProposalModel.js';
-import { InteriorAcceptanceModel } from '../../interior-design/infrastructure/models/InteriorAcceptanceModel.js';
-export class ConsultationPlanningService {
-    drawingRepo;
-    commentRepo;
-    revisionRequestRepo;
-    rfiRepo;
-    appointmentRepo;
-    approvalHistoryRepo;
-    surveyRepo;
-    constructor(drawingRepo, commentRepo, revisionRequestRepo, rfiRepo, appointmentRepo, approvalHistoryRepo, surveyRepo) {
-        this.drawingRepo = drawingRepo;
-        this.commentRepo = commentRepo;
-        this.revisionRequestRepo = revisionRequestRepo;
-        this.rfiRepo = rfiRepo;
-        this.appointmentRepo = appointmentRepo;
-        this.approvalHistoryRepo = approvalHistoryRepo;
-        this.surveyRepo = surveyRepo;
+const VALID_MODES = new Set([
+    'online',
+    'office_meeting',
+    'site_visit',
+    'video',
+    'in_person',
+    'phone',
+]);
+const TERMINAL_STATUSES = new Set(['cancelled', 'declined', 'completed']);
+function isValidIsoDate(dateStr) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+        return false;
     }
-    async advanceInteriorLifecycle(projectId, scopeVersion) {
-        if (await InteriorAcceptanceModel.findOne({ tenantId: 'default-tenant', projectId, scopeVersion, decision: 'accepted' }))
-            throw new ConsultationPlanningDomainError('Approved drawing packages cannot change after final interior acceptance.', 409, 'INTERIOR_ALREADY_ACCEPTED');
-        const updated = await CustomerProject.findOneAndUpdate({ _id: projectId, scopeVersion }, { $inc: { interiorAcceptanceRevision: 1 } }, { new: true });
-        if (!updated)
-            throw new ConsultationPlanningDomainError('Project scope changed while updating its drawing approvals.', 409, 'STALE_SCOPE_VERSION');
-        await InteriorProposalModel.updateMany({ tenantId: 'default-tenant', projectId, scopeVersion, status: 'approved', customerDecisionStatus: 'approved' }, { $set: { status: 'revision_requested', customerDecisionStatus: 'pending', customerComments: 'Approval requires renewed customer review after a CP6 drawing change.' } });
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return (dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d);
+}
+function parseTimeToMinutes(timeStr) {
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(timeStr)) {
+        return null;
     }
-    async verifyProjectAccess(userId, projectId) {
-        const user = await User.findById(userId);
-        if (!user || user.status === 'suspended') {
-            throw new ConsultationPlanningDomainError('Account is suspended or invalid.', 403, 'SUSPENDED_ACCOUNT');
-        }
-        const project = await CustomerProject.findById(projectId);
-        if (!project) {
-            throw new ConsultationPlanningDomainError('Project not found.', 404, 'PROJECT_NOT_FOUND');
-        }
-        const isOwner = project.ownerId === userId;
-        const isArchitect = project.selectedArchitectId === userId;
-        const isAdmin = user.role === 'admin';
-        const perms = await membershipStore.permissions(userId, { tenantId: 'default-tenant', projectId });
-        const hasMembership = perms.length > 0;
-        if (!isOwner && !isArchitect && !isAdmin && !hasMembership) {
-            throw new ConsultationPlanningDomainError('Access denied: You do not have permission for this project.', 403, 'FORBIDDEN_PROJECT_ACCESS');
-        }
-        return { user, project };
+    const [hh, mm] = timeStr.split(':').map(Number);
+    return hh * 60 + mm;
+}
+function assertValidTimeRange(startTime, endTime) {
+    const startMin = parseTimeToMinutes(startTime);
+    const endMin = parseTimeToMinutes(endTime);
+    if (startMin === null || endMin === null) {
+        throw new ConsultationPlanningDomainError('Start time and end time must use valid 24-hour HH:mm format.', 400, 'INVALID_TIME_FORMAT');
     }
-    // 060 - Site Survey & Feasibility
-    async getSiteSurveyReport(userId, projectId) {
-        const { project } = await this.verifyProjectAccess(userId, projectId);
-        const existing = await this.surveyRepo.findByProject(projectId);
-        if (existing)
-            return existing;
-        const report = await this.surveyRepo.create({
-            projectId,
-            surveyorUserId: project.selectedArchitectId || 'system-surveyor',
-            surveyorName: 'Authorized Site Surveyor / Architect',
-            surveyDate: new Date(),
-            propertyDimensions: `${project.plotLength || 50}m x ${project.plotWidth || 30}m (${project.plotAreaSqFt || 1500} sq ft)`,
-            siteObservations: ['Site ground level verified', 'Soil bearing capacity test optimal', 'Road access width 12m confirmed'],
-            constraints: ['Setback restriction: 3m front, 1.5m sides', 'Maximum building height: 15m'],
-            feasibilityFindings: project.projectDescription || 'Property site is suitable for requested residential/commercial construction.',
-            status: project.feasibilityStatus === 'feasible' ? 'feasible' : 'conditional',
-            conditions: project.feasibilityConditions?.map((c) => c.condition) || ['Fulfill municipal setback compliance'],
-            documents: [],
-        });
-        return report;
+    if (startMin >= endMin) {
+        throw new ConsultationPlanningDomainError('Consultation end time must be strictly after start time.', 400, 'INVALID_TIME_RANGE');
     }
-    // 061 - Consultation Scheduling
-    async scheduleConsultation(customerUserId, payload) {
-        const { project } = await this.verifyProjectAccess(customerUserId, payload.projectId);
-        const architectUserId = payload.architectUserId || project.selectedArchitectId;
-        if (!architectUserId) {
-            throw new ConsultationPlanningDomainError('An assigned architect is required before scheduling a consultation.', 409, 'ARCHITECT_REQUIRED');
-        }
-        const conflict = await this.appointmentRepo.findConflicting(architectUserId, payload.requestedDate, payload.requestedTimeSlot);
-        if (conflict) {
-            throw new ConsultationPlanningDomainError(`The selected time slot (${payload.requestedTimeSlot}) on ${payload.requestedDate} is unavailable.`, 409, 'APPOINTMENT_CONFLICT');
-        }
-        const appointment = await this.appointmentRepo.create({
-            projectId: payload.projectId,
-            customerUserId,
-            architectUserId,
-            requestedDate: payload.requestedDate,
-            requestedTimeSlot: payload.requestedTimeSlot,
-            purpose: payload.purpose,
-            meetingMode: payload.meetingMode,
-            status: 'requested',
-        });
-        return appointment;
+}
+function assertValidTimezone(timezone) {
+    const trimmed = timezone.trim();
+    if (!trimmed) {
+        throw new ConsultationPlanningDomainError('Consultation timezone is required.', 400, 'INVALID_TIMEZONE');
     }
-    async listConsultationsForCustomer(customerUserId) {
-        return this.appointmentRepo.listByCustomer(customerUserId);
+    try {
+        Intl.DateTimeFormat(undefined, { timeZone: trimmed });
+        return trimmed;
     }
-    async listConsultationsForProject(userId, projectId) {
-        await this.verifyProjectAccess(userId, projectId);
-        return this.appointmentRepo.listByProject(projectId);
+    catch {
+        throw new ConsultationPlanningDomainError(`Unsupported or invalid IANA timezone "${trimmed}".`, 400, 'INVALID_TIMEZONE');
     }
-    // 062, 063 - Drawings, Structural & MEP Packages
-    async listProjectDrawings(userId, projectId, category) {
-        await this.verifyProjectAccess(userId, projectId);
-        return this.drawingRepo.listByProject(projectId, category);
+}
+function normalizeMode(mode) {
+    const value = (mode || 'online').trim().toLowerCase();
+    if (!VALID_MODES.has(value)) {
+        throw new ConsultationPlanningDomainError(`Unsupported consultation mode "${mode}".`, 400, 'INVALID_CONSULTATION_MODE');
     }
-    async uploadDrawingPackage(architectUserId, payload) {
-        const { user, project } = await this.verifyProjectAccess(architectUserId, payload.projectId);
-        if (user.role !== 'architect' && user.role !== 'admin') {
-            throw new ConsultationPlanningDomainError('Only architects or administrators can upload drawing packages.', 403, 'FORBIDDEN_ROLE');
-        }
-        const tenantId = payload.tenantId || 'default-tenant';
-        await this.advanceInteriorLifecycle(payload.projectId, project.scopeVersion);
-        const latestExisting = await this.drawingRepo.findLatestByProjectAndTitle(payload.projectId, payload.title);
-        const newVersionNumber = latestExisting ? latestExisting.versionNumber + 1 : 1;
-        if (latestExisting) {
-            await this.drawingRepo.updateById(latestExisting.id, { isLatest: false, status: 'superseded' });
-        }
-        const drawing = await this.drawingRepo.create({
-            tenantId,
-            projectId: payload.projectId,
-            scopeVersion: project.scopeVersion,
-            architectUserId,
-            title: payload.title,
-            category: payload.category,
-            versionNumber: newVersionNumber,
-            isLatest: true,
-            status: 'pending_customer_review',
-            description: payload.description,
-            files: payload.files.map((f, idx) => ({ ...f, id: `file-${idx + 1}`, uploadedBy: architectUserId, uploadedAt: new Date() })),
-            professionalSignoffs: [
-                {
-                    signoffType: payload.category === 'structural' ? 'structural_engineer' : payload.category === 'MEP' ? 'mep_engineer' : 'architect',
-                    signedOffByUserId: architectUserId,
-                    signedOffByName: user.name,
-                    signedOffAt: new Date(),
-                    remarks: 'Initial technical sign-off by authoring professional',
-                },
-            ],
-        });
-        return drawing;
+    return value;
+}
+function resolveScheduleFields(input) {
+    const consultationDate = (input.consultationDate || input.requestedDate || '').trim();
+    if (!isValidIsoDate(consultationDate)) {
+        throw new ConsultationPlanningDomainError('Consultation date must be a valid YYYY-MM-DD calendar date.', 400, 'INVALID_CONSULTATION_DATE');
     }
-    // 064, 065 - Preview & Revision Tracking
-    async listDrawingRevisions(userId, projectId, title) {
-        await this.verifyProjectAccess(userId, projectId);
-        return this.drawingRepo.listRevisionsForDrawing(projectId, title);
+    let startTime = (input.startTime || '').trim();
+    let endTime = (input.endTime || '').trim();
+    if ((!startTime || !endTime) && input.requestedTimeSlot) {
+        const match = /^(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})$/.exec(input.requestedTimeSlot.trim());
+        if (match) {
+            startTime = match[1];
+            endTime = match[2];
+        }
     }
-    // 066 - Request for Information (RFI)
-    async submitRfi(customerUserId, payload) {
-        const { user, project } = await this.verifyProjectAccess(customerUserId, payload.projectId);
-        const architectUserId = project.selectedArchitectId;
-        if (!architectUserId) {
-            throw new ConsultationPlanningDomainError('No architect is assigned to this project to receive RFIs.', 409, 'ARCHITECT_REQUIRED');
-        }
-        const rfi = await this.rfiRepo.create({
-            projectId: payload.projectId,
-            drawingId: payload.drawingId,
-            versionNumber: payload.versionNumber,
-            requestedByUserId: customerUserId,
-            requestedByName: user.name,
-            assignedArchitectUserId: architectUserId,
-            subject: payload.subject,
-            question: payload.question,
-            status: 'open',
-        });
-        return rfi;
+    assertValidTimeRange(startTime, endTime);
+    const timezone = assertValidTimezone(input.timezone || 'Asia/Kolkata');
+    const meetingMode = normalizeMode(input.meetingMode);
+    return {
+        consultationDate,
+        startTime,
+        endTime,
+        requestedTimeSlot: `${startTime} - ${endTime}`,
+        timezone,
+        meetingMode,
+    };
+}
+function intervalsOverlap(aStart, aEnd, bStart, bEnd) {
+    const s1 = parseTimeToMinutes(aStart);
+    const e1 = parseTimeToMinutes(aEnd);
+    const s2 = parseTimeToMinutes(bStart);
+    const e2 = parseTimeToMinutes(bEnd);
+    if (s1 === null || e1 === null || s2 === null || e2 === null) {
+        return false;
     }
-    async listRfisForProject(userId, projectId) {
-        await this.verifyProjectAccess(userId, projectId);
-        return this.rfiRepo.listByProject(projectId);
-    }
-    // 067 - Design Review Comments
-    async addDrawingComment(userId, payload) {
-        const { user } = await this.verifyProjectAccess(userId, payload.projectId);
-        const drawing = await this.drawingRepo.findById(payload.drawingId);
-        if (!drawing) {
-            throw new ConsultationPlanningDomainError('Drawing not found.', 404, 'NOT_FOUND');
-        }
-        const comment = await this.commentRepo.create({
-            drawingId: payload.drawingId,
-            projectId: payload.projectId,
-            versionNumber: payload.versionNumber,
-            authorUserId: userId,
-            authorName: user.name,
-            authorRole: user.role === 'admin' ? 'admin' : user.role === 'architect' ? 'architect' : 'client',
-            commentText: payload.commentText,
-        });
-        return comment;
-    }
-    async listCommentsForDrawing(userId, drawingId) {
-        const drawing = await this.drawingRepo.findById(drawingId);
-        if (!drawing)
-            throw new ConsultationPlanningDomainError('Drawing not found.', 404, 'NOT_FOUND');
-        await this.verifyProjectAccess(userId, drawing.projectId);
-        return this.commentRepo.listByDrawing(drawingId);
-    }
-    // 068 - Request Design Revision
-    async requestDesignRevision(customerUserId, payload) {
-        const drawing = await this.drawingRepo.findById(payload.drawingId);
-        if (!drawing)
-            throw new ConsultationPlanningDomainError('Drawing not found.', 404, 'NOT_FOUND');
-        const { user } = await this.verifyProjectAccess(customerUserId, drawing.projectId);
-        if (!drawing.scopeVersion)
-            throw new ConsultationPlanningDomainError('Drawing package is not linked to an approved project scope version.', 409, 'STALE_SCOPE_VERSION');
-        await this.advanceInteriorLifecycle(drawing.projectId, drawing.scopeVersion);
-        if (drawing.status === 'superseded') {
-            throw new ConsultationPlanningDomainError('Cannot request revision on a superseded drawing version.', 409, 'SUPERSEDED_DRAWING');
-        }
-        const hasImpact = !!(payload.scopeImpact || payload.budgetImpact || payload.scheduleImpact || payload.permitImpact);
-        const revisionReq = await this.revisionRequestRepo.create({
-            drawingId: drawing.id,
-            projectId: drawing.projectId,
-            requestedByUserId: customerUserId,
-            versionNumber: drawing.versionNumber,
-            reason: payload.reason,
-            impactDescription: payload.impactDescription,
-            scopeImpact: payload.scopeImpact,
-            budgetImpact: payload.budgetImpact,
-            scheduleImpact: payload.scheduleImpact,
-            permitImpact: payload.permitImpact,
-            changeApprovalStatus: 'pending',
-            changeApprovalBlocked: hasImpact,
-            status: 'pending',
-        });
-        await this.drawingRepo.updateById(drawing.id, { status: 'revision_requested' });
-        return revisionReq;
-    }
-    // 069, 070, 071, 072 - Design Approval, History & Professional Sign-Off Prerequisites
-    async approveDesignPackage(customerUserId, payload, now = new Date()) {
-        const drawing = await this.drawingRepo.findById(payload.drawingId);
-        if (!drawing) {
-            throw new ConsultationPlanningDomainError('Drawing not found.', 404, 'NOT_FOUND');
-        }
-        const { user } = await this.verifyProjectAccess(customerUserId, drawing.projectId);
-        // Stale & Superseded Version Check (Item 071)
-        if (!drawing.isLatest || drawing.versionNumber !== payload.expectedVersionNumber) {
-            throw new ConsultationPlanningDomainError(`Stale design version: Expected v${payload.expectedVersionNumber}, but current latest drawing is v${drawing.versionNumber}.`, 409, 'STALE_DESIGN_VERSION');
-        }
-        if (drawing.status === 'approved') {
-            throw new ConsultationPlanningDomainError('This design version has already been approved.', 409, 'DUPLICATE_APPROVAL');
-        }
-        // Check duplicate approval history records (Item 071)
-        const existingHistory = await this.approvalHistoryRepo.listByDrawing(drawing.id);
-        const hasApprovedRecord = existingHistory.some((h) => h.versionNumber === drawing.versionNumber && h.decision === 'approved');
-        if (hasApprovedRecord) {
-            throw new ConsultationPlanningDomainError('An approval decision record already exists for this design version.', 409, 'DUPLICATE_APPROVAL');
-        }
-        if (drawing.status !== 'pending_customer_review' && drawing.status !== 'revision_requested') {
-            throw new ConsultationPlanningDomainError(`Cannot approve drawing in "${drawing.status}" status.`, 409, 'INVALID_DRAWING_STATE');
-        }
-        // Independent Professional Sign-off Prerequisites Check (Item 072)
-        const requiredDisciplines = [];
-        if (drawing.category === 'structural') {
-            requiredDisciplines.push('structural_engineer');
-        }
-        else if (drawing.category === 'MEP') {
-            requiredDisciplines.push('mep_engineer');
+    return s1 < e2 && s2 < e1;
+}
+function sanitizeForCustomer(entity) {
+    const { supportingDocuments, ...rest } = entity;
+    delete rest.internalNotes;
+    return {
+        ...rest,
+        supportingDocuments: supportingDocuments.filter((doc) => doc.customerVisible !== false),
+    };
+}
+function splitScheduleBuckets(items) {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const upcoming = [];
+    const past = [];
+    for (const item of items) {
+        if (TERMINAL_STATUSES.has(item.status) || item.consultationDate < todayIso) {
+            past.push(item);
         }
         else {
-            requiredDisciplines.push('architect');
+            upcoming.push(item);
         }
-        const currentSignoffs = drawing.professionalSignoffs || [];
-        const missingDisciplines = [];
-        for (const discipline of requiredDisciplines) {
-            const hasSignoff = currentSignoffs.some((s) => s.signoffType === discipline);
-            if (!hasSignoff) {
-                missingDisciplines.push(discipline);
-            }
+    }
+    return { upcoming, past };
+}
+function normalizeStringList(values) {
+    if (!Array.isArray(values))
+        return [];
+    return [...new Set(values.map((v) => v.trim()).filter(Boolean))];
+}
+export class ConsultationPlanningService {
+    repo;
+    projectContext;
+    availabilityPort;
+    auditPort;
+    notificationPort;
+    documentStorage;
+    constructor(repo, projectContext, availabilityPort, auditPort, notificationPort, documentStorage) {
+        this.repo = repo;
+        this.projectContext = projectContext;
+        this.availabilityPort = availabilityPort;
+        this.auditPort = auditPort;
+        this.notificationPort = notificationPort;
+        this.documentStorage = documentStorage;
+    }
+    async assertNoScheduleConflict(input) {
+        const duplicate = await this.repo.findDuplicateBooking({
+            tenantId: input.tenantId,
+            projectId: input.projectId,
+            consultationDate: input.consultationDate,
+            startTime: input.startTime,
+            endTime: input.endTime,
+            excludeConsultationId: input.excludeConsultationId,
+        });
+        if (duplicate) {
+            throw new ConsultationPlanningDomainError('A consultation for this project is already booked at the selected date and time.', 409, 'DUPLICATE_CONSULTATION_BOOKING');
         }
-        if (missingDisciplines.length > 0) {
-            const formattedMissing = missingDisciplines.map((d) => d.replace('_', ' ')).join(', ');
-            throw new ConsultationPlanningDomainError(`Customer design approval blocked: Missing mandatory professional sign-off for discipline(s): ${formattedMissing}.`, 409, 'PROFESSIONAL_SIGNOFF_REQUIRED', {
-                missingDisciplines,
-                drawingCategory: drawing.category,
-                versionNumber: drawing.versionNumber,
+        const activeOnDate = await this.repo.findActiveForArchitectOnDate(input.architectUserId, input.consultationDate, input.excludeConsultationId);
+        const overlapping = activeOnDate.find((existing) => intervalsOverlap(input.startTime, input.endTime, existing.startTime, existing.endTime));
+        if (overlapping) {
+            throw new ConsultationPlanningDomainError(`Architect already has an overlapping consultation (${overlapping.startTime}–${overlapping.endTime}) on ${input.consultationDate}.`, 409, 'CONSULTATION_SLOT_CONFLICT', {
+                conflictingConsultationId: overlapping.id,
+                conflictingSlot: `${overlapping.startTime} - ${overlapping.endTime}`,
             });
         }
-        const currentProject = await CustomerProject.findById(drawing.projectId);
-        if (!currentProject || currentProject.scopeVersion !== drawing.scopeVersion)
-            throw new ConsultationPlanningDomainError('Drawing package is linked to an obsolete project scope version.', 409, 'STALE_SCOPE_VERSION');
-        await this.advanceInteriorLifecycle(drawing.projectId, drawing.scopeVersion || currentProject.scopeVersion);
-        const updatedDrawing = await this.drawingRepo.atomicTransitionStatus(drawing.id, ['pending_customer_review', 'revision_requested'], {
-            status: 'approved',
-            approvedByUserId: customerUserId,
-            approvedAt: now,
-            approvalRemarks: payload.remarks,
-        });
-        if (!updatedDrawing) {
-            throw new ConsultationPlanningDomainError('Drawing status was updated concurrently.', 409, 'CONCURRENT_APPROVAL_CONFLICT');
-        }
-        const history = await this.approvalHistoryRepo.record({
-            projectId: drawing.projectId,
-            drawingId: drawing.id,
-            versionNumber: drawing.versionNumber,
-            decision: 'approved',
-            decisionReason: payload.remarks || 'Approved by customer',
-            actorUserId: customerUserId,
-            actorRole: user.role,
-            timestamp: now,
-        });
-        return { drawing: updatedDrawing, history };
     }
-    async getDesignApprovalHistory(userId, drawingId) {
-        const drawing = await this.drawingRepo.findById(drawingId);
-        if (!drawing)
-            throw new ConsultationPlanningDomainError('Drawing not found.', 404, 'NOT_FOUND');
-        await this.verifyProjectAccess(userId, drawing.projectId);
-        return this.approvalHistoryRepo.listByDrawing(drawingId);
+    async requireConsultationWithContext(input) {
+        const consultation = await this.repo.findById(input.consultationId);
+        if (!consultation) {
+            throw new ConsultationPlanningDomainError('Consultation appointment not found.', 404, 'CONSULTATION_NOT_FOUND');
+        }
+        const ctx = await this.projectContext.resolveProjectContext({
+            actorUserId: input.actorUserId,
+            projectIdOrCanonicalId: consultation.projectId,
+            tenantIdHint: consultation.tenantId,
+            engagementIdHint: consultation.engagementId,
+            requireActiveForMutation: input.requireActiveForMutation,
+        });
+        return { consultation, ctx };
     }
-    // 072 - Independent Professional Technical Sign-Off
-    async submitProfessionalSignoff(userId, drawingId, payload) {
-        const drawing = await this.drawingRepo.findById(drawingId);
-        if (!drawing)
-            throw new ConsultationPlanningDomainError('Drawing not found.', 404, 'NOT_FOUND');
-        const { user } = await this.verifyProjectAccess(userId, drawing.projectId);
-        // 10. Prevent customer self-certification (Item 072)
-        if (user.role === 'client') {
-            throw new ConsultationPlanningDomainError('Prohibited: Customers cannot perform professional engineering sign-offs or statutory technical certifications.', 403, 'FORBIDDEN_PROFESSIONAL_SIGNOFF');
+    async listArchitectAuthorizedProjects(architectUserId) {
+        const account = await this.projectContext.resolveUserAccount(architectUserId);
+        if (!account || account.role !== 'architect' || account.status !== 'active') {
+            throw new ConsultationPlanningDomainError('Active architect account required.', 403, 'FORBIDDEN_ROLE');
         }
-        // 6. Platform Administrator privileges alone do not grant technical engineering certification authority (Item 072)
-        const userPermissions = user.permissions || [];
-        const specialistDisciplines = user.specialistDisciplines || [];
-        if (user.role === 'admin' && !userPermissions.includes(`${payload.signoffType}:signoff`) && !specialistDisciplines.includes(payload.signoffType)) {
-            throw new ConsultationPlanningDomainError('Platform Administrator privileges alone do not grant technical engineering certification authority without required discipline permission profile.', 403, 'MISSING_SPECIALIST_COMPETENCY');
+        return this.projectContext.listAuthorizedArchitectProjects(architectUserId);
+    }
+    async listCustomerAuthorizedProjects(customerUserId) {
+        const account = await this.projectContext.resolveUserAccount(customerUserId);
+        if (!account || account.role !== 'client' || account.status !== 'active') {
+            throw new ConsultationPlanningDomainError('Active customer account required.', 403, 'FORBIDDEN_ROLE');
         }
-        // 2, 3, 4, 5. Discipline-specific technical competency verification (Item 072)
-        if (payload.signoffType === 'architect') {
-            const isArchitectRole = user.role === 'architect';
-            const hasArchitectPerm = userPermissions.includes('architect:signoff') || specialistDisciplines.includes('architect');
-            if (!isArchitectRole && !hasArchitectPerm) {
-                throw new ConsultationPlanningDomainError('Architectural sign-off requires authorized architect qualification or permission profile.', 403, 'MISSING_SPECIALIST_COMPETENCY');
-            }
+        return this.projectContext.listAuthorizedCustomerProjects(customerUserId);
+    }
+    async listArchitectSchedule(architectUserId, filters) {
+        const authorizedProjects = await this.listArchitectAuthorizedProjects(architectUserId);
+        let scopedProjectId = filters?.projectId?.trim() || undefined;
+        if (scopedProjectId) {
+            const ctx = await this.projectContext.resolveProjectContext({
+                actorUserId: architectUserId,
+                projectIdOrCanonicalId: scopedProjectId,
+                requireActiveForMutation: false,
+            });
+            scopedProjectId = ctx.projectId;
         }
-        else if (payload.signoffType === 'structural_engineer') {
-            const hasStructuralPerm = userPermissions.includes('structural_engineer:signoff') || specialistDisciplines.includes('structural_engineer');
-            if (!hasStructuralPerm) {
-                throw new ConsultationPlanningDomainError('Architect role alone does not confer structural engineering certification authority without approved structural specialist permission profile.', 403, 'MISSING_SPECIALIST_COMPETENCY');
-            }
-        }
-        else if (payload.signoffType === 'mep_engineer') {
-            const hasMepPerm = userPermissions.includes('mep_engineer:signoff') || specialistDisciplines.includes('mep_engineer');
-            if (!hasMepPerm) {
-                throw new ConsultationPlanningDomainError('Architect role alone does not confer MEP engineering certification authority without approved MEP specialist permission profile.', 403, 'MISSING_SPECIALIST_COMPETENCY');
-            }
-        }
-        const signoffs = [...(drawing.professionalSignoffs || [])];
-        const existingIndex = signoffs.findIndex((s) => s.signoffType === payload.signoffType);
-        const newSignoff = {
-            signoffType: payload.signoffType,
-            signedOffByUserId: userId,
-            signedOffByName: user.name,
-            licenseNumber: payload.licenseNumber,
-            signedOffAt: new Date(),
-            remarks: payload.remarks,
+        const authorizedEngagementIds = new Set(authorizedProjects.map((p) => p.engagementId));
+        const [consultations, notifications] = await Promise.all([
+            this.repo.listByArchitect(architectUserId, {
+                projectId: scopedProjectId,
+                status: filters?.status?.trim() || undefined,
+            }),
+            this.notificationPort.listConsultationNotifications(architectUserId),
+        ]);
+        const visibleConsultations = consultations.filter((c) => authorizedEngagementIds.has(c.engagementId));
+        const { upcoming, past } = splitScheduleBuckets(visibleConsultations);
+        return {
+            upcoming,
+            past,
+            all: visibleConsultations,
+            notifications,
         };
-        if (existingIndex >= 0) {
-            signoffs[existingIndex] = newSignoff;
+    }
+    async listCustomerSchedule(customerUserId, filters) {
+        const account = await this.projectContext.resolveUserAccount(customerUserId);
+        if (!account || account.role !== 'client' || account.status !== 'active') {
+            throw new ConsultationPlanningDomainError('Active customer account required.', 403, 'FORBIDDEN_ROLE');
         }
-        else {
-            signoffs.push(newSignoff);
+        let scopedProjectId = filters?.projectId?.trim() || undefined;
+        if (scopedProjectId) {
+            const ctx = await this.projectContext.resolveProjectContext({
+                actorUserId: customerUserId,
+                projectIdOrCanonicalId: scopedProjectId,
+                requireActiveForMutation: false,
+            });
+            scopedProjectId = ctx.projectId;
         }
-        const project = await CustomerProject.findById(drawing.projectId);
-        if (!project || project.scopeVersion !== drawing.scopeVersion)
-            throw new ConsultationPlanningDomainError('Drawing package is linked to an obsolete project scope version.', 409, 'STALE_SCOPE_VERSION');
-        await this.advanceInteriorLifecycle(drawing.projectId, drawing.scopeVersion || project.scopeVersion);
-        const updated = await this.drawingRepo.updateById(drawing.id, { professionalSignoffs: signoffs });
+        const [rawList, notifications] = await Promise.all([
+            this.repo.listByCustomer(customerUserId),
+            this.notificationPort.listConsultationNotifications(customerUserId),
+        ]);
+        const filtered = rawList
+            .filter((c) => (!scopedProjectId || c.projectId === scopedProjectId))
+            .filter((c) => (!filters?.status || c.status === filters.status))
+            .map(sanitizeForCustomer);
+        const { upcoming, past } = splitScheduleBuckets(filtered);
+        return {
+            upcoming,
+            past,
+            all: filtered,
+            notifications,
+        };
+    }
+    async requestCustomerConsultation(customerUserId, input) {
+        const ctx = await this.projectContext.resolveProjectContext({
+            actorUserId: customerUserId,
+            projectIdOrCanonicalId: input.projectId,
+            tenantIdHint: input.tenantId,
+            requireActiveForMutation: true,
+        });
+        if (ctx.actorRole !== 'client') {
+            throw new ConsultationPlanningDomainError('Only the project owner can request customer consultations.', 403, 'FORBIDDEN_ROLE');
+        }
+        const purpose = input.purpose?.trim();
+        if (!purpose || purpose.length < 3) {
+            throw new ConsultationPlanningDomainError('Consultation purpose must be at least 3 characters.', 400, 'PURPOSE_REQUIRED');
+        }
+        const title = (input.title?.trim() || purpose).slice(0, 160);
+        const agenda = (input.agenda?.trim() || input.notes?.trim() || '').slice(0, 3000) || undefined;
+        const schedule = resolveScheduleFields(input);
+        await this.availabilityPort.assertArchitectAvailable({
+            architectUserId: ctx.architectUserId,
+            consultationDate: schedule.consultationDate,
+            meetingMode: schedule.meetingMode,
+        });
+        await this.assertNoScheduleConflict({
+            tenantId: ctx.tenantId,
+            projectId: ctx.projectId,
+            architectUserId: ctx.architectUserId,
+            consultationDate: schedule.consultationDate,
+            startTime: schedule.startTime,
+            endTime: schedule.endTime,
+        });
+        const created = await this.repo.create({
+            tenantId: ctx.tenantId,
+            projectId: ctx.projectId,
+            customerProjectId: ctx.customerProjectId,
+            engagementId: ctx.engagementId,
+            projectName: ctx.projectName,
+            customerUserId: ctx.customerUserId,
+            customerName: ctx.customerName,
+            architectUserId: ctx.architectUserId,
+            architectName: ctx.architectName,
+            title,
+            purpose,
+            agenda,
+            consultationDate: schedule.consultationDate,
+            requestedDate: schedule.consultationDate,
+            startTime: schedule.startTime,
+            endTime: schedule.endTime,
+            requestedTimeSlot: schedule.requestedTimeSlot,
+            timezone: schedule.timezone,
+            meetingMode: schedule.meetingMode,
+            meetingLocationOrNote: input.meetingLocationOrNote?.trim() || undefined,
+            visitCategory: 'general_consultation',
+            initiatedBy: 'customer',
+            status: 'requested',
+            reschedulingHistory: [],
+            pendingReschedule: null,
+            associatedRequirementsVersion: ctx.currentRequirementsVersion,
+            capturedPreferences: [],
+            designExpectations: [],
+            functionalRequirements: [],
+            requiresBriefRevision: false,
+            actionItems: [],
+            supportingDocuments: [],
+            createdByUserId: customerUserId,
+            createdByRole: 'customer',
+            lastUpdatedByUserId: customerUserId,
+        });
+        await Promise.all([
+            this.auditPort.record({
+                tenantId: ctx.tenantId,
+                projectId: ctx.projectId,
+                engagementId: ctx.engagementId,
+                action: 'consultation_requested',
+                actorUserId: customerUserId,
+                actorRole: 'customer',
+                notes: `${title} (${schedule.consultationDate} ${schedule.requestedTimeSlot} ${schedule.timezone})`,
+                metadata: {
+                    consultationId: created.id,
+                    meetingMode: schedule.meetingMode,
+                    associatedRequirementsVersion: ctx.currentRequirementsVersion,
+                },
+                occurredAt: new Date(),
+            }),
+            this.notificationPort.notify({
+                recipientUserId: ctx.architectUserId,
+                recipientRole: 'architect',
+                type: 'CONSULTATION_REQUESTED',
+                title: `Consultation requested: ${ctx.projectName}`,
+                message: `${ctx.customerName} requested "${title}" on ${schedule.consultationDate} (${schedule.requestedTimeSlot} ${schedule.timezone}).`,
+                metadata: {
+                    consultationId: created.id,
+                    tenantId: ctx.tenantId,
+                    projectId: ctx.projectId,
+                    engagementId: ctx.engagementId,
+                },
+            }),
+        ]);
+        return sanitizeForCustomer(created);
+    }
+    async scheduleArchitectConsultation(architectUserId, input) {
+        const ctx = await this.projectContext.resolveProjectContext({
+            actorUserId: architectUserId,
+            projectIdOrCanonicalId: input.projectId,
+            tenantIdHint: input.tenantId,
+            requireActiveForMutation: true,
+        });
+        if (ctx.actorRole !== 'architect') {
+            throw new ConsultationPlanningDomainError('Only the assigned architect can directly schedule architect consultations.', 403, 'FORBIDDEN_ROLE');
+        }
+        const purpose = input.purpose?.trim();
+        if (!purpose || purpose.length < 3) {
+            throw new ConsultationPlanningDomainError('Consultation purpose must be at least 3 characters.', 400, 'PURPOSE_REQUIRED');
+        }
+        const title = (input.title?.trim() || purpose).slice(0, 160);
+        const agenda = (input.agenda?.trim() || input.notes?.trim() || '').slice(0, 3000) || undefined;
+        const schedule = resolveScheduleFields(input);
+        await this.availabilityPort.assertArchitectAvailable({
+            architectUserId: ctx.architectUserId,
+            consultationDate: schedule.consultationDate,
+            meetingMode: schedule.meetingMode,
+        });
+        await this.assertNoScheduleConflict({
+            tenantId: ctx.tenantId,
+            projectId: ctx.projectId,
+            architectUserId: ctx.architectUserId,
+            consultationDate: schedule.consultationDate,
+            startTime: schedule.startTime,
+            endTime: schedule.endTime,
+        });
+        const created = await this.repo.create({
+            tenantId: ctx.tenantId,
+            projectId: ctx.projectId,
+            customerProjectId: ctx.customerProjectId,
+            engagementId: ctx.engagementId,
+            projectName: ctx.projectName,
+            customerUserId: ctx.customerUserId,
+            customerName: ctx.customerName,
+            architectUserId: ctx.architectUserId,
+            architectName: ctx.architectName,
+            title,
+            purpose,
+            agenda,
+            consultationDate: schedule.consultationDate,
+            requestedDate: schedule.consultationDate,
+            startTime: schedule.startTime,
+            endTime: schedule.endTime,
+            requestedTimeSlot: schedule.requestedTimeSlot,
+            timezone: schedule.timezone,
+            meetingMode: schedule.meetingMode,
+            meetingLocationOrNote: input.meetingLocationOrNote?.trim() || undefined,
+            visitCategory: 'general_consultation',
+            initiatedBy: 'architect',
+            status: 'confirmed',
+            reschedulingHistory: [],
+            pendingReschedule: null,
+            associatedRequirementsVersion: ctx.currentRequirementsVersion,
+            capturedPreferences: [],
+            designExpectations: [],
+            functionalRequirements: [],
+            requiresBriefRevision: false,
+            actionItems: [],
+            supportingDocuments: [],
+            createdByUserId: architectUserId,
+            createdByRole: 'architect',
+            lastUpdatedByUserId: architectUserId,
+        });
+        await Promise.all([
+            this.auditPort.record({
+                tenantId: ctx.tenantId,
+                projectId: ctx.projectId,
+                engagementId: ctx.engagementId,
+                action: 'consultation_scheduled',
+                actorUserId: architectUserId,
+                actorRole: 'architect',
+                notes: `${title} (${schedule.consultationDate} ${schedule.requestedTimeSlot} ${schedule.timezone})`,
+                metadata: {
+                    consultationId: created.id,
+                    meetingMode: schedule.meetingMode,
+                    associatedRequirementsVersion: ctx.currentRequirementsVersion,
+                },
+                occurredAt: new Date(),
+            }),
+            this.notificationPort.notify({
+                recipientUserId: ctx.customerUserId,
+                recipientRole: 'client',
+                type: 'CONSULTATION_SCHEDULED',
+                title: `Consultation scheduled: ${ctx.projectName}`,
+                message: `${ctx.architectName} scheduled "${title}" on ${schedule.consultationDate} (${schedule.requestedTimeSlot} ${schedule.timezone}).`,
+                metadata: {
+                    consultationId: created.id,
+                    tenantId: ctx.tenantId,
+                    projectId: ctx.projectId,
+                    engagementId: ctx.engagementId,
+                },
+            }),
+        ]);
+        return created;
+    }
+    async getConsultationDetail(actorUserId, consultationId) {
+        const { consultation, ctx } = await this.requireConsultationWithContext({
+            actorUserId,
+            consultationId,
+            requireActiveForMutation: false,
+        });
+        const auditHistory = await this.auditPort.listByConsultation(ctx.tenantId, ctx.projectId, consultation.id);
+        return {
+            consultation: ctx.actorRole === 'client' ? sanitizeForCustomer(consultation) : consultation,
+            auditHistory,
+            currentRequirementsVersion: ctx.currentRequirementsVersion,
+            engagementStatus: ctx.engagementStatus,
+        };
+    }
+    async confirmConsultation(architectUserId, consultationId, remarks) {
+        const { consultation, ctx } = await this.requireConsultationWithContext({
+            actorUserId: architectUserId,
+            consultationId,
+            requireActiveForMutation: true,
+        });
+        if (ctx.actorRole !== 'architect') {
+            throw new ConsultationPlanningDomainError('Only the assigned architect can confirm a consultation request.', 403, 'FORBIDDEN_ROLE');
+        }
+        if (consultation.status !== 'requested') {
+            throw new ConsultationPlanningDomainError(`Cannot confirm consultation in "${consultation.status}" status.`, 409, 'INVALID_STATE_TRANSITION');
+        }
+        await this.availabilityPort.assertArchitectAvailable({
+            architectUserId: ctx.architectUserId,
+            consultationDate: consultation.consultationDate,
+            meetingMode: consultation.meetingMode,
+        });
+        await this.assertNoScheduleConflict({
+            tenantId: ctx.tenantId,
+            projectId: ctx.projectId,
+            architectUserId: ctx.architectUserId,
+            consultationDate: consultation.consultationDate,
+            startTime: consultation.startTime,
+            endTime: consultation.endTime,
+            excludeConsultationId: consultation.id,
+        });
+        const updated = await this.repo.save({
+            ...consultation,
+            status: 'confirmed',
+            decisionRemarks: remarks?.trim() || consultation.decisionRemarks,
+            lastUpdatedByUserId: architectUserId,
+        });
+        await Promise.all([
+            this.auditPort.record({
+                tenantId: ctx.tenantId,
+                projectId: ctx.projectId,
+                engagementId: ctx.engagementId,
+                action: 'consultation_confirmed',
+                actorUserId: architectUserId,
+                actorRole: 'architect',
+                notes: remarks?.trim() || 'Consultation confirmed by architect',
+                metadata: { consultationId: updated.id },
+                occurredAt: new Date(),
+            }),
+            this.notificationPort.notify({
+                recipientUserId: ctx.customerUserId,
+                recipientRole: 'client',
+                type: 'CONSULTATION_CONFIRMED',
+                title: `Consultation confirmed: ${ctx.projectName}`,
+                message: `${ctx.architectName} confirmed "${updated.title}" for ${updated.consultationDate} (${updated.requestedTimeSlot}).`,
+                metadata: {
+                    consultationId: updated.id,
+                    tenantId: ctx.tenantId,
+                    projectId: ctx.projectId,
+                },
+            }),
+        ]);
         return updated;
+    }
+    async declineConsultation(architectUserId, consultationId, reason) {
+        const trimmedReason = reason?.trim();
+        if (!trimmedReason || trimmedReason.length < 5) {
+            throw new ConsultationPlanningDomainError('A decline reason of at least 5 characters is required.', 400, 'DECLINE_REASON_REQUIRED');
+        }
+        const { consultation, ctx } = await this.requireConsultationWithContext({
+            actorUserId: architectUserId,
+            consultationId,
+            requireActiveForMutation: true,
+        });
+        if (ctx.actorRole !== 'architect') {
+            throw new ConsultationPlanningDomainError('Only the assigned architect can decline a consultation request.', 403, 'FORBIDDEN_ROLE');
+        }
+        if (consultation.status !== 'requested') {
+            throw new ConsultationPlanningDomainError(`Cannot decline consultation in "${consultation.status}" status.`, 409, 'INVALID_STATE_TRANSITION');
+        }
+        const updated = await this.repo.save({
+            ...consultation,
+            status: 'declined',
+            declinedReason: trimmedReason,
+            decisionRemarks: trimmedReason,
+            pendingReschedule: null,
+            lastUpdatedByUserId: architectUserId,
+        });
+        await Promise.all([
+            this.auditPort.record({
+                tenantId: ctx.tenantId,
+                projectId: ctx.projectId,
+                engagementId: ctx.engagementId,
+                action: 'consultation_declined',
+                actorUserId: architectUserId,
+                actorRole: 'architect',
+                reason: trimmedReason,
+                metadata: { consultationId: updated.id },
+                occurredAt: new Date(),
+            }),
+            this.notificationPort.notify({
+                recipientUserId: ctx.customerUserId,
+                recipientRole: 'client',
+                type: 'CONSULTATION_DECLINED',
+                title: `Consultation declined: ${ctx.projectName}`,
+                message: `${ctx.architectName} declined "${updated.title}". Reason: ${trimmedReason}`,
+                metadata: {
+                    consultationId: updated.id,
+                    tenantId: ctx.tenantId,
+                    projectId: ctx.projectId,
+                },
+            }),
+        ]);
+        return updated;
+    }
+    async proposeReschedule(actorUserId, consultationId, input) {
+        const reason = input.reason?.trim();
+        if (!reason || reason.length < 5) {
+            throw new ConsultationPlanningDomainError('Rescheduling reason must be at least 5 characters.', 400, 'RESCHEDULE_REASON_REQUIRED');
+        }
+        const { consultation, ctx } = await this.requireConsultationWithContext({
+            actorUserId,
+            consultationId,
+            requireActiveForMutation: true,
+        });
+        if (TERMINAL_STATUSES.has(consultation.status)) {
+            throw new ConsultationPlanningDomainError(`Cannot reschedule a consultation in "${consultation.status}" status.`, 409, 'INVALID_STATE_TRANSITION');
+        }
+        const proposedSchedule = resolveScheduleFields({
+            consultationDate: input.proposedDate,
+            startTime: input.proposedStartTime,
+            endTime: input.proposedEndTime,
+            timezone: input.proposedTimezone || consultation.timezone,
+            meetingMode: input.proposedMode || consultation.meetingMode,
+        });
+        await this.availabilityPort.assertArchitectAvailable({
+            architectUserId: ctx.architectUserId,
+            consultationDate: proposedSchedule.consultationDate,
+            meetingMode: proposedSchedule.meetingMode,
+        });
+        await this.assertNoScheduleConflict({
+            tenantId: ctx.tenantId,
+            projectId: ctx.projectId,
+            architectUserId: ctx.architectUserId,
+            consultationDate: proposedSchedule.consultationDate,
+            startTime: proposedSchedule.startTime,
+            endTime: proposedSchedule.endTime,
+            excludeConsultationId: consultation.id,
+        });
+        const actorRoleMapped = ctx.actorRole === 'client' ? 'customer' : ctx.actorRole;
+        const now = new Date();
+        const updatedHistory = consultation.reschedulingHistory.map((entry) => entry.status === 'pending'
+            ? { ...entry, status: 'superseded', respondedByUserId: actorUserId, respondedAt: now }
+            : entry);
+        const nextVersion = updatedHistory.length + 1;
+        updatedHistory.push({
+            version: nextVersion,
+            previousDate: consultation.consultationDate,
+            previousStartTime: consultation.startTime,
+            previousEndTime: consultation.endTime,
+            previousTimezone: consultation.timezone,
+            previousMode: consultation.meetingMode,
+            proposedDate: proposedSchedule.consultationDate,
+            proposedStartTime: proposedSchedule.startTime,
+            proposedEndTime: proposedSchedule.endTime,
+            proposedTimezone: proposedSchedule.timezone,
+            proposedMode: proposedSchedule.meetingMode,
+            reason,
+            requestedByUserId: actorUserId,
+            requestedByRole: actorRoleMapped,
+            status: 'pending',
+            createdAt: now,
+        });
+        const updated = await this.repo.save({
+            ...consultation,
+            status: 'reschedule_requested',
+            reschedulingHistory: updatedHistory,
+            pendingReschedule: {
+                proposedDate: proposedSchedule.consultationDate,
+                proposedStartTime: proposedSchedule.startTime,
+                proposedEndTime: proposedSchedule.endTime,
+                proposedTimezone: proposedSchedule.timezone,
+                proposedMode: proposedSchedule.meetingMode,
+                reason,
+                requestedByUserId: actorUserId,
+                requestedByRole: actorRoleMapped,
+                requestedAt: now,
+            },
+            lastUpdatedByUserId: actorUserId,
+        });
+        const recipientUserId = ctx.actorRole === 'client' ? ctx.architectUserId : ctx.customerUserId;
+        const recipientRole = ctx.actorRole === 'client' ? 'architect' : 'client';
+        await Promise.all([
+            this.auditPort.record({
+                tenantId: ctx.tenantId,
+                projectId: ctx.projectId,
+                engagementId: ctx.engagementId,
+                action: 'consultation_reschedule_requested',
+                actorUserId,
+                actorRole: actorRoleMapped,
+                reason,
+                notes: `Proposed ${proposedSchedule.consultationDate} ${proposedSchedule.requestedTimeSlot} (${proposedSchedule.timezone})`,
+                metadata: { consultationId: updated.id, version: nextVersion },
+                occurredAt: now,
+            }),
+            this.notificationPort.notify({
+                recipientUserId,
+                recipientRole,
+                type: 'CONSULTATION_RESCHEDULE_REQUESTED',
+                title: `Reschedule requested: ${ctx.projectName}`,
+                message: `New slot proposed for "${updated.title}": ${proposedSchedule.consultationDate} (${proposedSchedule.requestedTimeSlot} ${proposedSchedule.timezone}). Reason: ${reason}`,
+                metadata: {
+                    consultationId: updated.id,
+                    tenantId: ctx.tenantId,
+                    projectId: ctx.projectId,
+                },
+            }),
+        ]);
+        return ctx.actorRole === 'client' ? sanitizeForCustomer(updated) : updated;
+    }
+    async respondToReschedule(actorUserId, consultationId, input) {
+        const { consultation, ctx } = await this.requireConsultationWithContext({
+            actorUserId,
+            consultationId,
+            requireActiveForMutation: true,
+        });
+        if (consultation.status !== 'reschedule_requested' || !consultation.pendingReschedule) {
+            throw new ConsultationPlanningDomainError('There is no pending reschedule proposal to respond to.', 409, 'INVALID_STATE_TRANSITION');
+        }
+        if (consultation.pendingReschedule.requestedByUserId === actorUserId) {
+            throw new ConsultationPlanningDomainError('The counterparty must review and accept or reject this reschedule proposal.', 403, 'RESCHEDULE_SELF_APPROVAL_FORBIDDEN');
+        }
+        const pending = consultation.pendingReschedule;
+        const now = new Date();
+        const actorRoleMapped = ctx.actorRole === 'client' ? 'customer' : ctx.actorRole;
+        if (input.decision === 'accept') {
+            await this.availabilityPort.assertArchitectAvailable({
+                architectUserId: ctx.architectUserId,
+                consultationDate: pending.proposedDate,
+                meetingMode: pending.proposedMode,
+            });
+            await this.assertNoScheduleConflict({
+                tenantId: ctx.tenantId,
+                projectId: ctx.projectId,
+                architectUserId: ctx.architectUserId,
+                consultationDate: pending.proposedDate,
+                startTime: pending.proposedStartTime,
+                endTime: pending.proposedEndTime,
+                excludeConsultationId: consultation.id,
+            });
+            const updatedHistory = consultation.reschedulingHistory.map((entry) => entry.status === 'pending'
+                ? { ...entry, status: 'accepted', respondedByUserId: actorUserId, respondedAt: now }
+                : entry);
+            const updated = await this.repo.save({
+                ...consultation,
+                consultationDate: pending.proposedDate,
+                requestedDate: pending.proposedDate,
+                startTime: pending.proposedStartTime,
+                endTime: pending.proposedEndTime,
+                requestedTimeSlot: `${pending.proposedStartTime} - ${pending.proposedEndTime}`,
+                timezone: pending.proposedTimezone,
+                meetingMode: pending.proposedMode,
+                status: 'rescheduled',
+                pendingReschedule: null,
+                reschedulingHistory: updatedHistory,
+                decisionRemarks: input.remarks?.trim() || consultation.decisionRemarks,
+                lastUpdatedByUserId: actorUserId,
+            });
+            await Promise.all([
+                this.auditPort.record({
+                    tenantId: ctx.tenantId,
+                    projectId: ctx.projectId,
+                    engagementId: ctx.engagementId,
+                    action: updated.visitCategory === 'site_assessment'
+                        ? 'site_visit_rescheduled'
+                        : 'consultation_rescheduled',
+                    actorUserId,
+                    actorRole: actorRoleMapped,
+                    notes: `Rescheduled to ${updated.consultationDate} ${updated.requestedTimeSlot} (${updated.timezone})`,
+                    metadata: { consultationId: updated.id, visitCategory: updated.visitCategory },
+                    occurredAt: now,
+                }),
+                this.notificationPort.notify({
+                    recipientUserId: pending.requestedByUserId,
+                    recipientRole: pending.requestedByRole === 'customer' ? 'client' : pending.requestedByRole,
+                    type: updated.visitCategory === 'site_assessment'
+                        ? 'SITE_VISIT_RESCHEDULED'
+                        : 'CONSULTATION_RESCHEDULED',
+                    title: updated.visitCategory === 'site_assessment'
+                        ? `Site visit rescheduled: ${ctx.projectName}`
+                        : `Reschedule accepted: ${ctx.projectName}`,
+                    message: `"${updated.title}" is now rescheduled to ${updated.consultationDate} (${updated.requestedTimeSlot} ${updated.timezone}).`,
+                    metadata: {
+                        consultationId: updated.id,
+                        tenantId: ctx.tenantId,
+                        projectId: ctx.projectId,
+                    },
+                }),
+            ]);
+            return ctx.actorRole === 'client' ? sanitizeForCustomer(updated) : updated;
+        }
+        const updatedHistory = consultation.reschedulingHistory.map((entry) => entry.status === 'pending'
+            ? { ...entry, status: 'rejected', respondedByUserId: actorUserId, respondedAt: now }
+            : entry);
+        const hadAcceptedHistory = consultation.reschedulingHistory.some((entry) => entry.status === 'accepted');
+        const restoredStatus = consultation.initiatedBy === 'architect' || hadAcceptedHistory || Boolean(consultation.decisionRemarks)
+            ? 'confirmed'
+            : 'requested';
+        const updated = await this.repo.save({
+            ...consultation,
+            status: restoredStatus,
+            pendingReschedule: null,
+            reschedulingHistory: updatedHistory,
+            decisionRemarks: input.remarks?.trim() || consultation.decisionRemarks,
+            lastUpdatedByUserId: actorUserId,
+        });
+        await Promise.all([
+            this.auditPort.record({
+                tenantId: ctx.tenantId,
+                projectId: ctx.projectId,
+                engagementId: ctx.engagementId,
+                action: 'consultation_reschedule_requested',
+                actorUserId,
+                actorRole: actorRoleMapped,
+                reason: input.remarks?.trim() || 'Reschedule proposal declined',
+                notes: `Reschedule rejected; consultation remains at ${updated.consultationDate} ${updated.requestedTimeSlot}`,
+                metadata: { consultationId: updated.id, decision: 'rejected' },
+                occurredAt: now,
+            }),
+            this.notificationPort.notify({
+                recipientUserId: pending.requestedByUserId,
+                recipientRole: pending.requestedByRole === 'customer' ? 'client' : pending.requestedByRole,
+                type: 'CONSULTATION_RESCHEDULE_REQUESTED',
+                title: `Reschedule declined: ${ctx.projectName}`,
+                message: `The proposed reschedule for "${updated.title}" was declined. Consultation stays on ${updated.consultationDate} (${updated.requestedTimeSlot}).`,
+                metadata: {
+                    consultationId: updated.id,
+                    tenantId: ctx.tenantId,
+                    projectId: ctx.projectId,
+                },
+            }),
+        ]);
+        return ctx.actorRole === 'client' ? sanitizeForCustomer(updated) : updated;
+    }
+    async cancelConsultation(actorUserId, consultationId, reason) {
+        const trimmedReason = reason?.trim();
+        if (!trimmedReason || trimmedReason.length < 5) {
+            throw new ConsultationPlanningDomainError('Cancellation reason must be at least 5 characters.', 400, 'CANCELLATION_REASON_REQUIRED');
+        }
+        const { consultation, ctx } = await this.requireConsultationWithContext({
+            actorUserId,
+            consultationId,
+            requireActiveForMutation: true,
+        });
+        if (TERMINAL_STATUSES.has(consultation.status)) {
+            throw new ConsultationPlanningDomainError(`Cannot cancel consultation in "${consultation.status}" status.`, 409, 'INVALID_STATE_TRANSITION');
+        }
+        const now = new Date();
+        const updatedHistory = consultation.reschedulingHistory.map((entry) => entry.status === 'pending'
+            ? { ...entry, status: 'superseded', respondedByUserId: actorUserId, respondedAt: now }
+            : entry);
+        const updated = await this.repo.save({
+            ...consultation,
+            status: 'cancelled',
+            cancellationReason: trimmedReason,
+            cancelledByUserId: actorUserId,
+            cancelledAt: now,
+            pendingReschedule: null,
+            reschedulingHistory: updatedHistory,
+            lastUpdatedByUserId: actorUserId,
+        });
+        const actorRoleMapped = ctx.actorRole === 'client' ? 'customer' : ctx.actorRole;
+        const recipientUserId = ctx.actorRole === 'client' ? ctx.architectUserId : ctx.customerUserId;
+        const recipientRole = ctx.actorRole === 'client' ? 'architect' : 'client';
+        await Promise.all([
+            this.auditPort.record({
+                tenantId: ctx.tenantId,
+                projectId: ctx.projectId,
+                engagementId: ctx.engagementId,
+                action: updated.visitCategory === 'site_assessment'
+                    ? 'site_visit_cancelled'
+                    : 'consultation_cancelled',
+                actorUserId,
+                actorRole: actorRoleMapped,
+                reason: trimmedReason,
+                metadata: { consultationId: updated.id, visitCategory: updated.visitCategory },
+                occurredAt: now,
+            }),
+            this.notificationPort.notify({
+                recipientUserId,
+                recipientRole,
+                type: updated.visitCategory === 'site_assessment'
+                    ? 'SITE_VISIT_CANCELLED'
+                    : 'CONSULTATION_CANCELLED',
+                title: updated.visitCategory === 'site_assessment'
+                    ? `Site visit cancelled: ${ctx.projectName}`
+                    : `Consultation cancelled: ${ctx.projectName}`,
+                message: `"${updated.title}" scheduled for ${updated.consultationDate} was cancelled. Reason: ${trimmedReason}`,
+                metadata: {
+                    consultationId: updated.id,
+                    tenantId: ctx.tenantId,
+                    projectId: ctx.projectId,
+                },
+            }),
+        ]);
+        return ctx.actorRole === 'client' ? sanitizeForCustomer(updated) : updated;
+    }
+    async recordConsultationNotes(architectUserId, consultationId, input) {
+        const { consultation, ctx } = await this.requireConsultationWithContext({
+            actorUserId: architectUserId,
+            consultationId,
+            requireActiveForMutation: true,
+        });
+        if (ctx.actorRole !== 'architect') {
+            throw new ConsultationPlanningDomainError('Only the assigned architect can record consultation notes and preferences.', 403, 'FORBIDDEN_ROLE');
+        }
+        if (consultation.status === 'cancelled' || consultation.status === 'declined') {
+            throw new ConsultationPlanningDomainError(`Cannot record consultation notes on a ${consultation.status} consultation.`, 409, 'INVALID_STATE_TRANSITION');
+        }
+        const updated = await this.repo.save({
+            ...consultation,
+            associatedRequirementsVersion: ctx.currentRequirementsVersion,
+            discussionSummary: input.discussionSummary !== undefined
+                ? input.discussionSummary.trim() || undefined
+                : consultation.discussionSummary,
+            architectNotes: input.architectNotes !== undefined
+                ? input.architectNotes.trim() || undefined
+                : consultation.architectNotes,
+            internalNotes: input.internalNotes !== undefined
+                ? input.internalNotes.trim() || undefined
+                : consultation.internalNotes,
+            capturedPreferences: input.capturedPreferences !== undefined
+                ? normalizeStringList(input.capturedPreferences)
+                : consultation.capturedPreferences,
+            designExpectations: input.designExpectations !== undefined
+                ? normalizeStringList(input.designExpectations)
+                : consultation.designExpectations,
+            functionalRequirements: input.functionalRequirements !== undefined
+                ? normalizeStringList(input.functionalRequirements)
+                : consultation.functionalRequirements,
+            requiresBriefRevision: input.requiresBriefRevision !== undefined
+                ? Boolean(input.requiresBriefRevision)
+                : consultation.requiresBriefRevision,
+            suggestedRevisionSummary: input.suggestedRevisionSummary !== undefined
+                ? input.suggestedRevisionSummary.trim() || undefined
+                : consultation.suggestedRevisionSummary,
+            lastUpdatedByUserId: architectUserId,
+        });
+        await this.auditPort.record({
+            tenantId: ctx.tenantId,
+            projectId: ctx.projectId,
+            engagementId: ctx.engagementId,
+            action: 'consultation_notes_recorded',
+            actorUserId: architectUserId,
+            actorRole: 'architect',
+            notes: `Consultation notes updated (linked to brief v${ctx.currentRequirementsVersion})`,
+            metadata: {
+                consultationId: updated.id,
+                associatedRequirementsVersion: ctx.currentRequirementsVersion,
+                requiresBriefRevision: updated.requiresBriefRevision,
+            },
+            occurredAt: new Date(),
+        });
+        return updated;
+    }
+    async createActionItem(architectUserId, consultationId, input) {
+        const { consultation, ctx } = await this.requireConsultationWithContext({
+            actorUserId: architectUserId,
+            consultationId,
+            requireActiveForMutation: true,
+        });
+        if (ctx.actorRole !== 'architect') {
+            throw new ConsultationPlanningDomainError('Only the assigned architect can create consultation action items.', 403, 'FORBIDDEN_ROLE');
+        }
+        if (consultation.status === 'cancelled' || consultation.status === 'declined') {
+            throw new ConsultationPlanningDomainError(`Cannot create action items on a ${consultation.status} consultation.`, 409, 'INVALID_STATE_TRANSITION');
+        }
+        if (!isValidIsoDate(input.dueDate)) {
+            throw new ConsultationPlanningDomainError('Action item due date must be a valid YYYY-MM-DD date.', 400, 'INVALID_DUE_DATE');
+        }
+        const responsibleUserId = input.responsibleRole === 'customer' ? ctx.customerUserId : ctx.architectUserId;
+        const responsibleName = input.responsibleRole === 'customer' ? ctx.customerName : ctx.architectName;
+        const now = new Date();
+        const newItem = {
+            id: randomUUID(),
+            title: input.title.trim(),
+            description: input.description?.trim() || undefined,
+            responsibleUserId,
+            responsibleName,
+            responsibleRole: input.responsibleRole,
+            dueDate: input.dueDate,
+            status: 'pending',
+            updatedByUserId: architectUserId,
+            updatedAt: now,
+        };
+        const updated = await this.repo.save({
+            ...consultation,
+            actionItems: [...consultation.actionItems, newItem],
+            lastUpdatedByUserId: architectUserId,
+        });
+        await this.auditPort.record({
+            tenantId: ctx.tenantId,
+            projectId: ctx.projectId,
+            engagementId: ctx.engagementId,
+            action: 'consultation_action_item_created',
+            actorUserId: architectUserId,
+            actorRole: 'architect',
+            notes: `Action item "${newItem.title}" assigned to ${newItem.responsibleRole} due ${newItem.dueDate}`,
+            metadata: {
+                consultationId: updated.id,
+                actionItemId: newItem.id,
+                responsibleRole: newItem.responsibleRole,
+            },
+            occurredAt: now,
+        });
+        if (newItem.responsibleRole === 'customer') {
+            await this.notificationPort.notify({
+                recipientUserId: ctx.customerUserId,
+                recipientRole: 'client',
+                type: 'CONSULTATION_ACTION_ITEM_ASSIGNED',
+                title: `Action item assigned: ${ctx.projectName}`,
+                message: `${ctx.architectName} assigned you "${newItem.title}" (due ${newItem.dueDate}) from consultation "${updated.title}".`,
+                metadata: {
+                    consultationId: updated.id,
+                    actionItemId: newItem.id,
+                    tenantId: ctx.tenantId,
+                    projectId: ctx.projectId,
+                },
+            });
+        }
+        return updated;
+    }
+    async updateActionItem(actorUserId, consultationId, actionItemId, input) {
+        const { consultation, ctx } = await this.requireConsultationWithContext({
+            actorUserId,
+            consultationId,
+            requireActiveForMutation: true,
+        });
+        if (consultation.status === 'cancelled' || consultation.status === 'declined') {
+            throw new ConsultationPlanningDomainError(`Cannot update action items on a ${consultation.status} consultation.`, 409, 'INVALID_STATE_TRANSITION');
+        }
+        const targetIndex = consultation.actionItems.findIndex((item) => item.id === actionItemId);
+        if (targetIndex < 0) {
+            throw new ConsultationPlanningDomainError('Action item not found.', 404, 'ACTION_ITEM_NOT_FOUND');
+        }
+        const existing = consultation.actionItems[targetIndex];
+        if (ctx.actorRole === 'client' && existing.responsibleRole !== 'customer') {
+            throw new ConsultationPlanningDomainError('Forbidden: customers may only update action items assigned to them.', 403, 'FORBIDDEN_ACTION_ITEM_UPDATE');
+        }
+        const now = new Date();
+        const updatedItem = {
+            ...existing,
+            status: input.status,
+            progressNote: input.progressNote !== undefined
+                ? input.progressNote.trim() || undefined
+                : existing.progressNote,
+            updatedByUserId: actorUserId,
+            updatedAt: now,
+            completedAt: input.status === 'completed' ? now : undefined,
+        };
+        const nextItems = consultation.actionItems.map((item, idx) => idx === targetIndex ? updatedItem : item);
+        const updated = await this.repo.save({
+            ...consultation,
+            actionItems: nextItems,
+            lastUpdatedByUserId: actorUserId,
+        });
+        const actorRoleMapped = ctx.actorRole === 'client' ? 'customer' : ctx.actorRole;
+        await this.auditPort.record({
+            tenantId: ctx.tenantId,
+            projectId: ctx.projectId,
+            engagementId: ctx.engagementId,
+            action: 'consultation_action_item_updated',
+            actorUserId,
+            actorRole: actorRoleMapped,
+            notes: `Action item "${updatedItem.title}" updated to ${updatedItem.status}`,
+            metadata: {
+                consultationId: updated.id,
+                actionItemId: updatedItem.id,
+                status: updatedItem.status,
+            },
+            occurredAt: now,
+        });
+        return ctx.actorRole === 'client' ? sanitizeForCustomer(updated) : updated;
+    }
+    async uploadSupportingDocument(actorUserId, consultationId, input) {
+        const { consultation, ctx } = await this.requireConsultationWithContext({
+            actorUserId,
+            consultationId,
+            requireActiveForMutation: true,
+        });
+        if (consultation.status === 'cancelled' || consultation.status === 'declined') {
+            throw new ConsultationPlanningDomainError(`Cannot upload supporting documents to a ${consultation.status} consultation.`, 409, 'INVALID_STATE_TRANSITION');
+        }
+        const stored = await this.documentStorage.saveFile({
+            projectId: ctx.projectId,
+            originalFileName: input.originalFileName,
+            declaredMimeType: input.declaredMimeType,
+            buffer: input.buffer,
+        });
+        const now = new Date();
+        const actorRoleMapped = ctx.actorRole === 'client' ? 'customer' : ctx.actorRole;
+        const customerVisible = ctx.actorRole === 'client' ? true : input.customerVisible ?? true;
+        const docRecord = {
+            id: randomUUID(),
+            title: input.title.trim(),
+            originalFileName: input.originalFileName,
+            storageKey: stored.storageKey,
+            mimeType: stored.mimeType,
+            sizeBytes: stored.sizeBytes,
+            sha256: stored.sha256,
+            uploadedByUserId: actorUserId,
+            uploadedByRole: actorRoleMapped,
+            uploadedAt: now,
+            customerVisible,
+        };
+        const updated = await this.repo.save({
+            ...consultation,
+            supportingDocuments: [...consultation.supportingDocuments, docRecord],
+            lastUpdatedByUserId: actorUserId,
+        });
+        await this.auditPort.record({
+            tenantId: ctx.tenantId,
+            projectId: ctx.projectId,
+            engagementId: ctx.engagementId,
+            action: 'consultation_document_uploaded',
+            actorUserId,
+            actorRole: actorRoleMapped,
+            notes: `Uploaded "${docRecord.title}" (${docRecord.mimeType})`,
+            metadata: {
+                consultationId: updated.id,
+                documentId: docRecord.id,
+                customerVisible,
+            },
+            occurredAt: now,
+        });
+        return ctx.actorRole === 'client' ? sanitizeForCustomer(updated) : updated;
+    }
+    async downloadSupportingDocument(actorUserId, consultationId, documentId) {
+        const { consultation, ctx } = await this.requireConsultationWithContext({
+            actorUserId,
+            consultationId,
+            requireActiveForMutation: false,
+        });
+        const doc = consultation.supportingDocuments.find((item) => item.id === documentId);
+        if (!doc) {
+            throw new ConsultationPlanningDomainError('Consultation document not found.', 404, 'DOCUMENT_NOT_FOUND');
+        }
+        if (ctx.actorRole === 'client' && doc.customerVisible === false) {
+            throw new ConsultationPlanningDomainError('Forbidden: this internal consultation document is restricted.', 403, 'FORBIDDEN_DOCUMENT_ACCESS');
+        }
+        const buffer = await this.documentStorage.readFile(doc.storageKey);
+        return {
+            fileName: doc.originalFileName,
+            mimeType: doc.mimeType,
+            buffer,
+        };
+    }
+    async completeConsultation(architectUserId, consultationId, input) {
+        const { consultation, ctx } = await this.requireConsultationWithContext({
+            actorUserId: architectUserId,
+            consultationId,
+            requireActiveForMutation: true,
+        });
+        if (ctx.actorRole !== 'architect') {
+            throw new ConsultationPlanningDomainError('Only the assigned architect can mark a consultation completed.', 403, 'FORBIDDEN_ROLE');
+        }
+        if (consultation.status !== 'confirmed' && consultation.status !== 'rescheduled') {
+            throw new ConsultationPlanningDomainError(`Only confirmed or rescheduled consultations can be completed (current status: "${consultation.status}").`, 409, 'INVALID_STATE_TRANSITION');
+        }
+        const discussionSummary = (input?.discussionSummary ?? consultation.discussionSummary ?? '').trim();
+        if (discussionSummary.length < 10) {
+            throw new ConsultationPlanningDomainError('A consultation discussion summary of at least 10 characters must be recorded before completing this consultation.', 400, 'DISCUSSION_SUMMARY_REQUIRED');
+        }
+        const now = new Date();
+        const updated = await this.repo.save({
+            ...consultation,
+            status: 'completed',
+            associatedRequirementsVersion: consultation.associatedRequirementsVersion ?? ctx.currentRequirementsVersion,
+            discussionSummary,
+            architectNotes: input?.architectNotes !== undefined
+                ? input.architectNotes.trim() || undefined
+                : consultation.architectNotes,
+            internalNotes: input?.internalNotes !== undefined
+                ? input.internalNotes.trim() || undefined
+                : consultation.internalNotes,
+            capturedPreferences: input?.capturedPreferences !== undefined
+                ? normalizeStringList(input.capturedPreferences)
+                : consultation.capturedPreferences,
+            designExpectations: input?.designExpectations !== undefined
+                ? normalizeStringList(input.designExpectations)
+                : consultation.designExpectations,
+            functionalRequirements: input?.functionalRequirements !== undefined
+                ? normalizeStringList(input.functionalRequirements)
+                : consultation.functionalRequirements,
+            requiresBriefRevision: input?.requiresBriefRevision !== undefined
+                ? Boolean(input.requiresBriefRevision)
+                : consultation.requiresBriefRevision,
+            suggestedRevisionSummary: input?.suggestedRevisionSummary !== undefined
+                ? input.suggestedRevisionSummary.trim() || undefined
+                : consultation.suggestedRevisionSummary,
+            completedAt: now,
+            completedByUserId: architectUserId,
+            lastUpdatedByUserId: architectUserId,
+        });
+        await Promise.all([
+            this.auditPort.record({
+                tenantId: ctx.tenantId,
+                projectId: ctx.projectId,
+                engagementId: ctx.engagementId,
+                action: 'consultation_completed',
+                actorUserId: architectUserId,
+                actorRole: 'architect',
+                notes: `Consultation completed (brief v${updated.associatedRequirementsVersion})`,
+                metadata: {
+                    consultationId: updated.id,
+                    associatedRequirementsVersion: updated.associatedRequirementsVersion,
+                },
+                occurredAt: now,
+            }),
+            this.notificationPort.notify({
+                recipientUserId: ctx.customerUserId,
+                recipientRole: 'client',
+                type: 'CONSULTATION_COMPLETED',
+                title: `Consultation completed: ${ctx.projectName}`,
+                message: `${ctx.architectName} marked "${updated.title}" completed and published the consultation summary.`,
+                metadata: {
+                    consultationId: updated.id,
+                    tenantId: ctx.tenantId,
+                    projectId: ctx.projectId,
+                },
+            }),
+        ]);
+        return updated;
+    }
+    async listConsultationNotifications(userId) {
+        return this.notificationPort.listConsultationNotifications(userId);
     }
 }
