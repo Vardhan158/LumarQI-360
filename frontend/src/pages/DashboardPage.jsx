@@ -18,6 +18,7 @@ import { SupportHub } from '../components/customer/SupportHub';
 import { ProfileView } from '../components/customer/ProfileView';
 import { FeasibilityReviewPanel } from '../components/customer/FeasibilityReviewPanel';
 import { NotificationsPanel } from '../components/customer/NotificationsPanel';
+import { ProjectLifecycleTabs } from '../components/customer/ProjectLifecycleTabs';
 import { Button } from '../components/Button';
 import { InputField } from '../components/InputField';
 import { AREA_UNITS, DIMENSION_UNITS, INTENDED_USES, OWNERSHIP_TYPES, PLOT_SHAPES, PROPERTY_TYPES } from '../config/projectCategories';
@@ -489,6 +490,10 @@ export function DashboardPage() {
     } catch (err) {
       setError(err.message || 'Failed to load project details');
     }
+  };
+
+  const refreshCustomerProjectAndApprovals = async (id) => {
+    await Promise.all([handleSelectProject(id), fetchPendingApprovals()]);
   };
 
   const handleOpenProjectAction = async (projectId, actionTab) => {
@@ -1069,38 +1074,17 @@ export function DashboardPage() {
         {/* 2. My Projects (Complete Construction Lifecycle inside Selected Project) */}
         {activeNav === 'my_projects' && (
           <div className="flex flex-col" style={{ gap: '24px' }}>
-            {/* High-Contrast Stepper Sub-Navigation for Construction Lifecycle */}
-            <div className="lifecycle-stepper flex bg-white rounded-2xl border border-slate-200 p-2.5 shadow-xs overflow-x-auto gap-3 text-xs sm:text-sm" role="tablist" aria-label="Project lifecycle steps">
-              {lifecycleTabs.map((t) => {
-                const isActive = activeLifecycleSubtab === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    className={`flex items-center gap-3 px-5 py-3 min-h-[48px] rounded-xl transition-all whitespace-nowrap cursor-pointer shrink-0 border ${
-                      isActive
-                        ? 'bg-blue-600 text-white font-bold border-blue-600 shadow-md shadow-blue-600/20'
-                        : 'bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-900 font-semibold border-slate-200/80'
-                    }`}
-                    onClick={() => setActiveLifecycleSubtab(t.id)}
-                    role="tab"
-                    aria-selected={isActive}
-                  >
-                    <span className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${
-                      isActive ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-700'
-                    }`}>
-                      {t.step}
-                    </span>
-                    <span className="tracking-tight">{t.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <ProjectLifecycleTabs
+              tabs={lifecycleTabs}
+              activeTab={activeLifecycleSubtab}
+              onSelect={setActiveLifecycleSubtab}
+            />
 
             {activeLifecycleSubtab === 'overview' && (
               <OverviewTab project={activeProject} onNavigateTab={(tab) => setActiveLifecycleSubtab(tab)} onEditProjectDetails={canEditProjectDetails(activeProject) ? handleOpenProjectDetailsEditor : null} onRequestProjectDetailsRevision={activeProject && (activeProject.scopeApproved || activeProject.scopeApprovalStatus === 'approved') ? handleOpenProjectDetailsRevision : null} />
             )}
             {activeLifecycleSubtab === 'requirements' && (
-              <RequirementsTab project={activeProject} onApproveScope={handleApproveScope} onSubmitFeasibility={handleSubmitFeasibility} onRefreshProject={handleSelectProject} onNavigateDocuments={() => { setFocusOwnershipUpload(true); setActiveNav('documents'); }} />
+              <RequirementsTab project={activeProject} onApproveScope={handleApproveScope} onSubmitFeasibility={handleSubmitFeasibility} onRefreshProject={refreshCustomerProjectAndApprovals} onNavigateDocuments={() => { setFocusOwnershipUpload(true); setActiveNav('documents'); }} />
             )}
             {activeLifecycleSubtab === 'bidding' && (
               <BiddingTab
@@ -1182,7 +1166,7 @@ export function DashboardPage() {
         )}
 
         {/* 6. Documents */}
-        {activeNav === 'documents' && <VaultAuditTab projects={projects} activeProject={activeProject} onSelectProject={handleSelectProject} onRefreshProject={handleSelectProject} focusOwnershipUpload={focusOwnershipUpload} />}
+        {activeNav === 'documents' && <VaultAuditTab projects={projects} activeProject={activeProject} onSelectProject={handleSelectProject} onRefreshProject={refreshCustomerProjectAndApprovals} focusOwnershipUpload={focusOwnershipUpload} />}
 
         {/* 7. Notifications */}
         {activeNav === 'notifications' && <NotificationsPanel />}

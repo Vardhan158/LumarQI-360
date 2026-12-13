@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '../Button';
 import { customerService } from '../../services/customerService';
 import { OWNERSHIP_TYPES_REQUIRING_COOWNERS } from '../../config/projectCategories';
@@ -25,6 +25,8 @@ export function CoOwnerAuthorizationPanel({ project, onRefreshProject }) {
   const [documentConfig, setDocumentConfig] = useState(null);
   const [configLoading, setConfigLoading] = useState(true);
   const [configError, setConfigError] = useState('');
+  const uploadRequestIds = useRef(new Map());
+  const uploadLocks = useRef(new Set());
 
   const coOwners = Array.isArray(project?.coOwners) ? project.coOwners : [];
   const documents = Array.isArray(project?.ownershipDocuments) ? project.ownershipDocuments : [];
@@ -88,23 +90,30 @@ export function CoOwnerAuthorizationPanel({ project, onRefreshProject }) {
   };
 
   const uploadEvidence = async (ownerId, replaceDocumentId = '') => {
+    if (uploadLocks.current.has(ownerId)) return;
     const files = uploadFiles[ownerId] || [];
     if (!files.length) { setError('Select at least one consent or authorization file.'); return; }
+    uploadLocks.current.add(ownerId);
     setUploadingId(ownerId);
     setError('');
     try {
+      const idempotencyKey = uploadRequestIds.current.get(ownerId) || globalThis.crypto.randomUUID();
+      uploadRequestIds.current.set(ownerId, idempotencyKey);
       await customerService.uploadOwnershipDocuments(project._id, {
         files,
         documentType: documentConfig?.coOwnerAuthorizationDocumentType || 'Co-owner Consent/Authorization',
         coOwnerId: ownerId,
         replaceDocumentId,
+        idempotencyKey,
       });
+      uploadRequestIds.current.delete(ownerId);
       setUploadFiles((current) => ({ ...current, [ownerId]: [] }));
       setReplaceIds((current) => ({ ...current, [ownerId]: '' }));
       await onRefreshProject?.(project._id);
     } catch (err) {
       setError(err.message || 'Could not submit co-owner authorization evidence.');
     } finally {
+      uploadLocks.current.delete(ownerId);
       setUploadingId('');
     }
   };
@@ -159,13 +168,13 @@ export function CoOwnerAuthorizationPanel({ project, onRefreshProject }) {
             <div className="space-y-2">
               {ownerDocs.length ? ownerDocs.map((doc) => <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 rounded bg-slate-50 p-2 text-xs">
                 <span>{doc.filename} · v{doc.version} · {doc.verificationStatus}{doc.reviewerRemarks ? ` · ${doc.reviewerRemarks}` : ''}</span>
-                <div className="flex gap-2"><Button size="small" variant="outline" onClick={() => openDocument(doc.id, true)}>View</Button><Button size="small" variant="outline" onClick={() => openDocument(doc.id)}>Download</Button>{canManage && doc.verificationStatus !== 'Superseded' && <Button size="small" variant="outline" onClick={() => setReplaceIds((current) => ({ ...current, [owner.id]: doc.id }))}>Replace / Resubmit</Button>}</div>
+                <div className="flex gap-2"><Button size="small" variant="outline" onClick={() => openDocument(doc.id, true)}>View</Button><Button size="small" variant="outline" onClick={() => openDocument(doc.id)}>Download</Button>{canManage && doc.verificationStatus !== 'Superseded' && <Button size="small" variant="outline" onClick={() => { uploadRequestIds.current.set(owner.id, globalThis.crypto.randomUUID()); setReplaceIds((current) => ({ ...current, [owner.id]: doc.id })); }}>Replace / Resubmit</Button>}</div>
               </div>) : <p className="text-xs text-slate-500">No consent or authorization document submitted.</p>}
             </div>
             {canManage && <div className="flex flex-wrap items-center gap-2">
-              <input aria-label={`Authorization file for ${owner.fullName}`} type="file" multiple={!replaceId} accept=".pdf,.jpg,.jpeg,.png" onChange={(event) => setUploadFiles((current) => ({ ...current, [owner.id]: Array.from(event.target.files || []) }))} className="max-w-full text-xs" />
+              <input aria-label={`Authorization file for ${owner.fullName}`} type="file" multiple={!replaceId} accept=".pdf,.jpg,.jpeg,.png" onChange={(event) => { uploadRequestIds.current.set(owner.id, globalThis.crypto.randomUUID()); setUploadFiles((current) => ({ ...current, [owner.id]: Array.from(event.target.files || []) })); }} className="max-w-full text-xs" />
               <Button size="small" loading={uploadingId === owner.id} disabled={configLoading || !documentConfig} onClick={() => uploadEvidence(owner.id, replaceId)}>{replaceId ? 'Replace / Resubmit Evidence' : 'Submit Authorization Evidence'}</Button>
-              {replaceId && <Button size="small" variant="outline" onClick={() => setReplaceIds((current) => ({ ...current, [owner.id]: '' }))}>Cancel</Button>}
+              {replaceId && <Button size="small" variant="outline" onClick={() => { uploadRequestIds.current.set(owner.id, globalThis.crypto.randomUUID()); setReplaceIds((current) => ({ ...current, [owner.id]: '' })); }}>Cancel</Button>}
             </div>}
           </div>
         );

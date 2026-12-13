@@ -39,6 +39,14 @@ export function VaultAuditTab({ projects = [], activeProject, onSelectProject, o
   const [reviewRemarks, setReviewRemarks] = useState({});
   const [reviewErrors, setReviewErrors] = useState({});
   const [reviewingId, setReviewingId] = useState(null);
+  const refreshAuditTrail = useCallback(async () => {
+    try {
+      const response = await customerService.getAuditTrail();
+      setAuditLogs(Array.isArray(response.data) ? response.data : []);
+    } catch (err) {
+      setVaultError(err.message || 'Could not refresh the activity audit trail.');
+    }
+  }, []);
   const ownershipUploadRef = useCallback((node) => {
     if (node && focusOwnershipUpload) node.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [focusOwnershipUpload, activeProject?._id]);
@@ -132,7 +140,7 @@ export function VaultAuditTab({ projects = [], activeProject, onSelectProject, o
     setReviewErrors((current) => ({ ...current, [item.document.id]: '' }));
     try {
       await customerService.reviewOwnershipDocument(item.projectId, item.document.id, decision, remarks);
-      await loadReviewerQueue();
+      await Promise.all([loadReviewerQueue(), refreshAuditTrail()]);
     } catch (err) {
       setReviewErrors((current) => ({ ...current, [item.document.id]: err.message || 'Review could not be saved.' }));
     } finally {
@@ -170,7 +178,7 @@ export function VaultAuditTab({ projects = [], activeProject, onSelectProject, o
             {projects.length > 1 && <InputField label="Project" type="select" options={projects.map((project) => ({ value: project._id, label: project.name }))} value={activeProject?._id || ''} onChange={(event) => onSelectProject?.(event.target.value)} />}
             {!activeProject ? <p className="text-sm text-slate-500">Select or create a project to submit ownership evidence.</p> : <>
               <p className="text-sm">Verification status: <span className={`rounded px-2 py-1 text-xs font-semibold ${statusClasses(activeProject.ownershipVerificationStatus || 'Not Submitted')}`}>{activeProject.ownershipVerificationStatus || 'Not Submitted'}</span></p>
-              <OwnershipEvidenceUploadForm project={activeProject} onRefreshProject={async (projectId) => { await Promise.all([loadCustomerDocuments(), onRefreshProject?.(projectId)]); }} focusRef={ownershipUploadRef} replaceDocument={replaceDocument} onCancelReplace={() => setReplaceDocument(null)} />
+              <OwnershipEvidenceUploadForm project={activeProject} onRefreshProject={async (projectId) => { await Promise.all([loadCustomerDocuments(), onRefreshProject?.(projectId), refreshAuditTrail()]); }} focusRef={ownershipUploadRef} replaceDocument={replaceDocument} onCancelReplace={() => setReplaceDocument(null)} />
               {activeProject.scopeApproved && <p className="text-xs text-amber-700">Ownership evidence updates are locked after scope approval.</p>}
             </>}
             {documentError && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{documentError}<Button size="small" variant="outline" className="ml-3" onClick={loadCustomerDocuments}>Retry</Button></div>}
@@ -189,7 +197,7 @@ export function VaultAuditTab({ projects = [], activeProject, onSelectProject, o
       </Card>
 
       <Card title="Immutable Activity Audit Trail">
-        {auditLogs.length === 0 ? <p className="text-sm text-slate-500">No saved activity records.</p> : <div className="space-y-4 relative pl-4 border-l-2 border-slate-200">{auditLogs.map((log) => <div key={log.id} className="relative space-y-1"><div className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 bg-blue-600 rounded-full" /><div className="flex justify-between gap-3 text-xs font-bold text-slate-900"><span>{log.action}</span><span className="text-slate-400 font-normal">{new Date(log.timestamp).toLocaleString()}</span></div><p className="text-xs text-slate-600">{log.description}</p><span className="text-[10px] text-slate-500">{log.projectName} · {log.actorId || 'Actor unavailable'}</span></div>)}</div>}
+        {auditLogs.length === 0 ? <p className="text-sm text-slate-500">No saved activity records.</p> : <div className="space-y-4 relative pl-4 border-l-2 border-slate-200">{auditLogs.map((log) => <div key={log.id} className="relative space-y-1"><div className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 bg-blue-600 rounded-full" /><div className="flex justify-between gap-3 text-xs font-bold text-slate-900"><span>{log.action}</span><span className="text-slate-400 font-normal">{new Date(log.timestamp).toLocaleString()}</span></div><p className="text-xs text-slate-600">{log.description}</p>{log.documentId && <p className="break-all text-[10px] text-slate-500">Project ID: {log.projectId} · Document ID: {log.documentId} · {log.documentType} · {log.filename} · v{log.version} · {log.verificationStatus}</p>}<span className="text-[10px] text-slate-500">{log.projectName} · {log.actorId || 'Actor unavailable'}</span></div>)}</div>}
       </Card>
 
       <Card title="System Notifications & Action Alerts">

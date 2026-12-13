@@ -5,13 +5,92 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
   if (!project) return null;
 
   const paymentMilestones = Array.isArray(project.paymentMilestones) ? project.paymentMilestones.filter(Boolean) : null;
-  const pendingMilestonePayments = paymentMilestones?.filter((milestone) => milestone.status === 'pending') || [];
-
-  const pendingPayments = !paymentMilestones || pendingMilestonePayments.some((milestone) => milestone.amount === null || milestone.amount === undefined || !Number.isFinite(Number(milestone.amount)))
-    ? null
-    : pendingMilestonePayments.reduce((acc, milestone) => acc + Number(milestone.amount), 0);
+  const outstandingPaymentCount = paymentMilestones?.filter((milestone) => ['pending', 'partially_paid', 'overdue'].includes(String(milestone.status || '').toLowerCase())).length ?? null;
+  const unknownPaymentStatusCount = paymentMilestones?.filter((milestone) => !['pending', 'partially_paid', 'overdue', 'paid', 'cancelled', 'void'].includes(String(milestone.status || '').toLowerCase())).length ?? 0;
   const architects = Array.isArray(project.architects) ? project.architects.filter(Boolean) : [];
   const contractors = Array.isArray(project.contractors) ? project.contractors.filter(Boolean) : [];
+  const permits = Array.isArray(project.permits) ? project.permits.filter(Boolean) : null;
+  const dailyLogs = Array.isArray(project.dailyLogs) ? project.dailyLogs.filter(Boolean) : null;
+
+  const submittedProposalCount = [...architects, ...contractors].filter((proposal) =>
+    ['submitted', 'shortlisted', 'accepted', 'selected'].includes(String(proposal.status || '').toLowerCase())
+  ).length;
+  const scopeApproval = String(project.scopeApprovalStatus || '').toLowerCase();
+  const submission = String(project.submissionStatus || '').toLowerCase();
+  const scopeShortcutStatus = project.scopeApproved || scopeApproval === 'approved'
+    ? { label: 'Approved', tone: 'green' }
+    : submission === 'changes_requested' || scopeApproval === 'changes_requested'
+      ? { label: 'Changes Requested', tone: 'amber' }
+      : ['submitted', 'under_review'].includes(submission) || project.feasibilityStatus === 'pending_review'
+        ? { label: 'Under Review', tone: 'blue' }
+        : submission === 'draft' || project.status === 'draft'
+          ? { label: 'Draft', tone: 'slate' }
+          : { label: 'Pending', tone: 'amber' };
+  const bidsShortcutStatus = project.selectedContractorId
+    ? { label: 'Contractor Selected', tone: 'green' }
+    : project.selectedArchitectId
+      ? { label: 'Architect Selected', tone: 'green' }
+      : submittedProposalCount > 0
+        ? { label: `${submittedProposalCount} Proposal${submittedProposalCount === 1 ? '' : 's'}`, tone: 'blue' }
+        : !project.scopeApproved
+          ? { label: 'Awaiting Scope Approval', tone: 'slate' }
+          : { label: 'No Proposals Yet', tone: 'slate' };
+  const contractApproval = String(project.contractApprovalStatus || '').toLowerCase();
+  const contractShortcutStatus = project.contractSigned
+    ? { label: 'Contract Signed', tone: 'green' }
+    : project.selectedContractorId && contractApproval === 'pending'
+      ? { label: 'Awaiting Signature', tone: 'amber' }
+      : project.selectedContractorId && contractApproval
+        ? { label: contractApproval.replaceAll('_', ' '), tone: 'blue' }
+        : project.selectedContractorId
+          ? { label: 'Signature Status Unavailable', tone: 'slate' }
+          : { label: 'Not Started', tone: 'slate' };
+  const approvedPermitCount = permits?.filter((permit) => String(permit.status || '').toLowerCase() === 'approved').length ?? null;
+  const pendingPermitCount = permits?.filter((permit) => ['submitted', 'in_review'].includes(String(permit.status || '').toLowerCase())).length ?? null;
+  const heldPermitCount = permits?.filter((permit) => String(permit.status || '').toLowerCase() === 'stop_work').length ?? null;
+  const permitShortcutStatus = permits === null
+    ? 'Permit records unavailable'
+    : permits.length === 0
+      ? 'No permits submitted'
+      : `${approvedPermitCount} Approved · ${pendingPermitCount} In Review`;
+  const unclassifiedPermitCount = permits?.filter((permit) => !['approved', 'submitted', 'in_review', 'stop_work'].includes(String(permit.status || '').toLowerCase())).length ?? 0;
+  const permitDisplayStatus = permits && unclassifiedPermitCount > 0
+    ? `${permits.length} Permit Record${permits.length === 1 ? '' : 's'}`
+    : heldPermitCount > 0
+      ? `${permitShortcutStatus} · ${heldPermitCount} On Hold`
+      : permitShortcutStatus;
+  const permitShortcutTone = approvedPermitCount > 0
+    ? 'green'
+    : pendingPermitCount > 0
+      ? 'amber'
+      : 'slate';
+  const dailyLogShortcutStatus = dailyLogs === null
+    ? 'Log records unavailable'
+    : dailyLogs.length === 0
+      ? 'No site logs yet'
+      : `${dailyLogs.length} Daily Log${dailyLogs.length === 1 ? '' : 's'}`;
+  const paymentShortcutStatus = paymentMilestones === null
+    ? 'Payment records unavailable'
+    : paymentMilestones.length === 0
+      ? 'No payment milestones yet'
+      : unknownPaymentStatusCount > 0
+        ? 'Payment status unavailable'
+        : outstandingPaymentCount > 0
+          ? `${outstandingPaymentCount} Outstanding Payment${outstandingPaymentCount === 1 ? '' : 's'}`
+          : 'No Outstanding Payments';
+  const paymentShortcutTone = outstandingPaymentCount > 0 ? 'amber' : 'slate';
+
+  const shortcutToneClass = {
+    green: 'bg-emerald-100 text-emerald-800',
+    blue: 'bg-blue-100 text-blue-800',
+    amber: 'bg-amber-100 text-amber-800',
+    slate: 'bg-slate-100 text-slate-700',
+  };
+  const shortcutBadge = (status) => (
+    <span className={`inline-block text-[10px] px-2.5 py-1 rounded-md font-bold uppercase tracking-wider ${shortcutToneClass[status.tone]}`}>
+      {status.label}
+    </span>
+  );
 
   const overallProgress = getProjectMilestoneProgress(project);
   const formatCurrency = (amount, currency) => {
@@ -245,9 +324,7 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
               <p className="text-xs text-slate-500 mt-1 mb-4">Review site survey title evidence and approve brief {project.scopeVersion}.</p>
             </div>
             <div className="pt-3 border-t border-slate-200/60 flex items-center justify-between">
-              <span className={`inline-block text-[10px] px-2.5 py-1 rounded-md font-bold uppercase tracking-wider ${project.scopeApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
-                {project.scopeApproved ? 'Approved' : 'Action Required'}
-              </span>
+              {shortcutBadge(scopeShortcutStatus)}
               <span className="text-xs font-bold text-blue-600 group-hover:translate-x-1 transition-transform flex items-center gap-1">
                 Open <ArrowRight size={12} className="shrink-0" />
               </span>
@@ -270,9 +347,7 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
               <p className="text-xs text-slate-500 mt-1 mb-4">Compare proposals, insurance & rates for master engagement.</p>
             </div>
             <div className="pt-3 border-t border-slate-200/60 flex items-center justify-between">
-              <span className="inline-block text-[10px] px-2.5 py-1 rounded-md font-bold uppercase tracking-wider bg-blue-100 text-blue-800">
-                {project.selectedContractorId ? 'Contractor Assigned' : 'Bids Available'}
-              </span>
+              {shortcutBadge(bidsShortcutStatus)}
               <span className="text-xs font-bold text-blue-600 group-hover:translate-x-1 transition-transform flex items-center gap-1">
                 Open <ArrowRight size={12} className="shrink-0" />
               </span>
@@ -295,9 +370,7 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
               <p className="text-xs text-slate-500 mt-1 mb-4">Review drawings, RFIs, BOQ cost breakdown and execute contract.</p>
             </div>
             <div className="pt-3 border-t border-slate-200/60 flex items-center justify-between">
-              <span className={`inline-block text-[10px] px-2.5 py-1 rounded-md font-bold uppercase tracking-wider ${project.contractSigned ? 'bg-emerald-100 text-emerald-800' : 'bg-purple-100 text-purple-800'}`}>
-                {project.contractSigned ? 'Contract Signed' : 'Sign Pending'}
-              </span>
+              {shortcutBadge(contractShortcutStatus)}
               <span className="text-xs font-bold text-blue-600 group-hover:translate-x-1 transition-transform flex items-center gap-1">
                 Open <ArrowRight size={12} className="shrink-0" />
               </span>
@@ -320,8 +393,8 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
               <p className="text-xs text-slate-500 mt-1 mb-4">Track municipal building approvals & approve material orders.</p>
             </div>
             <div className="pt-3 border-t border-slate-200/60 flex items-center justify-between">
-              <span className="inline-block text-[10px] px-2.5 py-1 rounded-md font-bold uppercase tracking-wider bg-teal-100 text-teal-800">
-                {(Array.isArray(project.permits) ? project.permits.filter((permit) => permit?.status === 'approved').length : 'Unavailable')} Permits Approved
+              <span className={`inline-block text-[10px] px-2.5 py-1 rounded-md font-bold uppercase tracking-wider ${shortcutToneClass[permitShortcutTone]}`}>
+                {permitDisplayStatus}
               </span>
               <span className="text-xs font-bold text-blue-600 group-hover:translate-x-1 transition-transform flex items-center gap-1">
                 Open <ArrowRight size={12} className="shrink-0" />
@@ -345,8 +418,8 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
               <p className="text-xs text-slate-500 mt-1 mb-4">Inspect daily site reports, milestone progression & Non-Conformance certs.</p>
             </div>
             <div className="pt-3 border-t border-slate-200/60 flex items-center justify-between">
-              <span className="inline-block text-[10px] px-2.5 py-1 rounded-md font-bold uppercase tracking-wider bg-indigo-100 text-indigo-800">
-                {project.dailyLogs?.length || 0} Daily Logs
+              <span className="inline-block text-[10px] px-2.5 py-1 rounded-md font-bold uppercase tracking-wider bg-slate-100 text-slate-700">
+                {dailyLogShortcutStatus}
               </span>
               <span className="text-xs font-bold text-blue-600 group-hover:translate-x-1 transition-transform flex items-center gap-1">
                 Open <ArrowRight size={12} className="shrink-0" />
@@ -370,8 +443,8 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
               <p className="text-xs text-slate-500 mt-1 mb-4">Reconcile financial billing events and execute payments.</p>
             </div>
             <div className="pt-3 border-t border-slate-200/60 flex items-center justify-between">
-              <span className="inline-block text-[10px] px-2.5 py-1 rounded-md font-bold uppercase tracking-wider bg-amber-100 text-amber-800">
-                {pendingPayments == null ? 'Pending amount unavailable' : `${formatCurrency(pendingPayments, project.currency)} Pending`}
+              <span className={`inline-block text-[10px] px-2.5 py-1 rounded-md font-bold uppercase tracking-wider ${shortcutToneClass[paymentShortcutTone]}`}>
+                {paymentShortcutStatus}
               </span>
               <span className="text-xs font-bold text-blue-600 group-hover:translate-x-1 transition-transform flex items-center gap-1">
                 Open <ArrowRight size={12} className="shrink-0" />

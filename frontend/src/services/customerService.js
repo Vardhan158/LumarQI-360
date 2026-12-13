@@ -47,7 +47,7 @@ export const customerService = {
   async getProjectConfig() { return request('/project-config'); },
   async getOwnershipDocumentConfig() { return request('/ownership-document-config'); },
   async getOwnershipDocuments(projectId) { return request(`/projects/${projectId}/ownership-documents`); },
-  async getOwnershipReviewQueue() { return request('/ownership-documents/review-queue'); },
+  async getOwnershipReviewQueue() { return request('/ownership-reviews'); },
   async getNotifications() { return request('/notifications'); },
 
   async getProjects() {
@@ -135,7 +135,7 @@ export const customerService = {
     return request(`/projects/${projectId}/feasibility-conditions/${conditionId}/review`, { method: 'POST', body: JSON.stringify({ decision, remarks }) });
   },
 
-  async uploadOwnershipDocuments(projectId, { files, documentType, coOwnerId, replaceDocumentId }) {
+  async uploadOwnershipDocuments(projectId, { files, documentType, coOwnerId, replaceDocumentId, idempotencyKey }) {
     const formData = new FormData();
     files.forEach((file) => formData.append('files', file));
     if (documentType) formData.append('documentType', documentType);
@@ -150,6 +150,7 @@ export const customerService = {
       headers: {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
+        ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
       },
       body: formData,
     });

@@ -36,6 +36,11 @@ describe('ownership evidence file validation', () => {
     expect(response.status).toBe(401);
   });
 
+  it('exposes the ownership review queue only through the authenticated reviewer endpoint', async () => {
+    const response = await request(app).get('/api/v1/customer/ownership-reviews');
+    expect(response.status).toBe(401);
+  });
+
   it('preserves binary file bytes and multipart fields during parsing', () => {
     const boundary = 'ownership-boundary-123';
     const body = Buffer.concat([

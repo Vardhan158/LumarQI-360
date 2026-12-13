@@ -175,7 +175,7 @@ customerRouter.get('/ownership-reviews', authenticate, requireRole('admin'), asy
       .map((document: Record<string, unknown>) => ({
         projectId: project._id.toString(), projectName: project.name, customerId: project.ownerId,
         ...(document.coOwnerId ? { coOwnerId: document.coOwnerId, coOwnerName: (project.coOwners || []).find((owner: Record<string, unknown>) => owner.id === document.coOwnerId)?.fullName || 'Co-owner' } : {}),
-        document: Object.fromEntries(Object.entries(document).filter(([key]) => key !== 'storageRef')),
+        document: Object.fromEntries(Object.entries(document).filter(([key]) => !['storageRef', 'uploadRequestId', 'uploadPayloadHash'].includes(key))),
       })));
     res.json({ status: 'success', data: queue });
   } catch (err: unknown) {
@@ -243,8 +243,11 @@ customerRouter.patch('/projects/:projectId/ownership-documents/:documentId/revie
     }
     project.activityLog ||= [];
     project.activityLog.push({
-      id: randomUUID(), projectId: project._id.toString(), action: `${document.coOwnerId ? 'Co-owner authorization' : 'Ownership evidence'} ${decision.toLowerCase()}`,
-      description: `${document.coOwnerId ? `Co-owner ${(project.coOwners || []).find((entry: Record<string, unknown>) => entry.id === document.coOwnerId)?.fullName || document.coOwnerId} ` : ''}evidence ${String(document.filename)} was marked ${decision}${remarks ? `: ${remarks}` : ''}.`,
+      id: randomUUID(), projectId: project._id.toString(), documentId: String(document.id),
+      documentType: String(document.documentType), filename: String(document.filename), version: Number(document.version),
+      verificationStatus: decision,
+      action: `${document.coOwnerId ? 'Co-owner authorization' : 'Ownership evidence'} ${decision.toLowerCase()}`,
+      description: `${document.coOwnerId ? `Co-owner ${(project.coOwners || []).find((entry: Record<string, unknown>) => entry.id === document.coOwnerId)?.fullName || document.coOwnerId} ` : ''}Document ${String(document.id)} — ${String(document.documentType)}: ${String(document.filename)}, version ${String(document.version)}, status ${decision}${remarks ? `: ${remarks}` : ''}.`,
       previousValue: previousStatus, updatedValue: document.coOwnerId ? (project.coOwners || []).find((entry: Record<string, unknown>) => entry.id === document.coOwnerId)?.authorizationStatus : project.ownershipVerificationStatus,
       actorId: res.locals.subject, timestamp,
     });
@@ -708,12 +711,15 @@ function coOwnerEditingBlocker(project: ICustomerProject): string | null {
 
 function toCustomerProjectResponse(project: ICustomerProject): Record<string, unknown> {
   const data = project.toObject() as Record<string, unknown>;
+  data.progressionBlockers = progressionBlockers(project);
   delete data.idempotencyKey;
   delete data.idempotencyPayloadHash;
   if (Array.isArray(data.ownershipDocuments)) {
     data.ownershipDocuments = data.ownershipDocuments.map((document) => {
       const safeDocument = { ...(document as Record<string, unknown>) };
       delete safeDocument.storageRef;
+      delete safeDocument.uploadRequestId;
+      delete safeDocument.uploadPayloadHash;
       return safeDocument;
     });
   }
@@ -1902,6 +1908,8 @@ customerRouter.get('/projects/:projectId/ownership-documents', async (req: Reque
     const documents = (project.ownershipDocuments || []).map((document: Record<string, unknown>) => {
       const safeDocument = { ...document };
       delete safeDocument.storageRef;
+      delete safeDocument.uploadRequestId;
+      delete safeDocument.uploadPayloadHash;
       return safeDocument;
     });
     res.json({ status: 'success', data: documents });
@@ -1923,6 +1931,8 @@ const ownershipUploadBodyParser: express.RequestHandler = (req, res, next) => {
 };
 customerRouter.post('/projects/:projectId/ownership-documents', ownershipUploadBodyParser, async (req: Request, res: Response): Promise<void> => {
   const storedRefs: string[] = [];
+  const uploadRequestId = req.get('Idempotency-Key')?.trim();
+  let uploadPayloadHash = '';
   try {
     const project = await CustomerProject.findOne({ _id: req.params.projectId, ownerId: res.locals.subject });
     if (!project) {
@@ -1945,6 +1955,10 @@ customerRouter.post('/projects/:projectId/ownership-documents', ownershipUploadB
     }
     const replaceDocumentId = fields.replaceDocumentId?.trim();
     const coOwnerId = fields.coOwnerId?.trim();
+    if (!uploadRequestId || !/^[a-zA-Z0-9._:-]{16,128}$/.test(uploadRequestId)) {
+      res.status(400).json({ error: 'A valid Idempotency-Key header is required' });
+      return;
+    }
     const coOwner = coOwnerId ? (project.coOwners || []).find((owner: Record<string, unknown>) => owner.id === coOwnerId) as Record<string, unknown> | undefined : undefined;
     if (coOwnerId && !coOwner) {
       res.status(404).json({ error: 'Co-owner was not found for this project' });
@@ -1966,10 +1980,6 @@ customerRouter.post('/projects/:projectId/ownership-documents', ownershipUploadB
     const replaceTarget = replaceDocumentId
       ? oldDocuments.find((document: Record<string, unknown>) => document.id === replaceDocumentId && document.verificationStatus !== 'Superseded' && document.coOwnerId === coOwnerId) as Record<string, unknown> | undefined
       : undefined;
-    if (replaceDocumentId && (!replaceTarget || replaceTarget.documentType !== documentType)) {
-      res.status(404).json({ error: 'The document to replace was not found for this project' });
-      return;
-    }
     for (const file of files) {
       const fileError = validateOwnershipFile(file, config.OWNERSHIP_MAX_FILE_SIZE_BYTES);
       if (fileError) {
@@ -1980,6 +1990,30 @@ customerRouter.post('/projects/:projectId/ownership-documents', ownershipUploadB
     const safeFilenames = files.map((file) => file.filename.replaceAll('\\', '/').split('/').pop()?.replace(/^\.+/, '').trim() || '');
     if (safeFilenames.some((filename) => !filename)) {
       res.status(400).json({ error: 'An uploaded filename is invalid' });
+      return;
+    }
+
+    uploadPayloadHash = createHash('sha256').update(JSON.stringify({
+      documentType,
+      replaceDocumentId: replaceDocumentId || null,
+      coOwnerId: coOwnerId || null,
+      files: files.map((file, index) => ({
+        filename: safeFilenames[index],
+        mimeType: file.mimeType,
+        contentHash: createHash('sha256').update(file.bytes).digest('hex'),
+      })),
+    })).digest('hex');
+    const previousUpload = oldDocuments.filter((document: Record<string, unknown>) => document.uploadRequestId === uploadRequestId);
+    if (previousUpload.length) {
+      if (previousUpload.length !== files.length || previousUpload.some((document: Record<string, unknown>) => document.uploadPayloadHash !== uploadPayloadHash)) {
+        res.status(409).json({ error: 'This idempotency key was already used with different ownership evidence.' });
+        return;
+      }
+      res.status(200).json({ status: 'success', data: toCustomerProjectResponse(project) });
+      return;
+    }
+    if (replaceDocumentId && (!replaceTarget || replaceTarget.documentType !== documentType)) {
+      res.status(404).json({ error: 'The document to replace was not found for this project' });
       return;
     }
 
@@ -1998,6 +2032,7 @@ customerRouter.post('/projects/:projectId/ownership-documents', ownershipUploadB
         id: documentId, groupId, projectId: project._id.toString(), customerId: project.ownerId, ...(coOwnerId ? { coOwnerId } : {}),
         documentType, filename: safeFilename, extension: `.${safeFilename.split('.').pop()?.toLowerCase()}`,
         mimeType: file.mimeType, sizeBytes: file.bytes.length, storageRef, version,
+        uploadRequestId, uploadPayloadHash,
         uploadedAt, uploadedBy: res.locals.subject, verificationStatus: 'Pending Verification',
         reviewerRemarks: '', verificationHistory: [],
       });
@@ -2020,16 +2055,13 @@ customerRouter.post('/projects/:projectId/ownership-documents', ownershipUploadB
     project.markModified('ownershipDocuments');
     project.activityLog ||= [];
     for (const document of newDocuments) {
-      const documentSubject = coOwner ? 'Co-owner authorization document' : 'Ownership document';
-      const documentAction = replacingRejected ? `${documentSubject} replaced for resubmission` : replaceTarget ? `${documentSubject} replaced` : `${documentSubject} uploaded`;
+      const documentSubject = coOwner ? 'Co-owner authorization' : 'Ownership evidence';
       project.activityLog.push({
-        id: randomUUID(), projectId: project._id.toString(), action: documentAction,
-        description: `${coOwner ? `${String(coOwner.fullName)}: ` : ''}${document.documentType}: ${document.filename} (version ${document.version}) was stored.`,
-        actorId: res.locals.subject, timestamp: uploadedAt,
-      });
-      project.activityLog.push({
-        id: randomUUID(), projectId: project._id.toString(), action: replacingRejected ? `${coOwner ? 'Co-owner authorization' : 'Ownership evidence'} resubmitted` : `${coOwner ? 'Co-owner authorization' : 'Ownership evidence'} submitted`,
-        description: `${coOwner ? `${String(coOwner.fullName)}: ` : ''}${document.documentType}: ${document.filename} (version ${document.version}) is pending verification.`,
+        id: randomUUID(), projectId: project._id.toString(), documentId: String(document.id),
+        documentType: String(document.documentType), filename: String(document.filename), version: Number(document.version),
+        verificationStatus: 'Pending Verification',
+        action: replacingRejected ? `${documentSubject} resubmitted` : replaceTarget ? `${documentSubject} replaced` : `${documentSubject} uploaded`,
+        description: `${coOwner ? `${String(coOwner.fullName)}: ` : ''}Document ${String(document.id)} — ${String(document.documentType)}: ${String(document.filename)}, version ${String(document.version)}, status Pending Verification.`,
         actorId: res.locals.subject, timestamp: uploadedAt,
       });
     }
@@ -2037,6 +2069,26 @@ customerRouter.post('/projects/:projectId/ownership-documents', ownershipUploadB
     await project.save();
     res.status(201).json({ status: 'success', data: toCustomerProjectResponse(project) });
   } catch (err: unknown) {
+    if (uploadRequestId && uploadPayloadHash) {
+      try {
+        const committedProject = await CustomerProject.findOne({ _id: req.params.projectId, ownerId: res.locals.subject });
+        const committedUpload = (committedProject?.ownershipDocuments || []).filter((document: Record<string, unknown>) => document.uploadRequestId === uploadRequestId);
+        if (committedUpload.length) {
+          const samePayload = committedUpload.length === committedUpload.filter((document: Record<string, unknown>) => document.uploadPayloadHash === uploadPayloadHash).length;
+          if (!samePayload) {
+            await Promise.allSettled(storedRefs.map((storageRef) => deleteOwnershipFile(storageRef)));
+            res.status(409).json({ error: 'This idempotency key was already used with different ownership evidence.' });
+            return;
+          }
+          const committedRefs = new Set(committedUpload.map((document: Record<string, unknown>) => document.storageRef));
+          await Promise.allSettled(storedRefs.filter((storageRef) => !committedRefs.has(storageRef)).map((storageRef) => deleteOwnershipFile(storageRef)));
+          res.status(200).json({ status: 'success', data: toCustomerProjectResponse(committedProject) });
+          return;
+        }
+      } catch {
+        // Preserve the original failure response if the idempotency recovery read fails.
+      }
+    }
     await Promise.allSettled(storedRefs.map((storageRef) => deleteOwnershipFile(storageRef)));
     res.status(500).json({ error: err instanceof Error ? err.message : 'Ownership document upload failed' });
   }
@@ -2128,6 +2180,11 @@ customerRouter.get('/audit-trail', async (_req: Request, res: Response): Promise
         persistedActivities.set(key, {
         id: activity.id,
         projectId: activity.projectId || project._id.toString(),
+        ...(activity.documentId ? { documentId: activity.documentId } : {}),
+        ...(activity.documentType ? { documentType: activity.documentType } : {}),
+        ...(activity.filename ? { filename: activity.filename } : {}),
+        ...(activity.version !== undefined ? { version: activity.version } : {}),
+        ...(activity.verificationStatus ? { verificationStatus: activity.verificationStatus } : {}),
         ...(activity.milestoneId ? { milestoneId: activity.milestoneId } : {}),
         projectName: project.name,
         action: activity.action,

@@ -63,32 +63,135 @@
     text-decoration: underline;
   }
 }
-/* Keep lifecycle navigation touch-friendly while making overflow discoverable. */
+.lifecycle-navigation {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
+}
+
 .lifecycle-stepper {
-  scrollbar-width: thin;
-  scrollbar-color: #94a3b8 #f1f5f9;
+  display: flex;
+  min-width: 0;
+  gap: 10px;
+  overflow-x: auto;
   overscroll-behavior-inline: contain;
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .lifecycle-stepper::-webkit-scrollbar {
-  height: 8px;
+  display: none;
+  width: 0;
+  height: 0;
 }
 
-.lifecycle-stepper::-webkit-scrollbar-track {
+.lifecycle-tab {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: .875rem;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.lifecycle-tab:hover {
   background: #f1f5f9;
-  border-radius: 9999px;
+  color: #0f172a;
 }
 
-.lifecycle-stepper::-webkit-scrollbar-thumb {
-  background: #94a3b8;
-  border: 2px solid #f1f5f9;
-  border-radius: 9999px;
+.lifecycle-tab.active {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+  box-shadow: 0 4px 10px rgb(37 99 235 / 18%);
 }
 
-.lifecycle-stepper::-webkit-scrollbar-thumb:hover {
-  background: #64748b;
+.lifecycle-tab-step {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: .75rem;
+  font-weight: 750;
+}
+
+.lifecycle-tab-step.active {
+  background: rgb(255 255 255 / 20%);
+  color: #fff;
+}
+
+.lifecycle-scroll-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #fff;
+  color: #334155;
+  cursor: pointer;
+}
+
+.lifecycle-scroll-control:hover:not(:disabled) {
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.lifecycle-scroll-control:disabled {
+  color: #cbd5e1;
+  cursor: default;
+}
+
+@media (max-width: 640px) {
+  .lifecycle-navigation {
+    grid-template-columns: 34px minmax(0, 1fr) 34px;
+    gap: 5px;
+    padding: 6px;
+    border-radius: 13px;
+  }
+
+  .lifecycle-scroll-control {
+    width: 34px;
+    height: 38px;
+  }
+
+  .lifecycle-stepper {
+    gap: 7px;
+  }
+
+  .lifecycle-tab {
+    min-height: 44px;
+    gap: 8px;
+    padding: 8px 11px;
+    font-size: .8rem;
+  }
 }
 
 .role-workspace {

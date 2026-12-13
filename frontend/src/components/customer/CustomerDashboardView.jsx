@@ -161,26 +161,28 @@ export function CustomerDashboardView({
   const activeBlockers = [];
   if (projectsLoaded && Array.isArray(projects)) {
     for (const proj of projects.filter(Boolean)) {
-      const propertyEvidenceVerified = proj.ownershipStatus === 'Verified' || proj.propertyEvidenceVerified === true;
       const subStatus = String(proj.submissionStatus || '').toLowerCase();
       const holds = Array.isArray(proj.progressionHolds) ? proj.progressionHolds : [];
+      const terminalProject = ['completed', 'cancelled', 'canceled', 'on_hold', 'on-hold', 'on hold'].includes(String(proj.status || '').toLowerCase());
+      const ownershipBlockers = Array.isArray(proj.progressionBlockers)
+        ? proj.progressionBlockers.filter((blocker) => blocker?.id === 'ownership_evidence' || blocker?.id === 'co_owner_authorization' || String(blocker?.id || '').startsWith('co_owner:'))
+        : [];
 
-      if (!propertyEvidenceVerified && !proj.scopeApproved && !['completed', 'cancelled', 'canceled', 'on_hold', 'on-hold', 'on hold'].includes(String(proj.status || '').toLowerCase())) {
-        const activeOwnershipDocs = (proj.ownershipDocuments || []).filter((doc) => !doc.coOwnerId && doc.verificationStatus !== 'Superseded');
-        const isSubmittedPending = activeOwnershipDocs.length > 0 && (['Pending Verification', 'Pending Review', 'Pending'].includes(proj.ownershipVerificationStatus) || activeOwnershipDocs.some((doc) => ['Pending Verification', 'Pending Review', 'Pending'].includes(doc.verificationStatus)));
-
-        activeBlockers.push({
-          id: `evidence-${proj._id}`,
-          projectId: proj._id,
-          projectName: proj.name || 'Project',
-          title: isSubmittedPending ? 'Property Ownership Evidence Pending Verification' : 'Missing Property Ownership Evidence',
-          description: isSubmittedPending
-            ? 'Ownership evidence submitted — awaiting authorized reviewer verification.'
-            : 'Upload title deed or property ownership document to unlock feasibility review.',
-          actionOwner: isSubmittedPending ? 'Awaiting LumarQI Review' : 'Action Required by You',
-          ownerType: isSubmittedPending ? 'team' : 'customer',
-          actionTab: 'documents',
-          actionLabel: isSubmittedPending ? 'View Ownership Documents' : 'Upload Ownership Evidence'
+      if (!terminalProject) {
+        ownershipBlockers.forEach((blocker) => {
+          const reviewerPending = /awaiting authorized reviewer verification|authorization is pending verification|authorization is pending review/i.test(String(blocker.message || ''));
+          const isCoOwner = blocker.id !== 'ownership_evidence';
+          activeBlockers.push({
+            id: `${proj._id}:${blocker.id}`,
+            projectId: proj._id,
+            projectName: proj.name || 'Project',
+            title: isCoOwner ? 'Co-owner Authorization Required' : reviewerPending ? 'Property Ownership Evidence Pending Verification' : 'Missing Property Ownership Evidence',
+            description: blocker.message,
+            actionOwner: reviewerPending ? 'Awaiting LumarQI Review' : 'Action Required by You',
+            ownerType: reviewerPending ? 'team' : 'customer',
+            actionTab: 'documents',
+            actionLabel: reviewerPending ? 'View Ownership Documents' : isCoOwner ? 'Review Co-owner Authorization' : 'Upload Ownership Evidence'
+          });
         });
       }
 
@@ -215,14 +217,26 @@ export function CustomerDashboardView({
   }
 
   // Combine all pending action items with clear ownership (deduplicated against top activeBlockers banner)
-  const allPendingActionItems = [];
-  const blockerIds = new Set(activeBlockers.map(b => b.id));
+  const pendingActionItemsById = new Map();
+  activeBlockers.filter((blocker) => blocker.ownerType === 'customer' && (blocker.id.endsWith(':ownership_evidence') || blocker.id.includes(':co_owner'))).forEach((blocker) => {
+    pendingActionItemsById.set(blocker.id, {
+      id: blocker.id,
+      projectId: blocker.projectId,
+      projectName: blocker.projectName,
+      title: blocker.title,
+      subtitle: blocker.description,
+      ownerLabel: blocker.actionOwner,
+      isCustomerAction: true,
+      actionLabel: blocker.actionLabel,
+      actionTab: blocker.actionTab,
+    });
+  });
 
   if (Array.isArray(pendingApprovals)) {
     pendingApprovals.forEach(app => {
       const appId = app.id || app._id;
-      if (!blockerIds.has(appId)) {
-        allPendingActionItems.push({
+      if (!pendingActionItemsById.has(appId)) {
+        pendingActionItemsById.set(appId, {
           id: appId,
           projectId: app.projectId,
           projectName: app.projectName || 'Project',
@@ -241,7 +255,9 @@ export function CustomerDashboardView({
     projects.filter(Boolean).forEach(proj => {
       const subStatus = String(proj.submissionStatus || '').toLowerCase();
       if (['submitted', 'under_review'].includes(subStatus)) {
-        allPendingActionItems.push({
+        const teamReviewId = `team-review-${proj._id}`;
+        if (pendingActionItemsById.has(teamReviewId)) return;
+        pendingActionItemsById.set(teamReviewId, {
           id: `team-review-${proj._id}`,
           projectId: proj._id,
           projectName: proj.name || 'Project',
@@ -255,6 +271,7 @@ export function CustomerDashboardView({
       }
     });
   }
+  const allPendingActionItems = [...pendingActionItemsById.values()];
 
   const getFullAddress = (project) => {
     if (project?.locationDetails && typeof project.locationDetails === 'object') {
@@ -535,41 +552,44 @@ export function CustomerDashboardView({
                 {allPendingActionItems.map((item) => (
                   <div
                     key={item.id}
-                    className={`p-3 rounded-xl border flex items-center justify-between gap-3 transition-all ${
+                    className={`p-4 rounded-xl border flex flex-col items-stretch gap-3 transition-all ${
                       item.isCustomerAction
                         ? 'bg-amber-50/70 border-amber-200/80 hover:bg-amber-50'
                         : 'bg-blue-50/40 border-blue-200/60 hover:bg-blue-50'
                     }`}
                   >
-                    <div className="min-w-0 flex-1 space-y-0.5">
-                      <div className="flex items-center gap-2">
+                    <div className="min-w-0 w-full space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className={`px-1.5 py-0.5 text-[9px] font-bold rounded uppercase tracking-wider ${
                           item.isCustomerAction ? 'bg-amber-200/80 text-amber-900' : 'bg-blue-200/70 text-blue-900'
                         }`}>
                           {item.isCustomerAction ? 'Your Action' : 'Team Task'}
                         </span>
-                        <span className="font-bold text-slate-500 text-[10px] truncate">{item.projectName}</span>
+                        <span className="min-w-0 font-bold text-slate-600 text-[11px] leading-snug break-words">{item.projectName}</span>
                       </div>
-                      <h4 className="font-bold text-slate-900 text-xs truncate">{item.title}</h4>
+                      <h4 className="font-bold text-slate-900 text-sm leading-snug break-words">{item.title}</h4>
+                      {item.subtitle && <p className="text-slate-600 text-xs leading-relaxed break-words">{item.subtitle}</p>}
                     </div>
 
-                    <Button
-                      size="small"
-                      variant={item.isCustomerAction ? 'primary' : 'outline'}
-                      className="whitespace-nowrap text-xs px-3 min-h-[32px] shrink-0"
-                      onClick={() => {
-                        if (item.approvalObj) {
-                          onOpenApproval(item.approvalObj);
-                        } else {
-                          onOpenProjectAction?.(item.projectId, item.actionTab);
-                        }
-                      }}
-                    >
-                      <span className="inline-flex items-center gap-1">
-                        <span>{item.actionLabel}</span>
-                        <ArrowRight size={12} className="shrink-0" />
-                      </span>
-                    </Button>
+                    <div className="flex w-full justify-start sm:justify-end">
+                      <Button
+                        size="small"
+                        variant={item.isCustomerAction ? 'primary' : 'outline'}
+                        className="min-h-[36px] max-w-full whitespace-normal text-xs px-4"
+                        onClick={() => {
+                          if (item.approvalObj) {
+                            onOpenApproval(item.approvalObj);
+                          } else {
+                            onOpenProjectAction?.(item.projectId, item.actionTab);
+                          }
+                        }}
+                      >
+                        <span className="inline-flex items-center gap-1">
+                          <span>{item.actionLabel}</span>
+                          <ArrowRight size={12} className="shrink-0" />
+                        </span>
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </div>

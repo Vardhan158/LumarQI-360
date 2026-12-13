@@ -135,6 +135,11 @@ export interface IFinancialAdjustment {
 export interface IProjectActivity {
   id: string;
   projectId?: string;
+  documentId?: string;
+  documentType?: string;
+  filename?: string;
+  version?: number;
+  verificationStatus?: string;
   milestoneId?: string;
   action: string;
   description: string;
@@ -407,6 +412,11 @@ const customerProjectSchema = new Schema<ICustomerProject>(
       type: [new Schema({
         id: { type: String, required: true, immutable: true },
         projectId: { type: String, immutable: true },
+        documentId: { type: String, immutable: true },
+        documentType: { type: String, immutable: true },
+        filename: { type: String, immutable: true },
+        version: { type: Number, immutable: true },
+        verificationStatus: { type: String, immutable: true },
         milestoneId: { type: String, immutable: true },
         action: { type: String, required: true, immutable: true },
         description: { type: String, required: true, immutable: true },

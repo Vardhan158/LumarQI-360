@@ -38,6 +38,8 @@ export function OwnershipEvidenceUploadForm({ project, onRefreshProject, focusRe
   const [error, setError] = useState('');
   const [uploading, setUploading] = useState(false);
   const uploadLock = useRef(false);
+  const idempotencyKey = useRef(globalThis.crypto.randomUUID());
+  const rotateIdempotencyKey = () => { idempotencyKey.current = globalThis.crypto.randomUUID(); };
   const editable = Boolean(project && !project.scopeApproved && project.scopeApprovalStatus !== 'approved' && !['completed', 'cancelled', 'canceled', 'on_hold', 'on-hold', 'on hold'].includes(String(project.status || '').toLowerCase()));
 
   useEffect(() => {
@@ -58,6 +60,7 @@ export function OwnershipEvidenceUploadForm({ project, onRefreshProject, focusRe
     if (replaceDocument) {
       setDocumentType(replaceDocument.documentType || '');
       setFiles([]);
+      rotateIdempotencyKey();
     }
   }, [replaceDocument?.id]);
 
@@ -72,19 +75,20 @@ export function OwnershipEvidenceUploadForm({ project, onRefreshProject, focusRe
       const fileError = await validateFiles(files, maxFileSizeBytes);
       if (fileError) throw new Error(fileError);
       if (replaceDocument && files.length !== 1) throw new Error('Choose exactly one file when replacing or resubmitting evidence.');
-      await customerService.uploadOwnershipDocuments(project._id, { files, documentType, replaceDocumentId: replaceDocument?.id });
+      await customerService.uploadOwnershipDocuments(project._id, { files, documentType, replaceDocumentId: replaceDocument?.id, idempotencyKey: idempotencyKey.current });
       setFiles([]);
       if (!replaceDocument) setDocumentType('');
       else onCancelReplace?.();
       formElement.reset();
       await onRefreshProject?.(project._id);
+      rotateIdempotencyKey();
     } catch (err) { setError(err.message || 'Ownership evidence upload failed.'); }
     finally { uploadLock.current = false; setUploading(false); }
   };
 
   return <form ref={focusRef} onSubmit={submit} className={`grid gap-5 rounded-xl border border-slate-200 bg-slate-50 ${compact ? 'p-5 sm:p-6' : 'p-6 sm:p-7'} sm:grid-cols-2`} noValidate>
-    <InputField label="Document Type" type="select" options={[{ value: '', label: configLoading ? 'Loading document types…' : 'Select document type' }, ...documentTypes.map((type) => ({ value: type, label: type }))]} value={documentType} onChange={(event) => setDocumentType(event.target.value)} disabled={configLoading || Boolean(configError)} required />
-    <InputField label="Choose ownership evidence file" type="file" accept={extensions.join(',')} multiple={!replaceDocument} onChange={(event) => setFiles(Array.from(event.target.files || []))} disabled={configLoading || Boolean(configError)} required />
+    <InputField label="Document Type" type="select" options={[{ value: '', label: configLoading ? 'Loading document types…' : 'Select document type' }, ...documentTypes.map((type) => ({ value: type, label: type }))]} value={documentType} onChange={(event) => { rotateIdempotencyKey(); setDocumentType(event.target.value); }} disabled={configLoading || Boolean(configError)} required />
+    <InputField label="Choose ownership evidence file" type="file" accept={extensions.join(',')} multiple={!replaceDocument} onChange={(event) => { rotateIdempotencyKey(); setFiles(Array.from(event.target.files || [])); }} disabled={configLoading || Boolean(configError)} required />
     {replaceDocument && <p className="text-xs text-amber-800 sm:col-span-2">Replacing {replaceDocument.filename || 'the selected evidence'} creates a new version and requires reviewer verification again.</p>}
     {configError && <p role="alert" className="text-sm text-red-700 sm:col-span-2">{configError}. Upload is unavailable until server requirements can be loaded.</p>}
     <p className="text-xs leading-relaxed text-slate-600 sm:col-span-2">Accepted formats: {extensions.join(', ')} · Maximum {maxFileSizeBytes ? `${formatBytes(maxFileSizeBytes)} per file` : 'file size is configured by the server'} · Up to 5 files per upload.</p>
