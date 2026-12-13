@@ -88,47 +88,47 @@ export function OverviewTab({ project, onNavigateTab, onEditProjectDetails, onRe
         </div>
 
         {/* Structured Grid for Project Details */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 bg-slate-50/80 rounded-xl border border-slate-200/60 text-xs">
-          <div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-0.5">Property Type</span>
-            <span className="font-bold text-slate-800">{project.propertyType || 'Not provided'}</span>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-y-4 gap-x-6 p-5 bg-slate-50/90 rounded-xl border border-slate-200/80 text-xs">
+          <div className="flex flex-col gap-1">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Property Type</span>
+            <span className="font-bold text-slate-900 text-xs leading-snug">{project.propertyType || 'Not provided'}</span>
           </div>
 
-          <div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-0.5">Intended Use</span>
-            <span className="font-bold text-slate-800">{project.intendedUse || 'Not provided'}</span>
+          <div className="flex flex-col gap-1">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Intended Use</span>
+            <span className="font-bold text-slate-900 text-xs leading-snug">{project.intendedUse || 'Not provided'}</span>
           </div>
 
-          <div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-0.5">Plot Shape & Size</span>
-            <span className="font-bold text-slate-800">{project.plotShape || 'Shape n/a'} ({displayedArea})</span>
+          <div className="flex flex-col gap-1">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Plot Shape & Size</span>
+            <span className="font-bold text-slate-900 text-xs leading-snug">{project.plotShape || 'Shape n/a'} ({displayedArea})</span>
           </div>
 
-          <div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-0.5">Ownership</span>
-            <span className="font-bold text-slate-800">{project.ownershipType || 'Not provided'}</span>
+          <div className="flex flex-col gap-1">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Ownership</span>
+            <span className="font-bold text-slate-900 text-xs leading-snug">{project.ownershipType || 'Not provided'}</span>
           </div>
 
-          <div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-0.5">Expected Start</span>
-            <span className="font-bold text-slate-800">{project.expectedStartDate || 'Not provided'}</span>
+          <div className="flex flex-col gap-1">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Expected Start</span>
+            <span className="font-bold text-slate-900 text-xs leading-snug">{project.expectedStartDate || 'Not provided'}</span>
           </div>
 
-          <div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-0.5">Expected Completion</span>
-            <span className="font-bold text-slate-800">{project.expectedCompletionDate || 'Not provided'}</span>
+          <div className="flex flex-col gap-1">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Expected Completion</span>
+            <span className="font-bold text-slate-900 text-xs leading-snug">{project.expectedCompletionDate || 'Not provided'}</span>
           </div>
 
-          <div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-0.5">Estimated Duration</span>
-            <span className="font-bold text-slate-800">
+          <div className="flex flex-col gap-1">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Estimated Duration</span>
+            <span className="font-bold text-slate-900 text-xs leading-snug">
               {project.estimatedDurationDays != null ? `${project.estimatedDurationDays} calendar days` : 'Not provided'}
             </span>
           </div>
 
-          <div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-0.5">Current Phase</span>
-            <span className="font-bold text-blue-700 capitalize">{project.currentPhase || 'Not provided'}</span>
+          <div className="flex flex-col gap-1">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Current Phase</span>
+            <span className="font-bold text-blue-700 capitalize text-xs leading-snug">{project.currentPhase || 'Not provided'}</span>
           </div>
         </div>
 
