@@ -112,30 +112,30 @@ export function LandingPage() {
             <div className="p-3 bg-slate-900/40 rounded-xl border border-slate-800/60">
               <div className="text-xl sm:text-2xl font-black text-white flex items-center sm:justify-center gap-1">
                 <Landmark size={20} className="text-blue-400 shrink-0" />
-                <span>100%</span>
+                <span>Statutory</span>
               </div>
-              <div className="text-slate-400 text-xs mt-0.5">Government Permits</div>
+              <div className="text-slate-400 text-xs mt-0.5">Permit & Clearance Tracking</div>
             </div>
             <div className="p-3 bg-slate-900/40 rounded-xl border border-slate-800/60">
               <div className="text-xl sm:text-2xl font-black text-white flex items-center sm:justify-center gap-1">
                 <Ruler size={20} className="text-blue-400 shrink-0" />
                 <span>Transparent</span>
               </div>
-              <div className="text-slate-400 text-xs mt-0.5">Itemized BOQ Estimates</div>
+              <div className="text-slate-400 text-xs mt-0.5">BOQ & Milestone Billing</div>
             </div>
             <div className="p-3 bg-slate-900/40 rounded-xl border border-slate-800/60">
               <div className="text-xl sm:text-2xl font-black text-white flex items-center sm:justify-center gap-1">
                 <ShieldCheck size={20} className="text-emerald-400 shrink-0" />
-                <span>Zero-Defect</span>
+                <span>QA / QC</span>
               </div>
-              <div className="text-slate-400 text-xs mt-0.5">Verified Quality Checks</div>
+              <div className="text-slate-400 text-xs mt-0.5">Site Quality Inspections</div>
             </div>
             <div className="p-3 bg-slate-900/40 rounded-xl border border-slate-800/60">
               <div className="text-xl sm:text-2xl font-black text-white flex items-center sm:justify-center gap-1">
                 <Building2 size={20} className="text-indigo-400 shrink-0" />
                 <span>End-to-End</span>
               </div>
-              <div className="text-slate-400 text-xs mt-0.5">Turnkey Project Journey</div>
+              <div className="text-slate-400 text-xs mt-0.5">Turnkey Construction OS</div>
             </div>
           </div>
         </section>
@@ -252,13 +252,19 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Role-Based Platform Governance Cards */}
+        {/* Role-Based Platform Governance Cards (All 8 PRD Master Roles) */}
         <section className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight flex items-center gap-2">
-              <Building2 size={20} className="text-blue-400" />
-              <span>Multi-Role Construction Collaboration</span>
-            </h2>
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
+            <div>
+              <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight flex items-center gap-2">
+                <Building2 size={20} className="text-blue-400" />
+                <span>8-Role Integrated Construction Ecosystem</span>
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">Project-scoped authorization & cross-role collaboration defined by PRD role master</p>
+            </div>
+            <span className="px-2.5 py-1 bg-blue-500/20 text-blue-300 font-bold rounded text-[10px] uppercase">
+              8 Roles Integrated
+            </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
@@ -281,9 +287,33 @@ export function LandingPage() {
             </div>
 
             <div className="p-5 bg-slate-900/60 rounded-xl border border-slate-800/80 space-y-2">
-              <span className="px-2.5 py-0.5 bg-purple-500/20 text-purple-300 font-bold rounded text-[10px] uppercase">R04 • Admins & Regulators</span>
-              <h4 className="font-bold text-white text-sm">Statutory Audit & Permitting</h4>
-              <p className="text-slate-400 leading-relaxed">Enforce municipal work-holds, audit verification queues, manage platform credentials & issue permits.</p>
+              <span className="px-2.5 py-0.5 bg-purple-500/20 text-purple-300 font-bold rounded text-[10px] uppercase">R04 • Platform Admins</span>
+              <h4 className="font-bold text-white text-sm">Statutory Audit & Review</h4>
+              <p className="text-slate-400 leading-relaxed">Audit ownership title deeds, review project briefs, resolve disputes & enforce platform governance.</p>
+            </div>
+
+            <div className="p-5 bg-slate-900/60 rounded-xl border border-slate-800/80 space-y-2">
+              <span className="px-2.5 py-0.5 bg-sky-500/20 text-sky-300 font-bold rounded text-[10px] uppercase">R05 • Govt Assistants</span>
+              <h4 className="font-bold text-white text-sm">Permit Clearances</h4>
+              <p className="text-slate-400 leading-relaxed">Facilitate municipal building plan sanctions, environmental NOCs & statutory work-hold clearances.</p>
+            </div>
+
+            <div className="p-5 bg-slate-900/60 rounded-xl border border-slate-800/80 space-y-2">
+              <span className="px-2.5 py-0.5 bg-rose-500/20 text-rose-300 font-bold rounded text-[10px] uppercase">R06 • Quality Inspectors</span>
+              <h4 className="font-bold text-white text-sm">QA / QC Site Audits</h4>
+              <p className="text-slate-400 leading-relaxed">Conduct structured site inspections, verify concrete strength, issue NCRs & certify quality compliance.</p>
+            </div>
+
+            <div className="p-5 bg-slate-900/60 rounded-xl border border-slate-800/80 space-y-2">
+              <span className="px-2.5 py-0.5 bg-teal-500/20 text-teal-300 font-bold rounded text-[10px] uppercase">R07 • Material Suppliers</span>
+              <h4 className="font-bold text-white text-sm">Procurement & Delivery</h4>
+              <p className="text-slate-400 leading-relaxed">Submit material unit quotes, process purchase orders & log verified site delivery receipts.</p>
+            </div>
+
+            <div className="p-5 bg-slate-900/60 rounded-xl border border-slate-800/80 space-y-2">
+              <span className="px-2.5 py-0.5 bg-indigo-500/20 text-indigo-300 font-bold rounded text-[10px] uppercase">R08 • Interior Designers</span>
+              <h4 className="font-bold text-white text-sm">Interior Concepts & Fit-Out</h4>
+              <p className="text-slate-400 leading-relaxed">Develop room-by-room interior specifications, 3D finish concepts & resolve snagging lists.</p>
             </div>
           </div>
         </section>

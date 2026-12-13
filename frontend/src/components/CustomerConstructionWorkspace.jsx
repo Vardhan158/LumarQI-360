@@ -287,7 +287,7 @@ export function CustomerConstructionWorkspace({ project }) {
 
             <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
               <span className="font-bold text-slate-900 block">Upcoming Payment Obligations</span>
-              <span className="text-slate-500 text-[11px] block">Milestone 3 Structural Slab Escrow Release</span>
+              <span className="text-slate-500 text-[11px] block">Milestone 3 Structural Slab Milestone Release</span>
               <span className="px-2 py-0.5 bg-blue-100 text-blue-800 font-bold rounded text-[10px] inline-block mt-1">Due Upon Inspection Signoff</span>
             </div>
 

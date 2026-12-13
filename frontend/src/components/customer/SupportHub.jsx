@@ -52,7 +52,7 @@ export function SupportHub({ project, onAcceptHandover, onSubmitWarrantyClaim })
             </Button>
           ) : (
             <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold rounded-lg">
-              🏆 Property Handover Accepted & Digital Twin Records Transferred.
+              🏆 Property Handover Accepted & Digital Property Records Transferred.
             </div>
           )}
         </Card>

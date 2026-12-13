@@ -63,9 +63,9 @@ export function FinancialsTab({ project, onPayMilestone, onDisputeInvoice }) {
   return (
     <div className="space-y-6">
       <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
-        <h2 className="text-xl font-extrabold text-slate-900">Payments, Escrow Billing & Invoices</h2>
+        <h2 className="text-xl font-extrabold text-slate-900">Payments, Milestone Billing & Invoices</h2>
         <p className="text-sm text-slate-500 mt-1">
-          Reconcile financial billing events, release milestone escrow funds, and view archived tax receipts.
+          Reconcile financial billing events, release milestone payment funds, and view archived tax receipts.
         </p>
       </div>
 
@@ -196,7 +196,7 @@ export function FinancialsTab({ project, onPayMilestone, onDisputeInvoice }) {
       </Card>
 
       {/* Milestone Payment Table */}
-      <Card title="Milestone Payment Schedule & Escrow Releases">
+      <Card title="Milestone Payment Schedule & Billing Releases">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
