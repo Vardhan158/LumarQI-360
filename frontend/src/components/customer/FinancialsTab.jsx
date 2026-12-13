@@ -149,6 +149,52 @@ export function FinancialsTab({ project, onPayMilestone, onDisputeInvoice }) {
         })()}
       </Card>
 
+      {/* 14.1 Payment Categories & Recipients */}
+      <Card title="Checkpoint 14.1 | Payment Categories & Authorized Recipients">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-3 text-xs">
+          {[
+            ['Architectural consultation', 'Architect', 'Design & Consultation'],
+            ['Design milestone payment', 'Architect', 'Approved CAD Blueprint Release'],
+            ['Construction advance', 'Contractor', 'Mobilization & Site Setup'],
+            ['Construction milestone payment', 'Contractor', 'Civil Milestone Work Completion'],
+            ['Material payment', 'Supplier', 'Direct Material Procurement PO'],
+            ['Interior design payment', 'Interior designer', 'Room Fit-Out & Woodwork'],
+            ['Inspection fee', 'Inspection Provider', 'Third-Party Quality Certification'],
+            ['Regulatory expenses', 'Authorized Recipient', 'Municipal Statutory Permit Fee'],
+            ['Final settlement', 'Eligible Recipient', 'Handover & Retention Release'],
+          ].map(([cat, recipient, desc]) => (
+            <div key={cat} className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+              <span className="font-bold text-slate-900 block truncate">{cat}</span>
+              <span className="text-[10px] text-blue-700 font-semibold block">Recipient: {recipient}</span>
+              <span className="text-[10px] text-slate-400 block truncate">{desc}</span>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      {/* 14.4 Payment Status Matrix */}
+      <Card title="Checkpoint 14.4 | Payment Status Matrix & Financial Controls">
+        <div className="flex flex-wrap gap-2 text-xs">
+          {[
+            ['Draft', 'bg-slate-100 text-slate-700', 'Invoice not submitted'],
+            ['Pending approval', 'bg-amber-100 text-amber-800', 'Awaiting owner approval'],
+            ['Payment due', 'bg-blue-100 text-blue-800', 'Eligible for payment'],
+            ['Processing', 'bg-indigo-100 text-indigo-800', 'Gateway processing'],
+            ['Partially paid', 'bg-sky-100 text-sky-800', 'Outstanding balance'],
+            ['Paid', 'bg-emerald-100 text-emerald-800', 'Verified full payment'],
+            ['Failed', 'bg-red-100 text-red-800', 'Transaction failed'],
+            ['Disputed', 'bg-purple-100 text-purple-800', 'Under resolution'],
+            ['Refund pending', 'bg-amber-100 text-amber-900', 'Approved refund pending'],
+            ['Refunded', 'bg-slate-200 text-slate-800', 'Refund verified'],
+            ['Cancelled', 'bg-slate-100 text-slate-500', 'Request cancelled'],
+          ].map(([status, style, desc]) => (
+            <div key={status} className={`px-3 py-1.5 rounded-lg border border-slate-200/60 text-[11px] font-bold ${style}`} title={desc}>
+              {status}
+            </div>
+          ))}
+        </div>
+      </Card>
+
       {/* Milestone Payment Table */}
       <Card title="Milestone Payment Schedule & Escrow Releases">
         <div className="overflow-x-auto">
