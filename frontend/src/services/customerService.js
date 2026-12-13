@@ -260,8 +260,16 @@ export const customerService = {
       return;
     }
     const disposition = response.headers.get('content-disposition');
-    const filenameMatch = disposition && disposition.match(/filename="(.+)"/);
-    const filename = filenameMatch ? filenameMatch[1] : `ownership-${documentId}`;
+    let filename = `ownership-${documentId}`;
+    if (disposition) {
+      const utfMatch = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+      const standardMatch = disposition.match(/filename="([^"]+)"/i);
+      if (utfMatch) {
+        filename = decodeURIComponent(utfMatch[1]);
+      } else if (standardMatch) {
+        filename = standardMatch[1];
+      }
+    }
     const link = document.createElement('a');
     link.href = url;
     link.download = filename;

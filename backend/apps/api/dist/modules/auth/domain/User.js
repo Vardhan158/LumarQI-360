@@ -38,7 +38,7 @@ const userSchema = new Schema({
     },
     role: {
         type: String,
-        enum: ['client', 'contractor', 'architect', 'admin'],
+        enum: ['client', 'contractor', 'architect', 'admin', 'quality_inspector', 'government_assistant'],
         default: 'client',
     },
 }, {

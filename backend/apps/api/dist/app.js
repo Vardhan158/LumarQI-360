@@ -4,7 +4,7 @@ import cors from 'cors';
 import { rateLimit } from 'express-rate-limit';
 import { pinoHttp } from 'pino-http';
 import mongoose from 'mongoose';
-import { config } from './config.js';
+import { webOrigins } from './config.js';
 import { authenticate } from './shared/security/auth.js';
 import { moduleNames } from './modules/index.js';
 import { authorize } from './shared/security/access.js';
@@ -13,7 +13,7 @@ import { authRouter } from './modules/auth/presentation/authRoutes.js';
 import { customerRouter } from './modules/customer/presentation/customerRoutes.js';
 export const app = express();
 app.disable('x-powered-by');
-app.use(helmet(), cors({ origin: config.WEB_ORIGIN, credentials: true }), rateLimit({ windowMs: 60000, limit: 120 }), pinoHttp({ redact: ['req.headers.authorization', 'req.headers.cookie'] }), express.json({ limit: '128kb' }));
+app.use(helmet(), cors({ origin: webOrigins, credentials: true }), rateLimit({ windowMs: 60000, limit: 120 }), pinoHttp({ redact: ['req.headers.authorization', 'req.headers.cookie'] }), express.json({ limit: '128kb' }));
 app.get('/health/live', (_req, res) => {
     res.json({ status: 'ok' });
 });

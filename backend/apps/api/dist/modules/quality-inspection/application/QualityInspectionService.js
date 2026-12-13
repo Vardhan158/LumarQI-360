@@ -405,7 +405,11 @@ export class QualityInspectionService {
             const createdCertDoc = session
                 ? await QualityCertificateModel.create([certData], { session })
                 : await QualityCertificateModel.create(certData);
+            if (!createdCertDoc)
+                throw new QualityInspectionDomainError('Certificate creation returned no record.', 500, 'CERTIFICATE_CREATION_FAILED');
             const createdCert = Array.isArray(createdCertDoc) ? createdCertDoc[0] : createdCertDoc;
+            if (!createdCert)
+                throw new QualityInspectionDomainError('Certificate creation returned no record.', 500, 'CERTIFICATE_CREATION_FAILED');
             // Conditional update against expected inspection status and version (Correction 5)
             if (session) {
                 const updatedInsp = await QualityInspectionModel.findOneAndUpdate({

@@ -8,7 +8,7 @@ export const config = z
         .string()
         .min(1)
         .default('mongodb+srv://harshavardhandevang_db_user:WidTX3FijxB03ePR@cluster0.rtgs8it.mongodb.net/construction'),
-    WEB_ORIGIN: z.string().url().default('http://localhost:5173'),
+    WEB_ORIGIN: z.string().default('http://localhost:5173,https://lumarqi-360-1.onrender.com'),
     JWT_SECRET: z.string().min(1).default('super-secret-jwt-key-construction-mern-2025'),
     OIDC_ISSUER: z.string().url().optional(),
     OIDC_AUDIENCE: z.string().min(1).optional(),
@@ -43,6 +43,21 @@ export const config = z
     STATUTORY_POLICY_SOURCE_REFERENCE: z.string().default('STAT-REG-2025-001'),
 })
     .parse(process.env);
+export const webOrigins = [...new Set([
+        ...config.WEB_ORIGIN.split(',').map((origin) => origin.trim()).filter(Boolean),
+        'https://lumarqi-360-1.onrender.com',
+    ])];
+if (webOrigins.some((origin) => {
+    try {
+        new URL(origin);
+        return false;
+    }
+    catch {
+        return true;
+    }
+})) {
+    throw new Error('WEB_ORIGIN must be a comma-separated list of valid origin URLs');
+}
 export const ownershipDocumentTypes = config.OWNERSHIP_DOCUMENT_TYPES.split(',').map((type) => type.trim()).filter(Boolean);
 const hasCurrencyApproval = Boolean(config.PROJECT_CURRENCY_APPROVAL_REFERENCE.trim());
 const configuredCurrencies = config.SUPPORTED_PROJECT_CURRENCIES.split(',').map((currency) => currency.trim().toUpperCase()).filter(Boolean);

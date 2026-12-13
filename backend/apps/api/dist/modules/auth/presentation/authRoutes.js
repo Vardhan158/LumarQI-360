@@ -52,7 +52,7 @@ const register = async (req, res, forcedRole) => {
         const registrationBody = forcedRole ? { ...req.body, role: 'client' } : req.body;
         const parseResult = registerSchema.safeParse(registrationBody);
         if (!parseResult.success) {
-            const errorMessage = parseResult.error.errors.map((e) => e.message).join(', ');
+            const errorMessage = parseResult.error.issues.map((e) => e.message).join(', ');
             res.status(400).json({ error: errorMessage });
             return;
         }
@@ -145,7 +145,7 @@ authRouter.post('/forgot-password', async (req, res) => {
     try {
         const parseResult = forgotPasswordSchema.safeParse(req.body);
         if (!parseResult.success) {
-            const errorMessage = parseResult.error.errors.map((e) => e.message).join(', ');
+            const errorMessage = parseResult.error.issues.map((e) => e.message).join(', ');
             res.status(400).json({ error: errorMessage });
             return;
         }
@@ -201,7 +201,7 @@ authRouter.post('/reset-password', async (req, res) => {
     try {
         const parseResult = resetPasswordSchema.safeParse(req.body);
         if (!parseResult.success) {
-            const errorMessage = parseResult.error.errors.map((e) => e.message).join(', ');
+            const errorMessage = parseResult.error.issues.map((e) => e.message).join(', ');
             res.status(400).json({ error: errorMessage });
             return;
         }
@@ -260,7 +260,7 @@ authRouter.post('/verify-account', async (req, res) => {
     try {
         const parseResult = verifyAccountSchema.safeParse(req.body);
         if (!parseResult.success) {
-            const errorMessage = parseResult.error.errors.map((e) => e.message).join(', ');
+            const errorMessage = parseResult.error.issues.map((e) => e.message).join(', ');
             res.status(400).json({ error: errorMessage });
             return;
         }
@@ -340,7 +340,7 @@ authRouter.post('/resend-otp', async (req, res) => {
     try {
         const parseResult = resendOtpSchema.safeParse(req.body);
         if (!parseResult.success) {
-            const errorMessage = parseResult.error.errors.map((e) => e.message).join(', ');
+            const errorMessage = parseResult.error.issues.map((e) => e.message).join(', ');
             res.status(400).json({ error: errorMessage });
             return;
         }
@@ -414,7 +414,7 @@ authRouter.post('/login', async (req, res) => {
     try {
         const parseResult = loginSchema.safeParse(req.body);
         if (!parseResult.success) {
-            const errorMessage = parseResult.error.errors.map((e) => e.message).join(', ');
+            const errorMessage = parseResult.error.issues.map((e) => e.message).join(', ');
             res.status(400).json({ error: errorMessage });
             return;
         }
@@ -573,7 +573,7 @@ authRouter.put('/me', authenticate, async (req, res) => {
         }
         const parseResult = updateProfileSchema.safeParse(req.body);
         if (!parseResult.success) {
-            const errorMessage = parseResult.error.errors.map((e) => e.message).join(', ');
+            const errorMessage = parseResult.error.issues.map((e) => e.message).join(', ');
             res.status(400).json({ error: errorMessage });
             return;
         }

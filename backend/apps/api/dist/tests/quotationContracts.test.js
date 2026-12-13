@@ -9,6 +9,8 @@ import { ChangeOrderModel } from '../modules/quotation-contracts/infrastructure/
 import { QuotationAuditModel } from '../modules/quotation-contracts/infrastructure/models/QuotationAuditModel.js';
 import { DrawingPackageModel } from '../modules/consultation-planning/infrastructure/models/DrawingPackageModel.js';
 import { ContractorProjectEngagementModel } from '../modules/contractor-selection/infrastructure/models/ContractorProjectEngagementModel.js';
+import { InteriorAcceptanceModel } from '../modules/interior-design/infrastructure/models/InteriorAcceptanceModel.js';
+import { InteriorProposalModel } from '../modules/interior-design/infrastructure/models/InteriorProposalModel.js';
 import { membershipStore } from '../shared/persistence/membership.js';
 import * as authUtils from '../modules/auth/infrastructure/authUtils.js';
 import { generateToken } from '../modules/auth/infrastructure/authUtils.js';
@@ -29,8 +31,11 @@ beforeEach(() => {
     vi.spyOn(membershipStore, 'permissions').mockResolvedValue(['project:read', 'project:write']);
     vi.spyOn(QuotationAuditModel, 'create').mockResolvedValue(true);
     vi.spyOn(CustomerProject, 'findByIdAndUpdate').mockResolvedValue(true);
+    vi.spyOn(CustomerProject, 'findOneAndUpdate').mockResolvedValue({ scopeVersion: '1' });
     vi.spyOn(DrawingPackageModel, 'findOne').mockResolvedValue({ status: 'approved' });
     vi.spyOn(ContractorProjectEngagementModel, 'findOne').mockResolvedValue({ status: 'active' });
+    vi.spyOn(InteriorAcceptanceModel, 'findOne').mockResolvedValue(null);
+    vi.spyOn(InteriorProposalModel, 'updateMany').mockResolvedValue({ acknowledged: true, modifiedCount: 0 });
     const createMockUser = (id) => {
         const userIdStr = typeof id === 'object' && id?._id ? String(id._id) : String(id);
         const isContractor = userIdStr === contractorId;

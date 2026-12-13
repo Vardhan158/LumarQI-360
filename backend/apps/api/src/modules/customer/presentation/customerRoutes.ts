@@ -617,9 +617,10 @@ function progressionBlockers(project: ICustomerProject): Array<{ id: string; mes
   const ownershipDocuments = (project.ownershipDocuments || []).filter((document: Record<string, unknown>) => !document.coOwnerId && document.verificationStatus !== 'Superseded');
   if (!ownershipDocuments.length || ownershipStatus !== 'Verified' || ownershipDocuments.some((document: Record<string, unknown>) => document.verificationStatus !== 'Verified')) {
     let message = `Ownership evidence is ${ownershipStatus}. Submit required ownership documents and wait for authorized review.`;
+    const statusStr = String(ownershipStatus || '');
     if (!ownershipDocuments.length) {
       message = 'Ownership evidence is Not Submitted. Submit required ownership documents and wait for authorized review.';
-    } else if (ownershipStatus === 'Pending Verification' || ownershipStatus === 'Pending Review' || ownershipDocuments.some((doc: Record<string, unknown>) => doc.verificationStatus === 'Pending Verification' || doc.verificationStatus === 'Pending Review')) {
+    } else if (statusStr.includes('Pending') || ownershipDocuments.some((doc: Record<string, unknown>) => String(doc.verificationStatus || '').includes('Pending'))) {
       message = 'Ownership evidence submitted — awaiting authorized reviewer verification.';
     }
     blockers.push({ id: 'ownership_evidence', message });
@@ -2043,10 +2044,11 @@ customerRouter.get('/projects/:projectId/ownership-documents/:documentId/content
       return;
     }
     const filename = String(document.filename || 'ownership-document').replace(/[\r\n"\\]/g, '_');
-    const view = req.query.view === '1';
+    const view = req.query.view === 'true' || req.query.view === '1';
     const inlineTypes = new Set(['application/pdf', 'image/jpeg', 'image/png']);
-    res.setHeader('Content-Type', view && inlineTypes.has(String(document.mimeType)) ? String(document.mimeType) : 'application/octet-stream');
-    res.setHeader('Content-Disposition', `${view ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(filename)}`);
+    const mimeType = String(document.mimeType || 'application/octet-stream');
+    res.setHeader('Content-Type', view && inlineTypes.has(mimeType) ? mimeType : 'application/octet-stream');
+    res.setHeader('Content-Disposition', `${view ? 'inline' : 'attachment'}; filename="${filename}"; filename*=UTF-8''${encodeURIComponent(filename)}`);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
     res.setHeader('Cache-Control', 'private, no-store');

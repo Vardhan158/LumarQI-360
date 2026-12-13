@@ -8,7 +8,7 @@ function bucket() {
 }
 export async function storeOwnershipFile(bytes, storageName, metadata) {
     const store = bucket();
-    const upload = store.openUploadStream(storageName, { contentType: 'application/octet-stream', metadata });
+    const upload = store.openUploadStream(storageName, { metadata: { ...metadata, contentType: 'application/octet-stream' } });
     await new Promise((resolve, reject) => {
         upload.once('finish', resolve);
         upload.once('error', reject);

@@ -280,7 +280,7 @@ customerRouter.get('/feasibility-reviews', authenticate, requireRole('admin', 'a
             ? { ...reviewable, feasibilityReviewerId: String(res.locals.subject) }
             : reviewable;
         const projects = await CustomerProject.find(filter).sort({ submittedAt: 1 });
-        res.json({ status: 'success', data: projects.map(toCustomerProjectResponse) });
+        res.json({ status: 'success', data: projects.map((project) => toCustomerProjectResponse(project)) });
     }
     catch (err) {
         res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load feasibility reviews' });
@@ -802,8 +802,15 @@ function progressionBlockers(project) {
     const ownershipStatus = project.ownershipVerificationStatus || (project.titleEvidenceVerified ? 'Verified' : 'Not Submitted');
     const ownershipDocuments = (project.ownershipDocuments || []).filter((document) => !document.coOwnerId && document.verificationStatus !== 'Superseded');
     if (!ownershipDocuments.length || ownershipStatus !== 'Verified' || ownershipDocuments.some((document) => document.verificationStatus !== 'Verified')) {
-        const currentStatus = !ownershipDocuments.length ? 'Not Submitted' : ownershipStatus;
-        blockers.push({ id: 'ownership_evidence', message: `Ownership evidence is ${currentStatus}. Submit required ownership documents and wait for authorized review.` });
+        let message = `Ownership evidence is ${ownershipStatus}. Submit required ownership documents and wait for authorized review.`;
+        const statusStr = String(ownershipStatus || '');
+        if (!ownershipDocuments.length) {
+            message = 'Ownership evidence is Not Submitted. Submit required ownership documents and wait for authorized review.';
+        }
+        else if (statusStr.includes('Pending') || ownershipDocuments.some((doc) => String(doc.verificationStatus || '').includes('Pending'))) {
+            message = 'Ownership evidence submitted — awaiting authorized reviewer verification.';
+        }
+        blockers.push({ id: 'ownership_evidence', message });
     }
     if (OWNERSHIP_TYPES_REQUIRING_COOWNERS.includes(project.ownershipType)) {
         const owners = project.coOwners || [];
@@ -2131,7 +2138,20 @@ customerRouter.get('/projects/:projectId/ownership-documents', async (req, res) 
     }
 });
 const ownershipMultipartParser = express.raw({ type: 'multipart/form-data', limit: config.OWNERSHIP_MAX_FILE_SIZE_BYTES * 5 + 256 * 1024 });
-customerRouter.post('/projects/:projectId/ownership-documents', ownershipMultipartParser, async (req, res) => {
+const ownershipUploadBodyParser = (req, res, next) => {
+    ownershipMultipartParser(req, res, (error) => {
+        if (!error) {
+            next();
+            return;
+        }
+        if (error && typeof error === 'object' && 'type' in error && error.type === 'entity.too.large') {
+            res.status(413).json({ error: 'The upload request is too large. Upload no more than five files, each within the configured per-file size limit.' });
+            return;
+        }
+        next(error);
+    });
+};
+customerRouter.post('/projects/:projectId/ownership-documents', ownershipUploadBodyParser, async (req, res) => {
     const storedRefs = [];
     try {
         const project = await CustomerProject.findOne({ _id: req.params.projectId, ownerId: res.locals.subject });
@@ -2139,7 +2159,7 @@ customerRouter.post('/projects/:projectId/ownership-documents', ownershipMultipa
             res.status(404).json({ error: 'Project not found' });
             return;
         }
-        if (project.scopeApproved || project.scopeApprovalStatus === 'approved' || project.currentPhase !== 'onboarding' || ['completed', 'cancelled', 'canceled', 'on_hold', 'on-hold', 'on hold'].includes(String(project.status || '').toLowerCase())) {
+        if (project.scopeApproved || project.scopeApprovalStatus === 'approved' || ['completed', 'cancelled', 'canceled', 'on_hold', 'on-hold', 'on hold'].includes(String(project.status || '').toLowerCase())) {
             res.status(409).json({ error: 'Ownership evidence can only be submitted or replaced before scope approval.' });
             return;
         }
@@ -2263,10 +2283,11 @@ customerRouter.get('/projects/:projectId/ownership-documents/:documentId/content
             return;
         }
         const filename = String(document.filename || 'ownership-document').replace(/[\r\n"\\]/g, '_');
-        const view = req.query.view === '1';
+        const view = req.query.view === 'true' || req.query.view === '1';
         const inlineTypes = new Set(['application/pdf', 'image/jpeg', 'image/png']);
-        res.setHeader('Content-Type', view && inlineTypes.has(String(document.mimeType)) ? String(document.mimeType) : 'application/octet-stream');
-        res.setHeader('Content-Disposition', `${view ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(filename)}`);
+        const mimeType = String(document.mimeType || 'application/octet-stream');
+        res.setHeader('Content-Type', view && inlineTypes.has(mimeType) ? mimeType : 'application/octet-stream');
+        res.setHeader('Content-Disposition', `${view ? 'inline' : 'attachment'}; filename="${filename}"; filename*=UTF-8''${encodeURIComponent(filename)}`);
         res.setHeader('X-Content-Type-Options', 'nosniff');
         res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
         res.setHeader('Cache-Control', 'private, no-store');
@@ -2390,7 +2411,7 @@ customerRouter.get('/notifications', async (_req, res) => {
             .filter((notification) => res.locals.role === 'admin'
             ? notification.recipientId === String(res.locals.subject) || notification.recipientRole === 'admin'
             : !notification.recipientRole && (!notification.recipientId || notification.recipientId === String(res.locals.subject)))
-            .map((notification) => ({ ...notification, projectId: project._id.toString(), projectName: project.name })))
+            .map((notification) => ({ ...notification, projectId: project._id.toString(), projectName: project.name, createdAt: notification.createdAt })))
             .sort((left, right) => Date.parse(String(right.createdAt || '')) - Date.parse(String(left.createdAt || '')));
         res.json({ status: 'success', data: notifications });
     }
