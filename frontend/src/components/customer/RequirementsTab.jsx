@@ -8,6 +8,185 @@ import { OWNERSHIP_TYPES_REQUIRING_COOWNERS } from '../../config/projectCategori
 import { OwnershipEvidenceUploadForm } from './OwnershipEvidenceUploadForm';
 import { formatCustomerDate } from '../../utils/formatCustomerDate';
 import { getOwnershipVerificationState } from '../../utils/projectWorkflowStatus';
+import { ChevronDown } from 'lucide-react';
+
+const requirementHistorySections = [
+  {
+    title: 'Project Information',
+    fields: [
+      ['name', 'Project Name'], ['category', 'Project Category'], ['existingConstructionDetails', 'Existing Construction Details'],
+      ['propertyType', 'Property Type'], ['intendedUse', 'Intended Use'], ['ownershipType', 'Ownership Type'],
+    ],
+  },
+  {
+    title: 'Property Details',
+    fields: [
+      ['address', 'Site Address'], ['plotShape', 'Plot Shape'], ['plotLength', 'Plot Length'], ['plotWidth', 'Plot Width'],
+      ['totalPlotArea', 'Total Plot Area'], ['dimensionUnit', 'Measurement Unit'], ['areaUnit', 'Area Unit'],
+    ],
+  },
+  {
+    title: 'Budget & Timeline',
+    fields: [
+      ['totalBudget', 'Budget Cap'], ['currency', 'Budget Currency'], ['expectedStartDate', 'Expected Start'], ['expectedCompletionDate', 'Expected Completion'],
+      ['estimatedDurationDays', 'Estimated Duration'], ['targetTimeline', 'Target Timeline'],
+    ],
+  },
+  {
+    title: 'Project Requirements',
+    fields: [
+      ['projectDescription', 'Project Description'], ['projectObjectives', 'Project Objectives'], ['numberOfFloors', 'Number of Floors'],
+      ['architectureTheme', 'Architecture Theme'], ['architecturalPreferences', 'Architectural Preferences'],
+      ['structuralRequirements', 'Structural Requirements'], ['roomRequirements', 'Room & Space Requirements'],
+      ['materialPreferences', 'Material Preferences'], ['amenities', 'Key Amenities'],
+      ['interiorDesignRequirements', 'Interior Design Requirements'], ['accessibilityRequirements', 'Accessibility Requirements'],
+      ['additionalRequirementsNotes', 'Additional Notes'],
+    ],
+  },
+  { title: 'Supporting Documents', fields: [['projectRequirementDocuments', 'Supporting Documents']] },
+];
+
+const requirementHistoryEvents = {
+  draft_updated: 'Draft Updated',
+  brief_updated: 'Project Brief Updated',
+  submitted_for_feasibility: 'Submitted for Feasibility Review',
+  supporting_document_added: 'Supporting Document Added',
+  approved_revision: 'Approved Revision Recorded',
+};
+
+function getRequirementHistoryPreviousSnapshot(entry, history) {
+  const explicitPrevious = entry.previousValue && typeof entry.previousValue === 'object' && !Array.isArray(entry.previousValue)
+    ? entry.previousValue
+    : null;
+  const priorVersion = Number(entry.version) - 1;
+  if (!Number.isFinite(priorVersion) || priorVersion < 1) return explicitPrevious;
+  const priorEntries = history
+    .filter((candidate) => Number(candidate.version) === priorVersion && candidate.value && typeof candidate.value === 'object' && !Array.isArray(candidate.value))
+    .sort((left, right) => Date.parse(right.timestamp || 0) - Date.parse(left.timestamp || 0));
+  return explicitPrevious || priorEntries[0]?.value
+    ? { ...(priorEntries[0]?.value || {}), ...(explicitPrevious || {}) }
+    : null;
+}
+
+function formatRequirementHistoryValue(field, value, snapshot) {
+  if (field === 'address' && value === undefined && snapshot.location) return String(snapshot.location);
+  if (field === 'totalPlotArea' && value === undefined && snapshot.plotSizeSqFt != null) {
+    return `${Number(snapshot.plotSizeSqFt).toLocaleString('en-IN')} Square Feet`;
+  }
+  if (value === undefined) return 'Not recorded';
+  if (value === null || value === '') return 'Not provided';
+  if (field === 'address' && typeof value === 'object' && !Array.isArray(value)) {
+    const parts = ['addressLine1', 'addressLine2', 'city', 'stateProvince', 'postalCode', 'country']
+      .map((key) => value[key]).filter((part) => typeof part === 'string' && part.trim());
+    return parts.length ? parts.join(', ') : 'Not provided';
+  }
+  if (field === 'projectRequirementDocuments' && Array.isArray(value)) {
+    if (!value.length) return 'No supporting documents recorded';
+    return value.map((document) => {
+      const details = [document.filename, document.category, document.version != null ? `Version ${document.version}` : null]
+        .filter((part) => typeof part === 'string' && part.trim());
+      if (document.sizeBytes != null && Number.isFinite(Number(document.sizeBytes))) details.push(`${(Number(document.sizeBytes) / (1024 * 1024)).toFixed(2)} MB`);
+      return details.length ? details.join(' · ') : 'Document details not recorded';
+    }).join('; ');
+  }
+  if (['expectedStartDate', 'expectedCompletionDate'].includes(field)) return formatCustomerDate(value);
+  if (field === 'totalBudget' && Number.isFinite(Number(value))) {
+    const currency = typeof snapshot.currency === 'string' && /^[A-Z]{3}$/.test(snapshot.currency) ? snapshot.currency : null;
+    if (!currency) return `${Number(value).toLocaleString('en-IN')} · Currency not recorded`;
+    try {
+      return new Intl.NumberFormat('en-IN', { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value));
+    } catch {
+      return `${Number(value).toLocaleString('en-IN')} · Currency not recorded`;
+    }
+  }
+  if (field === 'estimatedDurationDays' && Number.isFinite(Number(value))) return `${Number(value).toLocaleString('en-IN')} calendar days`;
+  if (['plotLength', 'plotWidth'].includes(field) && Number.isFinite(Number(value))) {
+    return `${Number(value).toLocaleString('en-IN')}${snapshot.dimensionUnit ? ` ${snapshot.dimensionUnit}` : ' · Unit not recorded'}`;
+  }
+  if (field === 'totalPlotArea' && Number.isFinite(Number(value))) {
+    return `${Number(value).toLocaleString('en-IN')}${snapshot.areaUnit ? ` ${snapshot.areaUnit}` : ' · Unit not recorded'}`;
+  }
+  if (field === 'plotSizeSqFt' && Number.isFinite(Number(value))) return `${Number(value).toLocaleString('en-IN')} Square Feet`;
+  if (Array.isArray(value)) return value.length ? value.filter(Boolean).join(', ') : 'Not provided';
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (typeof value === 'object') return 'Details not available';
+  if (['category', 'propertyType', 'intendedUse', 'ownershipType', 'plotShape', 'currency', 'dimensionUnit', 'areaUnit'].includes(field)) {
+    return String(value).replaceAll('_', ' ').replace(/\b\w/g, (character) => character.toUpperCase());
+  }
+  return String(value);
+}
+
+function isSameHistoryValue(left, right) {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
+function readableRequirementHistoryEvent(action) {
+  if (typeof action !== 'string' || !action.trim()) return 'Saved Update';
+  return requirementHistoryEvents[action] || action.replaceAll('_', ' ').replace(/\b\w/g, (character) => character.toUpperCase());
+}
+
+function readableRequirementHistoryRole(role) {
+  const labels = {
+    client: 'Customer / Property Owner',
+    admin: 'Administrator',
+    architect: 'Architect',
+    contractor: 'Contractor',
+    quality_inspector: 'Quality Inspector',
+    government_assistant: 'Government Representative',
+  };
+  return labels[role] || (typeof role === 'string' && role.trim()
+    ? role.replaceAll('_', ' ').replace(/\b\w/g, (character) => character.toUpperCase())
+    : '');
+}
+
+function getRequirementHistoryFieldValue(snapshot, field) {
+  if (field === 'address') return snapshot.address ?? snapshot.location;
+  if (field === 'totalPlotArea') return snapshot.totalPlotArea ?? snapshot.plotSizeSqFt;
+  return snapshot[field];
+}
+
+function hasRequirementHistoryField(snapshot, field) {
+  if (field === 'address') return Object.hasOwn(snapshot, 'address') || Object.hasOwn(snapshot, 'location');
+  if (field === 'totalPlotArea') return Object.hasOwn(snapshot, 'totalPlotArea') || Object.hasOwn(snapshot, 'plotSizeSqFt');
+  return Object.hasOwn(snapshot, field);
+}
+
+function RequirementHistorySnapshot({ entry, previousSnapshot }) {
+  const snapshot = entry.value && typeof entry.value === 'object' && !Array.isArray(entry.value) ? entry.value : null;
+  if (!snapshot) return <p className="mt-3 text-sm text-slate-500">No project snapshot was recorded for this event.</p>;
+
+  return <div className="mt-4 space-y-5">
+    {previousSnapshot && <p className="text-xs text-slate-500">Changes show previous and updated values only where both saved snapshots contain that field.</p>}
+    {requirementHistorySections.map((section) => (
+      <section key={section.title} className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+        <h4 className="mb-3 text-sm font-bold text-slate-900">{section.title}</h4>
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2">
+          {section.fields.map(([field, label]) => {
+            if (field === 'dimensionUnit' && !snapshot.plotLength && !snapshot.plotWidth) return null;
+            if (field === 'areaUnit' && snapshot.totalPlotArea == null && snapshot.plotSizeSqFt == null) return null;
+            const currentValue = getRequirementHistoryFieldValue(snapshot, field);
+            const previousValue = previousSnapshot ? getRequirementHistoryFieldValue(previousSnapshot, field) : undefined;
+            const hasComparison = previousSnapshot
+              && hasRequirementHistoryField(snapshot, field)
+              && hasRequirementHistoryField(previousSnapshot, field)
+              && !isSameHistoryValue(previousValue, currentValue);
+            const formatField = field === 'totalPlotArea' && snapshot.totalPlotArea == null && snapshot.plotSizeSqFt != null ? 'plotSizeSqFt' : field;
+            const previousFormatField = field === 'totalPlotArea' && previousSnapshot?.totalPlotArea == null && previousSnapshot?.plotSizeSqFt != null ? 'plotSizeSqFt' : field;
+            return <div key={field} className="min-w-0">
+              <dt className="text-xs font-semibold text-slate-600">{label}</dt>
+              <dd className="mt-1 break-words text-sm text-slate-900">
+                {hasComparison ? <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <p className="rounded-md bg-white p-2"><span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">Previous</span>{formatRequirementHistoryValue(previousFormatField, previousValue, previousSnapshot)}</p>
+                  <p className="rounded-md bg-white p-2"><span className="block text-[10px] font-semibold uppercase tracking-wide text-blue-700">Updated</span>{formatRequirementHistoryValue(formatField, currentValue, snapshot)}</p>
+                </div> : formatRequirementHistoryValue(formatField, currentValue, snapshot)}
+              </dd>
+            </div>;
+          })}
+        </dl>
+      </section>
+    ))}
+  </div>;
+}
 
 export function RequirementsTab({ project, onApproveScope, onRefreshProject, onSubmitFeasibility, onNavigateDocuments }) {
   const { user } = useAuth();
@@ -110,6 +289,9 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
   const feasibilityConditions = Array.isArray(project.feasibilityConditions) ? project.feasibilityConditions : [];
   const progressionHolds = Array.isArray(project.progressionHolds) ? project.progressionHolds : [];
   const projectRevisions = Array.isArray(project.projectDetailRevisionRequests) ? project.projectDetailRevisionRequests : [];
+  const requirementsHistory = Array.isArray(project.requirementsHistory)
+    ? [...project.requirementsHistory].sort((left, right) => Number(right.version || 0) - Number(left.version || 0) || (Date.parse(right.timestamp || '') || 0) - (Date.parse(left.timestamp || '') || 0))
+    : [];
   const activeOwnershipDocs = ownershipDocuments.filter((doc) => !doc.coOwnerId && doc.verificationStatus !== 'Superseded');
   const hasBeenSubmitted = Boolean(project.submittedAt || submittedRequirementsVersion > 0 || ['submitted', 'under_review', 'reviewed', 'changes_requested'].includes(submissionStatus));
   const ownershipBlockerMsg = !activeOwnershipDocs.length
@@ -329,7 +511,31 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
       </Card>
       <Card title="Requirements Version History">
         <p className="mb-2 text-sm font-semibold text-slate-700">Current requirements version: {project.requirementsVersion ?? 'Not available'} · submitted version: {project.submittedRequirementsVersion ?? 'Not submitted'}</p>
-        {!Array.isArray(project.requirementsHistory) || project.requirementsHistory.length === 0 ? <p className="text-sm text-slate-500">No saved requirement revisions are available.</p> : <div className="space-y-2">{[...project.requirementsHistory].sort((a, b) => Number(b.version || 0) - Number(a.version || 0)).map((entry, index) => <details key={`${entry.version}-${entry.timestamp || index}`} className="rounded border border-slate-200 p-3"><summary className="cursor-pointer text-sm font-semibold">Version {entry.version ?? 'Unavailable'} · {String(entry.action || 'Saved update').replaceAll('_', ' ')} · {entry.timestamp ? new Date(entry.timestamp).toLocaleString() : 'Date unavailable'}</summary><pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap text-xs text-slate-600">{JSON.stringify(entry.value || entry.previousValue || {}, null, 2)}</pre></details>)}</div>}
+        {requirementsHistory.length === 0
+          ? <p className="text-sm text-slate-500">No saved requirement revisions are available.</p>
+          : <div className="space-y-3">{requirementsHistory.map((entry, index) => {
+            const previousSnapshot = getRequirementHistoryPreviousSnapshot(entry, requirementsHistory);
+            const actorName = typeof entry.actorName === 'string' && entry.actorName.trim() ? entry.actorName.trim() : 'User unavailable';
+            const actorRole = readableRequirementHistoryRole(entry.actorRole);
+            const timestamp = entry.timestamp ? new Date(entry.timestamp) : null;
+            const timestampLabel = timestamp && !Number.isNaN(timestamp.getTime())
+              ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(timestamp)
+              : 'Timestamp unavailable';
+            return <details key={`${entry.version}-${entry.action || 'update'}-${entry.timestamp || index}`} open={index === 0} className="group rounded-xl border border-slate-200 p-4 open:bg-white">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <span className="shrink-0 rounded-lg bg-blue-50 px-3 py-1.5 text-sm font-bold text-blue-800">v{entry.version ?? 'Unavailable'}</span>
+                  <span className="min-w-0 text-sm font-bold text-slate-900">{readableRequirementHistoryEvent(entry.action)}</span>
+                </div>
+                <ChevronDown className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <div className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 pl-0 text-xs text-slate-500 sm:pl-[3.25rem]">
+                <span>{timestampLabel}</span>
+                <span>Recorded by <span className="font-medium text-slate-700">{actorName}</span>{actorRole ? ` · ${actorRole}` : ''}</span>
+              </div>
+              <RequirementHistorySnapshot entry={entry} previousSnapshot={previousSnapshot} />
+            </details>;
+          })}</div>}
       </Card>
       <Card title="Versioned Scope History">
         {!Array.isArray(project.scopeVersions) || project.scopeVersions.length === 0 ? <p className="text-sm text-slate-500">No authorized scope versions have been recorded.</p> : <div className="space-y-2">{[...project.scopeVersions].sort((a, b) => String(b.approvedAt || b.requestedAt || '').localeCompare(String(a.approvedAt || a.requestedAt || ''))).map((scope, index) => <details key={`${scope.scopeVersion}-${scope.id || index}`} className="rounded border border-slate-200 p-3"><summary className="cursor-pointer text-sm font-semibold">Scope {scope.scopeVersion || 'Unavailable'} · {scope.status || 'Status unavailable'} · {scope.approvedAt ? new Date(scope.approvedAt).toLocaleString() : scope.requestedAt ? new Date(scope.requestedAt).toLocaleString() : 'Date unavailable'}</summary><div className="mt-2 text-xs text-slate-600"><p>Feasibility: {scope.feasibilityStatus || 'Not recorded'}</p><p>Ownership verification: {scope.ownershipVerificationStatus || 'Not recorded'}</p><pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap">{JSON.stringify(scope.brief || scope.changes || {}, null, 2)}</pre></div></details>)}</div>}

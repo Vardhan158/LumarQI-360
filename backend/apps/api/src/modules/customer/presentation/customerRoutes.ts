@@ -730,6 +730,32 @@ function toCustomerProjectResponse(project: ICustomerProject): Record<string, un
   return data;
 }
 
+async function toCustomerProjectResponseWithHistoryActors(project: ICustomerProject): Promise<Record<string, unknown>> {
+  const data = toCustomerProjectResponse(project);
+  const history = Array.isArray(data.requirementsHistory) ? data.requirementsHistory as Array<Record<string, unknown>> : [];
+  const actorIds = [...new Set(history
+    .map((entry) => entry.actorId == null ? '' : String(entry.actorId))
+    .filter((actorId) => mongoose.Types.ObjectId.isValid(actorId)))];
+  let actors: Array<{ _id: unknown; name?: string; role?: string }> = [];
+  if (actorIds.length) {
+    try {
+      actors = await User.find({ _id: { $in: actorIds } }).select('_id name role').lean();
+    } catch {
+      // Keep project history readable when an older actor account cannot be resolved.
+    }
+  }
+  const actorsById = new Map(actors.map((actor) => [String(actor._id), actor]));
+  data.requirementsHistory = history.map((entry) => {
+    const actor = entry.actorId == null ? undefined : actorsById.get(String(entry.actorId));
+    return {
+      ...entry,
+      actorName: typeof actor?.name === 'string' && actor.name.trim() ? actor.name.trim() : 'User unavailable',
+      ...(typeof actor?.role === 'string' && actor.role.trim() ? { actorRole: actor.role } : {}),
+    };
+  });
+  return data;
+}
+
 const countryAddressRules: Record<string, { stateRequired: boolean; postalRequired: boolean; postalPattern: RegExp; postalLabel: string }> = {
   IN: { stateRequired: true, postalRequired: true, postalPattern: /^\d{6}$/, postalLabel: 'Enter a valid six-digit Indian PIN code' },
   US: { stateRequired: true, postalRequired: true, postalPattern: /^\d{5}(?:-\d{4})?$/, postalLabel: 'Enter a valid US ZIP code' },
@@ -1115,7 +1141,7 @@ customerRouter.get('/projects', async (_req: Request, res: Response): Promise<vo
   try {
     const userId = res.locals.subject;
     const projects = await getCustomerProjects(userId);
-    res.json({ status: 'success', data: projects.map(toCustomerProjectResponse) });
+    res.json({ status: 'success', data: await Promise.all(projects.map(toCustomerProjectResponseWithHistoryActors)) });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Failed to fetch customer projects';
     res.status(500).json({ error: msg });
@@ -1232,7 +1258,7 @@ customerRouter.get('/projects/:id', async (req: Request, res: Response): Promise
       res.status(404).json({ error: 'Project not found' });
       return;
     }
-    res.json({ status: 'success', data: toCustomerProjectResponse(project) });
+    res.json({ status: 'success', data: await toCustomerProjectResponseWithHistoryActors(project) });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Failed to fetch project';
     res.status(500).json({ error: msg });
