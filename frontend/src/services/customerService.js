@@ -135,11 +135,12 @@ export const customerService = {
     return request(`/projects/${projectId}/feasibility-conditions/${conditionId}/review`, { method: 'POST', body: JSON.stringify({ decision, remarks }) });
   },
 
-  async uploadOwnershipDocuments(projectId, { files, documentType, coOwnerId }) {
+  async uploadOwnershipDocuments(projectId, { files, documentType, coOwnerId, replaceDocumentId }) {
     const formData = new FormData();
     files.forEach((file) => formData.append('files', file));
     if (documentType) formData.append('documentType', documentType);
     if (coOwnerId) formData.append('coOwnerId', coOwnerId);
+    if (replaceDocumentId) formData.append('replaceDocumentId', replaceDocumentId);
 
     const csrfToken = getCsrfTokenFromCookie();
     const token = getToken();

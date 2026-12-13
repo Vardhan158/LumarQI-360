@@ -1896,7 +1896,17 @@ customerRouter.get('/projects/:projectId/ownership-documents', async (req: Reque
 });
 
 const ownershipMultipartParser = express.raw({ type: 'multipart/form-data', limit: config.OWNERSHIP_MAX_FILE_SIZE_BYTES * 5 + 256 * 1024 });
-customerRouter.post('/projects/:projectId/ownership-documents', ownershipMultipartParser, async (req: Request, res: Response): Promise<void> => {
+const ownershipUploadBodyParser: express.RequestHandler = (req, res, next) => {
+  ownershipMultipartParser(req, res, (error?: unknown) => {
+    if (!error) { next(); return; }
+    if (error && typeof error === 'object' && 'type' in error && error.type === 'entity.too.large') {
+      res.status(413).json({ error: 'The upload request is too large. Upload no more than five files, each within the configured per-file size limit.' });
+      return;
+    }
+    next(error);
+  });
+};
+customerRouter.post('/projects/:projectId/ownership-documents', ownershipUploadBodyParser, async (req: Request, res: Response): Promise<void> => {
   const storedRefs: string[] = [];
   try {
     const project = await CustomerProject.findOne({ _id: req.params.projectId, ownerId: res.locals.subject });

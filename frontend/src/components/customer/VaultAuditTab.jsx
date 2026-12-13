@@ -18,24 +18,6 @@ function statusClasses(status) {
   return 'bg-slate-100 text-slate-700';
 }
 
-async function validateFilesInBrowser(files, maxBytes) {
-  const formats = {
-    pdf: { mime: 'application/pdf', valid: (bytes) => new TextDecoder().decode(bytes.slice(0, 5)) === '%PDF-' },
-    jpg: { mime: 'image/jpeg', valid: (bytes) => bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff && bytes.at(-2) === 0xff && bytes.at(-1) === 0xd9 },
-    jpeg: { mime: 'image/jpeg', valid: (bytes) => bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff && bytes.at(-2) === 0xff && bytes.at(-1) === 0xd9 },
-    png: { mime: 'image/png', valid: (bytes) => [...bytes.slice(0, 8)].join(',') === '137,80,78,71,13,10,26,10' && new TextDecoder().decode(bytes.slice(-8, -4)) === 'IEND' },
-  };
-  for (const file of files) {
-    const extension = file.name.split('.').pop()?.toLowerCase();
-    const format = formats[extension];
-    if (!format || file.type !== format.mime) return `${file.name}: choose a supported PDF, JPEG, or PNG file with a matching MIME type.`;
-    if (file.size <= 0 || (maxBytes && file.size > maxBytes)) return `${file.name}: file size must be between 1 byte and the configured limit.`;
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    if (!format.valid(bytes)) return `${file.name}: the file contents do not match its format.`;
-  }
-  return null;
-}
-
 export function VaultAuditTab({ projects = [], activeProject, onSelectProject, onRefreshProject, focusOwnershipUpload = false }) {
   const { user } = useAuth();
   const isReviewer = user?.role === 'admin';
@@ -49,16 +31,11 @@ export function VaultAuditTab({ projects = [], activeProject, onSelectProject, o
   const [documents, setDocuments] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
   const [notifications, setNotifications] = useState([]);
-  const [documentTypes, setDocumentTypes] = useState([]);
-  const [maxFileSizeBytes, setMaxFileSizeBytes] = useState(0);
   const [reviewQueue, setReviewQueue] = useState([]);
   const [documentLoading, setDocumentLoading] = useState(true);
   const [documentError, setDocumentError] = useState(null);
   const [vaultError, setVaultError] = useState(null);
-  const [files, setFiles] = useState([]);
-  const [documentType, setDocumentType] = useState('');
-  const [replaceDocumentId, setReplaceDocumentId] = useState('');
-  const [uploading, setUploading] = useState(false);
+  const [replaceDocument, setReplaceDocument] = useState(null);
   const [reviewRemarks, setReviewRemarks] = useState({});
   const [reviewErrors, setReviewErrors] = useState({});
   const [reviewingId, setReviewingId] = useState(null);
@@ -108,17 +85,9 @@ export function VaultAuditTab({ projects = [], activeProject, onSelectProject, o
         if (!mounted) return;
         if (auditResult.status === 'fulfilled') setAuditLogs(auditResult.value.data || []);
         if (notificationResult.status === 'fulfilled') setNotifications(notificationResult.value.data || []);
-        if (isReviewer) {
-          const config = await customerService.getOwnershipDocumentConfig();
-          if (mounted) setDocumentTypes(config.data.documentTypes || []);
-        } else {
-          const [config, docs] = await Promise.all([
-            customerService.getOwnershipDocumentConfig(),
-            activeProject?._id ? customerService.getOwnershipDocuments(activeProject._id) : Promise.resolve({ data: [] }),
-          ]);
+        if (!isReviewer && activeProject?._id) {
+          const docs = await customerService.getOwnershipDocuments(activeProject._id);
           if (mounted) {
-            setDocumentTypes(config.data.documentTypes || []);
-            setMaxFileSizeBytes(config.data.maxFileSizeBytes || 0);
             setDocuments(docs.data || []);
             setDocumentError(null);
           }
@@ -137,38 +106,6 @@ export function VaultAuditTab({ projects = [], activeProject, onSelectProject, o
     if (isReviewer) loadReviewerQueue();
     else loadCustomerDocuments();
   }, [isReviewer, loadCustomerDocuments, loadReviewerQueue]);
-
-  const handleUpload = async (event) => {
-    event.preventDefault();
-    const formElement = event.currentTarget;
-    if (!activeProject?._id || !files.length || !documentType || uploading) return;
-    setUploading(true);
-    let validationMessage;
-    try {
-      validationMessage = await validateFilesInBrowser(files, maxFileSizeBytes);
-    } catch (err) {
-      setDocumentError(err.message || 'Could not validate the selected files.');
-      setUploading(false);
-      return;
-    }
-    if (validationMessage) {
-      setDocumentError(validationMessage);
-      setUploading(false);
-      return;
-    }
-    setDocumentError(null);
-    try {
-      await customerService.uploadOwnershipDocuments(activeProject._id, { files, documentType, replaceDocumentId });
-      setFiles([]);
-      setReplaceDocumentId('');
-      formElement.reset();
-      await Promise.all([loadCustomerDocuments(), onRefreshProject?.(activeProject._id)]);
-    } catch (err) {
-      setDocumentError(err.message || 'Ownership evidence upload failed.');
-    } finally {
-      setUploading(false);
-    }
-  };
 
   const handleDownload = async (projectId, documentId) => {
     try {
@@ -233,7 +170,7 @@ export function VaultAuditTab({ projects = [], activeProject, onSelectProject, o
             {projects.length > 1 && <InputField label="Project" type="select" options={projects.map((project) => ({ value: project._id, label: project.name }))} value={activeProject?._id || ''} onChange={(event) => onSelectProject?.(event.target.value)} />}
             {!activeProject ? <p className="text-sm text-slate-500">Select or create a project to submit ownership evidence.</p> : <>
               <p className="text-sm">Verification status: <span className={`rounded px-2 py-1 text-xs font-semibold ${statusClasses(activeProject.ownershipVerificationStatus || 'Not Submitted')}`}>{activeProject.ownershipVerificationStatus || 'Not Submitted'}</span></p>
-              <OwnershipEvidenceUploadForm project={activeProject} onRefreshProject={onRefreshProject} focusRef={ownershipUploadRef} />
+              <OwnershipEvidenceUploadForm project={activeProject} onRefreshProject={async (projectId) => { await Promise.all([loadCustomerDocuments(), onRefreshProject?.(projectId)]); }} focusRef={ownershipUploadRef} replaceDocument={replaceDocument} onCancelReplace={() => setReplaceDocument(null)} />
               {activeProject.scopeApproved && <p className="text-xs text-amber-700">Ownership evidence updates are locked after scope approval.</p>}
             </>}
             {documentError && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{documentError}<Button size="small" variant="outline" className="ml-3" onClick={loadCustomerDocuments}>Retry</Button></div>}
@@ -243,7 +180,7 @@ export function VaultAuditTab({ projects = [], activeProject, onSelectProject, o
                   <td className="p-2 font-semibold">{doc.documentType}<br /><span className="font-normal text-slate-500">{doc.filename}</span></td>
                   <td className="p-2">v{doc.version}</td><td className="p-2">{formatBytes(doc.sizeBytes)} · {doc.mimeType}<br />{doc.uploadedAt ? new Date(doc.uploadedAt).toLocaleString() : 'Upload time unavailable'}</td>
                   <td className="p-2"><span className={`rounded px-2 py-1 font-semibold ${statusClasses(doc.verificationStatus)}`}>{doc.verificationStatus}</span>{doc.reviewerRemarks && <p className="mt-1 text-red-700">{doc.reviewerRemarks}</p>}</td>
-                  <td className="p-2 space-x-2"><Button size="small" variant="outline" onClick={() => handleView(activeProject._id, doc.id)}>View</Button><Button size="small" variant="outline" onClick={() => handleDownload(activeProject._id, doc.id)}>Download</Button>{doc.verificationStatus !== 'Superseded' && evidenceEditable && <Button size="small" variant="outline" onClick={() => { setFiles([]); setReplaceDocumentId(doc.id); setDocumentType(doc.documentType); }}>Replace / Resubmit</Button>}</td>
+                  <td className="p-2 space-x-2"><Button size="small" variant="outline" onClick={() => handleView(activeProject._id, doc.id)}>View</Button><Button size="small" variant="outline" onClick={() => handleDownload(activeProject._id, doc.id)}>Download</Button>{doc.verificationStatus !== 'Superseded' && evidenceEditable && <Button size="small" variant="outline" onClick={() => setReplaceDocument(doc)}>Replace / Resubmit</Button>}</td>
                 </tr>)}
               </tbody></table></div>
             )}
