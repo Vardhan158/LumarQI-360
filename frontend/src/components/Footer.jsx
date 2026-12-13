@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from './Button';
-import { Building2, ShieldCheck, FileText, Lock, Headset, HelpCircle, X } from 'lucide-react';
+import { Building2, ShieldCheck, FileText, Headset, X } from 'lucide-react';
 
 export function Footer({ variant = 'dark' }) {
   const [activeModal, setActiveModal] = useState(null);
@@ -12,13 +12,13 @@ export function Footer({ variant = 'dark' }) {
     <>
       <footer className={`pt-12 pb-8 border-t ${
         isDark
-          ? 'bg-slate-950/80 border-slate-800/80 text-slate-400'
-          : 'bg-white border-slate-200 text-slate-600'
+          ? 'bg-slate-950/90 border-slate-800 text-slate-300'
+          : 'bg-white border-slate-200 text-slate-700'
       } text-xs font-medium relative z-10`}>
-        <div className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
 
           {/* Top Multi-Column Footer Layout */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 pb-8 border-b border-slate-800/60">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 pb-8 border-b border-slate-800/80">
 
             {/* Column 1: Platform Brand */}
             <div className="space-y-3 md:col-span-1">
@@ -30,68 +30,65 @@ export function Footer({ variant = 'dark' }) {
                   LumarQI <span className="text-blue-500">Build360</span>
                 </span>
               </div>
-              <p className="text-[11px] leading-relaxed text-slate-400 max-w-xs">
+              <p className="text-xs leading-relaxed text-slate-300 max-w-xs font-normal">
                 Turnkey residential & commercial construction operating system. Real-time blueprint CAD versioning, statutory permitting, and independent QA/QC quality inspections.
               </p>
             </div>
 
-            {/* Column 2: Quick Links */}
+            {/* Column 2: Platform Features */}
             <div className="space-y-2.5">
               <h4 className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                Platform Features
+                Platform Navigation
               </h4>
-              <ul className="space-y-2 text-[11px]">
-                <li><Link to="/" className="hover:text-blue-400 transition-colors">Turnkey Process & Milestones</Link></li>
-                <li><Link to="/" className="hover:text-blue-400 transition-colors">8-Role Integrated Ecosystem</Link></li>
-                <li><Link to="/" className="hover:text-blue-400 transition-colors">Quality Control & Inspections</Link></li>
-                <li><Link to="/login" className="hover:text-blue-400 transition-colors">Customer Workspace Portal</Link></li>
+              <ul className="space-y-2 text-xs">
+                <li><Link to="/" className="hover:text-blue-400 transition-colors text-slate-300">Turnkey Process & Stages</Link></li>
+                <li><Link to="/" className="hover:text-blue-400 transition-colors text-slate-300">Construction Team Roles</Link></li>
+                <li><Link to="/" className="hover:text-blue-400 transition-colors text-slate-300">Quality & Compliance Controls</Link></li>
+                <li><Link to="/login" className="hover:text-blue-400 transition-colors text-slate-300">Customer Portal Login</Link></li>
               </ul>
             </div>
 
             {/* Column 3: Legal & Privacy */}
             <div className="space-y-2.5">
               <h4 className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                Legal & Privacy
+                Legal & Privacy Policies
               </h4>
-              <ul className="space-y-2 text-[11px]">
+              <ul className="space-y-2 text-xs">
                 <li>
-                  <button type="button" onClick={() => setActiveModal('privacy')} className="hover:text-blue-400 transition-colors cursor-pointer text-left">
+                  <button type="button" onClick={() => setActiveModal('privacy')} className="hover:text-blue-400 transition-colors cursor-pointer text-left text-slate-300">
                     Privacy Policy
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => setActiveModal('terms')} className="hover:text-blue-400 transition-colors cursor-pointer text-left">
+                  <button type="button" onClick={() => setActiveModal('terms')} className="hover:text-blue-400 transition-colors cursor-pointer text-left text-slate-300">
                     Terms of Service
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => setActiveModal('security')} className="hover:text-blue-400 transition-colors cursor-pointer text-left">
+                  <button type="button" onClick={() => setActiveModal('security')} className="hover:text-blue-400 transition-colors cursor-pointer text-left text-slate-300">
                     Data Security & Audit Rules
                   </button>
                 </li>
               </ul>
             </div>
 
-            {/* Column 4: Customer Support & Contact */}
+            {/* Column 4: Customer Support */}
             <div className="space-y-2.5">
               <h4 className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                Support & Assistance
+                Support & Governance
               </h4>
-              <ul className="space-y-2 text-[11px]">
+              <ul className="space-y-2 text-xs">
                 <li>
-                  <Link to="/dashboard?nav=support" className="hover:text-blue-400 transition-colors flex items-center gap-1.5">
-                    <Headset size={13} className="text-blue-400 shrink-0" />
+                  <Link to="/login" className="hover:text-blue-400 transition-colors flex items-center gap-1.5 text-slate-300">
+                    <Headset size={14} className="text-blue-400 shrink-0" />
                     <span>Customer Support Hub</span>
                   </Link>
                 </li>
                 <li>
-                  <a href="mailto:support@lumarqi.com" className="hover:text-blue-400 transition-colors flex items-center gap-1.5">
-                    <HelpCircle size={13} className="text-blue-400 shrink-0" />
-                    <span>Helpdesk: support@lumarqi.com</span>
-                  </a>
-                </li>
-                <li className="pt-1 text-[10px] text-slate-500 leading-normal">
-                  Dispute resolution, warranty defect claims, and technical guidance.
+                  <Link to="/login" className="hover:text-blue-400 transition-colors flex items-center gap-1.5 text-slate-300">
+                    <ShieldCheck size={14} className="text-blue-400 shrink-0" />
+                    <span>Dispute & Warranty Claims</span>
+                  </Link>
                 </li>
               </ul>
             </div>
@@ -99,19 +96,13 @@ export function Footer({ variant = 'dark' }) {
           </div>
 
           {/* Bottom Bar */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
-            <div className="flex flex-wrap items-center gap-4 text-[11px]">
-              <span className="flex items-center gap-1.5 text-emerald-400 font-semibold">
-                <Lock size={13} />
-                <span>256-Bit SSL Encrypted</span>
-              </span>
-              <span className="flex items-center gap-1.5 text-blue-400 font-semibold">
-                <ShieldCheck size={13} />
-                <span>WCAG 2.2 AA Accessible</span>
-              </span>
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 text-xs text-slate-400">
+            <div className="flex items-center gap-2">
+              <Building2 size={15} className="text-blue-500" />
+              <span className="font-medium text-slate-300">LumarQI Build360 Enterprise Construction Platform</span>
             </div>
-            <div className="text-[11px] text-slate-500">
-              © 2026 LumarQI Technologies Inc. • Build360 v2.0 • All Rights Reserved
+            <div className="text-slate-400">
+              © 2026 LumarQI Technologies Inc. • All Rights Reserved
             </div>
           </div>
 
