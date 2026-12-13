@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { customerService } from '../../services/customerService';
 import { CoOwnerAuthorizationPanel } from './CoOwnerAuthorizationPanel';
 import { OWNERSHIP_TYPES_REQUIRING_COOWNERS } from '../../config/projectCategories';
-import { AlertTriangle } from 'lucide-react';
+import { OwnershipEvidenceUploadForm } from './OwnershipEvidenceUploadForm';
 
 export function RequirementsTab({ project, onApproveScope, onRefreshProject, onSubmitFeasibility, onNavigateDocuments }) {
   const { user } = useAuth();
@@ -35,7 +35,9 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
     if (typeof value === 'number' && Number.isFinite(value)) return value.toLocaleString();
     return 'Not provided';
   };
-  const ownershipStatus = project.ownershipVerificationStatus || (project.titleEvidenceVerified === true ? 'Verified' : 'Not Submitted');
+  const readableStatus = (value) => ({ pending_review: 'Pending Review', under_review: 'Under Review', changes_requested: 'Changes Requested', in_progress: 'In Progress', conditionally_feasible: 'Conditionally Feasible', not_started: 'Not Started', active: 'Active' }[String(value || '').toLowerCase()] || String(value || '').replaceAll('_', ' ').replace(/\b\w/g, (character) => character.toUpperCase()) || 'Not provided');
+  const formatCurrency = (amount, currency = 'INR') => new Intl.NumberFormat('en-IN', { style: 'currency', currency: /^[A-Z]{3}$/.test(currency) ? currency : 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(amount));
+  const ownershipStatus = readableStatus(project.ownershipVerificationStatus || (project.titleEvidenceVerified === true ? 'Verified' : 'Not Submitted'));
   const propertyEvidenceVerified = ownershipStatus === 'Verified';
   const customerIdentityVerified = user?.isVerified === true;
   const scopeApproved = project.scopeApproved === true;
@@ -66,26 +68,6 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
   const saveConditionResponse = async (conditionId) => { setLoading(true); setError(''); try { await customerService.submitFeasibilityCondition(project._id, conditionId, conditionText[conditionId] || ''); await onRefreshProject(project._id); setConditionText((current) => ({ ...current, [conditionId]: '' })); } catch (err) { setError(err.message || 'Could not submit the condition response.'); } finally { setLoading(false); } };
   const uploadRequirementFiles = async () => { setLoading(true); setError(''); try { await customerService.uploadRequirementDocuments(project._id, { files: requirementFiles, category: requirementCategory }); await onRefreshProject(project._id); setRequirementFiles([]); setRequirementCategory(''); } catch (err) { setError(err.message || 'Could not upload supporting documents.'); } finally { setLoading(false); } };
 
-  const getFeasibilityWarnings = (proj) => {
-    if (!proj) return [];
-    const warnings = [];
-    const floors = Number(proj.numberOfFloors || 1);
-    const budget = Number(proj.totalBudget || 0);
-    const days = Number(proj.estimatedDurationDays || 0);
-    const propType = String(proj.propertyType || '').toLowerCase();
-
-    if (floors >= 4 && budget > 0 && budget < 4000000) {
-      warnings.push(`High floor count (${floors} floors) with estimated budget below recommended minimum (₹40,00,000.00). Engineering feasibility review recommended.`);
-    }
-    if (floors >= 3 && days > 0 && days < 120) {
-      warnings.push(`Accelerated timeline (${days} calendar days) for ${floors}-floor construction may require specialized curing & structural expediting.`);
-    }
-    if ((propType.includes('commercial') || propType.includes('industrial')) && budget > 0 && budget < 2500000) {
-      warnings.push(`${proj.propertyType} project budget is below standard commercial baseline (₹25,00,000.00). Utility loads and statutory compliance will be evaluated.`);
-    }
-    return warnings;
-  };
-
   return (
     <div className="space-y-6">
       <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
@@ -114,18 +96,6 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
         </div>
       )}
 
-      {getFeasibilityWarnings(project).length > 0 && (
-        <Card title="Feasibility Parameter Observations">
-          <div className="space-y-2">
-            {getFeasibilityWarnings(project).map((warning, idx) => (
-              <div key={`warning-${idx}`} className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900 font-medium flex items-start gap-2">
-                <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
-                <span>{warning}</span>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
       {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
       {(project.status === 'draft' || project.submissionStatus === 'changes_requested') && ['draft', 'changes_requested'].includes(project.submissionStatus || 'draft') && <Card title="Project Brief Submission">
         <p className="mb-3 text-sm text-slate-600">Complete the required description and objectives, submit ownership evidence, and add required co-owner records before requesting feasibility review.</p>
@@ -177,7 +147,7 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
               <span className="text-slate-500 font-medium">Scope Version:</span>
               <span className="text-slate-900 font-bold">{displayValue(project.scopeVersion)}</span>
             </div>
-            <div className="flex justify-between items-center py-2.5"><span className="text-slate-500 font-medium">Submission Status:</span><span className="text-slate-900 font-semibold">{displayValue(project.submissionStatus)}</span></div>
+            <div className="flex justify-between items-center py-2.5"><span className="text-slate-500 font-medium">Submission Status:</span><span className="text-slate-900 font-semibold">{readableStatus(project.submissionStatus)}</span></div>
             {project.submittedAt && <div className="flex justify-between items-center py-2.5"><span className="text-slate-500 font-medium">Submitted At:</span><span className="text-slate-900 font-semibold">{new Date(project.submittedAt).toLocaleString()}</span></div>}
             <div className="flex justify-between items-center py-2.5">
               <span className="text-slate-500 font-medium">Feasibility Status:</span>
@@ -192,13 +162,13 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
               }`}>
                 {!propertyEvidenceVerified && ['submitted', 'under_review', 'in_progress'].includes(String(project.submissionStatus || '').toLowerCase())
                   ? 'Blocked · Ownership Evidence Required'
-                  : feasibilityStatus || 'Not provided'}
+                  : readableStatus(feasibilityStatus)}
               </span>
             </div>
             <div className="py-2.5"><span className="text-slate-500 font-medium">Reviewer Observations:</span><p className="mt-1 whitespace-pre-wrap text-slate-900">{displayValue(project.feasibilityRemarks)}</p></div>
             <div className="flex justify-between items-center py-2.5">
               <span className="text-slate-500 font-medium">Budget Cap:</span>
-              <span className="text-slate-900 font-bold">{project.totalBudget != null && Number.isFinite(Number(project.totalBudget)) ? `${Number(project.totalBudget).toLocaleString()} ${displayValue(project.currency)}` : 'Not provided'}</span>
+              <span className="text-slate-900 font-bold">{project.totalBudget != null && Number.isFinite(Number(project.totalBudget)) ? formatCurrency(project.totalBudget, project.currency || 'INR') : 'Not provided'}</span>
             </div>
             <div className="flex justify-between items-center py-2.5">
               <span className="text-slate-500 font-medium">Approval Status:</span>
@@ -282,10 +252,11 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
       <Card title="Project Requirement Documents">
         <p className="mb-3 text-sm text-slate-600">Supporting documents are stored privately with the saved project requirements. They do not imply approval or verification.</p>
         {!Array.isArray(project.projectRequirementDocuments) || project.projectRequirementDocuments.length === 0 ? <p className="mb-3 text-sm text-slate-500">No supporting documents have been saved.</p> : <div className="mb-3 space-y-2">{project.projectRequirementDocuments.map((document) => <div key={document.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 p-3 text-sm"><span>{document.category || 'Not categorized'} · {document.filename || 'Filename unavailable'} · {document.sizeBytes != null ? `${Number(document.sizeBytes).toLocaleString()} bytes` : 'Size unavailable'} · v{document.version || '—'}</span><Button variant="outline" size="small" onClick={async () => { try { await customerService.downloadRequirementDocument(project._id, document.id); } catch (err) { setError(err.message || 'Could not download the document.'); } }}>Download</Button></div>)}</div>}
-        {!scopeApproved && <div className="flex flex-wrap items-end gap-3"><label className="text-sm font-semibold text-slate-700">Category<select value={requirementCategory} onChange={(event) => setRequirementCategory(event.target.value)} className="mt-1 block rounded border border-slate-300 bg-white p-2"><option value="">Select category</option>{['Architecture', 'Structural', 'Amenities', 'Timeline', 'Other'].map((value) => <option key={value} value={value}>{value}</option>)}</select></label><label className="min-w-48 flex-1 text-sm font-semibold text-slate-700">Files<input className="mt-1 block w-full text-sm" type="file" multiple accept=".pdf,.jpg,.jpeg,.png" onChange={(event) => setRequirementFiles(Array.from(event.target.files || []))} /></label><Button variant="primary" loading={loading} disabled={!requirementFiles.length || !requirementCategory} onClick={uploadRequirementFiles}>Upload Supporting Documents</Button></div>}
+        {!scopeApproved && <div className="flex flex-wrap items-end gap-4 rounded-xl border border-slate-200 bg-slate-50 p-5 sm:p-6"><label className="min-w-44 text-sm font-semibold text-slate-700">Category<select value={requirementCategory} onChange={(event) => setRequirementCategory(event.target.value)} className="mt-2 block h-12 w-full rounded-xl border border-slate-300 bg-white px-4"><option value="">Select category</option>{['Architecture', 'Structural', 'Amenities', 'Timeline', 'Other'].map((value) => <option key={value} value={value}>{value}</option>)}</select></label><label className="min-w-48 flex-1 text-sm font-semibold text-slate-700">Files<input className="mt-2 block min-h-12 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm" type="file" multiple accept=".pdf,.jpg,.jpeg,.png" onChange={(event) => setRequirementFiles(Array.from(event.target.files || []))} /></label><Button variant="primary" loading={loading} disabled={!requirementFiles.length || !requirementCategory} className="px-6">Upload Supporting Documents</Button></div>}
       </Card>
       <Card title="Ownership Evidence">
         <p className="mb-3 text-sm">Verification status: <span className="font-semibold">{ownershipStatus}</span></p>
+        <OwnershipEvidenceUploadForm project={project} onRefreshProject={onRefreshProject} compact />
         {!Array.isArray(project.ownershipDocuments) || project.ownershipDocuments.length === 0 ? <p className="text-sm text-slate-500">No ownership documents submitted.</p> : <div className="space-y-2">{project.ownershipDocuments.map((doc) => <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 p-3 text-sm"><div><span className="font-semibold">{doc.documentType}</span> · {doc.filename} · v{doc.version}<div className="text-xs text-slate-500">{doc.verificationStatus}{doc.reviewerRemarks ? ` · Reviewer: ${doc.reviewerRemarks}` : ''}</div></div><div className="flex gap-2"><Button size="small" variant="outline" onClick={async () => { try { await customerService.downloadOwnershipDocument(project._id, doc.id, { view: true }); } catch (err) { window.alert(err.message || 'Could not view ownership evidence'); } }}>View</Button><Button size="small" variant="outline" onClick={async () => { try { await customerService.downloadOwnershipDocument(project._id, doc.id); } catch (err) { window.alert(err.message || 'Could not download ownership evidence'); } }}>Download</Button></div></div>)}</div>}
         <p className="mt-3 text-xs text-slate-500">Uploading evidence submits it for review; it does not establish legal ownership by itself.</p>
       </Card>
@@ -297,7 +268,7 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
           {['open', 'rejected'].includes(condition.status) && <div className="mt-2 flex flex-wrap gap-2"><textarea aria-label="Condition response" value={conditionText[condition.id] || ''} onChange={(event) => setConditionText((current) => ({ ...current, [condition.id]: event.target.value }))} className="min-w-0 flex-1 rounded border border-slate-300 p-2 text-sm" placeholder="Describe the response or evidence" /><Button variant="outline" loading={loading} onClick={() => saveConditionResponse(condition.id)}>Submit Response</Button></div>}
         </div>)}</div>
       </Card>}
-      {progressionHolds.length > 0 && <Card title="Project Readiness History"><div className="space-y-2">{[...progressionHolds].sort((a, b) => new Date(b.placedAt || 0) - new Date(a.placedAt || 0)).map((hold) => <div key={hold.id} className="rounded border border-slate-200 p-3 text-sm"><span className={`mr-2 rounded px-2 py-0.5 text-xs font-semibold ${hold.status === 'active' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>{hold.status || 'Status unavailable'}</span>{hold.reason || 'Readiness details unavailable'}<div className="mt-1 text-xs text-slate-500">{hold.status === 'active' ? `Placed ${hold.placedAt ? new Date(hold.placedAt).toLocaleString() : 'at an unavailable time'}` : `Released ${hold.releasedAt ? new Date(hold.releasedAt).toLocaleString() : 'at an unavailable time'}`}</div></div>)}</div></Card>}
+      {progressionHolds.length > 0 && <Card title="Project Readiness History"><div className="space-y-3">{[...progressionHolds].sort((a, b) => new Date(b.placedAt || 0) - new Date(a.placedAt || 0)).map((hold) => <div key={hold.id} className="rounded-lg border border-slate-200 p-4 text-sm"><div className="flex flex-wrap items-start gap-x-3 gap-y-2"><span className={`inline-flex shrink-0 rounded-md px-2.5 py-1 text-xs font-semibold ${hold.status === 'active' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>{readableStatus(hold.status || 'Status unavailable')}</span><span className="min-w-0 flex-1 leading-6 text-slate-800">{hold.reason || 'Readiness details unavailable'}</span></div><div className="mt-2 text-xs text-slate-500">{hold.status === 'active' ? `Placed ${hold.placedAt ? new Date(hold.placedAt).toLocaleString() : 'at an unavailable time'}` : `Released ${hold.releasedAt ? new Date(hold.releasedAt).toLocaleString() : 'at an unavailable time'}`}</div></div>)}</div></Card>}
       {coOwnerBlockers.length > 0 && <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="status">
         <strong>Scope approval is blocked.</strong> {coOwnerBlockers.join(' ')}
       </div>}

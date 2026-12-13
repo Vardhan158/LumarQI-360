@@ -1904,7 +1904,7 @@ customerRouter.post('/projects/:projectId/ownership-documents', ownershipMultipa
       res.status(404).json({ error: 'Project not found' });
       return;
     }
-    if (project.scopeApproved || project.scopeApprovalStatus === 'approved' || project.currentPhase !== 'onboarding' || ['completed', 'cancelled', 'canceled', 'on_hold', 'on-hold', 'on hold'].includes(String(project.status || '').toLowerCase())) {
+    if (project.scopeApproved || project.scopeApprovalStatus === 'approved' || ['completed', 'cancelled', 'canceled', 'on_hold', 'on-hold', 'on hold'].includes(String(project.status || '').toLowerCase())) {
       res.status(409).json({ error: 'Ownership evidence can only be submitted or replaced before scope approval.' });
       return;
     }

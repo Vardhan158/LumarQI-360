@@ -52,6 +52,7 @@ export function CustomerDashboardView({
   onOpenApproval,
   onOpenCreateModal,
   onNavigateNav,
+  onOpenProjectAction,
 }) {
   const totalProjectsCount = projectsLoaded ? projects.length : null;
   const isProjectCompleted = (project) =>
@@ -160,7 +161,7 @@ export function CustomerDashboardView({
       const subStatus = String(proj.submissionStatus || '').toLowerCase();
       const holds = Array.isArray(proj.progressionHolds) ? proj.progressionHolds : [];
 
-      if (!propertyEvidenceVerified && (proj.status === 'draft' || proj.currentPhase === 'onboarding')) {
+      if (!propertyEvidenceVerified && !proj.scopeApproved && !['completed', 'cancelled', 'canceled', 'on_hold', 'on-hold', 'on hold'].includes(String(proj.status || '').toLowerCase())) {
         activeBlockers.push({
           id: `evidence-${proj._id}`,
           projectId: proj._id,
@@ -385,8 +386,7 @@ export function CustomerDashboardView({
                   variant="danger"
                   className={`${activeBlockers.length === 1 ? 'px-5 whitespace-nowrap shrink-0 self-end sm:self-center' : 'w-full text-xs min-h-[36px]'}`}
                   onClick={() => {
-                    onSelectProject(b.projectId);
-                    if (b.actionTab) onNavigateNav(b.actionTab);
+                    onOpenProjectAction?.(b.projectId, b.actionTab);
                   }}
                 >
                   <span className="flex items-center gap-1.5">
@@ -489,7 +489,7 @@ export function CustomerDashboardView({
                           className="!px-6 whitespace-nowrap shrink-0 ml-auto"
                           style={{ paddingLeft: '24px', paddingRight: '24px' }}
                           onClick={() => {
-                            onSelectProject(p._id);
+                          onSelectProject(p._id);
                             onNavigateNav('my_projects');
                           }}
                         >
@@ -549,8 +549,7 @@ export function CustomerDashboardView({
                         if (item.approvalObj) {
                           onOpenApproval(item.approvalObj);
                         } else {
-                          onSelectProject(item.projectId);
-                          if (item.actionTab) onNavigateNav(item.actionTab);
+                          onOpenProjectAction?.(item.projectId, item.actionTab);
                         }
                       }}
                     >

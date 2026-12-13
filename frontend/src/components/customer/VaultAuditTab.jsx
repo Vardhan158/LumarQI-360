@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Card } from '../Card';
 import { Button } from '../Button';
 import { InputField } from '../InputField';
+import { OwnershipEvidenceUploadForm } from './OwnershipEvidenceUploadForm';
 import { customerService } from '../../services/customerService';
 import { useAuth } from '../../context/AuthContext';
 
@@ -35,14 +36,14 @@ async function validateFilesInBrowser(files, maxBytes) {
   return null;
 }
 
-export function VaultAuditTab({ projects = [], activeProject, onSelectProject, onRefreshProject }) {
+export function VaultAuditTab({ projects = [], activeProject, onSelectProject, onRefreshProject, focusOwnershipUpload = false }) {
   const { user } = useAuth();
   const isReviewer = user?.role === 'admin';
   const evidenceEditable = Boolean(
     activeProject &&
     !activeProject.scopeApproved &&
     activeProject.scopeApprovalStatus !== 'approved' &&
-    !['completed', 'cancelled', 'canceled'].includes(String(activeProject.status || '').toLowerCase())
+    !['completed', 'cancelled', 'canceled', 'on_hold', 'on-hold', 'on hold'].includes(String(activeProject.status || '').toLowerCase())
   );
   const fallbackDocumentTypes = ['Title Deed', 'Sale Deed', 'Tax Receipt', 'Encumbrance Certificate', 'Possession Certificate', 'Mutation Certificate', 'Other Ownership Evidence'];
   const [documents, setDocuments] = useState([]);
@@ -61,6 +62,9 @@ export function VaultAuditTab({ projects = [], activeProject, onSelectProject, o
   const [reviewRemarks, setReviewRemarks] = useState({});
   const [reviewErrors, setReviewErrors] = useState({});
   const [reviewingId, setReviewingId] = useState(null);
+  const ownershipUploadRef = useCallback((node) => {
+    if (node && focusOwnershipUpload) node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [focusOwnershipUpload, activeProject?._id]);
 
   const loadCustomerDocuments = useCallback(async () => {
     if (isReviewer || !activeProject?._id) {
@@ -207,7 +211,7 @@ export function VaultAuditTab({ projects = [], activeProject, onSelectProject, o
       </div>
 
       {vaultError && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{vaultError}</div>}
-      <Card title={isReviewer ? 'Ownership Evidence Review Queue' : 'Ownership Documents'}>
+      <Card title={isReviewer ? 'Ownership Evidence Review Queue' : 'Ownership Evidence'}>
         {isReviewer ? (
           documentLoading ? <p className="p-4 text-sm text-slate-500">Loading review queue…</p> : documentError ? (
             <div className="p-4 text-sm text-red-700">{documentError}<Button size="small" variant="outline" className="ml-3" onClick={loadReviewerQueue}>Retry</Button></div>
@@ -229,13 +233,7 @@ export function VaultAuditTab({ projects = [], activeProject, onSelectProject, o
             {projects.length > 1 && <InputField label="Project" type="select" options={projects.map((project) => ({ value: project._id, label: project.name }))} value={activeProject?._id || ''} onChange={(event) => onSelectProject?.(event.target.value)} />}
             {!activeProject ? <p className="text-sm text-slate-500">Select or create a project to submit ownership evidence.</p> : <>
               <p className="text-sm">Verification status: <span className={`rounded px-2 py-1 text-xs font-semibold ${statusClasses(activeProject.ownershipVerificationStatus || 'Not Submitted')}`}>{activeProject.ownershipVerificationStatus || 'Not Submitted'}</span></p>
-              <form onSubmit={handleUpload} className="grid gap-3 rounded-lg bg-slate-50 p-4 sm:grid-cols-2" noValidate>
-                <InputField label="Document Type" type="select" options={[{ value: '', label: 'Select document type' }, ...((documentTypes.length > 0 ? documentTypes : fallbackDocumentTypes).map((type) => ({ value: type, label: type })))]} value={documentType} onChange={(event) => setDocumentType(event.target.value)} required />
-                <InputField key={replaceDocumentId || 'new-upload'} label="File" type="file" accept=".pdf,.jpg,.jpeg,.png" multiple={!replaceDocumentId} onChange={(event) => setFiles(Array.from(event.target.files || []))} required />
-                {files.length > 0 && <p className="text-xs text-slate-600 sm:col-span-2">{files.map((file) => `${file.name} · ${formatBytes(file.size)}`).join(' | ')}{maxFileSizeBytes ? ` · Maximum ${formatBytes(maxFileSizeBytes)} each` : ''}</p>}
-                {replaceDocumentId && <p className="text-xs text-amber-700 sm:col-span-2">This upload will create a new preserved version and require review again.</p>}
-                <div className="flex gap-2 sm:col-span-2"><Button type="submit" size="small" loading={uploading} disabled={!evidenceEditable}>{replaceDocumentId ? 'Replace / Resubmit' : 'Upload for Verification'}</Button>{replaceDocumentId && <Button type="button" size="small" variant="outline" onClick={() => setReplaceDocumentId('')}>Cancel Replace</Button>}</div>
-              </form>
+              <OwnershipEvidenceUploadForm project={activeProject} onRefreshProject={onRefreshProject} focusRef={ownershipUploadRef} />
               {activeProject.scopeApproved && <p className="text-xs text-amber-700">Ownership evidence updates are locked after scope approval.</p>}
             </>}
             {documentError && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{documentError}<Button size="small" variant="outline" className="ml-3" onClick={loadCustomerDocuments}>Retry</Button></div>}
