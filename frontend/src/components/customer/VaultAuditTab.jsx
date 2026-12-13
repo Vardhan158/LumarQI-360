@@ -38,7 +38,13 @@ async function validateFilesInBrowser(files, maxBytes) {
 export function VaultAuditTab({ projects = [], activeProject, onSelectProject, onRefreshProject }) {
   const { user } = useAuth();
   const isReviewer = user?.role === 'admin';
-  const evidenceEditable = Boolean(activeProject && !activeProject.scopeApproved && activeProject.scopeApprovalStatus !== 'approved' && activeProject.currentPhase === 'onboarding' && !['completed', 'cancelled', 'canceled', 'on_hold', 'on-hold', 'on hold'].includes(String(activeProject.status || '').toLowerCase()));
+  const evidenceEditable = Boolean(
+    activeProject &&
+    !activeProject.scopeApproved &&
+    activeProject.scopeApprovalStatus !== 'approved' &&
+    !['completed', 'cancelled', 'canceled'].includes(String(activeProject.status || '').toLowerCase())
+  );
+  const fallbackDocumentTypes = ['Title Deed', 'Sale Deed', 'Tax Receipt', 'Encumbrance Certificate', 'Possession Certificate', 'Mutation Certificate', 'Other Ownership Evidence'];
   const [documents, setDocuments] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
   const [notifications, setNotifications] = useState([]);
@@ -224,7 +230,7 @@ export function VaultAuditTab({ projects = [], activeProject, onSelectProject, o
             {!activeProject ? <p className="text-sm text-slate-500">Select or create a project to submit ownership evidence.</p> : <>
               <p className="text-sm">Verification status: <span className={`rounded px-2 py-1 text-xs font-semibold ${statusClasses(activeProject.ownershipVerificationStatus || 'Not Submitted')}`}>{activeProject.ownershipVerificationStatus || 'Not Submitted'}</span></p>
               <form onSubmit={handleUpload} className="grid gap-3 rounded-lg bg-slate-50 p-4 sm:grid-cols-2" noValidate>
-                <InputField label="Document Type" type="select" options={[{ value: '', label: 'Select document type' }, ...documentTypes.map((type) => ({ value: type, label: type }))]} value={documentType} onChange={(event) => setDocumentType(event.target.value)} required />
+                <InputField label="Document Type" type="select" options={[{ value: '', label: 'Select document type' }, ...((documentTypes.length > 0 ? documentTypes : fallbackDocumentTypes).map((type) => ({ value: type, label: type })))]} value={documentType} onChange={(event) => setDocumentType(event.target.value)} required />
                 <InputField key={replaceDocumentId || 'new-upload'} label="File" type="file" accept=".pdf,.jpg,.jpeg,.png" multiple={!replaceDocumentId} onChange={(event) => setFiles(Array.from(event.target.files || []))} required />
                 {files.length > 0 && <p className="text-xs text-slate-600 sm:col-span-2">{files.map((file) => `${file.name} · ${formatBytes(file.size)}`).join(' | ')}{maxFileSizeBytes ? ` · Maximum ${formatBytes(maxFileSizeBytes)} each` : ''}</p>}
                 {replaceDocumentId && <p className="text-xs text-amber-700 sm:col-span-2">This upload will create a new preserved version and require review again.</p>}

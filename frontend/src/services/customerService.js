@@ -46,6 +46,9 @@ async function request(endpoint, options = {}) {
 export const customerService = {
   async getProjectConfig() { return request('/project-config'); },
   async getOwnershipDocumentConfig() { return request('/ownership-document-config'); },
+  async getOwnershipDocuments(projectId) { return request(`/projects/${projectId}/ownership-documents`); },
+  async getOwnershipReviewQueue() { return request('/ownership-documents/review-queue'); },
+  async getNotifications() { return request('/notifications'); },
 
   async getProjects() {
     return request('/projects');
