@@ -2,23 +2,49 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/Button';
 import { Building2, ShieldCheck, FileCheck, Layers, ArrowRight, CheckCircle2, Zap, Sparkles, HardHat, Landmark, CreditCard, Ruler, Compass, Hammer, Truck, Activity, CheckCircle, GitFork } from 'lucide-react';
 
-const checkpoints = [
-  { id: 'CP-01', title: 'Registration & Login', desc: 'Secure login, mobile OTP verification & role setup.', category: 'Onboarding' },
-  { id: 'CP-02', title: 'Customer Profile & Brief', desc: 'Property brief definition, plot dimensions & owner identity setup.', category: 'Onboarding' },
-  { id: 'CP-03', title: 'Requirements & Feasibility', desc: 'Land title deed verification, co-owner authorization & feasibility check.', category: 'Scope' },
-  { id: 'CP-04', title: 'Architect Selection', desc: 'Architect credentials review, proposal comparison & engagement signoff.', category: 'Selection' },
-  { id: 'CP-05', title: 'Contractor Selection', desc: 'General contractor bidding, rate comparison & construction contracts.', category: 'Selection' },
-  { id: 'CP-06', title: 'Consultation & Planning', desc: 'Site survey, initial consultation appointments & planning alignment.', category: 'Planning' },
-  { id: 'CP-07', title: '3D Design & Scope Lock', desc: 'Architectural CAD blueprints, technical design reviews & scope finalization.', category: 'Design' },
-  { id: 'CP-08', title: 'Govt Approvals & Permits', desc: 'Municipal building plan approvals, NOC clearances & statutory work-holds.', category: 'Permits' },
-  { id: 'CP-09', title: 'Budget & Cost Approval', desc: 'Bill of Quantities (itemized material/cost breakdown) & budget lock.', category: 'Commercial' },
-  { id: 'CP-10', title: 'Material Procurement', desc: 'Material requisitions, purchase orders, quality substitution approvals & receipts.', category: 'Procurement' },
-  { id: 'CP-11', title: 'Construction Monitoring', desc: 'Work breakdown activity schedule, daily site logs & milestone progress.', category: 'Execution' },
-  { id: 'CP-12', title: 'Quality & Defect Control', desc: 'Independent inspection checklists, defect issue reporting & rectifications.', category: 'Quality' },
-  { id: 'CP-13', title: 'Interior Design & Finish', desc: 'Room-by-room architectural specifications, finish selection & snagging.', category: 'Interior' },
-  { id: 'CP-14', title: 'Payments & Reconciliation', desc: 'Milestone escrow billing, tax invoices, dispute holds & payment records.', category: 'Finance' },
-  { id: 'CP-15', title: 'Completion & Handover', desc: 'Final occupancy certificates, property transfer & digital twin handover.', category: 'Handover' },
-  { id: 'CP-16', title: 'Warranty & Support', desc: 'Post-handover warranty defect claims, engineering support & audit.', category: 'Warranty' },
+const projectPhases = [
+  {
+    phase: '01',
+    title: 'Project Brief & Scope Lock',
+    category: 'Onboarding & Scope',
+    desc: 'Property requirements definition, plot dimension setup, land deed verification & architect feasibility gate.',
+    steps: ['Account & Profile Setup', 'Title Deed Verification', 'Architect Feasibility Signoff'],
+  },
+  {
+    phase: '02',
+    title: 'Professional Team Selection',
+    category: 'Selection & Bidding',
+    desc: 'Compare licensed architect proposals, review general contractor bids & finalize legally binding contracts.',
+    steps: ['Architect Directory & Offers', 'General Contractor Bidding', 'Engagement Contracts'],
+  },
+  {
+    phase: '03',
+    title: 'Design & Permit Clearances',
+    category: 'Design & Permits',
+    desc: 'Review 3D architectural CAD blueprints, conduct site surveys & secure municipal building plan approvals.',
+    steps: ['Site Survey & Consultations', '3D Blueprint Approval', 'Government Permits'],
+  },
+  {
+    phase: '04',
+    title: 'Budget & Procurement',
+    category: 'Commercial & Supplies',
+    desc: 'Approve itemized Bill of Quantities (BOQ), manage material requisitions & track delivery receipts.',
+    steps: ['BOQ Cost Approval', 'Material Requisitions', 'Supplier POs & Deliveries'],
+  },
+  {
+    phase: '05',
+    title: 'Site Execution & Quality Control',
+    category: 'Execution & Quality',
+    desc: 'Track daily site logs, monitor construction WBS schedule & enforce independent QA/QC defect checks.',
+    steps: ['Daily Site Logs', 'S-Curve Schedule Tracking', 'Defect & NCR Inspections'],
+  },
+  {
+    phase: '06',
+    title: 'Interior, Handover & Warranty',
+    category: 'Handover & Warranty',
+    desc: 'Select room interior finishes, complete final 12-condition handover checklist & manage asset warranties.',
+    steps: ['Interior Design Specs', 'Turnkey Property Handover', 'Post-Handover Support'],
+  },
 ];
 
 export function LandingPage() {
@@ -107,25 +133,25 @@ export function LandingPage() {
             <div className="p-3 bg-slate-900/40 rounded-xl border border-slate-800/60">
               <div className="text-xl sm:text-2xl font-black text-white flex items-center sm:justify-center gap-1">
                 <Building2 size={20} className="text-indigo-400 shrink-0" />
-                <span>16 Steps</span>
+                <span>End-to-End</span>
               </div>
               <div className="text-slate-400 text-xs mt-0.5">Turnkey Project Journey</div>
             </div>
           </div>
         </section>
 
-        {/* 16-Checkpoint Customer Journey Atlas Section */}
+        {/* Turnkey Construction Process & Milestones Section */}
         <section className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
             <div>
               <div className="inline-flex items-center gap-2 text-xs font-bold text-blue-400 uppercase tracking-wider mb-1">
                 <GitFork size={16} />
-                <span>Module Implementation Sequence</span>
+                <span>Turnkey Project Sequence</span>
               </div>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">16-Checkpoint End-to-End Customer Journey Atlas</h2>
+              <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Turnkey Construction Process & Milestones</h2>
             </div>
             <span className="text-xs text-slate-400 max-w-sm text-right hidden md:block">
-              Sequential module pipeline with parallel activity execution & cross-cutting governance services.
+              Structured 6-phase project lifecycle with parallel execution & statutory governance.
             </span>
           </div>
 
@@ -133,31 +159,45 @@ export function LandingPage() {
           <div className="p-4 bg-blue-950/40 border border-blue-800/60 rounded-xl text-xs text-blue-200 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Zap size={16} className="text-blue-400 shrink-0" />
-              <span><strong>Cross-Cutting Functions:</strong> Payments, Quality Inspections, Municipal Approvals, System Notifications, and Document Vault operate continuously across all checkpoints.</span>
+              <span><strong>Cross-Cutting Functions:</strong> Payments, Quality Inspections, Municipal Approvals, System Notifications, and Document Vault operate continuously across all construction stages.</span>
             </div>
             <span className="px-2.5 py-1 bg-blue-500/20 text-blue-300 font-bold rounded text-[10px] uppercase shrink-0">
               Parallel Execution Supported
             </span>
           </div>
 
-          {/* 16 Checkpoints Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {checkpoints.map((cp) => (
+          {/* 6 Key Project Phases Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {projectPhases.map((phase) => (
               <div
-                key={cp.id}
-                className="p-4 bg-slate-900/70 rounded-xl border border-slate-800/90 hover:border-blue-500/60 transition-all duration-200 group flex flex-col justify-between gap-3"
+                key={phase.phase}
+                className="p-6 bg-slate-900/70 rounded-2xl border border-slate-800/90 hover:border-blue-500/60 transition-all duration-200 group flex flex-col justify-between gap-4"
               >
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="px-2 py-0.5 bg-blue-500/20 text-blue-300 font-bold text-[10px] rounded uppercase tracking-wider">
-                      {cp.id}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="w-8 h-8 rounded-xl bg-blue-600/20 text-blue-400 font-extrabold text-xs flex items-center justify-center border border-blue-500/30">
+                      {phase.phase}
                     </span>
-                    <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-                      {cp.category}
+                    <span className="text-[10px] font-bold text-blue-300 uppercase tracking-wider px-2.5 py-1 bg-blue-500/10 rounded-md border border-blue-500/20">
+                      {phase.category}
                     </span>
                   </div>
-                  <h4 className="font-bold text-white text-xs group-hover:text-blue-400 transition-colors leading-snug">{cp.title}</h4>
-                  <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">{cp.desc}</p>
+                  <h3 className="font-extrabold text-white text-base group-hover:text-blue-400 transition-colors leading-snug">
+                    {phase.title}
+                  </h3>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    {phase.desc}
+                  </p>
+                </div>
+
+                <div className="pt-3 border-t border-slate-800/80 space-y-1.5">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Key Deliverables:</span>
+                  {phase.steps.map((step, idx) => (
+                    <div key={idx} className="flex items-center gap-2 text-xs text-slate-300">
+                      <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
+                      <span>{step}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
             ))}
@@ -194,7 +234,7 @@ export function LandingPage() {
 
             <div className="p-4 bg-slate-950/60 rounded-xl border border-slate-800/80 space-y-2">
               <div className="flex items-center justify-between text-slate-400 font-medium">
-                <span>Quality Checkpoints</span>
+                <span>Quality Gate</span>
                 <span className="text-emerald-400 font-bold">Verified</span>
               </div>
               <h4 className="font-bold text-white text-sm">Site Inspections & Defect Resolution</h4>
@@ -207,7 +247,7 @@ export function LandingPage() {
                 <span className="text-blue-400 font-bold">Approved</span>
               </div>
               <h4 className="font-bold text-white text-sm">Building Permits & Government Clearances</h4>
-              <p className="text-slate-400 text-[11px]">Municipal building plan sanctions, environmental NOCs, and statutory safety certificates on record.</p>
+              <p className="text-slate-400 text-[11px]">Municipal building plan approval, environmental clearances & statutory safety certificates on record.</p>
             </div>
           </div>
         </section>
