@@ -25,7 +25,7 @@ export function ArchitectStudioProjectWorkspace() {
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState('brief'); // 'brief' | 'survey' | 'concept' | 'schematic' | 'drawings' | 'rfis'
+  const [activeTab, setActiveTab] = useState('brief'); // 'brief' | 'survey' | 'concept' | 'schematic' | 'detailed' | 'drawings' | 'rfis'
 
   // Data states
   const [drawings, setDrawings] = useState([]);
@@ -171,7 +171,16 @@ export function ArchitectStudioProjectWorkspace() {
                 activeTab === 'schematic' ? 'bg-blue-700 text-white font-bold shadow-xs' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
               }`}
             >
-              📐 Schematic Design &amp; Layouts
+              📐 Schematic Layouts
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('detailed')}
+              className={`px-4 py-2 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
+                activeTab === 'detailed' ? 'bg-blue-700 text-white font-bold shadow-xs' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+              }`}
+            >
+              ✏️ Detailed Architectural Design
             </button>
             <button
               type="button"
@@ -740,7 +749,114 @@ export function ArchitectStudioProjectWorkspace() {
             </div>
           )}
 
-          {/* TAB 5: 3D CAD Drawings & Blueprint Packages */}
+          {/* TAB 5: Detailed Architectural Design (Checkpoint 09 — ARC-139 to ARC-158) */}
+          {activeTab === 'detailed' && (
+            <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-6 text-left font-sans">
+              <div className="border-b border-slate-100 pb-4 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded">
+                    Checkpoint 09 · Detailed Architectural Design v2.0
+                  </span>
+                  <h3 className="text-lg font-extrabold text-slate-900 mt-1">Detailed Architectural Drawings, Joinery &amp; Material Specs</h3>
+                  <p className="text-xs text-slate-500">Coordinated dimensioned layouts, door/window schedules, ceiling layouts, waterproofing &amp; joinery detailing.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    alert('Detailed architectural design v2.0 package submitted for interdisciplinary engineering coordination!');
+                  }}
+                  className="px-3.5 py-1.5 bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer shadow-xs inline-flex items-center gap-1.5"
+                >
+                  <CheckCircle2 size={14} /> Submit for Interdisciplinary Coordination
+                </button>
+              </div>
+
+              {/* Door & Window Schedule Grid (ARC-143, ARC-144) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div className="p-4 bg-[#F6F7F9] rounded-xl border border-slate-200 space-y-3 text-left">
+                  <span className="font-bold text-slate-900 block text-xs flex items-center gap-1.5">
+                    <FileText size={15} className="text-blue-700" /> Door Schedule (ARC-143)
+                  </span>
+                  <div className="space-y-2 font-medium">
+                    <div className="p-2 bg-white rounded-lg border border-slate-200 flex justify-between items-center">
+                      <div>
+                        <span className="font-bold text-slate-900 block">D1: Teak Main Entrance Door</span>
+                        <span className="text-[11px] text-slate-500">1200mm x 2100mm • Solid Teak Wood with Brass Mortise Lock</span>
+                      </div>
+                      <span className="px-2 py-0.5 bg-blue-50 text-blue-800 font-bold rounded text-[10px]">Qty: 1</span>
+                    </div>
+                    <div className="p-2 bg-white rounded-lg border border-slate-200 flex justify-between items-center">
+                      <div>
+                        <span className="font-bold text-slate-900 block">D2: Flush Bedroom Doors</span>
+                        <span className="text-[11px] text-slate-500">900mm x 2100mm • Marine Flush Door with Laminate Finish</span>
+                      </div>
+                      <span className="px-2 py-0.5 bg-blue-50 text-blue-800 font-bold rounded text-[10px]">Qty: 6</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-4 bg-[#F6F7F9] rounded-xl border border-slate-200 space-y-3 text-left">
+                  <span className="font-bold text-slate-900 block text-xs flex items-center gap-1.5">
+                    <FileText size={15} className="text-blue-700" /> Window Schedule (ARC-144)
+                  </span>
+                  <div className="space-y-2 font-medium">
+                    <div className="p-2 bg-white rounded-lg border border-slate-200 flex justify-between items-center">
+                      <div>
+                        <span className="font-bold text-slate-900 block">W1: UPVC Sliding Glass Windows</span>
+                        <span className="text-[11px] text-slate-500">1800mm x 1500mm • 6mm Toughened Clear Glass with Mosquito Mesh</span>
+                      </div>
+                      <span className="px-2 py-0.5 bg-blue-50 text-blue-800 font-bold rounded text-[10px]">Qty: 8</span>
+                    </div>
+                    <div className="p-2 bg-white rounded-lg border border-slate-200 flex justify-between items-center">
+                      <div>
+                        <span className="font-bold text-slate-900 block">W2: Toilet Louvered Ventilators</span>
+                        <span className="text-[11px] text-slate-500">900mm x 600mm • Frosted Glass Louvers with Exhaust Provision</span>
+                      </div>
+                      <span className="px-2 py-0.5 bg-blue-50 text-blue-800 font-bold rounded text-[10px]">Qty: 4</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Material & Finish Specifications Grid (ARC-145 to ARC-157) */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2 text-left">
+                  <span className="font-bold text-slate-900 block text-xs flex items-center gap-1.5">
+                    <CheckCircle2 size={15} className="text-blue-700" /> Flooring &amp; Walls (ARC-145, 146)
+                  </span>
+                  <p className="text-xs text-slate-600 leading-relaxed font-normal">
+                    • <strong>Living Hall:</strong> Kajaria 4ft x 2ft Satin Vitrified Tiles<br />
+                    • <strong>Bedrooms:</strong> Engineered Teak Hardwood Flooring<br />
+                    • <strong>Walls:</strong> Dulux Oyster Linen low-VOC acrylic emulsion &amp; exterior stone cladding
+                  </p>
+                </div>
+
+                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2 text-left">
+                  <span className="font-bold text-slate-900 block text-xs flex items-center gap-1.5">
+                    <Zap size={15} className="text-blue-700" /> Ceiling &amp; Kitchen (ARC-147, 149)
+                  </span>
+                  <p className="text-xs text-slate-600 leading-relaxed font-normal">
+                    • <strong>Ceiling:</strong> Gypsum board false ceiling with cove LED strip lights<br />
+                    • <strong>Kitchen:</strong> Quartz countertop island, SS 304 sink &amp; chimney ducting<br />
+                    • <strong>Toilets:</strong> Anti-skid ceramic tiles &amp; Kohler wall-hung WC
+                  </p>
+                </div>
+
+                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2 text-left">
+                  <span className="font-bold text-slate-900 block text-xs flex items-center gap-1.5">
+                    <ShieldCheck size={15} className="text-emerald-700" /> Waterproofing &amp; Ramp (ARC-153, 156)
+                  </span>
+                  <p className="text-xs text-slate-600 leading-relaxed font-normal">
+                    • <strong>Waterproofing:</strong> Polyurethane liquid membrane coating in toilets &amp; terrace<br />
+                    • <strong>Accessibility:</strong> Barrier-free 1:12 entrance ramp &amp; 900mm clear door openings<br />
+                    • <strong>Façade:</strong> Aluminum composite louvers &amp; structural glass
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 6: 3D CAD Drawings & Blueprint Packages */}
           {activeTab === 'drawings' && (
             <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-6">
               <div className="border-b border-slate-100 pb-4 flex flex-wrap items-center justify-between gap-4">
@@ -782,7 +898,7 @@ export function ArchitectStudioProjectWorkspace() {
             </div>
           )}
 
-          {/* TAB 6: RFIs */}
+          {/* TAB 7: RFIs */}
           {activeTab === 'rfis' && (
             <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-6">
               <div className="border-b border-slate-100 pb-4">
