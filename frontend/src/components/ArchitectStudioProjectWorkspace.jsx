@@ -24,7 +24,11 @@ import {
   Droplets,
   Landmark,
   Lock,
-  Briefcase
+  Briefcase,
+  PackageCheck,
+  Eye,
+  Download,
+  Ban
 } from 'lucide-react';
 
 export function ArchitectStudioProjectWorkspace() {
@@ -32,7 +36,7 @@ export function ArchitectStudioProjectWorkspace() {
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState('brief'); // 'brief' | 'survey' | 'concept' | 'schematic' | 'detailed' | 'coordination' | 'statutory' | 'review' | 'tender' | 'drawings' | 'rfis'
+  const [activeTab, setActiveTab] = useState('brief'); // 'brief' | 'survey' | 'concept' | 'schematic' | 'detailed' | 'coordination' | 'statutory' | 'review' | 'tender' | 'gfc' | 'drawings' | 'rfis'
 
   // Data states
   const [drawings, setDrawings] = useState([]);
@@ -227,6 +231,15 @@ export function ArchitectStudioProjectWorkspace() {
               }`}
             >
               🏗️ Tender &amp; Contractor Coordination
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('gfc')}
+              className={`px-4 py-2 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
+                activeTab === 'gfc' ? 'bg-blue-700 text-white font-bold shadow-xs' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+              }`}
+            >
+              📦 Good-For-Construction (GFC) Release
             </button>
             <button
               type="button"
@@ -1291,7 +1304,91 @@ export function ArchitectStudioProjectWorkspace() {
             </div>
           )}
 
-          {/* TAB 10: Central Drawing Register & BOQ Coordination (Checkpoint 11 — ARC-175 to ARC-194) */}
+          {/* TAB 10: Good For Construction (GFC) Drawing Release (Checkpoint 15 — ARC-241 to ARC-252) */}
+          {activeTab === 'gfc' && (
+            <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-6 text-left font-sans">
+              <div className="border-b border-slate-100 pb-4 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded">
+                    Checkpoint 15 · Good For Construction (GFC) Drawing Release
+                  </span>
+                  <h3 className="text-lg font-extrabold text-slate-900 mt-1">Authorized GFC Drawing Package &amp; Site Transmittals</h3>
+                  <p className="text-xs text-slate-500">Ensure contractors execute work exclusively using authorized GFC drawings; obsolete drawings marked superseded.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    alert('GFC Drawing Transmittal #GFC-TRANS-2026-001 issued to site engineering teams!');
+                  }}
+                  className="px-3.5 py-1.5 bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer shadow-xs inline-flex items-center gap-1.5"
+                >
+                  <PackageCheck size={14} /> Release Approved GFC Drawing Package
+                </button>
+              </div>
+
+              {/* GFC Pre-Release Validation Gate (ARC-242, 243, 244) */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 space-y-1">
+                  <span className="font-bold text-emerald-900 block flex items-center gap-1 text-xs">
+                    <CheckCircle2 size={14} className="text-emerald-700" /> Customer Design Approval
+                  </span>
+                  <span className="text-[11px] text-emerald-800 block font-medium">Design Baseline v2.0 Approved &amp; Locked</span>
+                </div>
+
+                <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 space-y-1">
+                  <span className="font-bold text-emerald-900 block flex items-center gap-1 text-xs">
+                    <CheckCircle2 size={14} className="text-emerald-700" /> Engineering Sign-Offs
+                  </span>
+                  <span className="text-[11px] text-emerald-800 block font-medium">All 6 Disciplines Verified &amp; Signed Off</span>
+                </div>
+
+                <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 space-y-1">
+                  <span className="font-bold text-emerald-900 block flex items-center gap-1 text-xs">
+                    <CheckCircle2 size={14} className="text-emerald-700" /> Statutory Permits
+                  </span>
+                  <span className="text-[11px] text-emerald-800 block font-medium">GHMC Building Permit Ref: GHMC-8912 Active</span>
+                </div>
+              </div>
+
+              {/* Active GFC Transmittal & Authorized Site Recipients (ARC-245 to ARC-249) */}
+              <div className="p-4 bg-[#F6F7F9] rounded-xl border border-slate-200 space-y-3 text-left text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                    <FileText size={15} className="text-blue-700" /> Active GFC Transmittal: #GFC-TRANS-2026-001 (ARC-246)
+                  </span>
+                  <span className="px-2.5 py-0.5 bg-emerald-600 text-white font-extrabold rounded text-[10px]">
+                    STAMPED GOOD FOR CONSTRUCTION
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px]">
+                  <div className="p-3 bg-white rounded-lg border border-slate-200 space-y-1">
+                    <div><strong>Release Package Title:</strong> GFC Architectural &amp; Structural CAD Drawings v2.0</div>
+                    <div><strong>Transmittal Release Date:</strong> Nov 16, 2026 09:00 IST</div>
+                    <div><strong>Transmittal Authority:</strong> Ar. Rajesh Sharma (Lead Architect)</div>
+                  </div>
+
+                  <div className="p-3 bg-white rounded-lg border border-slate-200 space-y-1">
+                    <div><strong>Authorized Site Recipient:</strong> Vikram Singh (Apex Civil Infra Site Manager)</div>
+                    <div><strong>Contractor Digital Acknowledgment:</strong> <span className="text-emerald-700 font-bold">Acknowledged Nov 16, 2026 09:15 IST</span></div>
+                    <div><strong>QA/QC Inspector Recipient:</strong> Suresh Kumar (QA/QC Auditor)</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Superseded Obsolete Drawing Protection (ARC-250, ARC-251) */}
+              <div className="p-4 bg-rose-50/70 rounded-xl border border-rose-200 space-y-2 text-left text-xs">
+                <span className="font-bold text-rose-900 block text-xs flex items-center gap-1.5">
+                  <Ban size={15} className="text-rose-700" /> Obsolete Drawing Safeguard &amp; Superseded Lock (ARC-250, 251):
+                </span>
+                <p className="text-xs text-rose-800 leading-relaxed font-normal">
+                  Drawing revisions <code>R01</code> (Schematic Drafts) are marked <strong>SUPERSEDED</strong>. Downloading or printing superseded drawings for active site execution is strictly blocked by the system to prevent construction defects.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 11: Central Drawing Register & BOQ Coordination (Checkpoint 11 — ARC-175 to ARC-194) */}
           {activeTab === 'drawings' && (
             <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-6 text-left font-sans">
               <div className="border-b border-slate-100 pb-4 flex flex-wrap items-center justify-between gap-4">
@@ -1426,7 +1523,7 @@ export function ArchitectStudioProjectWorkspace() {
             </div>
           )}
 
-          {/* TAB 11: RFIs */}
+          {/* TAB 12: RFIs */}
           {activeTab === 'rfis' && (
             <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-6">
               <div className="border-b border-slate-100 pb-4">
