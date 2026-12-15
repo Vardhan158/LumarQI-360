@@ -324,7 +324,7 @@ export function LandingPage() {
 
         {/* SECTION 1: Six-Stage Customer Journey (Alternating Theme: Dark Navy Card Container with Connected Timeline Flow) */}
         <section id="process" className="p-6 sm:p-8 bg-slate-900/90 rounded-3xl border border-slate-800 space-y-8 scroll-mt-24">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-800 pb-5">
+          <div className="border-b border-slate-800 pb-5">
             <div className="flex items-start gap-3.5">
               <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20 flex items-center justify-center font-bold shrink-0 mt-0.5">
                 <GitFork size={20} />
@@ -335,9 +335,6 @@ export function LandingPage() {
                 <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-xl">Guided end-to-end property owner workflow from initial brief to post-construction warranty.</p>
               </div>
             </div>
-            <span className="px-3 py-1 bg-blue-500/10 text-blue-300 border border-blue-500/20 text-xs font-bold rounded-lg shrink-0">
-              6 Stage Workflow
-            </span>
           </div>
 
           {/* Cross-cutting banner */}
@@ -393,7 +390,7 @@ export function LandingPage() {
 
         {/* SECTION 2: Verified Case Studies (Alternating Theme: Asymmetric Featured Hero Case Study + 2 Column Split Cards) */}
         <section className="space-y-6">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-800/80 pb-5">
+          <div className="border-b border-slate-800/80 pb-5">
             <div className="flex items-start gap-3.5">
               <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center font-bold shrink-0 mt-0.5">
                 <Award size={20} />
@@ -404,9 +401,6 @@ export function LandingPage() {
                 <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-xl">Proven project outcomes delivered across luxury residential &amp; commercial developments.</p>
               </div>
             </div>
-            <span className="px-3 py-1 bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 text-xs font-bold rounded-lg shrink-0">
-              Verified Outcomes
-            </span>
           </div>
 
           {/* Asymmetric Case Studies Layout: Left Featured Villa + Right Split Cards */}
@@ -463,7 +457,7 @@ export function LandingPage() {
 
         {/* SECTION 3: Automated Construction Governance Controls (Alternating Theme: Side-by-Side Asymmetric Feature Layout) */}
         <section id="quality" className="p-6 sm:p-8 bg-slate-950 rounded-3xl border border-blue-900/40 shadow-2xl space-y-8 scroll-mt-24">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-800/80 pb-5">
+          <div className="border-b border-slate-800/80 pb-5">
             <div className="flex items-start gap-3.5">
               <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20 flex items-center justify-center font-bold shrink-0 mt-0.5">
                 <Compass size={20} />
@@ -474,9 +468,6 @@ export function LandingPage() {
                 <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-xl">Strict compliance rules across civil engineering, architectural design &amp; contractor billing.</p>
               </div>
             </div>
-            <span className="px-3 py-1 bg-blue-500/10 text-blue-300 border border-blue-500/20 text-xs font-bold rounded-lg shrink-0">
-              Automated Gates
-            </span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs">
@@ -511,7 +502,7 @@ export function LandingPage() {
 
         {/* SECTION 4: Meet Your Construction Team (Multi-Color Accent Matrix Grid) */}
         <section id="team" className="p-6 sm:p-8 bg-slate-900/70 rounded-3xl border border-slate-800 space-y-6 scroll-mt-24">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-800/80 pb-5">
+          <div className="border-b border-slate-800/80 pb-5">
             <div className="flex items-start gap-3.5">
               <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20 flex items-center justify-center font-bold shrink-0 mt-0.5">
                 <Users size={20} />
@@ -522,9 +513,6 @@ export function LandingPage() {
                 <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-xl">Cross-role collaboration across licensed professionals and statutory project members.</p>
               </div>
             </div>
-            <span className="px-3 py-1 bg-blue-500/10 text-blue-300 border border-blue-500/20 text-xs font-bold rounded-lg shrink-0">
-              Integrated Roles
-            </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-xs">
