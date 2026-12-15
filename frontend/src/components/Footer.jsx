@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from './Button';
-import { Building2, ShieldCheck, FileText, Headset, X } from 'lucide-react';
+import { Building2, ShieldCheck, FileText, Headset, MapPin, Mail, Phone, X } from 'lucide-react';
 
 export function Footer({ variant = 'dark' }) {
   const [activeModal, setActiveModal] = useState(null);
@@ -18,10 +18,10 @@ export function Footer({ variant = 'dark' }) {
         <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
 
           {/* Top Multi-Column Footer Layout */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 pb-8 border-b border-slate-800/80">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-8 pb-8 border-b border-slate-800/80">
 
             {/* Column 1: Platform Brand */}
-            <div className="space-y-3 md:col-span-1">
+            <div className="space-y-3 sm:col-span-2 md:col-span-1">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center font-bold shadow-md shadow-blue-600/20">
                   <Building2 size={16} />
@@ -72,7 +72,7 @@ export function Footer({ variant = 'dark' }) {
               </ul>
             </div>
 
-            {/* Column 4: Customer Support */}
+            {/* Column 4: Support & Governance */}
             <div className="space-y-2.5">
               <h4 className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-white' : 'text-slate-900'}`}>
                 Support & Governance
@@ -91,6 +91,32 @@ export function Footer({ variant = 'dark' }) {
                   </Link>
                 </li>
               </ul>
+            </div>
+
+            {/* Column 5: Registered Corporate Address & Office */}
+            <div className="space-y-2.5">
+              <h4 className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                Registered Corporate HQ
+              </h4>
+              <div className="space-y-2 text-xs text-slate-300 leading-relaxed">
+                <div className="flex items-start gap-2">
+                  <MapPin size={14} className="text-blue-400 shrink-0 mt-0.5" />
+                  <span>
+                    LumarQI Technologies Inc.<br />
+                    5th Floor, Enterprise Innovation Tower,<br />
+                    Financial District, Gachibowli,<br />
+                    Hyderabad, TS 500032, India
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <Phone size={14} className="text-blue-400 shrink-0" />
+                  <span>+91 (040) 6890 3600</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Mail size={14} className="text-blue-400 shrink-0" />
+                  <span>enterprise@lumarqi.com</span>
+                </div>
+              </div>
             </div>
 
           </div>
