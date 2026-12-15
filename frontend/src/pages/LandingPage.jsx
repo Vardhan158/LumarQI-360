@@ -368,7 +368,7 @@ export function LandingPage() {
                 </div>
 
                 <div className="pt-3 border-t border-slate-800/80 space-y-1.5">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Key Deliverables:</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Key Deliverables:</span>
                   {stage.deliverables.map((item, idx) => (
                     <div key={idx} className="flex items-center gap-2 text-xs text-slate-300">
                       <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
