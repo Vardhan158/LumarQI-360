@@ -25,7 +25,7 @@ export function ArchitectStudioProjectWorkspace() {
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState('brief'); // 'brief' | 'survey' | 'concept' | 'drawings' | 'rfis'
+  const [activeTab, setActiveTab] = useState('brief'); // 'brief' | 'survey' | 'concept' | 'schematic' | 'drawings' | 'rfis'
 
   // Data states
   const [drawings, setDrawings] = useState([]);
@@ -166,12 +166,21 @@ export function ArchitectStudioProjectWorkspace() {
             </button>
             <button
               type="button"
+              onClick={() => setActiveTab('schematic')}
+              className={`px-4 py-2 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
+                activeTab === 'schematic' ? 'bg-blue-700 text-white font-bold shadow-xs' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+              }`}
+            >
+              📐 Schematic Design &amp; Layouts
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveTab('drawings')}
               className={`px-4 py-2 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
                 activeTab === 'drawings' ? 'bg-blue-700 text-white font-bold shadow-xs' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
               }`}
             >
-              📐 3D CAD Blueprint Packages ({drawings.length})
+              🎨 3D CAD Blueprint Packages ({drawings.length})
             </button>
             <button
               type="button"
@@ -551,7 +560,187 @@ export function ArchitectStudioProjectWorkspace() {
             </div>
           )}
 
-          {/* TAB 4: 3D CAD Drawings & Blueprint Packages */}
+          {/* TAB 4: Schematic Design & Planning (Checkpoint 08 — ARC-121 to ARC-138) */}
+          {activeTab === 'schematic' && (
+            <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-6 text-left font-sans">
+              <div className="border-b border-slate-100 pb-4 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded">
+                    Checkpoint 08 · Schematic Layouts v1.0
+                  </span>
+                  <h3 className="text-lg font-extrabold text-slate-900 mt-1">Schematic Design, Floor Plans &amp; Elevations</h3>
+                  <p className="text-xs text-slate-500">Site development plan, floor plans, building elevations, cross sections, and room area schedule.</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-xs rounded-lg flex items-center gap-1.5">
+                    <CheckCircle2 size={14} className="text-emerald-700" /> Schematics Approved by Client
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      alert('Schematic design v1.0 approved! Ready for detailed architectural & engineering design.');
+                    }}
+                    className="px-3.5 py-1.5 bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer shadow-xs inline-flex items-center gap-1.5"
+                  >
+                    <CheckCircle2 size={14} /> Record Customer Schematic Approval
+                  </button>
+                </div>
+              </div>
+
+              {/* 4 Schematic Drawing Cards (Floor Plans, Elevations, Sections, Site Plan) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Architectural Floor Plans Card */}
+                <div className="p-4 bg-[#F6F7F9] rounded-xl border border-slate-200 space-y-3 text-left">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                      <FileText size={15} className="text-blue-700" /> Ground &amp; Upper Floor CAD Plans
+                    </span>
+                    <span className="px-2 py-0.5 bg-blue-100 text-blue-800 font-bold rounded text-[10px]">
+                      DWG / PDF v1.0
+                    </span>
+                  </div>
+                  <div className="w-full h-48 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden relative group">
+                    <img
+                      src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800&auto=format&fit=crop&q=80"
+                      alt="Architectural Floor Plans DWG Layout"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <div className="absolute inset-0 bg-slate-900/40 flex items-end p-3">
+                      <span className="px-2 py-1 bg-white/95 text-slate-900 text-[10px] font-bold rounded border border-slate-200">
+                        📐 Ground, 1st &amp; 2nd Floor Room Dimensions
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-slate-600">Room dimensions, door/window schedules, staircase core &amp; elevator shaft placement.</p>
+                </div>
+
+                {/* Building Elevations Card */}
+                <div className="p-4 bg-[#F6F7F9] rounded-xl border border-slate-200 space-y-3 text-left">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                      <Building2 size={15} className="text-blue-700" /> Building Elevation Renders
+                    </span>
+                    <span className="px-2 py-0.5 bg-blue-100 text-blue-800 font-bold rounded text-[10px]">
+                      Front &amp; Side Elevations
+                    </span>
+                  </div>
+                  <div className="w-full h-48 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden relative group">
+                    <img
+                      src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800&auto=format&fit=crop&q=80"
+                      alt="Building Elevations Drawing Renders"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <div className="absolute inset-0 bg-slate-900/40 flex items-end p-3">
+                      <span className="px-2 py-1 bg-white/95 text-slate-900 text-[10px] font-bold rounded border border-slate-200">
+                        🏢 Level Markers: +0.0m, +3.2m, +6.6m, +10.0m
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-slate-600">Facade materials, window sill heights, balcony railings &amp; overall building height (+10.0m).</p>
+                </div>
+
+                {/* Building Sections Card */}
+                <div className="p-4 bg-[#F6F7F9] rounded-xl border border-slate-200 space-y-3 text-left">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                      <FileCheck size={15} className="text-blue-700" /> Building Sections (Cross &amp; Longitudinal)
+                    </span>
+                    <span className="px-2 py-0.5 bg-blue-100 text-blue-800 font-bold rounded text-[10px]">
+                      Structural Sections
+                    </span>
+                  </div>
+                  <div className="w-full h-48 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden relative group">
+                    <img
+                      src="https://images.unsplash.com/photo-1600585154526-990dced4db0d?w=800&auto=format&fit=crop&q=80"
+                      alt="Building Sections Cross Section Drawing"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <div className="absolute inset-0 bg-slate-900/40 flex items-end p-3">
+                      <span className="px-2 py-1 bg-white/95 text-slate-900 text-[10px] font-bold rounded border border-slate-200">
+                        🔍 Cross Section &amp; Ceiling Clearances
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-slate-600">Floor-to-ceiling clear height (3.0m per floor), foundation level, and roof slope apex.</p>
+                </div>
+
+                {/* Site Planning Card */}
+                <div className="p-4 bg-[#F6F7F9] rounded-xl border border-slate-200 space-y-3 text-left">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                      <Compass size={15} className="text-blue-700" /> Site Development &amp; Landscape Plan
+                    </span>
+                    <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 font-bold rounded text-[10px]">
+                      Driveway &amp; Parking Layout
+                    </span>
+                  </div>
+                  <div className="w-full h-48 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden relative group">
+                    <img
+                      src="https://images.unsplash.com/photo-1541888946425-d0fbb186a5b3?w=800&auto=format&fit=crop&q=80"
+                      alt="Top-Down Site Development Plan"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <div className="absolute inset-0 bg-slate-900/40 flex items-end p-3">
+                      <span className="px-2 py-1 bg-white/95 text-slate-900 text-[10px] font-bold rounded border border-slate-200">
+                        🚗 Curved Driveway &amp; 2-Car Covered Bay
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-slate-600">Top-down site layout detailing 2-car driveway, rear yard patio, setbacks &amp; landscape buffer.</p>
+                </div>
+              </div>
+
+              {/* Detailed Room Area Schedule Table (ARC-126, ARC-127, ARC-135) */}
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3 text-left">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                    <FileText size={15} className="text-blue-700" /> Detailed Room Area &amp; Built-Up Area Schedule (ARC-126, ARC-135)
+                  </span>
+                  <span className="px-2.5 py-0.5 bg-blue-100 text-blue-800 font-bold rounded text-[11px]">
+                    Total Built-Up Area: 2,625 Sq.Ft (FAR 1.75 Compliant)
+                  </span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-slate-200/80 text-slate-700 font-bold text-[10px] uppercase border-b border-slate-300">
+                        <th className="p-2.5">Floor Level</th>
+                        <th className="p-2.5">Space Description</th>
+                        <th className="p-2.5">Dimensions (L x W)</th>
+                        <th className="p-2.5">Carpet Area</th>
+                        <th className="p-2.5">Built-Up Area</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200 font-medium text-slate-800">
+                      <tr>
+                        <td className="p-2.5 text-blue-800 font-bold">Ground Floor</td>
+                        <td className="p-2.5">Living Hall, Foyer, Kitchen &amp; Dining</td>
+                        <td className="p-2.5">24ft x 18ft (Hall) / 20ft x 14ft (Kitchen)</td>
+                        <td className="p-2.5">780 Sq.Ft</td>
+                        <td className="p-2.5 font-bold">950 Sq.Ft</td>
+                      </tr>
+                      <tr>
+                        <td className="p-2.5 text-blue-800 font-bold">First Floor</td>
+                        <td className="p-2.5">2 Master Bedrooms, Bathrooms &amp; Balconies</td>
+                        <td className="p-2.5">18ft x 15ft / 16ft x 14ft</td>
+                        <td className="p-2.5">760 Sq.Ft</td>
+                        <td className="p-2.5 font-bold">920 Sq.Ft</td>
+                      </tr>
+                      <tr>
+                        <td className="p-2.5 text-blue-800 font-bold">Second Floor</td>
+                        <td className="p-2.5">Guest Suite, Study Room &amp; Open Terrace</td>
+                        <td className="p-2.5">16ft x 14ft / 14ft x 12ft</td>
+                        <td className="p-2.5">610 Sq.Ft</td>
+                        <td className="p-2.5 font-bold">755 Sq.Ft</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 5: 3D CAD Drawings & Blueprint Packages */}
           {activeTab === 'drawings' && (
             <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-6">
               <div className="border-b border-slate-100 pb-4 flex flex-wrap items-center justify-between gap-4">
@@ -593,7 +782,7 @@ export function ArchitectStudioProjectWorkspace() {
             </div>
           )}
 
-          {/* TAB 5: RFIs */}
+          {/* TAB 6: RFIs */}
           {activeTab === 'rfis' && (
             <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-6">
               <div className="border-b border-slate-100 pb-4">
