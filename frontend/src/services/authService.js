@@ -8,6 +8,14 @@ function getCsrfTokenFromCookie() {
   return match ? decodeURIComponent(match[1]) : memoryCsrfToken || '';
 }
 
+async function safeJsonParse(response) {
+  try {
+    return await response.json();
+  } catch {
+    return {};
+  }
+}
+
 export const authService = {
   getToken() {
     if (typeof window === 'undefined') return null;
@@ -23,19 +31,33 @@ export const authService = {
   },
 
   async login(email, password) {
-    const response = await fetch(`${API_BASE_URL}/auth/login`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ email, password }),
-    });
+    let response;
+    try {
+      response = await fetch(`${API_BASE_URL}/auth/login`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email, password }),
+      });
+    } catch (err) {
+      if (err.name === 'TypeError' || err.message === 'Failed to fetch') {
+        throw new Error('Unable to connect to the authentication server. Please check your network connection.');
+      }
+      throw err;
+    }
 
-    const data = await response.json();
+    const data = await safeJsonParse(response);
 
     if (!response.ok) {
-      throw new Error(data.error || 'Failed to sign in. Please check your credentials.');
+      if (response.status === 401) {
+        throw new Error(data.error || 'Invalid email address or password. Please check your credentials and try again.');
+      }
+      if (response.status === 403) {
+        throw new Error(data.error || 'Account is unverified or restricted. Please verify your account via OTP.');
+      }
+      throw new Error(data.error || data.message || 'Sign in failed. Please check your credentials.');
     }
 
     if (data.token && typeof window !== 'undefined') {
@@ -75,17 +97,25 @@ export const authService = {
   async register(name, email, phone, password, role = 'client') {
     const csrfToken = getCsrfTokenFromCookie();
     const registrationPath = role === 'client' ? '/auth/register/customer' : '/auth/register';
-    const response = await fetch(`${API_BASE_URL}${registrationPath}`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-      },
-      body: JSON.stringify({ name, email, phone, password, role }),
-    });
+    let response;
+    try {
+      response = await fetch(`${API_BASE_URL}${registrationPath}`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
+        },
+        body: JSON.stringify({ name, email, phone, password, role }),
+      });
+    } catch (err) {
+      if (err.name === 'TypeError' || err.message === 'Failed to fetch') {
+        throw new Error('Unable to connect to the authentication server. Please check your network connection.');
+      }
+      throw err;
+    }
 
-    const data = await response.json();
+    const data = await safeJsonParse(response);
 
     if (!response.ok) {
       throw new Error(data.error || 'Failed to create account.');
@@ -96,17 +126,25 @@ export const authService = {
 
   async verifyAccount(email, otpCode) {
     const csrfToken = getCsrfTokenFromCookie();
-    const response = await fetch(`${API_BASE_URL}/auth/verify-account`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-      },
-      body: JSON.stringify({ email, otpCode }),
-    });
+    let response;
+    try {
+      response = await fetch(`${API_BASE_URL}/auth/verify-account`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
+        },
+        body: JSON.stringify({ email, otpCode }),
+      });
+    } catch (err) {
+      if (err.name === 'TypeError' || err.message === 'Failed to fetch') {
+        throw new Error('Unable to connect to the authentication server. Please check your network connection.');
+      }
+      throw err;
+    }
 
-    const data = await response.json();
+    const data = await safeJsonParse(response);
 
     if (!response.ok) {
       throw new Error(data.error || 'Failed to verify account.');
@@ -117,17 +155,25 @@ export const authService = {
 
   async resendOtp(email) {
     const csrfToken = getCsrfTokenFromCookie();
-    const response = await fetch(`${API_BASE_URL}/auth/resend-otp`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-      },
-      body: JSON.stringify({ email }),
-    });
+    let response;
+    try {
+      response = await fetch(`${API_BASE_URL}/auth/resend-otp`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
+        },
+        body: JSON.stringify({ email }),
+      });
+    } catch (err) {
+      if (err.name === 'TypeError' || err.message === 'Failed to fetch') {
+        throw new Error('Unable to connect to the authentication server. Please check your network connection.');
+      }
+      throw err;
+    }
 
-    const data = await response.json();
+    const data = await safeJsonParse(response);
 
     if (!response.ok) {
       throw new Error(data.error || 'Failed to resend OTP.');
@@ -138,17 +184,25 @@ export const authService = {
 
   async forgotPassword(email) {
     const csrfToken = getCsrfTokenFromCookie();
-    const response = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-      },
-      body: JSON.stringify({ email }),
-    });
+    let response;
+    try {
+      response = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
+        },
+        body: JSON.stringify({ email }),
+      });
+    } catch (err) {
+      if (err.name === 'TypeError' || err.message === 'Failed to fetch') {
+        throw new Error('Unable to connect to the authentication server. Please check your network connection.');
+      }
+      throw err;
+    }
 
-    const data = await response.json();
+    const data = await safeJsonParse(response);
 
     if (!response.ok) {
       throw new Error(data.error || 'Failed to request password reset.');
@@ -159,17 +213,25 @@ export const authService = {
 
   async resetPassword(email, otpCode, newPassword) {
     const csrfToken = getCsrfTokenFromCookie();
-    const response = await fetch(`${API_BASE_URL}/auth/reset-password`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-      },
-      body: JSON.stringify({ email, otpCode, newPassword }),
-    });
+    let response;
+    try {
+      response = await fetch(`${API_BASE_URL}/auth/reset-password`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
+        },
+        body: JSON.stringify({ email, otpCode, newPassword }),
+      });
+    } catch (err) {
+      if (err.name === 'TypeError' || err.message === 'Failed to fetch') {
+        throw new Error('Unable to connect to the authentication server. Please check your network connection.');
+      }
+      throw err;
+    }
 
-    const data = await response.json();
+    const data = await safeJsonParse(response);
 
     if (!response.ok) {
       throw new Error(data.error || 'Failed to reset password.');
@@ -185,16 +247,21 @@ export const authService = {
       return null;
     }
 
-    const response = await fetch(`${API_BASE_URL}/auth/me`, {
-      method: 'GET',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-    });
+    let response;
+    try {
+      response = await fetch(`${API_BASE_URL}/auth/me`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+    } catch {
+      return null;
+    }
 
-    const data = await response.json();
+    const data = await safeJsonParse(response);
 
     if (!response.ok) {
       this.clearCsrfToken();
@@ -208,18 +275,26 @@ export const authService = {
   async updateProfile(name, phone) {
     const token = this.getToken();
     const csrfToken = getCsrfTokenFromCookie();
-    const response = await fetch(`${API_BASE_URL}/auth/me`, {
-      method: 'PUT',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-      },
-      body: JSON.stringify({ name, phone }),
-    });
+    let response;
+    try {
+      response = await fetch(`${API_BASE_URL}/auth/me`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
+        },
+        body: JSON.stringify({ name, phone }),
+      });
+    } catch (err) {
+      if (err.name === 'TypeError' || err.message === 'Failed to fetch') {
+        throw new Error('Unable to connect to the authentication server. Please check your network connection.');
+      }
+      throw err;
+    }
 
-    const data = await response.json();
+    const data = await safeJsonParse(response);
 
     if (!response.ok) {
       throw new Error(data.error || 'Failed to update profile.');
