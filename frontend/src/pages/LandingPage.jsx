@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/Button';
 import { Footer } from '../components/Footer';
 import { ProductVisualsPreview } from '../components/ProductVisualsPreview';
-import { Building2, ShieldCheck, ArrowRight, CheckCircle2, Zap, HardHat, Landmark, Ruler, Compass, GitFork, Users, Award, Lock, FileText, TrendingUp, Check } from 'lucide-react';
+import { Building2, ShieldCheck, ArrowRight, CheckCircle2, Zap, HardHat, Landmark, Ruler, Compass, GitFork, Users, Award, Lock, FileText, TrendingUp, Check, FileCheck } from 'lucide-react';
 
 const sixStageCustomerJourney = [
   {
