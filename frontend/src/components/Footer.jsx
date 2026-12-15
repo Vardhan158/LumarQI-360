@@ -97,7 +97,7 @@ export function Footer({ variant = 'dark' }) {
             {/* Column 5: Registered Corporate Address & Office */}
             <div className="space-y-2.5">
               <h4 className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                Registered Corporate HQ
+                Corporate HQ &amp; Support Desk
               </h4>
               <div className="space-y-2 text-xs text-slate-300 leading-relaxed">
                 <div className="flex items-start gap-2">
@@ -111,7 +111,7 @@ export function Footer({ variant = 'dark' }) {
                 </div>
                 <div className="flex items-center gap-2 pt-1">
                   <Phone size={14} className="text-blue-400 shrink-0" />
-                  <span>+91 (040) 6890 3600</span>
+                  <span>+91 (040) 6890 3600 (Enterprise Desk)</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Mail size={14} className="text-blue-400 shrink-0" />

@@ -9,10 +9,7 @@ import {
   ShieldCheck,
   Clock,
   TrendingUp,
-  FileSpreadsheet,
-  Compass,
   Activity,
-  ArrowUpRight,
   UserCheck,
   FileText
 } from 'lucide-react';
@@ -100,7 +97,7 @@ export function ProductVisualsPreview() {
                 <div className="flex items-center gap-2">
                   <h4 className="text-base font-extrabold text-white text-left">Serene Heights Luxury Villa</h4>
                   <span className="px-2.5 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold rounded uppercase">
-                    Phase 5 • Execution Active
+                    Phase 5 • Construction Active
                   </span>
                 </div>
                 <p className="text-xs text-slate-400 mt-0.5 text-left">Plot #42, Horizon Heights Layout • Residential Villa (G+2)</p>
@@ -127,9 +124,9 @@ export function ProductVisualsPreview() {
                 </div>
                 <div className="text-lg font-black text-white">₹48,50,000</div>
                 <div className="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
-                  <div className="bg-blue-500 h-full rounded-full" style={{ width: '64.6%' }}></div>
+                  <div className="bg-blue-500 h-full rounded-full" style={{ width: '64.7%' }}></div>
                 </div>
-                <span className="text-[10px] text-slate-400 block text-left">64.6% of committed budget spent</span>
+                <span className="text-[10px] text-slate-400 block text-left">64.7% of committed budget spent</span>
               </div>
 
               <div className="p-4 bg-slate-950/50 rounded-xl border border-slate-800 space-y-2 text-left">
@@ -169,31 +166,35 @@ export function ProductVisualsPreview() {
               </div>
             </div>
 
-            {/* Milestones Horizontal Tracker */}
+            {/* Milestones Horizontal Tracker (Synchronized 6-Stage Customer Journey) */}
             <div className="p-4 bg-slate-950/50 rounded-xl border border-slate-800 space-y-3 text-left">
               <span className="text-xs font-bold text-slate-300 uppercase tracking-wider block text-left">
-                Construction Lifecycle Milestone Progression
+                Construction Lifecycle Milestone Progression (6 Stages)
               </span>
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs text-left">
-                <div className="p-2.5 bg-emerald-950/40 border border-emerald-800/60 rounded-lg text-emerald-300 font-semibold flex items-center gap-2 text-left">
-                  <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
+              <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs text-left">
+                <div className="p-2 bg-emerald-950/40 border border-emerald-800/60 rounded-lg text-emerald-300 font-semibold flex items-center gap-1.5 text-[11px]">
+                  <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
                   <span>1. Brief &amp; Scope</span>
                 </div>
-                <div className="p-2.5 bg-emerald-950/40 border border-emerald-800/60 rounded-lg text-emerald-300 font-semibold flex items-center gap-2 text-left">
-                  <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
+                <div className="p-2 bg-emerald-950/40 border border-emerald-800/60 rounded-lg text-emerald-300 font-semibold flex items-center gap-1.5 text-[11px]">
+                  <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
                   <span>2. Team Hiring</span>
                 </div>
-                <div className="p-2.5 bg-emerald-950/40 border border-emerald-800/60 rounded-lg text-emerald-300 font-semibold flex items-center gap-2 text-left">
-                  <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
+                <div className="p-2 bg-emerald-950/40 border border-emerald-800/60 rounded-lg text-emerald-300 font-semibold flex items-center gap-1.5 text-[11px]">
+                  <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
                   <span>3. CAD &amp; Permits</span>
                 </div>
-                <div className="p-2.5 bg-blue-950/60 border border-blue-600 rounded-lg text-blue-200 font-bold flex items-center gap-2 text-left">
-                  <Activity size={14} className="text-blue-400 shrink-0 animate-pulse" />
-                  <span>4. Site Execution</span>
+                <div className="p-2 bg-emerald-950/40 border border-emerald-800/60 rounded-lg text-emerald-300 font-semibold flex items-center gap-1.5 text-[11px]">
+                  <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
+                  <span>4. BOQ Supplies</span>
                 </div>
-                <div className="p-2.5 bg-slate-900 border border-slate-800 rounded-lg text-slate-500 font-medium flex items-center gap-2 text-left">
-                  <Clock size={14} className="shrink-0" />
-                  <span>5. Handover</span>
+                <div className="p-2 bg-blue-950/60 border border-blue-600 rounded-lg text-blue-200 font-bold flex items-center gap-1.5 text-[11px]">
+                  <Activity size={13} className="text-blue-400 shrink-0 animate-pulse" />
+                  <span>5. Site Execution</span>
+                </div>
+                <div className="p-2 bg-slate-900 border border-slate-800 rounded-lg text-slate-500 font-medium flex items-center gap-1.5 text-[11px]">
+                  <Clock size={13} className="shrink-0" />
+                  <span>6. Handover</span>
                 </div>
               </div>
             </div>
@@ -210,17 +211,17 @@ export function ProductVisualsPreview() {
               </div>
               <div className="flex items-center gap-4 text-xs font-semibold">
                 <span className="flex items-center gap-1.5 text-blue-400">
-                  <span className="w-3 h-1 bg-blue-500 rounded-full inline-block"></span>
+                  <span className="w-3 h-1.5 bg-blue-500 rounded-full inline-block"></span>
                   Baseline Planned
                 </span>
                 <span className="flex items-center gap-1.5 text-emerald-400">
-                  <span className="w-3 h-1 bg-emerald-500 rounded-full inline-block"></span>
+                  <span className="w-3 h-1.5 bg-emerald-500 rounded-full inline-block"></span>
                   Actual Verified Progress
                 </span>
               </div>
             </div>
 
-            {/* Gantt Bars Visual Simulation */}
+            {/* Gantt Bars Visual Simulation (Dual Progress Bars: Planned vs Actual) */}
             <div className="p-4 bg-slate-950/60 rounded-xl border border-slate-800 space-y-4 overflow-x-auto text-left">
               {/* Timeline Header */}
               <div className="grid grid-cols-12 gap-2 text-[10px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-800 pb-2 min-w-[500px] text-left">
@@ -229,51 +230,55 @@ export function ProductVisualsPreview() {
                 <div className="col-span-6 text-left">Schedule Timeline (Months M1 – M6)</div>
               </div>
 
-              {/* Task Row 1 */}
+              {/* Task Row 1: Site Excavation & Footings */}
               <div className="grid grid-cols-12 gap-2 items-center text-xs min-w-[500px]">
                 <div className="col-span-4 font-bold text-white flex items-center gap-2 text-left">
                   <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
                   <span>Site Excavation &amp; Footings</span>
                 </div>
                 <div className="col-span-2 text-slate-400 text-left">Month 1 (30 Days)</div>
-                <div className="col-span-6 bg-slate-900 rounded-lg p-1.5">
-                  <div className="w-[30%] bg-emerald-500 h-2.5 rounded-full shadow-xs"></div>
+                <div className="col-span-6 bg-slate-900 rounded-lg p-1.5 space-y-1">
+                  <div className="w-[20%] bg-blue-500 h-1.5 rounded-full" title="Planned: M1"></div>
+                  <div className="w-[20%] bg-emerald-500 h-1.5 rounded-full" title="Actual: M1 Completed"></div>
                 </div>
               </div>
 
-              {/* Task Row 2 */}
+              {/* Task Row 2: RCC Columns & Plinth Beam */}
               <div className="grid grid-cols-12 gap-2 items-center text-xs min-w-[500px]">
                 <div className="col-span-4 font-bold text-white flex items-center gap-2 text-left">
                   <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
                   <span>RCC Columns &amp; Plinth Beam</span>
                 </div>
                 <div className="col-span-2 text-slate-400 text-left">Month 2 (25 Days)</div>
-                <div className="col-span-6 bg-slate-900 rounded-lg p-1.5">
-                  <div className="w-[55%] ml-[25%] bg-emerald-500 h-2.5 rounded-full shadow-xs"></div>
+                <div className="col-span-6 bg-slate-900 rounded-lg p-1.5 space-y-1">
+                  <div className="w-[20%] ml-[20%] bg-blue-500 h-1.5 rounded-full" title="Planned: M2"></div>
+                  <div className="w-[20%] ml-[20%] bg-emerald-500 h-1.5 rounded-full" title="Actual: M2 Completed"></div>
                 </div>
               </div>
 
-              {/* Task Row 3 (In Progress) */}
+              {/* Task Row 3: First Floor Slab & Masonry (In Progress M3-M4) */}
               <div className="grid grid-cols-12 gap-2 items-center text-xs min-w-[500px]">
                 <div className="col-span-4 font-bold text-white flex items-center gap-2 text-left">
                   <Activity size={13} className="text-blue-400 animate-pulse shrink-0" />
                   <span>First Floor Slab &amp; Masonry</span>
                 </div>
-                <div className="col-span-2 text-slate-400 text-left">Month 3 (35 Days)</div>
-                <div className="col-span-6 bg-slate-900 rounded-lg p-1.5 relative">
-                  <div className="w-[45%] ml-[50%] bg-blue-500 h-2.5 rounded-full shadow-xs"></div>
+                <div className="col-span-2 text-slate-400 text-left">Months 3–4 (35 Days)</div>
+                <div className="col-span-6 bg-slate-900 rounded-lg p-1.5 space-y-1">
+                  <div className="w-[30%] ml-[40%] bg-blue-500 h-1.5 rounded-full" title="Planned: M3-M4"></div>
+                  <div className="w-[20%] ml-[40%] bg-emerald-500 h-1.5 rounded-full" title="Actual: M3 Active"></div>
                 </div>
               </div>
 
-              {/* Task Row 4 */}
+              {/* Task Row 4: Electrical & Plumbing Rough-In */}
               <div className="grid grid-cols-12 gap-2 items-center text-xs min-w-[500px]">
                 <div className="col-span-4 font-semibold text-slate-400 flex items-center gap-2 text-left">
                   <Clock size={13} className="text-slate-600 shrink-0" />
                   <span>Electrical &amp; Plumbing Rough-In</span>
                 </div>
                 <div className="col-span-2 text-slate-400 text-left">Month 4 (20 Days)</div>
-                <div className="col-span-6 bg-slate-900 rounded-lg p-1.5">
-                  <div className="w-[30%] ml-[70%] bg-slate-700 h-2.5 rounded-full"></div>
+                <div className="col-span-6 bg-slate-900 rounded-lg p-1.5 space-y-1">
+                  <div className="w-[25%] ml-[60%] bg-blue-500/70 h-1.5 rounded-full" title="Planned: M4"></div>
+                  <div className="w-[5%] ml-[60%] bg-slate-700 h-1.5 rounded-full" title="Actual: Upcoming"></div>
                 </div>
               </div>
             </div>
@@ -353,7 +358,7 @@ export function ProductVisualsPreview() {
           </div>
         )}
 
-        {/* Tab 4: CAD Drawings & Site Inspection Photos Visual */}
+        {/* Tab 4: CAD Drawings & Site Inspection Photos Visual (With Real Inspection Site Image Renders) */}
         {activeTab === 'drawings' && (
           <div className="space-y-6 text-xs text-left">
             <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-slate-800 text-left">
@@ -367,7 +372,7 @@ export function ProductVisualsPreview() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
-              {/* CAD Blueprint Schematic Visual */}
+              {/* CAD Blueprint Render Card */}
               <div className="p-4 bg-slate-950/60 rounded-xl border border-slate-800 space-y-3 text-left">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-white flex items-center gap-1.5 text-left">
@@ -376,49 +381,50 @@ export function ProductVisualsPreview() {
                   </span>
                   <span className="px-2 py-0.5 bg-blue-500/10 text-blue-300 font-bold rounded text-[10px]">Signed by Architect</span>
                 </div>
-                <div className="w-full h-44 rounded-lg bg-blue-950/40 border border-blue-800/60 flex items-center justify-center relative overflow-hidden p-4">
-                  {/* Blueprint Grid Illustration */}
-                  <svg className="w-full h-full text-blue-400/60" viewBox="0 0 300 150" fill="none" stroke="currentColor" strokeWidth="1.5">
-                    <rect x="10" y="10" width="280" height="130" strokeDasharray="4 2" />
-                    <rect x="25" y="25" width="120" height="100" />
-                    <rect x="160" y="25" width="115" height="45" />
-                    <rect x="160" y="80" width="115" height="45" />
-                    <circle cx="85" cy="75" r="15" strokeDasharray="2 2" />
-                    <text x="40" y="70" fill="#93c5fd" fontSize="10" fontFamily="sans-serif" stroke="none" fontWeight="bold">Living Hall 24x18</text>
-                    <text x="175" y="50" fill="#93c5fd" fontSize="10" fontFamily="sans-serif" stroke="none" fontWeight="bold">Master Bedroom</text>
-                    <text x="180" y="105" fill="#93c5fd" fontSize="10" fontFamily="sans-serif" stroke="none" fontWeight="bold">Kitchen &amp; Dining</text>
-                  </svg>
+                <div className="w-full h-44 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center relative overflow-hidden group">
+                  <img
+                    src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=600&auto=format&fit=crop&q=80"
+                    alt="Architectural CAD Blueprint"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-slate-950/40 flex items-end p-3">
+                    <span className="px-2 py-1 bg-slate-900/90 text-blue-300 text-[10px] font-bold rounded border border-blue-500/30">
+                      📐 3D Architectural Blueprint Layout
+                    </span>
+                  </div>
                 </div>
                 <p className="text-[11px] text-slate-400 text-left">Architectural floor layout, 3D structural beam positioning &amp; MEP clearance sign-offs.</p>
               </div>
 
-              {/* Site Inspection Verification Card */}
+              {/* Real Concrete Pouring Inspection Site Photo Card */}
               <div className="p-4 bg-slate-950/60 rounded-xl border border-slate-800 space-y-3 text-left">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-white flex items-center gap-1.5 text-left">
                     <ShieldCheck size={14} className="text-emerald-400" />
-                    <span>Concrete Pouring Inspection Log</span>
+                    <span>Concrete Pouring Site Inspection Log</span>
                   </span>
                   <span className="px-2 py-0.5 bg-emerald-500/10 text-emerald-400 font-bold rounded text-[10px]">QA/QC Passed</span>
                 </div>
-                <div className="w-full h-44 rounded-lg bg-slate-900 border border-slate-800 flex flex-col justify-between p-4 relative overflow-hidden text-left">
-                  <div className="flex items-center justify-between z-10">
-                    <span className="text-xs font-bold text-white">First Floor Slab Pouring #04</span>
-                    <span className="text-[10px] text-slate-400">Oct 24, 2026</span>
-                  </div>
-                  <div className="space-y-1.5 z-10 bg-slate-950/80 p-3 rounded-lg border border-slate-800 text-left">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-slate-400">Concrete Cube Strength:</span>
-                      <span className="font-extrabold text-emerald-400">32.5 N/mm² (M30 Passed)</span>
+                <div className="w-full h-44 rounded-lg bg-slate-900 border border-slate-800 flex flex-col justify-between relative overflow-hidden group">
+                  <img
+                    src="https://images.unsplash.com/photo-1541888946425-d0fbb186a5b3?w=600&auto=format&fit=crop&q=80"
+                    alt="Concrete Pouring Site Inspection Photo"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-slate-950/60 flex flex-col justify-between p-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-white">First Floor Slab Pouring #04</span>
+                      <span className="text-[10px] font-bold text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-500/30">M30 Concrete Passed</span>
                     </div>
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-slate-400">Inspector Verification:</span>
-                      <span className="font-bold text-blue-300 flex items-center gap-1">
-                        <UserCheck size={12} /> Verified by Senior QC
-                      </span>
+                    <div className="space-y-1 bg-slate-900/90 p-2.5 rounded-lg border border-slate-700/80">
+                      <div className="flex items-center justify-between text-[10px]">
+                        <span className="text-slate-300 font-semibold">Cube Strength: 32.5 N/mm²</span>
+                        <span className="font-bold text-emerald-400 flex items-center gap-1">
+                          <UserCheck size={12} /> Verified by Senior QC
+                        </span>
+                      </div>
                     </div>
                   </div>
-                  <p className="text-[10px] text-slate-400 z-10 text-left">All cube crushing tests &amp; reinforcement spacing verified as defect-free.</p>
                 </div>
                 <p className="text-[11px] text-slate-400 text-left">Independent site inspection log with timestamped cube test evidence.</p>
               </div>

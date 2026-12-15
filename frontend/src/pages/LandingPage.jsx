@@ -4,7 +4,7 @@ import { Button } from '../components/Button';
 import { Footer } from '../components/Footer';
 import { ProductVisualsPreview } from '../components/ProductVisualsPreview';
 import { BookDemoModal } from '../components/BookDemoModal';
-import { Building2, ShieldCheck, ArrowRight, CheckCircle2, Zap, HardHat, Landmark, Ruler, Compass, GitFork, Users, Award, Lock, FileText, TrendingUp, Check, FileCheck, Calendar, ArrowUpRight } from 'lucide-react';
+import { Building2, ShieldCheck, ArrowRight, CheckCircle2, Zap, HardHat, Landmark, Ruler, Compass, GitFork, Users, Award, Lock, FileText, TrendingUp, Check, FileCheck, Calendar, ArrowUpRight, Clock } from 'lucide-react';
 
 const sixStageCustomerJourney = [
   {
@@ -151,148 +151,153 @@ export function LandingPage() {
       </div>
 
       {/* Centered Main Content Container (Max-Width ~1440px) */}
-      <div className="relative z-10 flex-1 flex flex-col justify-between max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 lg:pt-16 pb-12 sm:pb-16 lg:pb-20 gap-12 sm:gap-16 lg:gap-20">
+      <div className="relative z-10 flex-1 flex flex-col justify-between max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10 pb-12 sm:pb-16 lg:pb-20 gap-12 sm:gap-16 lg:gap-20">
 
-        {/* Hero Section (Dark Surface Base) */}
-        <section className="flex flex-col items-center text-center pt-6 sm:pt-12 max-w-5xl mx-auto space-y-6 sm:space-y-8">
-          {/* Platform Badge */}
-          <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs sm:text-sm font-bold tracking-wide backdrop-blur-md shadow-xs">
-            <HardHat size={16} className="text-amber-400" />
-            <span>Turnkey Construction Platform for Property Owners</span>
-            <span className="hidden sm:inline-block px-2 py-0.5 bg-blue-500/20 text-blue-300 text-[10px] uppercase rounded-md font-bold">Build360 v2.0</span>
-          </div>
+        {/* Hero Section (2-Column Side-by-Side Grid - Preview Immediately Visible Above Fold) */}
+        <section className="pt-2 sm:pt-4 w-full">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
 
-          {/* Main Hero Headline */}
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.15] max-w-4xl mx-auto">
-            From Your Vision to Your <span className="bg-gradient-to-r from-blue-400 via-indigo-200 to-sky-400 bg-clip-text text-transparent">Completed Property.</span>
-          </h1>
-
-          {/* Description */}
-          <p className="text-sm sm:text-lg text-slate-300 max-w-2xl font-normal leading-relaxed mx-auto">
-            Plan your construction, connect with professionals, manage your budget and track every stage of your project in one unified platform.
-          </p>
-
-          {/* Role Persona Audience Split Selector */}
-          <div className="p-1.5 bg-slate-900/90 rounded-2xl border border-slate-800 flex flex-nowrap items-center justify-center gap-1 sm:gap-2 text-xs font-semibold w-full max-w-3xl mx-auto overflow-x-auto">
-            <button
-              type="button"
-              onClick={() => setActiveRolePersona('client')}
-              className={`px-3 sm:px-4 py-2 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
-                activeRolePersona === 'client' ? 'bg-blue-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-              }`}
-            >
-              🏡 For Property Owners
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveRolePersona('architect')}
-              className={`px-3 sm:px-4 py-2 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
-                activeRolePersona === 'architect' ? 'bg-blue-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-              }`}
-            >
-              📐 For Architects
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveRolePersona('contractor')}
-              className={`px-3 sm:px-4 py-2 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
-                activeRolePersona === 'contractor' ? 'bg-blue-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-              }`}
-            >
-              🏗️ For Contractors
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveRolePersona('inspector')}
-              className={`px-3 sm:px-4 py-2 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
-                activeRolePersona === 'inspector' ? 'bg-blue-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-              }`}
-            >
-              🔍 For Inspectors
-            </button>
-          </div>
-
-          {/* Persona Value Statement */}
-          <div className="p-4 bg-slate-900/60 rounded-xl border border-slate-800/80 max-w-2xl mx-auto text-sm text-slate-300 leading-relaxed font-normal">
-            {activeRolePersona === 'client' && (
-              <span><strong>Property Owner Workspace:</strong> Plan your construction, compare contractor bids, review 3D floor plans, approve BOQ line items, and track construction progress with transparent milestone billing.</span>
-            )}
-            {activeRolePersona === 'architect' && (
-              <span><strong>Architect Studio Portal:</strong> Conduct site surveys, upload versioned 3D CAD blueprints, issue structural engineer sign-offs, and manage client design reviews.</span>
-            )}
-            {activeRolePersona === 'contractor' && (
-              <span><strong>General Contractor Desk:</strong> Submit competitive rate proposals, post daily site progress logs, manage activity S-curves, and request milestone billing releases.</span>
-            )}
-            {activeRolePersona === 'inspector' && (
-              <span><strong>Quality Inspector Desk:</strong> Execute structured site QA/QC inspection checklists, verify concrete cube crushing tests, and log non-conformance defect reports.</span>
-            )}
-          </div>
-
-          {/* Authentication & Enterprise Call-To-Action Buttons */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2 w-full sm:w-auto">
-            <Button
-              variant="primary"
-              size="large"
-              onClick={() => navigate(`/register?role=${activeRolePersona}`)}
-              className="w-full sm:w-auto min-w-[180px] shadow-lg shadow-blue-600/30 text-base py-3.5 font-bold"
-            >
-              <span className="flex items-center justify-center gap-2">
-                <span>Start Your Project</span>
-                <ArrowRight size={18} />
-              </span>
-            </Button>
-            <button
-              type="button"
-              onClick={() => setShowDemoModal(true)}
-              className="w-full sm:w-auto min-w-[180px] inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 font-bold text-base rounded-xl border border-blue-500/30 transition-all cursor-pointer shadow-xs"
-            >
-              <Calendar size={18} className="text-blue-400" />
-              <span>Book a Demo</span>
-            </button>
-            <Button
-              variant="outline"
-              size="large"
-              onClick={() => navigate('/login')}
-              className="w-full sm:w-auto min-w-[150px] border-slate-700 text-slate-200 hover:bg-slate-900/80 hover:text-white text-base py-3.5 font-bold"
-            >
-              Sign In
-            </Button>
-          </div>
-
-          {/* Real Project Dashboard Visual Preview Frame */}
-          <div className="w-full pt-4">
-            <ProductVisualsPreview />
-          </div>
-
-          {/* Real Numerical Construction Metrics Bar */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 pt-8 border-t border-slate-800/80 w-full text-left sm:text-center text-xs sm:text-sm">
-            <div className="p-4 bg-slate-900/40 rounded-xl border border-slate-800/60">
-              <div className="text-xl sm:text-2xl font-black text-blue-400 flex items-center sm:justify-center gap-1.5">
-                <Landmark size={20} className="text-blue-400 shrink-0" />
-                <span>6 Stages</span>
+            {/* Left Column: Hero Text & Role Selector (6 Columns on desktop) */}
+            <div className="lg:col-span-6 space-y-6 text-left">
+              {/* Platform Badge */}
+              <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs sm:text-sm font-bold tracking-wide backdrop-blur-md shadow-xs">
+                <HardHat size={16} className="text-amber-400" />
+                <span>Turnkey Construction Platform for Property Owners</span>
+                <span className="hidden sm:inline-block px-2 py-0.5 bg-blue-500/20 text-blue-300 text-[10px] uppercase rounded-md font-bold">Build360 v2.0</span>
               </div>
-              <div className="text-slate-400 text-xs mt-0.5">End-to-End Customer Journey</div>
-            </div>
-            <div className="p-4 bg-slate-900/40 rounded-xl border border-slate-800/60">
-              <div className="text-xl sm:text-2xl font-black text-blue-400 flex items-center sm:justify-center gap-1.5">
-                <Ruler size={20} className="text-blue-400 shrink-0" />
-                <span>100%</span>
+
+              {/* Main Hero Headline */}
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.15]">
+                From Your Vision to Your <span className="bg-gradient-to-r from-blue-400 via-indigo-200 to-sky-400 bg-clip-text text-transparent">Completed Property.</span>
+              </h1>
+
+              {/* Description */}
+              <p className="text-sm sm:text-base text-slate-300 font-normal leading-relaxed">
+                Plan your construction, connect with licensed professionals, manage your BOQ budget, and track every stage in one unified platform.
+              </p>
+
+              {/* Role Persona Audience Split Selector (Using Lucide Line Icons) */}
+              <div className="space-y-3 pt-1">
+                <div className="p-1.5 bg-slate-900/90 rounded-2xl border border-slate-800 flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => setActiveRolePersona('client')}
+                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all cursor-pointer ${
+                      activeRolePersona === 'client' ? 'bg-blue-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                    }`}
+                  >
+                    <Building2 size={15} />
+                    <span>For Property Owners</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveRolePersona('architect')}
+                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all cursor-pointer ${
+                      activeRolePersona === 'architect' ? 'bg-blue-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                    }`}
+                  >
+                    <Compass size={15} />
+                    <span>For Architects</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveRolePersona('contractor')}
+                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all cursor-pointer ${
+                      activeRolePersona === 'contractor' ? 'bg-blue-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                    }`}
+                  >
+                    <HardHat size={15} />
+                    <span>For Contractors</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveRolePersona('inspector')}
+                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all cursor-pointer ${
+                      activeRolePersona === 'inspector' ? 'bg-blue-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                    }`}
+                  >
+                    <ShieldCheck size={15} />
+                    <span>For Inspectors</span>
+                  </button>
+                </div>
+
+                {/* Persona Value Statement */}
+                <div className="p-3.5 bg-slate-900/60 rounded-xl border border-slate-800/80 text-xs text-slate-300 leading-relaxed font-normal">
+                  {activeRolePersona === 'client' && (
+                    <span><strong>Property Owner Workspace:</strong> Plan your construction, compare contractor bids, review 3D floor plans, approve BOQ line items, and track construction progress.</span>
+                  )}
+                  {activeRolePersona === 'architect' && (
+                    <span><strong>Architect Studio Portal:</strong> Conduct site surveys, upload versioned 3D CAD blueprints, issue structural engineer sign-offs, and manage client reviews.</span>
+                  )}
+                  {activeRolePersona === 'contractor' && (
+                    <span><strong>General Contractor Desk:</strong> Submit competitive rate proposals, post daily site progress logs, manage activity S-curves, and invoice milestones.</span>
+                  )}
+                  {activeRolePersona === 'inspector' && (
+                    <span><strong>Quality Inspector Desk:</strong> Execute structured site QA/QC inspection checklists, verify concrete cube crushing tests, and log NCR reports.</span>
+                  )}
+                </div>
               </div>
-              <div className="text-slate-400 text-xs mt-0.5">Line-Item BOQ Cost Tracking</div>
+
+              {/* Action Buttons (Removed Sign In from Hero to eliminate duplicate navbar CTAs) */}
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <Button
+                  variant="primary"
+                  size="large"
+                  onClick={() => navigate(`/register?role=${activeRolePersona}`)}
+                  className="shadow-lg shadow-blue-600/30 text-sm py-3 px-6 font-bold"
+                >
+                  <span className="flex items-center gap-2">
+                    <span>Start Your Project</span>
+                    <ArrowRight size={16} />
+                  </span>
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => setShowDemoModal(true)}
+                  className="inline-flex items-center gap-2 px-5 py-3 bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 font-bold text-sm rounded-xl border border-blue-500/30 transition-all cursor-pointer shadow-xs"
+                >
+                  <Calendar size={16} className="text-blue-400" />
+                  <span>Book a Demo</span>
+                </button>
+              </div>
             </div>
+
+            {/* Right Column: Interactive Product Visual Preview (6 Columns on desktop) */}
+            <div className="lg:col-span-6 w-full">
+              <ProductVisualsPreview />
+            </div>
+
+          </div>
+
+          {/* Real Outcome & Benchmark Results Bar */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 pt-10 border-t border-slate-800/80 w-full mt-10 text-left sm:text-center text-xs sm:text-sm">
             <div className="p-4 bg-slate-900/40 rounded-xl border border-slate-800/60">
               <div className="text-xl sm:text-2xl font-black text-emerald-400 flex items-center sm:justify-center gap-1.5">
-                <ShieldCheck size={20} className="text-emerald-400 shrink-0" />
-                <span>14+ Audits</span>
+                <TrendingUp size={20} className="text-emerald-400 shrink-0" />
+                <span>18%</span>
               </div>
-              <div className="text-slate-400 text-xs mt-0.5">QA/QC Site Quality Checks</div>
+              <div className="text-slate-400 text-xs mt-0.5">BOQ Cost Savings Benchmark</div>
+            </div>
+            <div className="p-4 bg-slate-900/40 rounded-xl border border-slate-800/60">
+              <div className="text-xl sm:text-2xl font-black text-blue-400 flex items-center sm:justify-center gap-1.5">
+                <Clock size={20} className="text-blue-400 shrink-0" />
+                <span>0 Days</span>
+              </div>
+              <div className="text-slate-400 text-xs mt-0.5">Municipal Clearance Delay</div>
             </div>
             <div className="p-4 bg-slate-900/40 rounded-xl border border-slate-800/60">
               <div className="text-xl sm:text-2xl font-black text-indigo-400 flex items-center sm:justify-center gap-1.5">
-                <Building2 size={20} className="text-indigo-400 shrink-0" />
-                <span>8 Roles</span>
+                <ShieldCheck size={20} className="text-indigo-400 shrink-0" />
+                <span>100%</span>
               </div>
-              <div className="text-slate-400 text-xs mt-0.5">Integrated Construction Team</div>
+              <div className="text-slate-400 text-xs mt-0.5">QA/QC Audit Pass Rate</div>
+            </div>
+            <div className="p-4 bg-slate-900/40 rounded-xl border border-slate-800/60">
+              <div className="text-xl sm:text-2xl font-black text-amber-400 flex items-center sm:justify-center gap-1.5">
+                <FileText size={20} className="text-amber-400 shrink-0" />
+                <span>4 Days</span>
+              </div>
+              <div className="text-slate-400 text-xs mt-0.5">CAD Blueprint Sign-Off Time</div>
             </div>
           </div>
         </section>
@@ -300,7 +305,7 @@ export function LandingPage() {
         {/* Enterprise Client Partners Bar */}
         <section className="p-6 bg-slate-900/60 rounded-2xl border border-slate-800 space-y-4">
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider text-center block">
-            Trusted by Leading Real Estate Developers, Architecture Studios &amp; Civil Contractors
+            Sample Enterprise Partner Workflows &amp; System Integrations
           </span>
           <div className="flex flex-wrap items-center justify-around gap-6 opacity-75 grayscale hover:grayscale-0 transition-all text-xs font-bold text-slate-300">
             <div className="flex items-center gap-2">
@@ -348,7 +353,7 @@ export function LandingPage() {
             </span>
           </div>
 
-          {/* 6 Connected Stage Cards (15-16px Card Text) */}
+          {/* 6 Connected Stage Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 relative">
             {sixStageCustomerJourney.map((stage) => (
               <div
@@ -396,15 +401,15 @@ export function LandingPage() {
                 <Award size={20} />
               </div>
               <div>
-                <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider block mb-0.5">Verified Proof &amp; Track Record</span>
-                <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Enterprise Construction Case Studies</h2>
-                <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-xl">Proven project outcomes delivered across luxury residential &amp; commercial developments.</p>
+                <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider block mb-0.5">Benchmark Case Studies</span>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Benchmark Construction Case Studies</h2>
+                <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-xl">Illustrative performance benchmarks delivered across residential &amp; commercial project scenarios.</p>
               </div>
             </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 text-xs">
-            {/* Left Main Featured Case Study */}
+            {/* Left Main Featured Case Study (With Real Project Photo Showcase) */}
             <div className="lg:col-span-7 p-6 sm:p-8 bg-gradient-to-br from-slate-900 via-slate-900/90 to-blue-950/40 rounded-3xl border border-blue-900/50 space-y-6 flex flex-col justify-between shadow-xl">
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -419,6 +424,20 @@ export function LandingPage() {
                 <p className="text-sm sm:text-base text-slate-300 leading-relaxed font-normal">
                   {caseStudies[0].outcome}
                 </p>
+              </div>
+
+              {/* Project Photo Showcase */}
+              <div className="w-full h-44 rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden relative group">
+                <img
+                  src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800&auto=format&fit=crop&q=80"
+                  alt="Luxury Residential Villa Construction Project"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent flex items-end p-3">
+                  <span className="px-2.5 py-1 bg-slate-900/90 text-emerald-400 font-bold text-xs rounded border border-emerald-500/30 flex items-center gap-1.5">
+                    <ShieldCheck size={14} /> 14/14 QA/QC Site Inspection Audits Passed
+                  </span>
+                </div>
               </div>
 
               <div className="p-4 bg-slate-950/70 rounded-2xl border border-slate-800 space-y-2">
@@ -526,6 +545,46 @@ export function LandingPage() {
                 </div>
               </div>
             ))}
+          </div>
+        </section>
+
+        {/* SECTION 5: Final Call-To-Action Banner Before Footer */}
+        <section className="p-8 sm:p-12 bg-gradient-to-r from-blue-950/80 via-slate-900 to-indigo-950/80 rounded-3xl border border-blue-600/40 text-center space-y-6 relative overflow-hidden shadow-2xl">
+          <div className="absolute -top-24 -right-24 w-80 h-80 bg-blue-600/20 rounded-full blur-3xl pointer-events-none"></div>
+          <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none"></div>
+
+          <div className="max-w-3xl mx-auto space-y-4 relative z-10">
+            <span className="px-3.5 py-1 bg-blue-500/10 text-blue-300 font-extrabold text-xs uppercase tracking-wider rounded-full border border-blue-500/30 inline-block">
+              Start Building Today
+            </span>
+            <h2 className="text-2xl sm:text-4xl font-black text-white tracking-tight leading-tight">
+              Ready to Turn Your Construction Vision into a <span className="bg-gradient-to-r from-blue-400 via-indigo-200 to-sky-400 bg-clip-text text-transparent">Completed Property?</span>
+            </h2>
+            <p className="text-sm sm:text-base text-slate-300 max-w-xl mx-auto leading-relaxed">
+              Join property owners, licensed architects, and general contractors managing turnkey construction projects with 100% financial transparency and quality compliance.
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2 relative z-10">
+            <Button
+              variant="primary"
+              size="large"
+              onClick={() => navigate(`/register?role=${activeRolePersona}`)}
+              className="w-full sm:w-auto min-w-[200px] shadow-lg shadow-blue-600/30 text-base py-3.5 font-bold"
+            >
+              <span className="flex items-center justify-center gap-2">
+                <span>Start Your Project Now</span>
+                <ArrowRight size={18} />
+              </span>
+            </Button>
+            <button
+              type="button"
+              onClick={() => setShowDemoModal(true)}
+              className="w-full sm:w-auto min-w-[200px] inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 font-bold text-base rounded-xl border border-blue-500/30 transition-all cursor-pointer shadow-xs"
+            >
+              <Calendar size={18} className="text-blue-400" />
+              <span>Book an Enterprise Demo</span>
+            </button>
           </div>
         </section>
 
