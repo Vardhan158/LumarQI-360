@@ -31,7 +31,10 @@ import {
   Ban,
   Activity,
   Layers,
-  Wrench
+  Wrench,
+  GitBranch,
+  DollarSign,
+  Calendar
 } from 'lucide-react';
 
 export function ArchitectStudioProjectWorkspace() {
@@ -39,7 +42,7 @@ export function ArchitectStudioProjectWorkspace() {
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState('brief'); // 'brief' | 'survey' | 'concept' | 'schematic' | 'detailed' | 'coordination' | 'statutory' | 'review' | 'tender' | 'gfc' | 'supervision' | 'drawings' | 'rfis'
+  const [activeTab, setActiveTab] = useState('brief'); // 'brief' | 'survey' | 'concept' | 'schematic' | 'detailed' | 'coordination' | 'statutory' | 'review' | 'tender' | 'gfc' | 'supervision' | 'revision' | 'drawings' | 'rfis'
 
   // Data states
   const [drawings, setDrawings] = useState([]);
@@ -252,6 +255,15 @@ export function ArchitectStudioProjectWorkspace() {
               }`}
             >
               🔍 Site Execution &amp; Supervision
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('revision')}
+              className={`px-4 py-2 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
+                activeTab === 'revision' ? 'bg-blue-700 text-white font-bold shadow-xs' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+              }`}
+            >
+              🔄 Design Changes &amp; Revisions
             </button>
             <button
               type="button"
@@ -1513,7 +1525,93 @@ export function ArchitectStudioProjectWorkspace() {
             </div>
           )}
 
-          {/* TAB 12: Central Drawing Register & BOQ Coordination (Checkpoint 11 — ARC-175 to ARC-194) */}
+          {/* TAB 12: Design Changes & Revision Management (Checkpoint 17 — ARC-273 to ARC-290) */}
+          {activeTab === 'revision' && (
+            <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-6 text-left font-sans">
+              <div className="border-b border-slate-100 pb-4 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded">
+                    Checkpoint 17 · Design Changes &amp; Revision Management
+                  </span>
+                  <h3 className="text-lg font-extrabold text-slate-900 mt-1">Design Change Orders (DCO) &amp; Revision Control</h3>
+                  <p className="text-xs text-slate-500">Control changes to approved baselines, evaluate cost/schedule impacts, and generate versioned GFC drawings.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    alert('Design Change Order #DCO-2026-003 submitted for customer review and engineer sign-off!');
+                  }}
+                  className="px-3.5 py-1.5 bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer shadow-xs inline-flex items-center gap-1.5"
+                >
+                  <GitBranch size={14} /> Create New Design Change Order (DCO)
+                </button>
+              </div>
+
+              {/* Active Design Change Order (DCO) Card (ARC-273 to ARC-282) */}
+              <div className="p-4 bg-[#F6F7F9] rounded-xl border border-slate-200 space-y-4 text-left text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                  <div>
+                    <span className="font-bold text-slate-900 text-sm block">Design Change Order: #DCO-2026-003 (ARC-273)</span>
+                    <span className="text-[11px] text-slate-500">Initiator: Harshavardhan Devang (Customer Requested) · Date: Nov 22, 2026</span>
+                  </div>
+                  <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 font-extrabold rounded text-[10px]">
+                    APPROVED &amp; REVISED v2.1 (R03)
+                  </span>
+                </div>
+
+                <div className="space-y-2">
+                  <div><strong>Reason for Change (ARC-275):</strong> Convert 2nd floor open terrace into covered aluminum pergolas with 8mm laminated glass skylight.</div>
+                  <div><strong>Affected Drawings (ARC-276):</strong> <code>ARC-DR-003</code> (First Floor) &amp; <code>ARC-DR-005</code> (Roof Plan)</div>
+                  <div><strong>Architectural &amp; Structural Impact (ARC-278, 279):</strong> Structural steel load re-checked by Er. K. V. Rao; +120 sq ft shaded terrace area added.</div>
+                </div>
+
+                {/* Cost, Schedule & Statutory Impact Grid (ARC-280, 281, 282) */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
+                  <div className="p-3 bg-white rounded-lg border border-slate-200 space-y-1">
+                    <span className="font-bold text-slate-900 block flex items-center gap-1 text-[11px]">
+                      <DollarSign size={13} className="text-emerald-700" /> Cost Impact Assessment
+                    </span>
+                    <span className="text-xs font-extrabold text-emerald-700">+₹1,85,000</span>
+                    <span className="text-[10px] text-slate-500 block">Aluminum pergolas &amp; 8mm glass skylight</span>
+                  </div>
+
+                  <div className="p-3 bg-white rounded-lg border border-slate-200 space-y-1">
+                    <span className="font-bold text-slate-900 block flex items-center gap-1 text-[11px]">
+                      <Calendar size={13} className="text-blue-700" /> Schedule Impact Assessment
+                    </span>
+                    <span className="text-xs font-extrabold text-blue-700">+4 Days Extension</span>
+                    <span className="text-[10px] text-slate-500 block">Skylight fabrication &amp; waterproofing</span>
+                  </div>
+
+                  <div className="p-3 bg-white rounded-lg border border-slate-200 space-y-1">
+                    <span className="font-bold text-slate-900 block flex items-center gap-1 text-[11px]">
+                      <ShieldCheck size={13} className="text-emerald-700" /> Statutory &amp; Zoning Check
+                    </span>
+                    <span className="text-xs font-extrabold text-emerald-700">FAR Compliant</span>
+                    <span className="text-[10px] text-slate-500 block">Within 15m height cap; no re-filing needed</span>
+                  </div>
+                </div>
+
+                {/* Authorized Sign-offs & Superseded Revision Release (ARC-283 to ARC-290) */}
+                <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-[11px]">
+                  <div className="flex items-center gap-2">
+                    <span className="text-emerald-700 font-bold flex items-center gap-1">
+                      <CheckCircle2 size={13} /> Customer Change Approved (Nov 22)
+                    </span>
+                    <span className="text-slate-300">•</span>
+                    <span className="text-emerald-700 font-bold flex items-center gap-1">
+                      <CheckCircle2 size={13} /> Structural Engineer Signed Off
+                    </span>
+                  </div>
+                  <span className="font-mono text-slate-600 font-bold">
+                    Revised GFC Drawing Released: ARC-DR-005 Rev R03 (v2.1)
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 13: Central Drawing Register & BOQ Coordination (Checkpoint 11 — ARC-175 to ARC-194) */}
           {activeTab === 'drawings' && (
             <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-6 text-left font-sans">
               <div className="border-b border-slate-100 pb-4 flex flex-wrap items-center justify-between gap-4">
@@ -1648,7 +1746,7 @@ export function ArchitectStudioProjectWorkspace() {
             </div>
           )}
 
-          {/* TAB 13: RFIs */}
+          {/* TAB 14: RFIs */}
           {activeTab === 'rfis' && (
             <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-6">
               <div className="border-b border-slate-100 pb-4">
