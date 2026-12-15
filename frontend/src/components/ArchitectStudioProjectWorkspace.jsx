@@ -34,7 +34,10 @@ import {
   Wrench,
   GitBranch,
   DollarSign,
-  Calendar
+  Calendar,
+  Key,
+  Award,
+  CheckSquare
 } from 'lucide-react';
 
 export function ArchitectStudioProjectWorkspace() {
@@ -42,7 +45,7 @@ export function ArchitectStudioProjectWorkspace() {
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState('brief'); // 'brief' | 'survey' | 'concept' | 'schematic' | 'detailed' | 'coordination' | 'statutory' | 'review' | 'tender' | 'gfc' | 'supervision' | 'revision' | 'drawings' | 'rfis'
+  const [activeTab, setActiveTab] = useState('brief'); // 'brief' | 'survey' | 'concept' | 'schematic' | 'detailed' | 'coordination' | 'statutory' | 'review' | 'tender' | 'gfc' | 'supervision' | 'revision' | 'handover' | 'drawings' | 'rfis'
 
   // Data states
   const [drawings, setDrawings] = useState([]);
@@ -264,6 +267,15 @@ export function ArchitectStudioProjectWorkspace() {
               }`}
             >
               🔄 Design Changes &amp; Revisions
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('handover')}
+              className={`px-4 py-2 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
+                activeTab === 'handover' ? 'bg-blue-700 text-white font-bold shadow-xs' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+              }`}
+            >
+              🔑 As-Built Drawings &amp; Project Handover
             </button>
             <button
               type="button"
@@ -1611,7 +1623,87 @@ export function ArchitectStudioProjectWorkspace() {
             </div>
           )}
 
-          {/* TAB 13: Central Drawing Register & BOQ Coordination (Checkpoint 11 — ARC-175 to ARC-194) */}
+          {/* TAB 13: As-Built Drawings & Project Handover (Checkpoint 18 — ARC-291 to ARC-306) */}
+          {activeTab === 'handover' && (
+            <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-6 text-left font-sans">
+              <div className="border-b border-slate-100 pb-4 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded">
+                    Checkpoint 18 · As-Built Drawings &amp; Project Handover
+                  </span>
+                  <h3 className="text-lg font-extrabold text-slate-900 mt-1">Final Architectural As-Built Records &amp; Key Handover Package</h3>
+                  <p className="text-xs text-slate-500">Deliver accurate as-built blueprints, verify 100% snag list resolutions, and record customer completion acknowledgment.</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="px-3.5 py-1 bg-emerald-600 text-white font-extrabold text-xs rounded-xl shadow-xs flex items-center gap-1.5">
+                    <Award size={14} /> FINAL PROJECT HANDOVER COMPLETE
+                  </span>
+                </div>
+              </div>
+
+              {/* As-Built Drawing Packages & Final Measurements (ARC-291 to ARC-298, ARC-302) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div className="p-4 bg-[#F6F7F9] rounded-xl border border-slate-200 space-y-3 text-left">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                      <FileText size={15} className="text-blue-700" /> As-Built CAD Drawing Package v3.0 (ARC-294 to 298)
+                    </span>
+                    <span className="px-2 py-0.5 bg-blue-100 text-blue-800 font-bold rounded text-[10px]">
+                      Final As-Built v3.0
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-600">3D Laser Total Station measurements completed on Dec 10, 2026. All approved changes (DCO #003) incorporated.</p>
+                  <div className="pt-2 border-t border-slate-200 text-[11px] text-slate-700 space-y-1 font-medium">
+                    <div>• As-Built Floor Plans (Ground, 1st &amp; 2nd Floor): <code>ARC-AB-001.DWG</code></div>
+                    <div>• As-Built Elevations &amp; Sections: <code>ARC-AB-002.DWG</code></div>
+                    <div>• As-Installed MEP Riser Shafts &amp; Structural Grid: <code>MEP-AB-003.DWG</code></div>
+                  </div>
+                </div>
+
+                {/* Final Completion Report & Handover Package (ARC-302 to ARC-306) */}
+                <div className="p-4 bg-emerald-50/60 rounded-xl border border-emerald-200 space-y-3 text-left">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                      <Key size={15} className="text-emerald-700" /> Customer Handover Acknowledgment (ARC-306)
+                    </span>
+                    <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 font-bold rounded text-[10px]">
+                      HANDOVER ACCEPTED
+                    </span>
+                  </div>
+                  <div className="space-y-1 text-[11px] text-slate-700 font-medium">
+                    <div><strong>Completion Report:</strong> <code>#ACR-2026-FINAL</code> (Certified Dec 14, 2026)</div>
+                    <div><strong>Handover Acknowledged By:</strong> Harshavardhan Devang (Property Owner)</div>
+                    <div><strong>Handover Acceptance Date:</strong> Dec 15, 2026 16:45 IST</div>
+                    <div><strong>Transferred Assets:</strong> As-Built Blueprints, Occupancy Cert, O&amp;M Manuals &amp; Warranty Cards</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Architectural Snag List Resolution Tracker (ARC-299, 300, 301) */}
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3 text-left text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                    <CheckSquare size={16} className="text-emerald-700" /> Final Architectural Snag List Verification (ARC-299 to 301)
+                  </span>
+                  <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 font-bold rounded text-[10px]">
+                    100% SNAGS RESOLVED (0 OPEN ITEMS)
+                  </span>
+                </div>
+
+                <div className="p-3 bg-white rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="font-bold text-slate-900 block">Snag #01: Minor paint touch-up at 1st floor balcony ceiling corner</span>
+                    <span className="text-[11px] text-slate-600">Rectified by Apex Civil Infra painters on Dec 12, 2026; inspected &amp; signed off by Ar. Rajesh Sharma.</span>
+                  </div>
+                  <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 font-bold text-[10px] rounded">
+                    VERIFIED RESOLVED &amp; SIGNED OFF
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 14: Central Drawing Register & BOQ Coordination (Checkpoint 11 — ARC-175 to ARC-194) */}
           {activeTab === 'drawings' && (
             <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-6 text-left font-sans">
               <div className="border-b border-slate-100 pb-4 flex flex-wrap items-center justify-between gap-4">
@@ -1746,7 +1838,7 @@ export function ArchitectStudioProjectWorkspace() {
             </div>
           )}
 
-          {/* TAB 14: RFIs */}
+          {/* TAB 15: RFIs */}
           {activeTab === 'rfis' && (
             <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-6">
               <div className="border-b border-slate-100 pb-4">
