@@ -6,6 +6,7 @@ import { Card } from './Card';
 import { ArchitectDashboard } from './ArchitectDashboard';
 import { ArchitectOnboardingWorkspace } from './ArchitectOnboardingWorkspace';
 import { ArchitectProjectRequestsWorkspace } from './ArchitectProjectRequestsWorkspace';
+import { ArchitectStudioProjectWorkspace } from './ArchitectStudioProjectWorkspace';
 import { AdminVerificationPanel } from './AdminVerificationPanel';
 import { AdminEngagementGovernancePanel } from './AdminEngagementGovernancePanel';
 import { FeasibilityReviewPanel } from './customer/FeasibilityReviewPanel';
@@ -15,6 +16,7 @@ const workspaceTabs = {
   architect: [
     ['overview', 'Studio Overview'],
     ['project-requests', 'Project Requests'],
+    ['design-studio', 'Design & Blueprint Studio'],
     ['my-projects', 'My Active Engagements'],
     ['profile', 'Profile & Credentials'],
   ],
@@ -25,7 +27,7 @@ const workspaceTabs = {
   ],
 };
 
-function ArchitectProjects() {
+function ArchitectProjects({ onNavigateToStudio }) {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -46,7 +48,7 @@ function ArchitectProjects() {
   useEffect(() => { refresh(); }, [refresh]);
 
   return (
-    <div className="space-y-6 text-left">
+    <div className="space-y-6 text-left font-sans">
       <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
@@ -90,6 +92,15 @@ function ArchitectProjects() {
                 <h3 className="text-base font-extrabold text-slate-900">{project.projectName || project.project?.name || 'Project Engagement'}</h3>
                 <p className="text-xs text-slate-500">{project.location || project.project?.location || 'Location not provided'}</p>
               </div>
+              {onNavigateToStudio && (
+                <button
+                  type="button"
+                  onClick={onNavigateToStudio}
+                  className="px-3.5 py-2 bg-blue-700 text-white font-bold text-xs rounded-xl hover:bg-blue-800 transition-colors cursor-pointer w-full text-center"
+                >
+                  Open Design &amp; Blueprint Studio →
+                </button>
+              )}
             </div>
           ))}
         </div>
@@ -159,7 +170,12 @@ export function RoleWorkspace({ role }) {
         {role === 'architect' && section === 'project-requests' && (
           <ArchitectProjectRequestsWorkspace onNavigateToMyProjects={() => setSection('my-projects')} onBackToDashboard={() => setSection('overview')} />
         )}
-        {role === 'architect' && section === 'my-projects' && <ArchitectProjects />}
+        {role === 'architect' && section === 'design-studio' && (
+          <ArchitectStudioProjectWorkspace />
+        )}
+        {role === 'architect' && section === 'my-projects' && (
+          <ArchitectProjects onNavigateToStudio={() => setSection('design-studio')} />
+        )}
         {role === 'architect' && section === 'profile' && (
           <ArchitectOnboardingWorkspace activeTab={profileTab} onTabChange={setProfileTab} onBackToDashboard={() => setSection('overview')} />
         )}
