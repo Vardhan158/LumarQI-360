@@ -3,36 +3,41 @@ import { Link } from 'react-router-dom';
 import { Button } from './Button';
 import { Building2, ShieldCheck, FileText, Headset, MapPin, Mail, Phone, X } from 'lucide-react';
 
-export function Footer({ variant = 'dark' }) {
+export function Footer({ variant = 'light' }) {
   const [activeModal, setActiveModal] = useState(null);
 
   const isDark = variant === 'dark';
+
+  const textMutedClass = isDark ? 'text-slate-300' : 'text-slate-600';
+  const linkClass = isDark ? 'text-slate-300 hover:text-blue-400' : 'text-slate-600 hover:text-blue-700';
 
   return (
     <>
       <footer className={`w-full pt-12 pb-8 border-t mt-auto relative z-10 ${
         isDark
           ? 'bg-slate-950 border-slate-800 text-slate-300'
-          : 'bg-white border-slate-200 text-slate-700'
+          : 'bg-[#F6F7F9] border-slate-200 text-slate-700'
       } text-xs font-medium`}>
         <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
 
           {/* Top Multi-Column Footer Layout */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-8 pb-8 border-b border-slate-800/80">
+          <div className={`grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-8 pb-8 border-b ${
+            isDark ? 'border-slate-800/80' : 'border-slate-200'
+          }`}>
 
             {/* Column 1: Platform Brand */}
             <div className="space-y-3 sm:col-span-2 md:col-span-1">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center font-bold shadow-md shadow-blue-600/20">
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-700 to-indigo-700 text-white flex items-center justify-center font-bold shadow-sm shadow-blue-600/20">
                   <Building2 size={16} />
                 </div>
                 <span className={`font-black text-sm sm:text-base leading-none flex items-center gap-1.5 ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   <span>LumarQ<span className="tracking-normal">I</span></span>
-                  <span className="text-blue-500 font-black">Build360</span>
+                  <span className="text-blue-700 font-black">Build360</span>
                 </span>
               </div>
-              <p className="text-xs leading-relaxed text-slate-300 max-w-xs font-normal">
-                Turnkey residential & commercial construction operating system. Real-time blueprint CAD versioning, statutory permitting, and independent QA/QC quality inspections.
+              <p className={`text-xs leading-relaxed max-w-xs font-normal ${textMutedClass}`}>
+                Turnkey residential &amp; commercial construction operating system. Real-time blueprint CAD versioning, statutory permitting, and independent QA/QC quality inspections.
               </p>
             </div>
 
@@ -42,32 +47,32 @@ export function Footer({ variant = 'dark' }) {
                 Platform Navigation
               </h4>
               <ul className="space-y-2 text-xs">
-                <li><Link to="/" className="hover:text-blue-400 transition-colors text-slate-300">Turnkey Process & Stages</Link></li>
-                <li><Link to="/" className="hover:text-blue-400 transition-colors text-slate-300">Construction Team Roles</Link></li>
-                <li><Link to="/" className="hover:text-blue-400 transition-colors text-slate-300">Quality & Compliance Controls</Link></li>
-                <li><Link to="/login" className="hover:text-blue-400 transition-colors text-slate-300">Customer Portal Login</Link></li>
+                <li><a href="#process" className={`transition-colors ${linkClass}`}>Turnkey Process &amp; Stages</a></li>
+                <li><a href="#team" className={`transition-colors ${linkClass}`}>Construction Team Roles</a></li>
+                <li><a href="#quality" className={`transition-colors ${linkClass}`}>Quality &amp; Compliance Controls</a></li>
+                <li><Link to="/login" className={`transition-colors ${linkClass}`}>Customer Portal Login</Link></li>
               </ul>
             </div>
 
             {/* Column 3: Legal & Privacy */}
             <div className="space-y-2.5">
               <h4 className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                Legal & Privacy Policies
+                Legal &amp; Privacy Policies
               </h4>
               <ul className="space-y-2 text-xs">
                 <li>
-                  <button type="button" onClick={() => setActiveModal('privacy')} className="hover:text-blue-400 transition-colors cursor-pointer text-left text-slate-300">
+                  <button type="button" onClick={() => setActiveModal('privacy')} className={`transition-colors cursor-pointer text-left ${linkClass}`}>
                     Privacy Policy
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => setActiveModal('terms')} className="hover:text-blue-400 transition-colors cursor-pointer text-left text-slate-300">
+                  <button type="button" onClick={() => setActiveModal('terms')} className={`transition-colors cursor-pointer text-left ${linkClass}`}>
                     Terms of Service
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => setActiveModal('security')} className="hover:text-blue-400 transition-colors cursor-pointer text-left text-slate-300">
-                    Data Security & Audit Rules
+                  <button type="button" onClick={() => setActiveModal('security')} className={`transition-colors cursor-pointer text-left ${linkClass}`}>
+                    Data Security &amp; Audit Rules
                   </button>
                 </li>
               </ul>
@@ -76,19 +81,19 @@ export function Footer({ variant = 'dark' }) {
             {/* Column 4: Support & Governance */}
             <div className="space-y-2.5">
               <h4 className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                Support & Governance
+                Support &amp; Governance
               </h4>
               <ul className="space-y-2 text-xs">
                 <li>
-                  <Link to="/login" className="hover:text-blue-400 transition-colors flex items-center gap-1.5 text-slate-300">
-                    <Headset size={14} className="text-blue-400 shrink-0" />
+                  <Link to="/login" className={`transition-colors flex items-center gap-1.5 ${linkClass}`}>
+                    <Headset size={14} className="text-blue-700 shrink-0" />
                     <span>Customer Support Hub</span>
                   </Link>
                 </li>
                 <li>
-                  <Link to="/login" className="hover:text-blue-400 transition-colors flex items-center gap-1.5 text-slate-300">
-                    <ShieldCheck size={14} className="text-blue-400 shrink-0" />
-                    <span>Dispute & Warranty Claims</span>
+                  <Link to="/login" className={`transition-colors flex items-center gap-1.5 ${linkClass}`}>
+                    <ShieldCheck size={14} className="text-blue-700 shrink-0" />
+                    <span>Dispute &amp; Warranty Claims</span>
                   </Link>
                 </li>
               </ul>
@@ -99,9 +104,9 @@ export function Footer({ variant = 'dark' }) {
               <h4 className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-white' : 'text-slate-900'}`}>
                 Corporate HQ &amp; Support Desk
               </h4>
-              <div className="space-y-2 text-xs text-slate-300 leading-relaxed">
+              <div className={`space-y-2 text-xs leading-relaxed ${textMutedClass}`}>
                 <div className="flex items-start gap-2">
-                  <MapPin size={14} className="text-blue-400 shrink-0 mt-0.5" />
+                  <MapPin size={14} className="text-blue-700 shrink-0 mt-0.5" />
                   <span>
                     LumarQI Technologies Inc.<br />
                     5th Floor, Enterprise Innovation Tower,<br />
@@ -110,11 +115,11 @@ export function Footer({ variant = 'dark' }) {
                   </span>
                 </div>
                 <div className="flex items-center gap-2 pt-1">
-                  <Phone size={14} className="text-blue-400 shrink-0" />
+                  <Phone size={14} className="text-blue-700 shrink-0" />
                   <span>+91 (040) 6890 3600 (Enterprise Desk)</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Mail size={14} className="text-blue-400 shrink-0" />
+                  <Mail size={14} className="text-blue-700 shrink-0" />
                   <span>enterprise@lumarqi.com</span>
                 </div>
               </div>
@@ -123,12 +128,12 @@ export function Footer({ variant = 'dark' }) {
           </div>
 
           {/* Bottom Bar */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 text-xs text-slate-400">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 text-xs text-slate-500">
             <div className="flex items-center gap-2">
-              <Building2 size={15} className="text-blue-500" />
-              <span className="font-medium text-slate-300">LumarQI Build360 Enterprise Construction Platform</span>
+              <Building2 size={15} className="text-blue-700" />
+              <span className={`font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>LumarQI Build360 Enterprise Construction Platform</span>
             </div>
-            <div className="text-slate-400">
+            <div className={isDark ? 'text-slate-400' : 'text-slate-500'}>
               © 2026 LumarQI Technologies Inc. • All Rights Reserved
             </div>
           </div>
@@ -138,11 +143,11 @@ export function Footer({ variant = 'dark' }) {
 
       {/* Legal & Privacy Policy Modals */}
       {activeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="max-w-2xl w-full bg-white rounded-2xl p-6 sm:p-8 shadow-2xl border border-slate-200 text-slate-800 space-y-4 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <FileText size={18} className="text-blue-600" />
+                <FileText size={18} className="text-blue-700" />
                 <span>
                   {activeModal === 'privacy' && 'Privacy Policy'}
                   {activeModal === 'terms' && 'Terms of Service'}
