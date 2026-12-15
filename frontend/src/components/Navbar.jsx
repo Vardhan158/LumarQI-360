@@ -36,8 +36,9 @@ export function Navbar() {
           </div>
           <div className="flex flex-col">
             <div className="flex items-center gap-2">
-              <span className="font-black text-slate-900 text-base sm:text-lg tracking-tight leading-none">
-                LumarQI <span className="text-blue-600">Build360</span>
+              <span className="font-black text-slate-900 text-base sm:text-lg leading-none flex items-center gap-1.5">
+                <span>LumarQ<span className="tracking-normal">I</span></span>
+                <span className="text-blue-600 font-black">Build360</span>
               </span>
               <span className="hidden sm:inline-block px-2 py-0.5 bg-slate-100 text-slate-700 text-[10px] font-bold rounded-md tracking-wide uppercase border border-slate-200 leading-none">
                 Enterprise

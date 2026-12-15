@@ -26,8 +26,9 @@ export function Footer({ variant = 'dark' }) {
                 <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center font-bold shadow-md shadow-blue-600/20">
                   <Building2 size={16} />
                 </div>
-                <span className={`font-black text-sm sm:text-base tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                  LumarQI <span className="text-blue-500">Build360</span>
+                <span className={`font-black text-sm sm:text-base leading-none flex items-center gap-1.5 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                  <span>LumarQ<span className="tracking-normal">I</span></span>
+                  <span className="text-blue-500 font-black">Build360</span>
                 </span>
               </div>
               <p className="text-xs leading-relaxed text-slate-300 max-w-xs font-normal">
