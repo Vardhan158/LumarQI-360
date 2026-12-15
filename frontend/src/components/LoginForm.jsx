@@ -59,6 +59,57 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword }) {
     <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
       <AuthErrorBanner message={loginError} onDismiss={() => { setAuthError(''); clearError(); }} />
 
+      {/* Quick Demo Sign-In Account Selector Strip */}
+      <div className="p-3.5 bg-blue-50/90 rounded-xl border border-blue-200 space-y-2 text-xs text-left">
+        <span className="font-bold text-blue-900 block">Quick Demo Sign-In Accounts:</span>
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setFormData({ email: 'architect@lumarqi.com', password: 'Password123!' });
+              setFormErrors({});
+              setAuthError('');
+            }}
+            className="px-2.5 py-1 bg-white hover:bg-blue-100 text-blue-800 font-bold rounded-lg border border-blue-300 text-[11px] cursor-pointer transition-colors shadow-xs"
+          >
+            📐 Architect Account
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setFormData({ email: 'contractor@lumarqi.com', password: 'Password123!' });
+              setFormErrors({});
+              setAuthError('');
+            }}
+            className="px-2.5 py-1 bg-white hover:bg-emerald-100 text-emerald-800 font-bold rounded-lg border border-emerald-300 text-[11px] cursor-pointer transition-colors shadow-xs"
+          >
+            🏗️ Contractor Account
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setFormData({ email: 'inspector@lumarqi.com', password: 'Password123!' });
+              setFormErrors({});
+              setAuthError('');
+            }}
+            className="px-2.5 py-1 bg-white hover:bg-purple-100 text-purple-800 font-bold rounded-lg border border-purple-300 text-[11px] cursor-pointer transition-colors shadow-xs"
+          >
+            🔍 Inspector Account
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setFormData({ email: 'customer@lumarqi.com', password: 'Password123!' });
+              setFormErrors({});
+              setAuthError('');
+            }}
+            className="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-800 font-bold rounded-lg border border-slate-300 text-[11px] cursor-pointer transition-colors shadow-xs"
+          >
+            🏡 Customer Account
+          </button>
+        </div>
+      </div>
+
       <InputField
         id="login-email"
         name="email"

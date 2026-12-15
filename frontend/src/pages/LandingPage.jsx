@@ -109,6 +109,7 @@ const caseStudies = [
     outcome: 'Saved ₹14.2 Lakhs via multi-supplier material rate bidding & BOQ reconciliation.',
     detail: '14 verified QA/QC concrete crushing & structural tie inspection logs completed with zero defect rejections.',
     badge: 'Residential Property Case Study',
+    image: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800&auto=format&fit=crop&q=80',
   },
   {
     title: 'Turnkey Commercial Office Space Fit-Out',
@@ -116,6 +117,7 @@ const caseStudies = [
     outcome: 'Completed on-time with automated municipal work-hold tracking & statutory NOC clearances.',
     detail: 'All environmental NOCs & municipal building plan sanctions recorded in document vault.',
     badge: 'Commercial Property Case Study',
+    image: 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=600&auto=format&fit=crop&q=80',
   },
   {
     title: 'Multi-State Architectural Studio Project',
@@ -123,6 +125,7 @@ const caseStudies = [
     outcome: 'Reduced CAD drawing revision cycle time from 3 weeks to 4 days via customer sign-off portals.',
     detail: 'Versioned 3D drawings with audit-backed structural engineer sign-offs.',
     badge: 'Architectural Firm Case Study',
+    image: 'https://images.unsplash.com/photo-1600585154526-990dced4db0d?w=600&auto=format&fit=crop&q=80',
   },
 ];
 
@@ -140,14 +143,10 @@ export function LandingPage() {
 
   return (
     <div className="w-full min-h-[calc(100vh-64px)] bg-white text-slate-900 font-[Poppins] flex flex-col selection:bg-blue-600 selection:text-white relative overflow-x-hidden">
-      {/* Light Blueprint Grid Pattern */}
-      <div className="fixed inset-0 bg-[linear-gradient(to_right,#e2e8f0_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f0_1px,transparent_1px)] bg-[size:3rem_3rem] opacity-60 pointer-events-none z-0"></div>
 
-      {/* Centered Main Content Container */}
-      <div className="relative z-10 flex-1 flex flex-col justify-between max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10 pb-12 sm:pb-16 lg:pb-20 gap-12 sm:gap-16 lg:gap-20">
-
-        {/* Hero Section (Light Surface Base) */}
-        <section className="pt-2 sm:pt-4 w-full">
+      {/* BAND 1: HERO SECTION (Full-Width White Background Band) */}
+      <section className="w-full bg-white py-8 sm:py-12 border-b border-slate-100">
+        <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
 
             {/* Left Column: Hero Text & Role Selector */}
@@ -164,8 +163,8 @@ export function LandingPage() {
                 From Your Vision to Your <span className="bg-gradient-to-r from-blue-700 via-indigo-600 to-sky-700 bg-clip-text text-transparent">Completed Property.</span>
               </h1>
 
-              {/* Description */}
-              <p className="text-sm sm:text-base text-slate-600 font-normal leading-relaxed">
+              {/* Description Subtitle (Widened to 720px for clean typography without widows) */}
+              <p className="text-sm sm:text-base text-slate-600 font-normal leading-relaxed max-w-[720px]">
                 Plan your construction, connect with licensed professionals, manage your BOQ budget, and track every stage in one unified platform.
               </p>
 
@@ -175,7 +174,7 @@ export function LandingPage() {
                   <button
                     type="button"
                     onClick={() => setActiveRolePersona('client')}
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all cursor-pointer ${
+                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl transition-all cursor-pointer ${
                       activeRolePersona === 'client' ? 'bg-blue-700 text-white font-bold shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
                     }`}
                   >
@@ -185,7 +184,7 @@ export function LandingPage() {
                   <button
                     type="button"
                     onClick={() => setActiveRolePersona('architect')}
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all cursor-pointer ${
+                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl transition-all cursor-pointer ${
                       activeRolePersona === 'architect' ? 'bg-blue-700 text-white font-bold shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
                     }`}
                   >
@@ -195,7 +194,7 @@ export function LandingPage() {
                   <button
                     type="button"
                     onClick={() => setActiveRolePersona('contractor')}
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all cursor-pointer ${
+                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl transition-all cursor-pointer ${
                       activeRolePersona === 'contractor' ? 'bg-blue-700 text-white font-bold shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
                     }`}
                   >
@@ -205,7 +204,7 @@ export function LandingPage() {
                   <button
                     type="button"
                     onClick={() => setActiveRolePersona('inspector')}
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all cursor-pointer ${
+                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl transition-all cursor-pointer ${
                       activeRolePersona === 'inspector' ? 'bg-blue-700 text-white font-bold shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
                     }`}
                   >
@@ -215,7 +214,7 @@ export function LandingPage() {
                 </div>
 
                 {/* Persona Value Statement */}
-                <div className="p-3.5 bg-blue-50/70 rounded-xl border border-blue-200 text-xs text-slate-700 leading-relaxed font-normal">
+                <div className="p-3.5 bg-blue-50/70 rounded-xl border border-blue-200 text-xs text-slate-700 leading-relaxed font-normal max-w-[720px]">
                   {activeRolePersona === 'client' && (
                     <span><strong>Property Owner Workspace:</strong> Plan your construction, compare contractor bids, review 3D floor plans, approve BOQ line items, and track construction progress.</span>
                   )}
@@ -231,7 +230,7 @@ export function LandingPage() {
                 </div>
               </div>
 
-              {/* Action Buttons */}
+              {/* Hero Action Buttons */}
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <Button
                   variant="primary"
@@ -261,67 +260,52 @@ export function LandingPage() {
             </div>
 
           </div>
+        </div>
+      </section>
 
-          {/* Real Outcome & Benchmark Results Bar */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 pt-10 border-t border-slate-200 w-full mt-10 text-left sm:text-center text-xs sm:text-sm">
-            <div className="p-4 bg-[#F6F7F9] rounded-xl border border-slate-200 shadow-xs">
-              <div className="text-xl sm:text-2xl font-black text-emerald-800 flex items-center sm:justify-center gap-1.5">
+      {/* BAND 2: SAMPLE PROJECT BENCHMARK METRICS (Full-Width #F6F7F9 Alternating Band) */}
+      <section className="w-full bg-[#F6F7F9] py-10 border-b border-slate-200">
+        <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider text-center block">
+            Sample Project Benchmark Metrics
+          </span>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 text-left sm:text-center text-xs sm:text-sm">
+            <div className="p-4 bg-white rounded-xl border border-slate-200 shadow-xs">
+              <div className="text-xl sm:text-2xl font-black text-emerald-700 flex items-center sm:justify-center gap-1.5">
                 <TrendingUp size={20} className="text-emerald-700 shrink-0" />
                 <span>18%</span>
               </div>
               <div className="text-slate-600 text-xs mt-0.5 font-medium">BOQ Cost Savings Benchmark</div>
             </div>
-            <div className="p-4 bg-[#F6F7F9] rounded-xl border border-slate-200 shadow-xs">
+            <div className="p-4 bg-white rounded-xl border border-slate-200 shadow-xs">
               <div className="text-xl sm:text-2xl font-black text-blue-700 flex items-center sm:justify-center gap-1.5">
                 <Clock size={20} className="text-blue-700 shrink-0" />
                 <span>0 Days</span>
               </div>
               <div className="text-slate-600 text-xs mt-0.5 font-medium">Municipal Clearance Delay</div>
             </div>
-            <div className="p-4 bg-[#F6F7F9] rounded-xl border border-slate-200 shadow-xs">
+            <div className="p-4 bg-white rounded-xl border border-slate-200 shadow-xs">
               <div className="text-xl sm:text-2xl font-black text-indigo-700 flex items-center sm:justify-center gap-1.5">
                 <ShieldCheck size={20} className="text-indigo-700 shrink-0" />
                 <span>100%</span>
               </div>
               <div className="text-slate-600 text-xs mt-0.5 font-medium">QA/QC Audit Pass Rate</div>
             </div>
-            <div className="p-4 bg-[#F6F7F9] rounded-xl border border-slate-200 shadow-xs">
-              <div className="text-xl sm:text-2xl font-black text-amber-800 flex items-center sm:justify-center gap-1.5">
+            <div className="p-4 bg-white rounded-xl border border-slate-200 shadow-xs">
+              <div className="text-xl sm:text-2xl font-black text-amber-700 flex items-center sm:justify-center gap-1.5">
                 <FileText size={20} className="text-amber-700 shrink-0" />
                 <span>4 Days</span>
               </div>
               <div className="text-slate-600 text-xs mt-0.5 font-medium">CAD Blueprint Sign-Off Time</div>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* Enterprise Client Partners Bar */}
-        <section className="p-6 bg-[#F6F7F9] rounded-2xl border border-slate-200 space-y-4 shadow-xs">
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider text-center block">
-            Sample Enterprise Partner Workflows &amp; System Integrations
-          </span>
-          <div className="flex flex-wrap items-center justify-around gap-6 text-xs font-bold text-slate-700">
-            <div className="flex items-center gap-2">
-              <Building2 size={18} className="text-blue-700" />
-              <span>Apex Real Estate Developers</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Compass size={18} className="text-indigo-700" />
-              <span>Zenith Architecture Studios</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <HardHat size={18} className="text-amber-700" />
-              <span>Horizon Civil Infra</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <FileCheck size={18} className="text-emerald-700" />
-              <span>Blueprint Design Council</span>
-            </div>
-          </div>
-        </section>
-
-        {/* SECTION 1: Six-Stage Customer Journey (Alternating Theme: #F6F7F9 Background) */}
-        <section id="process" className="p-6 sm:p-8 bg-[#F6F7F9] rounded-3xl border border-slate-200 space-y-8 scroll-mt-24 shadow-xs">
+      {/* BAND 3: SECTION 1: Six-Stage Customer Journey (Full-Width White Band) */}
+      <section id="process" className="w-full bg-white py-12 sm:py-16 border-b border-slate-100 scroll-mt-16">
+        <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="border-b border-slate-200 pb-5">
             <div className="flex items-start gap-3.5">
               <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center font-bold shrink-0 mt-0.5">
@@ -330,13 +314,13 @@ export function LandingPage() {
               <div>
                 <span className="text-xs font-bold text-blue-700 uppercase tracking-wider block mb-0.5">Customer Journey</span>
                 <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Simple Six-Stage Customer Journey</h2>
-                <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-xl">Guided end-to-end property owner workflow from initial brief to post-construction warranty.</p>
+                <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-[720px]">Guided end-to-end property owner workflow from initial brief to post-construction warranty.</p>
               </div>
             </div>
           </div>
 
           {/* Essential Services Banner */}
-          <div className="p-4 bg-blue-50 border border-blue-200 rounded-2xl text-xs text-blue-900 flex flex-wrap items-center justify-between gap-3">
+          <div className="p-4 bg-blue-50 border border-blue-200 rounded-2xl text-xs text-blue-900 flex flex-wrap items-center justify-between gap-3 shadow-xs">
             <div className="flex items-center gap-2">
               <Zap size={16} className="text-blue-700 shrink-0" />
               <span><strong>Essential Services:</strong> Payments, Quality Inspections, Municipal Approvals, System Notifications, and Document Vault operate continuously across all stages.</span>
@@ -347,11 +331,11 @@ export function LandingPage() {
           </div>
 
           {/* 6 Connected Stage Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 relative">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {sixStageCustomerJourney.map((stage) => (
               <div
                 key={stage.stage}
-                className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm hover:border-blue-500/50 transition-all duration-200 group flex flex-col justify-between gap-4 relative overflow-hidden"
+                className="p-6 bg-[#F6F7F9] rounded-2xl border border-slate-200 shadow-sm hover:border-blue-500/50 transition-all duration-200 group flex flex-col justify-between gap-4"
               >
                 {/* Top Number & Badge Row */}
                 <div className="space-y-3">
@@ -372,7 +356,7 @@ export function LandingPage() {
                 </div>
 
                 {/* Key Deliverables List */}
-                <div className="pt-3 border-t border-slate-100 space-y-2">
+                <div className="pt-3 border-t border-slate-200 space-y-2">
                   <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Key Deliverables:</span>
                   {stage.deliverables.map((item, dIdx) => (
                     <div key={dIdx} className="flex items-center gap-2 text-xs sm:text-sm text-slate-700">
@@ -384,10 +368,12 @@ export function LandingPage() {
               </div>
             ))}
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* SECTION 2: Benchmark Case Studies (Alternating Theme: White Base) */}
-        <section className="space-y-6">
+      {/* BAND 4: SECTION 2: Benchmark Case Studies (Full-Width #F6F7F9 Alternating Band) */}
+      <section className="w-full bg-[#F6F7F9] py-12 sm:py-16 border-b border-slate-200">
+        <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="border-b border-slate-200 pb-5">
             <div className="flex items-start gap-3.5">
               <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center font-bold shrink-0 mt-0.5">
@@ -396,14 +382,14 @@ export function LandingPage() {
               <div>
                 <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider block mb-0.5">Benchmark Case Studies</span>
                 <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Benchmark Construction Case Studies</h2>
-                <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-xl">Illustrative performance benchmarks delivered across residential &amp; commercial project scenarios.</p>
+                <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-[720px]">Illustrative performance benchmarks delivered across residential &amp; commercial project scenarios.</p>
               </div>
             </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 text-xs">
-            {/* Left Main Featured Case Study */}
-            <div className="lg:col-span-7 p-6 sm:p-8 bg-[#F6F7F9] rounded-3xl border border-slate-200 space-y-6 flex flex-col justify-between shadow-sm">
+            {/* Left Main Featured Case Study (With Real Villa Photo Showcase) */}
+            <div className="lg:col-span-7 p-6 sm:p-8 bg-white rounded-3xl border border-slate-200 space-y-6 flex flex-col justify-between shadow-sm">
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="px-3 py-1 bg-emerald-100 text-emerald-800 font-extrabold text-xs uppercase tracking-wider rounded-lg border border-emerald-300">
@@ -419,10 +405,10 @@ export function LandingPage() {
                 </p>
               </div>
 
-              {/* Project Photo Showcase */}
+              {/* Project Photo Showcase 1 */}
               <div className="w-full h-44 rounded-2xl bg-slate-100 border border-slate-200 overflow-hidden relative group">
                 <img
-                  src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800&auto=format&fit=crop&q=80"
+                  src={caseStudies[0].image}
                   alt="Luxury Residential Villa Construction Project"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
@@ -433,7 +419,7 @@ export function LandingPage() {
                 </div>
               </div>
 
-              <div className="p-4 bg-white rounded-2xl border border-slate-200 space-y-2 shadow-xs">
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
                   <ShieldCheck size={16} className="text-emerald-700" />
                   <span>Quality &amp; Inspection Audit Result:</span>
@@ -442,11 +428,11 @@ export function LandingPage() {
               </div>
             </div>
 
-            {/* Right Stacked Secondary Case Studies */}
+            {/* Right Stacked Secondary Case Studies (With Real Construction Photos) */}
             <div className="lg:col-span-5 flex flex-col gap-6">
               {caseStudies.slice(1).map((cs, idx) => (
-                <div key={idx} className="p-6 bg-[#F6F7F9] rounded-3xl border border-slate-200 space-y-3 flex flex-col justify-between flex-1 shadow-sm">
-                  <div className="space-y-2">
+                <div key={idx} className="p-6 bg-white rounded-3xl border border-slate-200 space-y-4 flex flex-col justify-between flex-1 shadow-sm">
+                  <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider px-2.5 py-1 bg-emerald-100 rounded-md border border-emerald-300">
                         {cs.metric}
@@ -456,7 +442,17 @@ export function LandingPage() {
                     <h4 className="font-extrabold text-slate-900 text-base leading-snug">{cs.title}</h4>
                     <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-normal">{cs.outcome}</p>
                   </div>
-                  <div className="pt-3 border-t border-slate-200 text-xs text-slate-600 space-y-1">
+
+                  {/* Project Real Photo 2 & 3 */}
+                  <div className="w-full h-32 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden relative group">
+                    <img
+                      src={cs.image}
+                      alt={cs.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-100 text-xs text-slate-600 space-y-1">
                     <span className="font-bold text-slate-800 block">Quality Result:</span>
                     <p className="leading-normal text-xs sm:text-sm">{cs.detail}</p>
                   </div>
@@ -464,10 +460,12 @@ export function LandingPage() {
               ))}
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* SECTION 3: Automated Construction Governance Controls (Alternating Theme: #F6F7F9 Background) */}
-        <section id="quality" className="p-6 sm:p-8 bg-[#F6F7F9] rounded-3xl border border-slate-200 shadow-xs space-y-8 scroll-mt-24">
+      {/* BAND 5: SECTION 3: Automated Construction Governance Controls (Full-Width White Band) */}
+      <section id="quality" className="w-full bg-white py-12 sm:py-16 border-b border-slate-100 scroll-mt-16">
+        <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="border-b border-slate-200 pb-5">
             <div className="flex items-start gap-3.5">
               <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center font-bold shrink-0 mt-0.5">
@@ -476,13 +474,13 @@ export function LandingPage() {
               <div>
                 <span className="text-xs font-bold text-blue-700 uppercase tracking-wider block mb-0.5">Quality &amp; Compliance</span>
                 <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Automated Construction Governance Controls</h2>
-                <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-xl">Strict compliance rules across civil engineering, architectural design &amp; contractor billing.</p>
+                <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-[720px]">Strict compliance rules across civil engineering, architectural design &amp; contractor billing.</p>
               </div>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 bg-white rounded-2xl border border-blue-200 shadow-sm space-y-3">
+            <div className="p-6 bg-[#F6F7F9] rounded-2xl border border-blue-200 shadow-sm space-y-3">
               <div className="flex items-center justify-between text-slate-600 font-medium">
                 <span className="text-blue-700 font-bold uppercase text-[10px] tracking-wider">Architectural CAD</span>
                 <span className="px-2.5 py-1 bg-blue-50 text-blue-800 font-bold rounded text-[10px] border border-blue-200">Licensed Sign-off</span>
@@ -491,7 +489,7 @@ export function LandingPage() {
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-normal">Architectural floor plans and 3D CAD design models require licensed professional sign-offs before scope lock.</p>
             </div>
 
-            <div className="p-6 bg-white rounded-2xl border border-emerald-200 shadow-sm space-y-3">
+            <div className="p-6 bg-[#F6F7F9] rounded-2xl border border-emerald-200 shadow-sm space-y-3">
               <div className="flex items-center justify-between text-slate-600 font-medium">
                 <span className="text-emerald-700 font-bold uppercase text-[10px] tracking-wider">Independent QA / QC</span>
                 <span className="px-2.5 py-1 bg-emerald-50 text-emerald-800 font-bold rounded text-[10px] border border-emerald-200">Site Audits</span>
@@ -500,7 +498,7 @@ export function LandingPage() {
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-normal">Independent QA/QC site inspection checklists and concrete strength verification required before payment release.</p>
             </div>
 
-            <div className="p-6 bg-white rounded-2xl border border-sky-200 shadow-sm space-y-3">
+            <div className="p-6 bg-[#F6F7F9] rounded-2xl border border-sky-200 shadow-sm space-y-3">
               <div className="flex items-center justify-between text-slate-600 font-medium">
                 <span className="text-sky-700 font-bold uppercase text-[10px] tracking-wider">Municipal Permitting</span>
                 <span className="px-2.5 py-1 bg-sky-50 text-sky-800 font-bold rounded text-[10px] border border-sky-200">Statutory Work-Holds</span>
@@ -509,10 +507,12 @@ export function LandingPage() {
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-normal">Automated municipal work-holds enforce plan sanctions, environmental NOCs, and safety clearances.</p>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* SECTION 4: Meet Your Construction Team (Alternating Theme: White Base) */}
-        <section id="team" className="space-y-6 scroll-mt-24">
+      {/* BAND 6: SECTION 4: Meet Your Construction Team (Full-Width #F6F7F9 Alternating Band) */}
+      <section id="team" className="w-full bg-[#F6F7F9] py-12 sm:py-16 border-b border-slate-200 scroll-mt-16">
+        <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="border-b border-slate-200 pb-5">
             <div className="flex items-start gap-3.5">
               <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center font-bold shrink-0 mt-0.5">
@@ -521,14 +521,14 @@ export function LandingPage() {
               <div>
                 <span className="text-xs font-bold text-blue-700 uppercase tracking-wider block mb-0.5">Multi-Role Collaboration</span>
                 <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Meet Your Construction Team</h2>
-                <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-xl">Cross-role collaboration across licensed professionals and statutory project members.</p>
+                <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-[720px]">Cross-role collaboration across licensed professionals and statutory project members.</p>
               </div>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {constructionTeamRoles.map((role, idx) => (
-              <div key={idx} className="p-6 bg-[#F6F7F9] rounded-2xl border border-slate-200 flex flex-col justify-between hover:border-slate-300 transition-colors shadow-xs">
+              <div key={idx} className="p-6 bg-white rounded-2xl border border-slate-200 flex flex-col justify-between hover:border-slate-300 transition-colors shadow-sm">
                 <div>
                   <span className={`px-2.5 py-1 font-bold rounded text-[10px] uppercase border inline-block mb-3 ${role.badgeStyle}`}>
                     {role.category}
@@ -539,43 +539,46 @@ export function LandingPage() {
               </div>
             ))}
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* SECTION 5: Final Call-To-Action Banner Before Footer */}
-        <section className="p-8 sm:p-12 bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-900 text-white rounded-3xl border border-blue-700/50 text-center space-y-6 relative overflow-hidden shadow-xl">
-          <div className="max-w-3xl mx-auto space-y-4 relative z-10">
-            <span className="px-3.5 py-1 bg-blue-500/20 text-blue-100 font-extrabold text-xs uppercase tracking-wider rounded-full border border-blue-400/30 inline-block">
-              Start Building Today
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-black text-white tracking-tight leading-tight">
-              Ready to Turn Your Construction Vision into a <span className="text-blue-200">Completed Property?</span>
-            </h2>
-            <p className="text-sm sm:text-base text-blue-100 max-w-xl mx-auto leading-relaxed font-normal">
-              Join property owners, licensed architects, and general contractors managing turnkey construction projects with 100% financial transparency and quality compliance.
-            </p>
+      {/* BAND 7: SECTION 5: Final Call-To-Action Banner (Pale Blue Background with Dark Blue Buttons) */}
+      <section className="w-full bg-[#EFF6FF] py-12 sm:py-16 border-b border-[#BFDBFE]">
+        <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="p-8 sm:p-12 bg-white rounded-3xl border border-[#BFDBFE] text-center space-y-6 shadow-md relative overflow-hidden">
+            <div className="max-w-[720px] mx-auto space-y-4 relative z-10">
+              <span className="px-3.5 py-1 bg-blue-50 text-[#1D4ED8] font-extrabold text-xs uppercase tracking-wider rounded-full border border-blue-200 inline-block">
+                Start Building Today
+              </span>
+              <h2 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight leading-tight">
+                Ready to Turn Your Construction Vision into a <span className="text-[#1D4ED8]">Completed Property?</span>
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 max-w-[720px] mx-auto leading-relaxed font-normal">
+                Join property owners, licensed architects, and general contractors managing turnkey construction projects with clear, itemised costs and quality compliance.
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2 relative z-10">
+              <button
+                type="button"
+                onClick={() => navigate(`/register?role=${activeRolePersona}`)}
+                className="w-full sm:w-auto min-w-[200px] inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-[#1D4ED8] hover:bg-blue-800 text-white font-bold text-base rounded-xl transition-all cursor-pointer shadow-md shadow-blue-600/20 border-none"
+              >
+                <span>Start Your Project Now</span>
+                <ArrowRight size={18} className="text-white" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowDemoModal(true)}
+                className="w-full sm:w-auto min-w-[200px] inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-white hover:bg-blue-50 text-[#1D4ED8] font-bold text-base rounded-xl border border-[#BFDBFE] transition-all cursor-pointer shadow-xs"
+              >
+                <Calendar size={18} className="text-[#1D4ED8]" />
+                <span>Book an Enterprise Demo</span>
+              </button>
+            </div>
           </div>
-
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2 relative z-10">
-            <button
-              type="button"
-              onClick={() => navigate(`/register?role=${activeRolePersona}`)}
-              className="w-full sm:w-auto min-w-[200px] inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-white hover:bg-slate-100 text-[#1D4ED8] font-bold text-base rounded-xl transition-all cursor-pointer shadow-lg shadow-blue-950/40 border-none"
-            >
-              <span>Start Your Project Now</span>
-              <ArrowRight size={18} className="text-[#1D4ED8]" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowDemoModal(true)}
-              className="w-full sm:w-auto min-w-[200px] inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-blue-950/60 hover:bg-blue-950/80 text-white font-bold text-base rounded-xl border border-blue-400/30 transition-all cursor-pointer shadow-xs"
-            >
-              <Calendar size={18} className="text-blue-300" />
-              <span>Book an Enterprise Demo</span>
-            </button>
-          </div>
-        </section>
-
-      </div>
+        </div>
+      </section>
 
       {/* Full-Width Light Theme Footer Flush With Bottom */}
       <Footer variant="light" />

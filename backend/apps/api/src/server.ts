@@ -4,32 +4,101 @@ import { config } from './config.js';
 import { CustomerProject } from './modules/customer/domain/CustomerProject.js';
 import { User } from './modules/auth/domain/User.js';
 import { hashPassword } from './modules/auth/infrastructure/authUtils.js';
+import { ArchitectProfileModel } from './modules/onboarding/infrastructure/models/ArchitectProfileModel.js';
 
 try {
   await mongoose.connect(config.MONGO_URI, { autoIndex: false });
   await CustomerProject.createIndexes();
   console.log('MongoDB connected');
 
-  // Seed / Upsert default developer user for seamless local login
+  // Seed / Upsert default role accounts for seamless testing & login
   try {
-    const devEmail = 'harshavardhandevang@gmail.com';
-    const hashedPassword = await hashPassword('Password@123');
-    await User.findOneAndUpdate(
-      { email: devEmail },
+    const seedPassword = await hashPassword('Password123!');
+    const defaultAccounts = [
+      {
+        name: 'Ar. Rajesh Sharma',
+        email: 'architect@lumarqi.com',
+        phone: '+919876543211',
+        password: seedPassword,
+        role: 'architect',
+        status: 'active',
+        isVerified: true,
+      },
+      {
+        name: 'Vikram Singh (Apex Civil Infra)',
+        email: 'contractor@lumarqi.com',
+        phone: '+919876543212',
+        password: seedPassword,
+        role: 'contractor',
+        status: 'active',
+        isVerified: true,
+      },
+      {
+        name: 'Suresh Kumar (QA/QC Auditor)',
+        email: 'inspector@lumarqi.com',
+        phone: '+919876543213',
+        password: seedPassword,
+        role: 'quality_inspector',
+        status: 'active',
+        isVerified: true,
+      },
       {
         name: 'Harshavardhan Devang',
-        email: devEmail,
+        email: 'customer@lumarqi.com',
         phone: '+919876543210',
-        password: hashedPassword,
+        password: seedPassword,
         role: 'client',
         status: 'active',
         isVerified: true,
       },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
-    console.log('Upserted developer user:', devEmail);
+      {
+        name: 'Harshavardhan Devang',
+        email: 'harshavardhandevang@gmail.com',
+        phone: '+919876543210',
+        password: await hashPassword('Password@123'),
+        role: 'client',
+        status: 'active',
+        isVerified: true,
+      },
+    ];
+
+    for (const acc of defaultAccounts) {
+      const userDoc = await User.findOneAndUpdate(
+        { email: acc.email },
+        {
+          name: acc.name,
+          email: acc.email,
+          phone: acc.phone,
+          password: acc.password,
+          role: acc.role,
+          status: acc.status,
+          isVerified: acc.isVerified,
+        },
+        { upsert: true, new: true, setDefaultsOnInsert: true }
+      );
+
+      // Seed verified architect profile if architect account
+      if (acc.role === 'architect' && userDoc) {
+        await ArchitectProfileModel.findOneAndUpdate(
+          { userId: userDoc._id.toString() },
+          {
+            userId: userDoc._id.toString(),
+            credentialStatus: 'verified',
+            licenseApplicable: true,
+            licenseNumber: 'CA/2026/98412',
+            licensingAuthority: 'Council of Architecture India',
+            headline: 'Licensed Senior Architectural Principal & Structural Designer',
+            yearsOfExperience: 12,
+            completionPercentage: 100,
+            verifiedAt: new Date(),
+          },
+          { upsert: true, new: true, setDefaultsOnInsert: true }
+        );
+      }
+    }
+    console.log('Upserted default seed role accounts successfully');
   } catch (seedErr) {
-    console.error('Failed to seed developer user:', seedErr);
+    console.error('Failed to seed default accounts:', seedErr);
   }
 
   const server = app.listen(config.PORT, () => {

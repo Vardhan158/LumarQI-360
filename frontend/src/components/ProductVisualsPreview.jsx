@@ -91,7 +91,7 @@ export function ProductVisualsPreview() {
         {/* Tab 1: Executive Project Dashboard Visual */}
         {activeTab === 'dashboard' && (
           <div className="space-y-6 text-left">
-            {/* Project Header Summary Bar */}
+            {/* Project Header Summary Bar (Left-Aligned Approved Budget & S-Curve Progress) */}
             <div className="p-4 bg-white rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4 text-left">
               <div className="text-left">
                 <div className="flex items-center gap-2">
@@ -103,19 +103,19 @@ export function ProductVisualsPreview() {
                 <p className="text-xs text-slate-500 mt-0.5 text-left">Plot #42, Horizon Heights Layout • Residential Villa (G+2)</p>
               </div>
 
-              <div className="flex items-center gap-4 text-xs">
-                <div className="text-right">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase block">Approved Budget</span>
-                  <span className="font-black text-slate-900 text-sm">₹75,00,000</span>
+              <div className="flex items-center gap-6 text-xs text-left">
+                <div className="text-left">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase block text-left">Approved Budget</span>
+                  <span className="font-black text-slate-900 text-sm block text-left">₹75,00,000</span>
                 </div>
-                <div className="text-right">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase block">S-Curve Progress</span>
-                  <span className="font-black text-emerald-700 text-sm">68.4%</span>
+                <div className="text-left">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase block text-left">S-Curve Progress</span>
+                  <span className="font-black text-emerald-700 text-sm block text-left">68.4%</span>
                 </div>
               </div>
             </div>
 
-            {/* KPI Cards Grid */}
+            {/* KPI Cards Grid (Shortened Un-cramped Labels) */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs text-left">
               <div className="p-4 bg-white rounded-xl border border-slate-200 shadow-sm space-y-2 text-left">
                 <div className="flex items-center justify-between text-slate-600">
@@ -126,7 +126,7 @@ export function ProductVisualsPreview() {
                 <div className="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
                   <div className="bg-blue-700 h-full rounded-full" style={{ width: '64.7%' }}></div>
                 </div>
-                <span className="text-[10px] text-slate-500 block text-left">64.7% of committed budget spent</span>
+                <span className="text-[10px] text-slate-500 block text-left">64.7% of committed spent</span>
               </div>
 
               <div className="p-4 bg-white rounded-xl border border-slate-200 shadow-sm space-y-2 text-left">
@@ -134,23 +134,23 @@ export function ProductVisualsPreview() {
                   <span className="font-medium text-[11px]">Quality Audits</span>
                   <ShieldCheck size={16} className="text-emerald-700" />
                 </div>
-                <div className="text-lg font-black text-slate-900">14 / 14 Passed</div>
+                <div className="text-lg font-black text-slate-900">14 / 14</div>
                 <div className="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
                   <div className="bg-emerald-600 h-full rounded-full" style={{ width: '100%' }}></div>
                 </div>
-                <span className="text-[10px] text-emerald-700 font-semibold block text-left">100% QA/QC Pass Rate</span>
+                <span className="text-[10px] text-emerald-700 font-semibold block text-left">100% QA/QC Passed</span>
               </div>
 
               <div className="p-4 bg-white rounded-xl border border-slate-200 shadow-sm space-y-2 text-left">
                 <div className="flex items-center justify-between text-slate-600">
-                  <span className="font-medium text-[11px]">Active Work Packages</span>
+                  <span className="font-medium text-[11px]">Work Packages</span>
                   <Building2 size={16} className="text-indigo-700" />
                 </div>
-                <div className="text-lg font-black text-slate-900">3 On-Going</div>
+                <div className="text-lg font-black text-slate-900">3 Active</div>
                 <div className="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
                   <div className="bg-indigo-600 h-full rounded-full" style={{ width: '75%' }}></div>
                 </div>
-                <span className="text-[10px] text-slate-500 block text-left">First Floor Slab &amp; MEP</span>
+                <span className="text-[10px] text-slate-500 block text-left">Slab Pouring &amp; MEP</span>
               </div>
 
               <div className="p-4 bg-white rounded-xl border border-slate-200 shadow-sm space-y-2 text-left">
