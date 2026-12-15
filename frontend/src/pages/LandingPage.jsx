@@ -11,42 +11,42 @@ const sixStageCustomerJourney = [
     stage: '01',
     title: 'Plan Your Project',
     category: 'Brief & Scope',
-    desc: 'Define property requirements, plot dimensions, land title deed evidence & initial feasibility checks.',
+    desc: 'Define plot dimensions, land title deeds, and initial architectural feasibility.',
     deliverables: ['Account & Profile Setup', 'Land Deed Verification', 'Architect Feasibility Check'],
   },
   {
     stage: '02',
     title: 'Find Professionals',
     category: 'Team Bidding',
-    desc: 'Compare licensed architect proposals, review general contractor bids & finalize legally binding contracts.',
+    desc: 'Compare licensed architect proposals, contractor rate bids, and binding contracts.',
     deliverables: ['Architect Directory & Offers', 'Contractor Rate Comparison', 'Binding Engagement Contracts'],
   },
   {
     stage: '03',
     title: 'Design & Approvals',
     category: 'CAD & Permits',
-    desc: 'Review 3D architectural CAD blueprints, conduct site surveys & secure municipal building plan approvals.',
+    desc: 'Review 3D CAD blueprints, site surveys, and municipal building plan approvals.',
     deliverables: ['Site Survey & Consultations', '3D Blueprint Approvals', 'Government Building Permits'],
   },
   {
     stage: '04',
     title: 'Budget & Procurement',
     category: 'BOQ & Supplies',
-    desc: 'Approve itemized Bill of Quantities (BOQ), manage material requisitions & track delivery receipts.',
+    desc: 'Approve itemized BOQ budgets, material requisitions, and delivery receipts.',
     deliverables: ['Itemized BOQ Approval', 'Material Requisitions', 'Supplier POs & Delivery Receipts'],
   },
   {
     stage: '05',
     title: 'Construction & Quality',
     category: 'Site Logs & QA',
-    desc: 'Track daily site progress logs, monitor WBS schedules & enforce independent quality inspection sign-offs.',
+    desc: 'Track daily site progress logs, WBS schedules, and QA/QC inspection sign-offs.',
     deliverables: ['Daily Site Logs', 'S-Curve Schedule Tracking', 'Defect & NCR Inspections'],
   },
   {
     stage: '06',
     title: 'Handover & Warranty',
     category: 'Completion',
-    desc: 'Select room interior finishes, complete final 12-condition handover checklist & manage post-construction warranties.',
+    desc: 'Select interior finishes, complete 12-point handover, and post-construction warranties.',
     deliverables: ['Interior Design Specs', 'Turnkey Property Handover', 'Post-Handover Support Claims'],
   },
 ];
@@ -55,49 +55,49 @@ const constructionTeamRoles = [
   {
     title: 'Property Owners',
     category: 'Project Owner',
-    desc: 'Define property requirements, upload land title evidence, approve scope baselines & manage project budgets.',
+    desc: 'Define requirements, land titles, scope baselines, and project budgets.',
     badgeStyle: 'bg-blue-500/10 text-blue-300 border-blue-500/30',
   },
   {
     title: 'Licensed Architects',
     category: 'Feasibility & Design',
-    desc: 'Conduct site surveys, record feasibility assessments, upload 3D design packages & issue structural sign-offs.',
+    desc: 'Conduct site surveys, upload 3D design CAD packages, and issue structural sign-offs.',
     badgeStyle: 'bg-amber-500/10 text-amber-300 border-amber-500/30',
   },
   {
     title: 'General Contractors',
     category: 'Execution & Bidding',
-    desc: 'Submit competitive bids, post daily site progress logs, manage activity schedules & submit milestone invoices.',
+    desc: 'Submit rate bids, post daily site logs, manage activity schedules, and invoice milestones.',
     badgeStyle: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30',
   },
   {
     title: 'Project Reviewers & Compliance',
     category: 'Statutory Audit',
-    desc: 'Audit ownership title deeds, review project brief submissions, resolve disputes & enforce platform compliance.',
+    desc: 'Audit title deeds, review project briefs, resolve disputes, and enforce platform compliance.',
     badgeStyle: 'bg-purple-500/10 text-purple-300 border-purple-500/30',
   },
   {
     title: 'Permit Consultants',
     category: 'Permit Clearances',
-    desc: 'Facilitate municipal building plan sanctions, environmental NOCs & statutory work-hold clearances.',
+    desc: 'Facilitate municipal building plan sanctions, environmental NOCs, and permit clearances.',
     badgeStyle: 'bg-sky-500/10 text-sky-300 border-sky-500/30',
   },
   {
     title: 'Quality Inspectors',
     category: 'QA / QC Site Audits',
-    desc: 'Conduct structured site inspections, verify concrete strength, issue non-conformance reports & certify quality.',
+    desc: 'Conduct site inspections, verify concrete strength, issue NCRs, and certify quality.',
     badgeStyle: 'bg-rose-500/10 text-rose-300 border-rose-500/30',
   },
   {
     title: 'Material Suppliers',
     category: 'Procurement & POs',
-    desc: 'Submit material unit quotations, process purchase orders & log verified site delivery receipts.',
+    desc: 'Submit material unit quotations, process purchase orders, and log delivery receipts.',
     badgeStyle: 'bg-teal-500/10 text-teal-300 border-teal-500/30',
   },
   {
     title: 'Interior Designers',
     category: 'Concepts & Fit-Out',
-    desc: 'Develop room-by-room interior specifications, 3D finish concepts & resolve snagging lists.',
+    desc: 'Develop interior specifications, 3D finish concepts, and resolve snagging lists.',
     badgeStyle: 'bg-indigo-500/10 text-indigo-300 border-indigo-500/30',
   },
 ];
@@ -213,7 +213,7 @@ export function LandingPage() {
           </div>
 
           {/* Persona Value Statement */}
-          <div className="p-4 bg-slate-900/60 rounded-xl border border-slate-800/80 max-w-2xl mx-auto text-xs text-slate-300 leading-relaxed font-normal">
+          <div className="p-4 bg-slate-900/60 rounded-xl border border-slate-800/80 max-w-2xl mx-auto text-sm text-slate-300 leading-relaxed font-normal">
             {activeRolePersona === 'client' && (
               <span><strong>Property Owner Workspace:</strong> Plan your construction, compare contractor bids, review 3D floor plans, approve BOQ line items, and track construction progress with transparent milestone billing.</span>
             )}
@@ -322,7 +322,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* SECTION 1: Six-Stage Customer Journey (Alternating Theme: Dark Navy Card Container with Connected Timeline Flow) */}
+        {/* SECTION 1: Six-Stage Customer Journey */}
         <section id="process" className="p-6 sm:p-8 bg-slate-900/90 rounded-3xl border border-slate-800 space-y-8 scroll-mt-24">
           <div className="border-b border-slate-800 pb-5">
             <div className="flex items-start gap-3.5">
@@ -337,7 +337,7 @@ export function LandingPage() {
             </div>
           </div>
 
-          {/* Cross-cutting banner */}
+          {/* Essential Services Banner */}
           <div className="p-4 bg-blue-950/60 border border-blue-800/80 rounded-2xl text-xs text-blue-200 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Zap size={16} className="text-blue-400 shrink-0" />
@@ -348,9 +348,9 @@ export function LandingPage() {
             </span>
           </div>
 
-          {/* 6 Connected Timeline Flow Cards */}
+          {/* 6 Connected Stage Cards (15-16px Card Text) */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 relative">
-            {sixStageCustomerJourney.map((stage, idx) => (
+            {sixStageCustomerJourney.map((stage) => (
               <div
                 key={stage.stage}
                 className="p-6 bg-slate-950/80 rounded-2xl border border-slate-800/90 hover:border-blue-500/60 transition-all duration-200 group flex flex-col justify-between gap-4 relative overflow-hidden"
@@ -365,20 +365,20 @@ export function LandingPage() {
                       {stage.category}
                     </span>
                   </div>
-                  <h3 className="font-extrabold text-white text-base group-hover:text-blue-400 transition-colors leading-snug">
+                  <h3 className="font-extrabold text-white text-base sm:text-lg group-hover:text-blue-400 transition-colors leading-snug">
                     {stage.title}
                   </h3>
-                  <p className="text-xs text-slate-400 leading-relaxed">
+                  <p className="text-sm sm:text-base text-slate-300 leading-relaxed font-normal">
                     {stage.desc}
                   </p>
                 </div>
 
                 {/* Key Deliverables List */}
                 <div className="pt-3 border-t border-slate-800/80 space-y-2">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Key Deliverables:</span>
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Key Deliverables:</span>
                   {stage.deliverables.map((item, dIdx) => (
-                    <div key={dIdx} className="flex items-center gap-2 text-xs text-slate-300">
-                      <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
+                    <div key={dIdx} className="flex items-center gap-2 text-xs sm:text-sm text-slate-300">
+                      <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
                       <span>{item}</span>
                     </div>
                   ))}
@@ -388,7 +388,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* SECTION 2: Verified Case Studies (Alternating Theme: Asymmetric Featured Hero Case Study + 2 Column Split Cards) */}
+        {/* SECTION 2: Verified Case Studies */}
         <section className="space-y-6">
           <div className="border-b border-slate-800/80 pb-5">
             <div className="flex items-start gap-3.5">
@@ -403,9 +403,8 @@ export function LandingPage() {
             </div>
           </div>
 
-          {/* Asymmetric Case Studies Layout: Left Featured Villa + Right Split Cards */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 text-xs">
-            {/* Left Main Featured Case Study (8 Columns) */}
+            {/* Left Main Featured Case Study */}
             <div className="lg:col-span-7 p-6 sm:p-8 bg-gradient-to-br from-slate-900 via-slate-900/90 to-blue-950/40 rounded-3xl border border-blue-900/50 space-y-6 flex flex-col justify-between shadow-xl">
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -417,7 +416,7 @@ export function LandingPage() {
                 <h3 className="text-lg sm:text-xl font-extrabold text-white leading-snug">
                   {caseStudies[0].title}
                 </h3>
-                <p className="text-slate-300 text-xs sm:text-sm leading-relaxed font-normal">
+                <p className="text-sm sm:text-base text-slate-300 leading-relaxed font-normal">
                   {caseStudies[0].outcome}
                 </p>
               </div>
@@ -427,11 +426,11 @@ export function LandingPage() {
                   <ShieldCheck size={16} className="text-emerald-400" />
                   <span>Quality &amp; Inspection Audit Result:</span>
                 </span>
-                <p className="text-xs text-slate-300 leading-relaxed">{caseStudies[0].detail}</p>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{caseStudies[0].detail}</p>
               </div>
             </div>
 
-            {/* Right Stacked Secondary Case Studies (5 Columns) */}
+            {/* Right Stacked Secondary Case Studies */}
             <div className="lg:col-span-5 flex flex-col gap-6">
               {caseStudies.slice(1).map((cs, idx) => (
                 <div key={idx} className="p-6 bg-slate-900/80 rounded-3xl border border-slate-800 space-y-3 flex flex-col justify-between flex-1">
@@ -442,12 +441,12 @@ export function LandingPage() {
                       </span>
                       <span className="text-[10px] text-slate-400">{cs.badge}</span>
                     </div>
-                    <h4 className="font-extrabold text-white text-sm leading-snug">{cs.title}</h4>
-                    <p className="text-slate-300 text-xs leading-relaxed font-normal">{cs.outcome}</p>
+                    <h4 className="font-extrabold text-white text-base leading-snug">{cs.title}</h4>
+                    <p className="text-sm sm:text-base text-slate-300 leading-relaxed font-normal">{cs.outcome}</p>
                   </div>
-                  <div className="pt-3 border-t border-slate-800/80 text-[11px] text-slate-400 space-y-1">
+                  <div className="pt-3 border-t border-slate-800/80 text-xs text-slate-400 space-y-1">
                     <span className="font-bold text-slate-300 block">Quality Result:</span>
-                    <p className="leading-normal">{cs.detail}</p>
+                    <p className="leading-normal text-xs sm:text-sm">{cs.detail}</p>
                   </div>
                 </div>
               ))}
@@ -455,7 +454,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* SECTION 3: Automated Construction Governance Controls (Alternating Theme: Side-by-Side Asymmetric Feature Layout) */}
+        {/* SECTION 3: Automated Construction Governance Controls */}
         <section id="quality" className="p-6 sm:p-8 bg-slate-950 rounded-3xl border border-blue-900/40 shadow-2xl space-y-8 scroll-mt-24">
           <div className="border-b border-slate-800/80 pb-5">
             <div className="flex items-start gap-3.5">
@@ -470,14 +469,14 @@ export function LandingPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="p-6 bg-slate-900/90 rounded-2xl border border-blue-900/60 space-y-3">
               <div className="flex items-center justify-between text-slate-400 font-medium">
                 <span className="text-blue-400 font-bold uppercase text-[10px] tracking-wider">Architectural CAD</span>
                 <span className="px-2.5 py-1 bg-blue-500/10 text-blue-300 font-bold rounded text-[10px] border border-blue-500/20">Licensed Sign-off</span>
               </div>
-              <h4 className="font-bold text-white text-base">Architectural &amp; Structural Drawings</h4>
-              <p className="text-slate-300 text-xs leading-relaxed">Architectural floor plans, 3D design models, and electrical/plumbing layouts require licensed professional sign-offs before scope lock.</p>
+              <h4 className="font-bold text-white text-base sm:text-lg">Architectural &amp; Structural Drawings</h4>
+              <p className="text-sm sm:text-base text-slate-300 leading-relaxed font-normal">Architectural floor plans and 3D CAD design models require licensed professional sign-offs before scope lock.</p>
             </div>
 
             <div className="p-6 bg-slate-900/90 rounded-2xl border border-emerald-900/60 space-y-3">
@@ -485,8 +484,8 @@ export function LandingPage() {
                 <span className="text-emerald-400 font-bold uppercase text-[10px] tracking-wider">Independent QA / QC</span>
                 <span className="px-2.5 py-1 bg-emerald-500/10 text-emerald-300 font-bold rounded text-[10px] border border-emerald-500/20">Site Audits</span>
               </div>
-              <h4 className="font-bold text-white text-base">Site Inspections &amp; Defect Resolution</h4>
-              <p className="text-slate-300 text-xs leading-relaxed">Independent QA/QC inspection checklists, concrete strength testing, and non-conformance report (NCR) verification required before payment release.</p>
+              <h4 className="font-bold text-white text-base sm:text-lg">Site Inspections &amp; Defect Resolution</h4>
+              <p className="text-sm sm:text-base text-slate-300 leading-relaxed font-normal">Independent QA/QC site inspection checklists and concrete strength verification required before payment release.</p>
             </div>
 
             <div className="p-6 bg-slate-900/90 rounded-2xl border border-sky-900/60 space-y-3">
@@ -494,13 +493,13 @@ export function LandingPage() {
                 <span className="text-sky-400 font-bold uppercase text-[10px] tracking-wider">Municipal Permitting</span>
                 <span className="px-2.5 py-1 bg-sky-500/10 text-sky-300 font-bold rounded text-[10px] border border-sky-500/20">Statutory Work-Holds</span>
               </div>
-              <h4 className="font-bold text-white text-base">Building Permits &amp; Government Clearances</h4>
-              <p className="text-slate-300 text-xs leading-relaxed">Automated municipal work-holds enforce building plan sanctions, environmental NOCs, and safety clearances before site execution.</p>
+              <h4 className="font-bold text-white text-base sm:text-lg">Building Permits &amp; Government Clearances</h4>
+              <p className="text-sm sm:text-base text-slate-300 leading-relaxed font-normal">Automated municipal work-holds enforce plan sanctions, environmental NOCs, and safety clearances.</p>
             </div>
           </div>
         </section>
 
-        {/* SECTION 4: Meet Your Construction Team (Multi-Color Accent Matrix Grid) */}
+        {/* SECTION 4: Meet Your Construction Team */}
         <section id="team" className="p-6 sm:p-8 bg-slate-900/70 rounded-3xl border border-slate-800 space-y-6 scroll-mt-24">
           <div className="border-b border-slate-800/80 pb-5">
             <div className="flex items-start gap-3.5">
@@ -515,15 +514,15 @@ export function LandingPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {constructionTeamRoles.map((role, idx) => (
               <div key={idx} className="p-6 bg-slate-950/80 rounded-2xl border border-slate-800 flex flex-col justify-between hover:border-slate-700 transition-colors">
                 <div>
                   <span className={`px-2.5 py-1 font-bold rounded text-[10px] uppercase border inline-block mb-3 ${role.badgeStyle}`}>
                     {role.category}
                   </span>
-                  <h4 className="font-bold text-white text-sm mb-2">{role.title}</h4>
-                  <p className="text-slate-400 leading-relaxed text-xs">{role.desc}</p>
+                  <h4 className="font-bold text-white text-base mb-2">{role.title}</h4>
+                  <p className="text-sm sm:text-base text-slate-300 leading-relaxed font-normal">{role.desc}</p>
                 </div>
               </div>
             ))}
