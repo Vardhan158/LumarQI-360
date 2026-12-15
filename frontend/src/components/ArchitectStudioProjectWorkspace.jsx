@@ -17,7 +17,10 @@ import {
   AlertCircle,
   FileCheck,
   Zap,
-  HardHat
+  HardHat,
+  Cpu,
+  Flame,
+  Droplets
 } from 'lucide-react';
 
 export function ArchitectStudioProjectWorkspace() {
@@ -25,7 +28,7 @@ export function ArchitectStudioProjectWorkspace() {
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState('brief'); // 'brief' | 'survey' | 'concept' | 'schematic' | 'detailed' | 'drawings' | 'rfis'
+  const [activeTab, setActiveTab] = useState('brief'); // 'brief' | 'survey' | 'concept' | 'schematic' | 'detailed' | 'coordination' | 'drawings' | 'rfis'
 
   // Data states
   const [drawings, setDrawings] = useState([]);
@@ -181,6 +184,15 @@ export function ArchitectStudioProjectWorkspace() {
               }`}
             >
               ✏️ Detailed Architectural Design
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('coordination')}
+              className={`px-4 py-2 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
+                activeTab === 'coordination' ? 'bg-blue-700 text-white font-bold shadow-xs' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+              }`}
+            >
+              ⚙️ Engineering &amp; Consultant Coordination
             </button>
             <button
               type="button"
@@ -805,14 +817,14 @@ export function ArchitectStudioProjectWorkspace() {
                         <span className="font-bold text-slate-900 block">W1: UPVC Sliding Glass Windows</span>
                         <span className="text-[11px] text-slate-500">1800mm x 1500mm • 6mm Toughened Clear Glass with Mosquito Mesh</span>
                       </div>
-                      <span className="px-2 py-0.5 bg-blue-50 text-blue-800 font-bold rounded text-[10px]">Qty: 8</span>
+                      <span className="px-2 py-0.5 bg-blue-100 text-blue-800 font-bold rounded text-[10px]">Qty: 8</span>
                     </div>
                     <div className="p-2 bg-white rounded-lg border border-slate-200 flex justify-between items-center">
                       <div>
                         <span className="font-bold text-slate-900 block">W2: Toilet Louvered Ventilators</span>
                         <span className="text-[11px] text-slate-500">900mm x 600mm • Frosted Glass Louvers with Exhaust Provision</span>
                       </div>
-                      <span className="px-2 py-0.5 bg-blue-50 text-blue-800 font-bold rounded text-[10px]">Qty: 4</span>
+                      <span className="px-2 py-0.5 bg-blue-100 text-blue-800 font-bold rounded text-[10px]">Qty: 4</span>
                     </div>
                   </div>
                 </div>
@@ -856,7 +868,158 @@ export function ArchitectStudioProjectWorkspace() {
             </div>
           )}
 
-          {/* TAB 6: 3D CAD Drawings & Blueprint Packages */}
+          {/* TAB 6: Engineering & Consultant Coordination (Checkpoint 10 — ARC-159 to ARC-174) */}
+          {activeTab === 'coordination' && (
+            <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-6 text-left font-sans">
+              <div className="border-b border-slate-100 pb-4 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded">
+                    Checkpoint 10 · Engineering &amp; Consultant Coordination Hub
+                  </span>
+                  <h3 className="text-lg font-extrabold text-slate-900 mt-1">Interdisciplinary Engineering Sign-Offs &amp; Duct Coordination</h3>
+                  <p className="text-xs text-slate-500">Structural grids, electrical load paths, plumbing shafts, HVAC VRV ducts, and fire safety sign-offs.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    alert('Coordinated architectural & engineering design package v2.1 finalized and locked!');
+                  }}
+                  className="px-3.5 py-1.5 bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer shadow-xs inline-flex items-center gap-1.5"
+                >
+                  <CheckCircle2 size={14} /> Finalize Coordinated Architectural Design
+                </button>
+              </div>
+
+              {/* 6 Interdisciplinary Discipline Cards Matrix (ARC-159 to ARC-173) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+                {/* Structural Engineer */}
+                <div className="p-4 bg-[#F6F7F9] rounded-xl border border-slate-200 space-y-2.5 text-left">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                      <Building2 size={16} className="text-blue-700" /> Structural Engineer
+                    </span>
+                    <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 font-bold rounded text-[10px]">
+                      Signed Off
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-700 font-semibold">Er. K. V. Rao (M.Tech Structural)</p>
+                  <p className="text-[11px] text-slate-600">RCC Column grid 300x450mm &amp; Fe550D rebar beam placement coordinated with zero slab clashes.</p>
+                  <div className="pt-2 border-t border-slate-200 text-[10px] text-slate-500 flex justify-between">
+                    <span>License: SE/2026/0491</span>
+                    <span className="font-bold text-emerald-700">Verified Sign-Off</span>
+                  </div>
+                </div>
+
+                {/* Electrical Engineer */}
+                <div className="p-4 bg-[#F6F7F9] rounded-xl border border-slate-200 space-y-2.5 text-left">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                      <Zap size={16} className="text-amber-600" /> Electrical Consultant
+                    </span>
+                    <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 font-bold rounded text-[10px]">
+                      Signed Off
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-700 font-semibold">Er. Ananya Sen (B.E Electrical)</p>
+                  <p className="text-[11px] text-slate-600">3-Phase 15kW load distribution board (DB) location &amp; conduit ceiling paths verified.</p>
+                  <div className="pt-2 border-t border-slate-200 text-[10px] text-slate-500 flex justify-between">
+                    <span>License: EE/2026/8912</span>
+                    <span className="font-bold text-emerald-700">Verified Sign-Off</span>
+                  </div>
+                </div>
+
+                {/* Plumbing Consultant */}
+                <div className="p-4 bg-[#F6F7F9] rounded-xl border border-slate-200 space-y-2.5 text-left">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                      <Droplets size={16} className="text-sky-600" /> Plumbing Consultant
+                    </span>
+                    <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 font-bold rounded text-[10px]">
+                      Signed Off
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-700 font-semibold">Er. M. P. Varma (MEP)</p>
+                  <p className="text-[11px] text-slate-600">Vertical 600x900mm riser shafts, drainage slope &amp; terrace rainwater harvesting pipes aligned.</p>
+                  <div className="pt-2 border-t border-slate-200 text-[10px] text-slate-500 flex justify-between">
+                    <span>License: PE/2026/3412</span>
+                    <span className="font-bold text-emerald-700">Verified Sign-Off</span>
+                  </div>
+                </div>
+
+                {/* HVAC Consultant */}
+                <div className="p-4 bg-[#F6F7F9] rounded-xl border border-slate-200 space-y-2.5 text-left">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                      <Cpu size={16} className="text-indigo-600" /> HVAC Consultant
+                    </span>
+                    <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 font-bold rounded text-[10px]">
+                      Signed Off
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-700 font-semibold">Er. S. R. Chawla (HVAC Specialist)</p>
+                  <p className="text-[11px] text-slate-600">VRV outdoor compressor terrace placement &amp; false ceiling duct height (2.6m clear) confirmed.</p>
+                  <div className="pt-2 border-t border-slate-200 text-[10px] text-slate-500 flex justify-between">
+                    <span>License: HVAC/2026/0921</span>
+                    <span className="font-bold text-emerald-700">Verified Sign-Off</span>
+                  </div>
+                </div>
+
+                {/* Fire & Safety Consultant */}
+                <div className="p-4 bg-[#F6F7F9] rounded-xl border border-slate-200 space-y-2.5 text-left">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                      <Flame size={16} className="text-rose-600" /> Fire &amp; Safety Consultant
+                    </span>
+                    <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 font-bold rounded text-[10px]">
+                      Signed Off
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-700 font-semibold">Er. T. N. Prasad (Fire Safety)</p>
+                  <p className="text-[11px] text-slate-600">Fire exit doorway 1200mm clearance, smoke detector wiring &amp; hose reel cabinet location verified.</p>
+                  <div className="pt-2 border-t border-slate-200 text-[10px] text-slate-500 flex justify-between">
+                    <span>License: FS/2026/7781</span>
+                    <span className="font-bold text-emerald-700">Verified Sign-Off</span>
+                  </div>
+                </div>
+
+                {/* Interior & Landscape Consultant */}
+                <div className="p-4 bg-[#F6F7F9] rounded-xl border border-slate-200 space-y-2.5 text-left">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                      <Compass size={16} className="text-purple-600" /> Interior &amp; Landscape
+                    </span>
+                    <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 font-bold rounded text-[10px]">
+                      Signed Off
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-700 font-semibold">Ar. Meera Reddy (Interior Principal)</p>
+                  <p className="text-[11px] text-slate-600">Modular joinery detailing, landscape driveway pavers &amp; balcony green pocket alignment completed.</p>
+                  <div className="pt-2 border-t border-slate-200 text-[10px] text-slate-500 flex justify-between">
+                    <span>License: CA/2026/1124</span>
+                    <span className="font-bold text-emerald-700">Verified Sign-Off</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Interdisciplinary Conflict Resolution Log (ARC-169, ARC-170, ARC-171) */}
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2 text-left text-xs">
+                <span className="font-bold text-slate-900 block text-xs flex items-center gap-1.5">
+                  <ShieldCheck size={16} className="text-emerald-700" /> Interdisciplinary Conflict Resolution Log (ARC-169):
+                </span>
+                <div className="p-3 bg-white rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="font-bold text-slate-900 block">Conflict #01: Beam depth vs HVAC duct clearance at 1st Floor Corridor</span>
+                    <span className="text-[11px] text-slate-600">Resolution: Beam depth reduced from 450mm to 350mm by Er. K. V. Rao with high-tensile steel stirrups.</span>
+                  </div>
+                  <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 font-bold text-[10px] rounded">
+                    Resolved &amp; Coordinated in DWG v2.1
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 7: 3D CAD Drawings & Blueprint Packages */}
           {activeTab === 'drawings' && (
             <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-6">
               <div className="border-b border-slate-100 pb-4 flex flex-wrap items-center justify-between gap-4">
@@ -898,7 +1061,7 @@ export function ArchitectStudioProjectWorkspace() {
             </div>
           )}
 
-          {/* TAB 7: RFIs */}
+          {/* TAB 8: RFIs */}
           {activeTab === 'rfis' && (
             <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-6">
               <div className="border-b border-slate-100 pb-4">
