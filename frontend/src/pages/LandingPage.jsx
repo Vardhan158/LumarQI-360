@@ -173,12 +173,12 @@ export function LandingPage() {
           </p>
 
           {/* Role Persona Audience Split Selector */}
-          <div className="p-1 bg-slate-900/90 rounded-xl border border-slate-800 flex flex-wrap items-center justify-center gap-1 text-xs font-semibold max-w-xl mx-auto">
+          <div className="p-1.5 bg-slate-900/90 rounded-2xl border border-slate-800 flex flex-nowrap items-center justify-center gap-1 sm:gap-2 text-xs font-semibold w-full max-w-3xl mx-auto overflow-x-auto">
             <button
               type="button"
               onClick={() => setActiveRolePersona('client')}
-              className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${
-                activeRolePersona === 'client' ? 'bg-blue-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white'
+              className={`px-3 sm:px-4 py-2 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
+                activeRolePersona === 'client' ? 'bg-blue-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
               }`}
             >
               🏡 For Property Owners
@@ -186,8 +186,8 @@ export function LandingPage() {
             <button
               type="button"
               onClick={() => setActiveRolePersona('architect')}
-              className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${
-                activeRolePersona === 'architect' ? 'bg-blue-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white'
+              className={`px-3 sm:px-4 py-2 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
+                activeRolePersona === 'architect' ? 'bg-blue-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
               }`}
             >
               📐 For Architects
@@ -195,8 +195,8 @@ export function LandingPage() {
             <button
               type="button"
               onClick={() => setActiveRolePersona('contractor')}
-              className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${
-                activeRolePersona === 'contractor' ? 'bg-blue-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white'
+              className={`px-3 sm:px-4 py-2 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
+                activeRolePersona === 'contractor' ? 'bg-blue-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
               }`}
             >
               🏗️ For Contractors
@@ -204,8 +204,8 @@ export function LandingPage() {
             <button
               type="button"
               onClick={() => setActiveRolePersona('inspector')}
-              className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${
-                activeRolePersona === 'inspector' ? 'bg-blue-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white'
+              className={`px-3 sm:px-4 py-2 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
+                activeRolePersona === 'inspector' ? 'bg-blue-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
               }`}
             >
               🔍 For Inspectors
