@@ -489,12 +489,14 @@ export function LandingPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-xs">
             {constructionTeamRoles.map((role, idx) => (
-              <div key={idx} className="p-6 bg-slate-900/80 rounded-2xl border border-slate-800 space-y-2.5">
-                <span className="px-2.5 py-0.5 bg-blue-500/10 text-blue-300 font-bold rounded text-[10px] uppercase border border-blue-500/20">
-                  {role.category}
-                </span>
-                <h4 className="font-bold text-white text-sm">{role.title}</h4>
-                <p className="text-slate-400 leading-relaxed text-xs">{role.desc}</p>
+              <div key={idx} className="p-6 bg-slate-900/80 rounded-2xl border border-slate-800 flex flex-col justify-between">
+                <div>
+                  <span className="px-2.5 py-1 bg-blue-500/10 text-blue-300 font-bold rounded text-[10px] uppercase border border-blue-500/20 inline-block mb-3">
+                    {role.category}
+                  </span>
+                  <h4 className="font-bold text-white text-sm mb-2">{role.title}</h4>
+                  <p className="text-slate-400 leading-relaxed text-xs">{role.desc}</p>
+                </div>
               </div>
             ))}
           </div>
