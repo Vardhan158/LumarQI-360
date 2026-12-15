@@ -28,7 +28,10 @@ import {
   PackageCheck,
   Eye,
   Download,
-  Ban
+  Ban,
+  Activity,
+  Layers,
+  Wrench
 } from 'lucide-react';
 
 export function ArchitectStudioProjectWorkspace() {
@@ -36,7 +39,7 @@ export function ArchitectStudioProjectWorkspace() {
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState('brief'); // 'brief' | 'survey' | 'concept' | 'schematic' | 'detailed' | 'coordination' | 'statutory' | 'review' | 'tender' | 'gfc' | 'drawings' | 'rfis'
+  const [activeTab, setActiveTab] = useState('brief'); // 'brief' | 'survey' | 'concept' | 'schematic' | 'detailed' | 'coordination' | 'statutory' | 'review' | 'tender' | 'gfc' | 'supervision' | 'drawings' | 'rfis'
 
   // Data states
   const [drawings, setDrawings] = useState([]);
@@ -240,6 +243,15 @@ export function ArchitectStudioProjectWorkspace() {
               }`}
             >
               📦 Good-For-Construction (GFC) Release
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('supervision')}
+              className={`px-4 py-2 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
+                activeTab === 'supervision' ? 'bg-blue-700 text-white font-bold shadow-xs' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+              }`}
+            >
+              🔍 Site Execution &amp; Supervision
             </button>
             <button
               type="button"
@@ -1388,7 +1400,120 @@ export function ArchitectStudioProjectWorkspace() {
             </div>
           )}
 
-          {/* TAB 11: Central Drawing Register & BOQ Coordination (Checkpoint 11 — ARC-175 to ARC-194) */}
+          {/* TAB 11: Site Execution & Architectural Supervision (Checkpoint 16 — ARC-253 to ARC-272) */}
+          {activeTab === 'supervision' && (
+            <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-6 text-left font-sans">
+              <div className="border-b border-slate-100 pb-4 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded">
+                    Checkpoint 16 · Architectural Site Supervision &amp; RFIs
+                  </span>
+                  <h3 className="text-lg font-extrabold text-slate-900 mt-1">Site Inspection Reports, RFIs &amp; Non-Conformance Tracking</h3>
+                  <p className="text-xs text-slate-500">Monitor construction alignment with GFC blueprints, issue site observation reports, and resolve contractor RFIs.</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="px-3 py-1 bg-blue-50 text-blue-800 border border-blue-200 font-bold text-xs rounded-lg flex items-center gap-1.5">
+                    <Activity size={14} className="text-blue-700" /> 68.4% Construction Execution Progress
+                  </span>
+                </div>
+              </div>
+
+              {/* Site Photos & Inspection Renders Grid (ARC-256, 257, 258) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Site Inspection Review Photo */}
+                <div className="p-4 bg-[#F6F7F9] rounded-xl border border-slate-200 space-y-3 text-left">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                      <HardHat size={15} className="text-blue-700" /> Architectural Site Review (Visit #04)
+                    </span>
+                    <span className="px-2 py-0.5 bg-blue-100 text-blue-800 font-bold rounded text-[10px]">
+                      Nov 18, 2026
+                    </span>
+                  </div>
+                  <div className="w-full h-48 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden relative group">
+                    <img
+                      src="https://images.unsplash.com/photo-1541888946425-d0fbb186a5b3?w=800&auto=format&fit=crop&q=80"
+                      alt="Architect On-Site Blueprint Review"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <div className="absolute inset-0 bg-slate-900/40 flex items-end p-3">
+                      <span className="px-2 py-1 bg-white/95 text-slate-900 text-[10px] font-bold rounded border border-slate-200">
+                        👷 On-Site Blueprint Review with Site Manager
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-slate-600">Attendance: Ar. Rajesh Sharma, Site Manager Vikram Singh &amp; Inspector Suresh Kumar.</p>
+                </div>
+
+                {/* Tablet Site Observation CAD Overlay */}
+                <div className="p-4 bg-[#F6F7F9] rounded-xl border border-slate-200 space-y-3 text-left">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                      <Layers size={15} className="text-blue-700" /> Digital Site Observation Reporting
+                    </span>
+                    <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 font-bold rounded text-[10px]">
+                      Tablet CAD Overlay
+                    </span>
+                  </div>
+                  <div className="w-full h-48 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden relative group">
+                    <img
+                      src="https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=800&auto=format&fit=crop&q=80"
+                      alt="Digital Tablet Site Observation CAD Markup"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <div className="absolute inset-0 bg-slate-900/40 flex items-end p-3">
+                      <span className="px-2 py-1 bg-white/95 text-slate-900 text-[10px] font-bold rounded border border-slate-200">
+                        📱 Real-Time CAD Location Marker &amp; Photo Callout
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-slate-600">Digital observation pin #01: Window sill level alignment verified at 1st floor elevation.</p>
+                </div>
+              </div>
+
+              {/* Shop Drawings & Material Sample Reviews Grid (ARC-266, 267, 268) */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1 text-left">
+                  <span className="font-bold text-slate-900 block flex items-center gap-1 text-xs">
+                    <CheckCircle2 size={14} className="text-emerald-700" /> Contractor Shop Drawings
+                  </span>
+                  <span className="text-[11px] text-slate-700 block font-medium">Aluminum Sliding Window Frame Shop DWG = <strong>APPROVED</strong></span>
+                </div>
+
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1 text-left">
+                  <span className="font-bold text-slate-900 block flex items-center gap-1 text-xs">
+                    <CheckCircle2 size={14} className="text-emerald-700" /> Material Sample Review
+                  </span>
+                  <span className="text-[11px] text-slate-700 block font-medium">Kajaria Vitrified Tile Batch #772 = <strong>APPROVED</strong></span>
+                </div>
+
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1 text-left">
+                  <span className="font-bold text-slate-900 block flex items-center gap-1 text-xs">
+                    <CheckCircle2 size={14} className="text-emerald-700" /> Architectural Mock-Up
+                  </span>
+                  <span className="text-[11px] text-slate-700 block font-medium">1:1 Toilet Tile &amp; Plumbing Mock-up = <strong>APPROVED</strong></span>
+                </div>
+              </div>
+
+              {/* Corrective Action & Non-Conformance Log (ARC-259 to 271) */}
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2 text-left text-xs">
+                <span className="font-bold text-slate-900 block text-xs flex items-center gap-1.5">
+                  <Wrench size={15} className="text-blue-700" /> Architectural Deviation &amp; Corrective Action Log (ARC-259, 261, 270):
+                </span>
+                <div className="p-3 bg-white rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="font-bold text-slate-900 block">Observation #01: Window Sill Level Variant (+25mm at 1st Floor East Elevation)</span>
+                    <span className="text-[11px] text-slate-600">Corrective Action Assigned to Apex Civil Infra: Surface grinding &amp; sill leveling completed.</span>
+                  </div>
+                  <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 font-bold text-[10px] rounded">
+                    VERIFIED RESOLVED BY ARCHITECT
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 12: Central Drawing Register & BOQ Coordination (Checkpoint 11 — ARC-175 to ARC-194) */}
           {activeTab === 'drawings' && (
             <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-6 text-left font-sans">
               <div className="border-b border-slate-100 pb-4 flex flex-wrap items-center justify-between gap-4">
@@ -1523,7 +1648,7 @@ export function ArchitectStudioProjectWorkspace() {
             </div>
           )}
 
-          {/* TAB 12: RFIs */}
+          {/* TAB 13: RFIs */}
           {activeTab === 'rfis' && (
             <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-6">
               <div className="border-b border-slate-100 pb-4">
