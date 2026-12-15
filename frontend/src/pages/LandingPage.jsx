@@ -68,12 +68,12 @@ const constructionTeamRoles = [
     desc: 'Submit competitive bids, post daily site progress logs, manage activity schedules & submit milestone invoices.',
   },
   {
-    title: 'Platform Admins',
+    title: 'Project Reviewers & Compliance Officers',
     category: 'Statutory Audit & Review',
-    desc: 'Audit ownership title deeds, review project brief submissions, resolve disputes & enforce platform governance.',
+    desc: 'Audit ownership title deeds, review project brief submissions, resolve disputes & enforce platform compliance.',
   },
   {
-    title: 'Government Assistants',
+    title: 'Permit Consultants',
     category: 'Permit Clearances',
     desc: 'Facilitate municipal building plan sanctions, environmental NOCs & statutory work-hold clearances.',
   },
