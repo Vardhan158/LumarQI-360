@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './components/Navbar';
@@ -8,6 +9,20 @@ import { VerifyOtpPage } from './pages/VerifyOtpPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { RoleWorkspace } from './components/RoleWorkspace';
+
+function ScrollToTop() {
+  const { pathname, search } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({
+      top: 0,
+      left: 0,
+      behavior: 'instant',
+    });
+  }, [pathname, search]);
+
+  return null;
+}
 
 function AppRoutes() {
   const { isAuthenticated, isInitializing, user } = useAuth();
@@ -138,6 +153,7 @@ function MainContent() {
 
   return (
     <div className={`flex flex-col font-sans ${isDashboard ? 'h-screen overflow-hidden bg-slate-100' : 'min-h-screen bg-slate-950 text-slate-100 overflow-x-hidden'}`}>
+      <ScrollToTop />
       <Navbar />
       <div aria-hidden="true" className="h-16 shrink-0" />
       <AppRoutes />
