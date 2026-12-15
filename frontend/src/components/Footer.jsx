@@ -10,11 +10,11 @@ export function Footer({ variant = 'dark' }) {
 
   return (
     <>
-      <footer className={`pt-12 pb-8 border-t ${
+      <footer className={`w-full pt-12 pb-8 border-t mt-auto relative z-10 ${
         isDark
-          ? 'bg-slate-950/90 border-slate-800 text-slate-300'
+          ? 'bg-slate-950 border-slate-800 text-slate-300'
           : 'bg-white border-slate-200 text-slate-700'
-      } text-xs font-medium relative z-10`}>
+      } text-xs font-medium`}>
         <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
 
           {/* Top Multi-Column Footer Layout */}

@@ -143,7 +143,7 @@ export function LandingPage() {
       </div>
 
       {/* Centered Main Content Container (Max-Width ~1440px) */}
-      <div className="relative z-10 flex-1 flex flex-col justify-between max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16 gap-12 sm:gap-16 lg:gap-20">
+      <div className="relative z-10 flex-1 flex flex-col justify-between max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 lg:pt-16 pb-12 sm:pb-16 lg:pb-20 gap-12 sm:gap-16 lg:gap-20">
 
         {/* Top Centered Hero Section */}
         <section className="flex flex-col items-center text-center pt-6 sm:pt-12 max-w-5xl mx-auto space-y-6 sm:space-y-8">
@@ -315,7 +315,7 @@ export function LandingPage() {
         </section>
 
         {/* Section 1: Six-Stage Customer Journey */}
-        <section className="space-y-6">
+        <section id="process" className="space-y-6 scroll-mt-24">
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-800/80 pb-5">
             <div className="flex items-start gap-3.5">
               <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20 flex items-center justify-center font-bold shrink-0 mt-0.5">
@@ -422,7 +422,7 @@ export function LandingPage() {
         </section>
 
         {/* Section 3: Automated Construction Governance Controls */}
-        <section className="p-6 sm:p-8 bg-slate-900/80 rounded-2xl border border-slate-800 shadow-2xl space-y-6">
+        <section id="quality" className="p-6 sm:p-8 bg-slate-900/80 rounded-2xl border border-slate-800 shadow-2xl space-y-6 scroll-mt-24">
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-800/80 pb-5">
             <div className="flex items-start gap-3.5">
               <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20 flex items-center justify-center font-bold shrink-0 mt-0.5">
@@ -470,7 +470,7 @@ export function LandingPage() {
         </section>
 
         {/* Section 4: Meet Your Construction Team */}
-        <section className="space-y-6">
+        <section id="team" className="space-y-6 scroll-mt-24">
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-800/80 pb-5">
             <div className="flex items-start gap-3.5">
               <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20 flex items-center justify-center font-bold shrink-0 mt-0.5">
@@ -502,10 +502,10 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Enterprise Footer */}
-        <Footer variant="dark" />
-
       </div>
+
+      {/* Full-Width Enterprise Footer Flush With Bottom */}
+      <Footer variant="dark" />
 
       {/* Book a Demo Interactive Enterprise Modal */}
       <BookDemoModal isOpen={showDemoModal} onClose={() => setShowDemoModal(false)} />

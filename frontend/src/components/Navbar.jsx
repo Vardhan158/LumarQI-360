@@ -93,15 +93,15 @@ export function Navbar() {
             </>
           ) : (
             <>
-              <Link to="/" className="px-3.5 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors">
+              <a href="#process" className="px-3.5 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors">
                 Turnkey Process
-              </Link>
-              <Link to="/" className="px-3.5 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors">
-                Construction Team
-              </Link>
-              <Link to="/" className="px-3.5 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors">
+              </a>
+              <a href="#quality" className="px-3.5 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors">
                 Quality & Compliance
-              </Link>
+              </a>
+              <a href="#team" className="px-3.5 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors">
+                Construction Team
+              </a>
             </>
           )}
         </nav>
