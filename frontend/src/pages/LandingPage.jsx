@@ -102,6 +102,30 @@ const constructionTeamRoles = [
   },
 ];
 
+const caseStudies = [
+  {
+    title: 'G+2 Residential Luxury Villa Complex',
+    metric: '18% BOQ Cost Savings',
+    outcome: 'Saved ₹14.2 Lakhs via multi-supplier material rate bidding & BOQ reconciliation.',
+    detail: '14 verified QA/QC concrete crushing & structural tie inspection logs completed with zero defect rejections.',
+    badge: 'Residential Property Case Study',
+  },
+  {
+    title: 'Turnkey Commercial Office Space Fit-Out',
+    metric: '0 Days Permit Delay',
+    outcome: 'Completed on-time with automated municipal work-hold tracking & statutory NOC clearances.',
+    detail: 'All environmental NOCs & municipal building plan sanctions recorded in document vault.',
+    badge: 'Commercial Property Case Study',
+  },
+  {
+    title: 'Multi-State Architectural Studio Project',
+    metric: '4-Day CAD Approval',
+    outcome: 'Reduced CAD drawing revision cycle time from 3 weeks to 4 days via customer sign-off portals.',
+    detail: 'Versioned 3D drawings with audit-backed structural engineer sign-offs.',
+    badge: 'Architectural Firm Case Study',
+  },
+];
+
 export function LandingPage() {
   const navigate = useNavigate();
   const location = useLocation();
