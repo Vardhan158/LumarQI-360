@@ -124,12 +124,19 @@ export function Navbar() {
               </Button>
             </div>
           ) : (
-            <div className="flex items-center gap-1 sm:gap-2.5">
+            <div className="flex items-center gap-2 sm:gap-2.5">
+              <button
+                type="button"
+                onClick={() => navigate('/?demo=true')}
+                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl border border-blue-200/80 transition-colors cursor-pointer"
+              >
+                <span>Book a Demo</span>
+              </button>
               <Button variant="outline" size="small" onClick={() => navigate('/login')} className="min-h-9 !px-2 sm:!px-3.5 text-xs font-bold" icon={<LogIn size={14} />}>
                 Sign In
               </Button>
               <Button variant="primary" size="small" onClick={() => navigate('/register')} className="min-h-9 !px-2 sm:!px-3.5 text-xs font-bold shadow-md shadow-blue-600/20">
-                <span>Get Started</span>
+                <span>Start Project</span>
                 <ArrowRight size={14} className="ml-1" />
               </Button>
             </div>

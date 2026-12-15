@@ -1,8 +1,10 @@
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '../components/Button';
 import { Footer } from '../components/Footer';
 import { ProductVisualsPreview } from '../components/ProductVisualsPreview';
-import { Building2, ShieldCheck, ArrowRight, CheckCircle2, Zap, HardHat, Landmark, Ruler, Compass, GitFork, Users, Award, Lock, FileText, TrendingUp, Check, FileCheck } from 'lucide-react';
+import { BookDemoModal } from '../components/BookDemoModal';
+import { Building2, ShieldCheck, ArrowRight, CheckCircle2, Zap, HardHat, Landmark, Ruler, Compass, GitFork, Users, Award, Lock, FileText, TrendingUp, Check, FileCheck, Calendar } from 'lucide-react';
 
 const sixStageCustomerJourney = [
   {
@@ -118,6 +120,15 @@ const caseStudies = [
 
 export function LandingPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [activeRolePersona, setActiveRolePersona] = useState('client');
+  const [showDemoModal, setShowDemoModal] = useState(false);
+
+  useEffect(() => {
+    if (location.search.includes('demo=true')) {
+      setShowDemoModal(true);
+    }
+  }, [location.search]);
 
   return (
     <div className="w-full min-h-[calc(100vh-64px)] bg-slate-950 text-slate-100 font-[Poppins] flex flex-col selection:bg-blue-600 selection:text-white relative overflow-x-hidden">
@@ -139,7 +150,7 @@ export function LandingPage() {
           {/* Platform Badge */}
           <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs sm:text-sm font-bold tracking-wide backdrop-blur-md shadow-xs">
             <HardHat size={16} className="text-amber-400" />
-            <span>Enterprise Construction Platform</span>
+            <span>Turnkey Construction Platform for Property Owners</span>
             <span className="hidden sm:inline-block px-2 py-0.5 bg-blue-500/20 text-blue-300 text-[10px] uppercase rounded-md font-bold">Build360 v2.0</span>
           </div>
 
@@ -153,24 +164,88 @@ export function LandingPage() {
             Plan your construction, connect with professionals, manage your budget and track every stage of your project in one unified platform.
           </p>
 
-          {/* Authentication Call-To-Action Buttons */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2 w-full sm:w-auto">
+          {/* Role Persona Audience Split Selector */}
+          <div className="p-1 bg-slate-900/90 rounded-xl border border-slate-800 flex flex-wrap items-center justify-center gap-1 text-xs font-semibold max-w-xl mx-auto">
+            <button
+              type="button"
+              onClick={() => setActiveRolePersona('client')}
+              className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${
+                activeRolePersona === 'client' ? 'bg-blue-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              🏡 For Property Owners
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveRolePersona('architect')}
+              className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${
+                activeRolePersona === 'architect' ? 'bg-blue-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              📐 For Architects
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveRolePersona('contractor')}
+              className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${
+                activeRolePersona === 'contractor' ? 'bg-blue-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              🏗️ For Contractors
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveRolePersona('inspector')}
+              className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${
+                activeRolePersona === 'inspector' ? 'bg-blue-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              🔍 For Inspectors
+            </button>
+          </div>
+
+          {/* Persona Value Statement */}
+          <div className="p-4 bg-slate-900/60 rounded-xl border border-slate-800/80 max-w-2xl mx-auto text-xs text-slate-300 leading-relaxed font-normal">
+            {activeRolePersona === 'client' && (
+              <span><strong>Property Owner Workspace:</strong> Plan your construction, compare contractor bids, review 3D floor plans, approve BOQ line items, and track construction progress with transparent milestone billing.</span>
+            )}
+            {activeRolePersona === 'architect' && (
+              <span><strong>Architect Studio Portal:</strong> Conduct site surveys, upload versioned 3D CAD blueprints, issue structural engineer sign-offs, and manage client design reviews.</span>
+            )}
+            {activeRolePersona === 'contractor' && (
+              <span><strong>General Contractor Desk:</strong> Submit competitive rate proposals, post daily site progress logs, manage activity S-curves, and request milestone billing releases.</span>
+            )}
+            {activeRolePersona === 'inspector' && (
+              <span><strong>Quality Inspector Desk:</strong> Execute structured site QA/QC inspection checklists, verify concrete cube crushing tests, and log non-conformance defect reports.</span>
+            )}
+          </div>
+
+          {/* Authentication & Enterprise Call-To-Action Buttons */}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2 w-full sm:w-auto">
             <Button
               variant="primary"
               size="large"
               onClick={() => navigate('/register')}
-              className="w-full sm:w-auto min-w-[200px] shadow-lg shadow-blue-600/30 text-base py-3.5 font-bold"
+              className="w-full sm:w-auto min-w-[180px] shadow-lg shadow-blue-600/30 text-base py-3.5 font-bold"
             >
               <span className="flex items-center justify-center gap-2">
                 <span>Start Your Project</span>
                 <ArrowRight size={18} />
               </span>
             </Button>
+            <button
+              type="button"
+              onClick={() => setShowDemoModal(true)}
+              className="w-full sm:w-auto min-w-[180px] inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 font-bold text-base rounded-xl border border-blue-500/30 transition-all cursor-pointer shadow-xs"
+            >
+              <Calendar size={18} className="text-blue-400" />
+              <span>Book a Demo</span>
+            </button>
             <Button
               variant="outline"
               size="large"
               onClick={() => navigate('/login')}
-              className="w-full sm:w-auto min-w-[200px] border-slate-700 text-slate-200 hover:bg-slate-900/80 hover:text-white text-base py-3.5 font-bold"
+              className="w-full sm:w-auto min-w-[150px] border-slate-700 text-slate-200 hover:bg-slate-900/80 hover:text-white text-base py-3.5 font-bold"
             >
               Sign In
             </Button>
@@ -429,6 +504,9 @@ export function LandingPage() {
         <Footer variant="dark" />
 
       </div>
+
+      {/* Book a Demo Interactive Enterprise Modal */}
+      <BookDemoModal isOpen={showDemoModal} onClose={() => setShowDemoModal(false)} />
     </div>
   );
 }
