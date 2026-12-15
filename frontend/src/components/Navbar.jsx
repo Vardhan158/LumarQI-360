@@ -1,12 +1,14 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Button } from './Button';
-import { Building2, LogOut, Grid2x2, Handshake, ShieldCheck, LogIn, ArrowRight } from 'lucide-react';
+import { Building2, LogOut, Grid2x2, Handshake, ShieldCheck, LogIn, ArrowRight, Calendar } from 'lucide-react';
 
 export function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+
+  const isDarkPage = !isAuthenticated || location.pathname === '/';
 
   const getRoleBadgeStyle = (role) => {
     switch (role) {
@@ -26,7 +28,11 @@ export function Navbar() {
   };
 
   return (
-    <header className="app-navbar fixed inset-x-0 top-0 z-50 w-full bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs flex flex-col justify-center px-4 sm:px-6 lg:px-8 [&_.font-black]:font-bold [&_.font-bold]:font-semibold" style={{ height: '64px' }}>
+    <header className={`app-navbar fixed inset-x-0 top-0 z-50 w-full backdrop-blur-md border-b transition-colors flex flex-col justify-center px-4 sm:px-6 lg:px-8 [&_.font-black]:font-bold [&_.font-bold]:font-semibold ${
+      isDarkPage
+        ? 'bg-slate-950/80 border-slate-800/80 text-slate-100'
+        : 'bg-white/95 border-slate-200 shadow-xs text-slate-900'
+    }`} style={{ height: '64px' }}>
       <div className="max-w-[1440px] w-full mx-auto flex items-center justify-between h-full">
 
         {/* Brand & Logo */}
@@ -36,11 +42,17 @@ export function Navbar() {
           </div>
           <div className="flex flex-col">
             <div className="flex items-center gap-2">
-              <span className="font-black text-slate-900 text-base sm:text-lg leading-none flex items-center gap-1.5">
+              <span className={`font-black text-base sm:text-lg leading-none flex items-center gap-1.5 ${
+                isDarkPage ? 'text-white' : 'text-slate-900'
+              }`}>
                 <span>LumarQ<span className="tracking-normal">I</span></span>
-                <span className="text-blue-600 font-black">Build360</span>
+                <span className="text-blue-500 font-black">Build360</span>
               </span>
-              <span className="hidden sm:inline-block px-2 py-0.5 bg-slate-100 text-slate-700 text-[10px] font-bold rounded-md tracking-wide uppercase border border-slate-200 leading-none">
+              <span className={`hidden sm:inline-block px-2 py-0.5 text-[10px] font-bold rounded-md tracking-wide uppercase border leading-none ${
+                isDarkPage
+                  ? 'bg-slate-900 text-slate-300 border-slate-800'
+                  : 'bg-slate-100 text-slate-700 border-slate-200'
+              }`}>
                 Enterprise
               </span>
             </div>
@@ -48,7 +60,9 @@ export function Navbar() {
         </Link>
 
         {/* Center Meaningful Navigation Links */}
-        <nav className={`hidden lg:flex items-center gap-1 lg:gap-2 text-xs font-semibold text-slate-600 ${isAuthenticated && location.pathname === '/dashboard' ? 'lg:hidden' : ''}`}>
+        <nav className={`hidden lg:flex items-center gap-1 lg:gap-2 text-xs font-semibold ${
+          isDarkPage ? 'text-slate-300' : 'text-slate-600'
+        } ${isAuthenticated && location.pathname === '/dashboard' ? 'lg:hidden' : ''}`}>
           {isAuthenticated ? (
             <>
               <button
@@ -94,13 +108,19 @@ export function Navbar() {
             </>
           ) : (
             <>
-              <a href="#process" className="px-3.5 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors">
+              <a href="#process" className={`px-3.5 py-2 rounded-lg transition-colors ${
+                isDarkPage ? 'text-slate-300 hover:text-white hover:bg-slate-900/80' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}>
                 Turnkey Process
               </a>
-              <a href="#quality" className="px-3.5 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors">
+              <a href="#quality" className={`px-3.5 py-2 rounded-lg transition-colors ${
+                isDarkPage ? 'text-slate-300 hover:text-white hover:bg-slate-900/80' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}>
                 Quality & Compliance
               </a>
-              <a href="#team" className="px-3.5 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors">
+              <a href="#team" className={`px-3.5 py-2 rounded-lg transition-colors ${
+                isDarkPage ? 'text-slate-300 hover:text-white hover:bg-slate-900/80' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}>
                 Construction Team
               </a>
             </>
@@ -115,7 +135,7 @@ export function Navbar() {
                 {user.name?.charAt(0).toUpperCase() || 'U'}
               </div>
               <div className="hidden sm:flex flex-col text-left justify-center">
-                <span className="text-xs font-bold text-slate-900 leading-none">{user.name}</span>
+                <span className={`text-xs font-bold leading-none ${isDarkPage ? 'text-white' : 'text-slate-900'}`}>{user.name}</span>
                 <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full border w-fit mt-0.5 leading-none ${getRoleBadgeStyle(user.role)}`}>
                   {getRoleLabel(user.role)}
                 </span>
@@ -129,14 +149,32 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={() => navigate('/?demo=true')}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl border border-blue-200/80 transition-colors cursor-pointer"
+                className={`hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl border transition-colors cursor-pointer ${
+                  isDarkPage
+                    ? 'text-blue-300 bg-blue-500/10 hover:bg-blue-500/20 border-blue-500/30'
+                    : 'text-blue-600 bg-blue-50 hover:bg-blue-100 border-blue-200/80'
+                }`}
               >
+                <Calendar size={13} className="text-blue-400" />
                 <span>Book a Demo</span>
               </button>
-              <Button variant="outline" size="small" onClick={() => navigate('/login')} className="min-h-9 !px-2 sm:!px-3.5 text-xs font-bold" icon={<LogIn size={14} />}>
+              <Button
+                variant="outline"
+                size="small"
+                onClick={() => navigate('/login')}
+                className={`min-h-9 !px-2 sm:!px-3.5 text-xs font-bold ${
+                  isDarkPage ? 'border-slate-800 text-slate-200 hover:bg-slate-900/80 hover:text-white' : ''
+                }`}
+                icon={<LogIn size={14} />}
+              >
                 Sign In
               </Button>
-              <Button variant="primary" size="small" onClick={() => navigate('/register')} className="min-h-9 !px-2 sm:!px-3.5 text-xs font-bold shadow-md shadow-blue-600/20">
+              <Button
+                variant="primary"
+                size="small"
+                onClick={() => navigate('/register')}
+                className="min-h-9 !px-2 sm:!px-3.5 text-xs font-bold shadow-md shadow-blue-600/20"
+              >
                 <span>Start Project</span>
                 <ArrowRight size={14} className="ml-1" />
               </Button>
