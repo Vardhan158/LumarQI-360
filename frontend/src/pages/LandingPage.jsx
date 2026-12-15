@@ -264,35 +264,35 @@ export function LandingPage() {
             <ProductVisualsPreview />
           </div>
 
-          {/* Construction Metrics Bar */}
+          {/* Real Numerical Construction Metrics Bar */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 pt-8 border-t border-slate-800/80 w-full text-left sm:text-center text-xs sm:text-sm">
             <div className="p-4 bg-slate-900/40 rounded-xl border border-slate-800/60">
-              <div className="text-xl sm:text-2xl font-black text-white flex items-center sm:justify-center gap-1.5">
+              <div className="text-xl sm:text-2xl font-black text-blue-400 flex items-center sm:justify-center gap-1.5">
                 <Landmark size={20} className="text-blue-400 shrink-0" />
-                <span>Statutory</span>
+                <span>6 Stages</span>
               </div>
-              <div className="text-slate-400 text-xs mt-0.5">Permit &amp; Clearance Tracking</div>
+              <div className="text-slate-400 text-xs mt-0.5">End-to-End Customer Journey</div>
             </div>
             <div className="p-4 bg-slate-900/40 rounded-xl border border-slate-800/60">
-              <div className="text-xl sm:text-2xl font-black text-white flex items-center sm:justify-center gap-1.5">
+              <div className="text-xl sm:text-2xl font-black text-blue-400 flex items-center sm:justify-center gap-1.5">
                 <Ruler size={20} className="text-blue-400 shrink-0" />
-                <span>Transparent</span>
+                <span>100%</span>
               </div>
-              <div className="text-slate-400 text-xs mt-0.5">BOQ &amp; Milestone Billing</div>
+              <div className="text-slate-400 text-xs mt-0.5">Line-Item BOQ Cost Tracking</div>
             </div>
             <div className="p-4 bg-slate-900/40 rounded-xl border border-slate-800/60">
-              <div className="text-xl sm:text-2xl font-black text-white flex items-center sm:justify-center gap-1.5">
+              <div className="text-xl sm:text-2xl font-black text-emerald-400 flex items-center sm:justify-center gap-1.5">
                 <ShieldCheck size={20} className="text-emerald-400 shrink-0" />
-                <span>QA / QC</span>
+                <span>14+ Audits</span>
               </div>
-              <div className="text-slate-400 text-xs mt-0.5">Site Quality Inspections</div>
+              <div className="text-slate-400 text-xs mt-0.5">QA/QC Site Quality Checks</div>
             </div>
             <div className="p-4 bg-slate-900/40 rounded-xl border border-slate-800/60">
-              <div className="text-xl sm:text-2xl font-black text-white flex items-center sm:justify-center gap-1.5">
+              <div className="text-xl sm:text-2xl font-black text-indigo-400 flex items-center sm:justify-center gap-1.5">
                 <Building2 size={20} className="text-indigo-400 shrink-0" />
-                <span>Turnkey</span>
+                <span>8 Roles</span>
               </div>
-              <div className="text-slate-400 text-xs mt-0.5">End-to-End Construction OS</div>
+              <div className="text-slate-400 text-xs mt-0.5">Integrated Construction Team</div>
             </div>
           </div>
         </section>
