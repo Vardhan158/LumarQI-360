@@ -85,8 +85,8 @@ export function ProductVisualsPreview() {
         </div>
       </div>
 
-      {/* Main Visual Display Content (Fixed Height Container) */}
-      <div className="p-4 sm:p-6 text-slate-800 bg-slate-50 min-h-[380px] sm:min-h-[400px] h-[400px] sm:h-[420px] overflow-y-auto text-left">
+      {/* Main Visual Display Content (Fits Content Smoothly Without Mouse Trap Scrollbars) */}
+      <div className="p-4 sm:p-6 text-slate-800 bg-slate-50 h-auto max-h-none overflow-visible text-left">
 
         {/* Tab 1: Executive Project Dashboard Visual */}
         {activeTab === 'dashboard' && (

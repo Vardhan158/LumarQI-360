@@ -556,17 +556,14 @@ export function LandingPage() {
           </div>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2 relative z-10">
-            <Button
-              variant="primary"
-              size="large"
+            <button
+              type="button"
               onClick={() => navigate(`/register?role=${activeRolePersona}`)}
-              className="w-full sm:w-auto min-w-[200px] shadow-lg shadow-blue-950/40 text-base py-3.5 font-bold bg-white text-blue-900 hover:bg-slate-100 border-none"
+              className="w-full sm:w-auto min-w-[200px] inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-white hover:bg-slate-100 text-[#1D4ED8] font-bold text-base rounded-xl transition-all cursor-pointer shadow-lg shadow-blue-950/40 border-none"
             >
-              <span className="flex items-center justify-center gap-2">
-                <span>Start Your Project Now</span>
-                <ArrowRight size={18} className="text-blue-900" />
-              </span>
-            </Button>
+              <span>Start Your Project Now</span>
+              <ArrowRight size={18} className="text-[#1D4ED8]" />
+            </button>
             <button
               type="button"
               onClick={() => setShowDemoModal(true)}
