@@ -1,4 +1,5 @@
 ﻿import { useState, useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { InputField } from './InputField';
 import { Button } from './Button';
@@ -6,7 +7,22 @@ import { AuthErrorBanner } from './AuthErrorBanner';
 
 export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
   const { register, verifyAccount, resendOtp, isLoading, clearError } = useAuth();
-  const [step, setStep] = useState('register'); // 'register' | 'verification' | 'success'
+  const location = useLocation();
+
+  const mapParamToRole = (param) => {
+    if (!param) return 'client';
+    const lower = param.toLowerCase();
+    if (['architect'].includes(lower)) return 'architect';
+    if (['contractor'].includes(lower)) return 'contractor';
+    if (['inspector', 'quality_inspector', 'qualityinspector'].includes(lower)) return 'quality_inspector';
+    return 'client';
+  };
+
+  const queryParams = new URLSearchParams(location.search);
+  const initialRoleParam = queryParams.get('role');
+
+  const [step, setStep] = useState('register');
+  const [selectedRole, setSelectedRole] = useState(() => mapParamToRole(initialRoleParam));
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -100,7 +116,7 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
         formData.email,
         formData.phone,
         formData.password,
-        'client'
+        selectedRole
       );
       if (data?.requireVerification) {
         setStep('verification');
@@ -233,11 +249,27 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
       <AuthErrorBanner message={registrationError} onDismiss={() => { setRegistrationError(''); clearError(); }} />
 
       <div>
-        <label className="block text-xs font-semibold text-slate-700 mb-1">Account Role</label>
-        <div className="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 flex items-center justify-between">
-          <span>Customer / Property Owner</span>
-          <span className="px-2 py-0.5 bg-blue-100 text-blue-800 text-[10px] font-bold rounded uppercase">Read-Only</span>
-        </div>
+        <label htmlFor="account-role-select" className="block text-xs font-semibold text-slate-700 mb-1">
+          Account Role
+        </label>
+        <select
+          id="account-role-select"
+          name="role"
+          value={selectedRole}
+          onChange={(e) => setSelectedRole(e.target.value)}
+          className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs font-bold text-slate-900 bg-white focus:border-blue-600 focus:outline-none cursor-pointer"
+        >
+          <option value="client">🏡 Customer / Property Owner</option>
+          <option value="architect">📐 Licensed Architect</option>
+          <option value="contractor">🏗️ General Contractor</option>
+          <option value="quality_inspector">🔍 Quality Inspector (QA/QC)</option>
+        </select>
+        <p className="text-[11px] text-slate-500 mt-1.5">
+          {selectedRole === 'client' && 'Project definition, BOQ approvals, and milestone tracking.'}
+          {selectedRole === 'architect' && 'Site surveys, 3D CAD blueprint uploads & structural sign-offs.'}
+          {selectedRole === 'contractor' && 'Rate bidding proposals, daily site progress logs & milestone billing.'}
+          {selectedRole === 'quality_inspector' && 'QA/QC site inspection checklists & concrete strength tests.'}
+        </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-4 gap-y-5">

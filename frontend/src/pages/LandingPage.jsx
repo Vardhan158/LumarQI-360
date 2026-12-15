@@ -233,7 +233,7 @@ export function LandingPage() {
             <Button
               variant="primary"
               size="large"
-              onClick={() => navigate('/register')}
+              onClick={() => navigate(`/register?role=${activeRolePersona}`)}
               className="w-full sm:w-auto min-w-[180px] shadow-lg shadow-blue-600/30 text-base py-3.5 font-bold"
             >
               <span className="flex items-center justify-center gap-2">
