@@ -353,5 +353,26 @@ export function createProposedApiRouter(
     res.redirect(307, '/api/v1/supplier/invoices');
   });
 
+  // 30. Proposed Government Approval Assistant API Contract Endpoints (PRD R05 Section 12)
+  router.get('/approval-assistant/profile', authenticate, async (_req: Request, res: Response): Promise<void> => {
+    res.redirect(307, '/api/v1/customer/government-approvals/assistant/profile');
+  });
+
+  router.get('/approval-assistant/dashboard', authenticate, async (_req: Request, res: Response): Promise<void> => {
+    res.redirect(307, '/api/v1/customer/government-approvals/assistant/analytics');
+  });
+
+  router.get('/approval-assistant/project-requests', authenticate, async (_req: Request, res: Response): Promise<void> => {
+    res.redirect(307, '/api/v1/customer/government-approvals/assistant/engagements');
+  });
+
+  router.get('/approval-assistant/projects', authenticate, async (_req: Request, res: Response): Promise<void> => {
+    res.redirect(307, '/api/v1/customer/government-approvals/assistant/engagements');
+  });
+
+  router.get('/approval-assistant/reports', authenticate, async (_req: Request, res: Response): Promise<void> => {
+    res.redirect(307, '/api/v1/customer/government-approvals/projects/607f1f77bcf86cd799439008/operational-reports');
+  });
+
   return router;
 }
