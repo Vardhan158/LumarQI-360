@@ -135,4 +135,290 @@ export const governmentAssistantService = {
     const res = await safeFetch(`${API_BASE_URL}/customer/government-approvals/assistant/analytics`, getOptions('GET'));
     return parseResponse(res, 'Failed to load assistant analytics.', DEFAULT_ANALYTICS);
   },
+
+  async getJurisdictionMasters() {
+    const res = await safeFetch(`${API_BASE_URL}/customer/government-approvals/jurisdiction-masters`, getOptions('GET'));
+    return parseResponse(res, 'Failed to load jurisdiction masters.', {
+      country: 'India',
+      states: ['Karnataka', 'Telangana', 'Maharashtra', 'Delhi-NCR'],
+      authorities: [
+        { name: 'BBMP / BDA', city: 'Bengaluru', portalUrl: 'https://bbmp.gov.in' },
+        { name: 'GHMC / HMDA', city: 'Hyderabad', portalUrl: 'https://ghmc.gov.in' },
+        { name: 'Fire & Emergency Services', city: 'Statewide', portalUrl: 'https://ksfes.karnataka.gov.in' },
+      ],
+    });
+  },
+
+  async listEngagementRequests() {
+    const res = await safeFetch(`${API_BASE_URL}/customer/government-approvals/assistant/engagements`, getOptions('GET'));
+    return parseResponse(res, 'Failed to load engagement requests.', [
+      {
+        id: 'REQ-2026-8801',
+        projectName: 'Green Valley Residential Villa (G+2)',
+        location: 'Plot 42, Green Valley Enclave, Phase 2, Bengaluru',
+        ownerName: 'Authorized Property Owner',
+        architectName: 'Ar. Rajesh Sharma',
+        contractorName: 'Vikram Singh (Apex Civil Infra)',
+        constructionStage: 'Pre-Construction',
+        requiredServices: ['Building Plan Sanction', 'BWSSB Water NOC', 'Occupancy Certificate'],
+        proposedFee: 35000,
+        proposedTimelineDays: 21,
+        status: 'proposal_submitted',
+      },
+    ]);
+  },
+
+  async submitServiceProposal(requestId, proposalData) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/government-approvals/assistant/engagements/${requestId}/proposal`,
+      getOptions('POST', { 'Content-Type': 'application/json' }, proposalData)
+    );
+    return parseResponse(res, 'Failed to submit service proposal.', { requestId, ...proposalData, status: 'proposal_submitted' });
+  },
+
+  async acceptEngagementAssignment(requestId, ownerAuthDocUrl) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/government-approvals/assistant/engagements/${requestId}/accept`,
+      getOptions('POST', { 'Content-Type': 'application/json' }, { ownerAuthDocUrl })
+    );
+    return parseResponse(res, 'Failed to accept engagement.', { requestId, status: 'assignment_active' });
+  },
+
+  async getRegulatoryAssessment(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/government-approvals/projects/${projectId}/regulatory-assessment`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to perform project regulatory assessment.', {
+      farCompliant: true,
+      permissibleFar: 2.25,
+      proposedFar: 1.75,
+      requiredApprovals: [{ permitType: 'Building Plan Sanction', authority: 'BBMP' }],
+    });
+  },
+
+  async getPropertyReadiness(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/government-approvals/projects/${projectId}/property-readiness`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load property readiness.', {
+      propertyDocReadinessConfirmed: true,
+      unverifiedCount: 0,
+    });
+  },
+
+  async getZoningVerification(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/government-approvals/projects/${projectId}/zoning-verification`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load zoning verification.', {
+      landUseVerified: true,
+      permissibleFar: 2.25,
+      proposedFar: 1.75,
+      lakeBufferDistanceMeters: 35.0,
+    });
+  },
+
+  async getRegulatoryChecklist(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/government-approvals/projects/${projectId}/regulatory-checklist`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to generate project regulatory checklist.', {
+      percentComplete: 65,
+      totalCount: 11,
+      approvedCount: 7,
+      checklistMatrix: [],
+    });
+  },
+
+  async getArchitecturalComplianceReview(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/government-approvals/projects/${projectId}/architectural-review`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to perform architectural compliance review.', {
+      submissionReadinessConfirmed: true,
+      architectSignatureVerified: true,
+      drawingChecklist: [],
+    });
+  },
+
+  async createApplicationPackage(projectId, packageData) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/government-approvals/projects/${projectId}/application-package`,
+      getOptions('POST', { 'Content-Type': 'application/json' }, packageData)
+    );
+    return parseResponse(res, 'Failed to create application package.', {
+      internalTrackingCode: `APP-PKG-${Date.now()}`,
+      applicationReadinessConfirmed: true,
+    });
+  },
+
+  async recordOfficialSubmission(applicationId, submissionData) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/government-approvals/applications/${applicationId}/submit-official`,
+      getOptions('POST', { 'Content-Type': 'application/json' }, submissionData)
+    );
+    return parseResponse(res, 'Failed to record official government submission.', { id: applicationId, ...submissionData, status: 'submitted' });
+  },
+
+  async getFeeBreakdown(applicationId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/government-approvals/applications/${applicationId}/fee-breakdown`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load government fee breakdown.', {
+      totalStatutoryFees: 50000,
+      professionalServiceFee: 20000,
+      totalEstimatedCost: 70000,
+      totalPaymentsRecorded: 30000,
+      outstandingAmount: 40000,
+    });
+  },
+
+  async searchApplications(params = {}) {
+    const searchParams = new URLSearchParams();
+    if (params.projectId) searchParams.append('projectId', params.projectId);
+    if (params.authorityName) searchParams.append('authorityName', params.authorityName);
+    if (params.permitType) searchParams.append('permitType', params.permitType);
+    if (params.status) searchParams.append('status', params.status);
+    if (params.searchQuery) searchParams.append('searchQuery', params.searchQuery);
+
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/government-approvals/applications/search?${searchParams.toString()}`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to search applications.', []);
+  },
+
+  async recordObjectionQuery(applicationId, queryData) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/government-approvals/applications/${applicationId}/queries`,
+      getOptions('POST', { 'Content-Type': 'application/json' }, queryData)
+    );
+    return parseResponse(res, 'Failed to record government objection query.', { id: applicationId, status: 'correction_requested' });
+  },
+
+  async getDepartmentalNocs(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/government-approvals/projects/${projectId}/departmental-nocs`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load departmental NOC matrix.', { departmentalClearances: [] });
+  },
+
+  async getReadinessGate(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/government-approvals/projects/${projectId}/readiness-gate`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load pre-construction readiness gate.', {
+      constructionAuthorized: false,
+      workHoldBlocked: true,
+      blockingReason: 'Construction Stage Blocked: Mandatory Commencement Permission pending.',
+    });
+  },
+
+  async getComplianceMonitoring(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/government-approvals/projects/${projectId}/compliance-monitoring`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load construction compliance monitoring.', {
+      stopWorkOrderRecorded: false,
+      nonComplianceRegister: [],
+    });
+  },
+
+  async recordStopWorkOrder(projectId, orderData) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/government-approvals/projects/${projectId}/stop-work-order`,
+      getOptions('POST', { 'Content-Type': 'application/json' }, orderData)
+    );
+    return parseResponse(res, 'Failed to record stop-work order.', { projectId, workHoldBlocked: true, ...orderData });
+  },
+
+  async getInspectionsRegister(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/government-approvals/projects/${projectId}/inspections-register`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load statutory inspection register.', {
+      inspectionStages: [],
+    });
+  },
+
+  async getPermitValidity(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/government-approvals/projects/${projectId}/permit-validity`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load permit validity monitoring.', {
+      permitValidityRegister: [],
+    });
+  },
+
+  async requestPermitRenewal(projectId, renewalData) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/government-approvals/projects/${projectId}/permit-renewal`,
+      getOptions('POST', { 'Content-Type': 'application/json' }, renewalData)
+    );
+    return parseResponse(res, 'Failed to submit permit renewal request.', { projectId, status: 'submitted', ...renewalData });
+  },
+
+  async getCompletionCertificate(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/government-approvals/projects/${projectId}/completion-certificate`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load completion certificate workspace.', {
+      ccCertificateNumber: 'CC-2026-9912',
+      status: 'ISSUED',
+    });
+  },
+
+  async getOccupancyCertificate(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/government-approvals/projects/${projectId}/occupancy-certificate`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load occupancy certificate workspace.', {
+      ocCertificateNumber: 'OC-2026-9912',
+      status: 'ISSUED',
+    });
+  },
+
+  async getRegulatoryHandoverDossier(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/government-approvals/projects/${projectId}/regulatory-dossier`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to generate regulatory handover dossier.', {
+      dossierId: `DOSSIER-${Date.now()}`,
+      authorizedRegulatoryClosure: true,
+      handoverPackage: [],
+    });
+  },
+
+  async getOperationalReports(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/government-approvals/projects/${projectId}/operational-reports`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load operational reports.', {
+      kpis: {
+        approvalCompletionRate: 83,
+        documentReadinessRate: 100,
+        applicationApprovalRate: 95,
+        averageProcessingDurationDays: 14,
+        onTimeResponseRate: 100,
+        inspectionPassRate: 100,
+        permitValidityRate: 100,
+        regulatoryClosureRate: 100,
+      },
+    });
+  },
 };
