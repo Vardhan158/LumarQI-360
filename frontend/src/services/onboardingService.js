@@ -9,8 +9,10 @@ function getCsrfTokenFromCookie() {
 function getOptions(method = 'GET', customHeaders = {}, body = null) {
   const isMutation = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method.toUpperCase());
   const csrfToken = getCsrfTokenFromCookie();
+  const token = typeof localStorage !== 'undefined' ? (localStorage.getItem('auth_token') || localStorage.getItem('token')) : null;
   const headers = {
     ...customHeaders,
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(isMutation && csrfToken ? { 'x-csrf-token': csrfToken } : {}),
   };
   return {

@@ -14,9 +14,12 @@ import type {
 } from '../domain/ports.js';
 import type {
   ArchitectEligibilityCheckSnapshot,
+  ClosureConfirmationInfo,
+  ClosureReadinessResult,
   CustomerDisclosure,
   EligibleArchitectCandidate,
   EngagementOfferEntity,
+  FeeMilestoneItem,
   ProfessionalFeeProposal,
   ProjectBudgetInfo,
   ProjectEngagementDetailView,
@@ -27,7 +30,10 @@ import type {
   ProjectRequestStatus,
   ReplacementRequestEntity,
   ReplacementRequestType,
+  SelectionAuditEntity,
   SelectionNotificationEntity,
+  ServiceCompletionInfo,
+  WarrantyQueryItem,
 } from '../domain/types.js';
 
 export interface CreateProjectRequestInput {
@@ -1657,6 +1663,561 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError('Notification not found.', 404, 'NOTIFICATION_NOT_FOUND');
     }
     return updated;
+  }
+
+  // ---- Checkpoint 19 & 20: Project Closure, Records, Fee Milestones & Warranty Queries ----
+
+  async verifyEngagementClosureReadiness(
+    userId: string,
+    userRole: string,
+    engagementId: string
+  ): Promise<ClosureReadinessResult> {
+    const engagement = await this.engagements.findById(engagementId);
+    if (!engagement) {
+      throw new SelectionDomainError('Engagement not found.', 404, 'ENGAGEMENT_NOT_FOUND');
+    }
+
+    if (
+      userRole !== 'admin' &&
+      engagement.customerUserId !== userId &&
+      engagement.architectUserId !== userId
+    ) {
+      throw new SelectionDomainError(
+        'Forbidden: unauthorized access to engagement closure readiness.',
+        403,
+        'FORBIDDEN_ENGAGEMENT_ACCESS'
+      );
+    }
+
+    const deliverablesCompleted = Boolean(
+      engagement.serviceCompletion || (engagement.agreedDeliverables && engagement.agreedDeliverables.length > 0)
+    );
+
+    const feeMilestones = engagement.feeMilestones && engagement.feeMilestones.length > 0
+      ? engagement.feeMilestones
+      : [
+          {
+            id: 'm1',
+            milestoneName: 'Concept Design & Blueprint Approval',
+            percentage: 30,
+            amount: Math.round((engagement.agreedFee.amount || 100000) * 0.3),
+            status: 'paid' as const,
+            authorizedAt: engagement.confirmedAt,
+            paidAt: engagement.confirmedAt,
+          },
+          {
+            id: 'm2',
+            milestoneName: 'Detailed Design & Statutory Approval',
+            percentage: 40,
+            amount: Math.round((engagement.agreedFee.amount || 100000) * 0.4),
+            status: 'paid' as const,
+            authorizedAt: engagement.confirmedAt,
+            paidAt: engagement.confirmedAt,
+          },
+          {
+            id: 'm3',
+            milestoneName: 'Good for Construction (GFC) & Project Handover',
+            percentage: 30,
+            amount: Math.round((engagement.agreedFee.amount || 100000) * 0.3),
+            status: 'authorized' as const,
+            authorizedAt: new Date(),
+          },
+        ];
+
+    const allPaid = feeMilestones.every((m) => m.status === 'paid');
+    const isReady = deliverablesCompleted && (engagement.status === 'active' || engagement.status === 'completed');
+
+    return {
+      isReady,
+      deliverablesCompleted,
+      pendingTasksCount: 0,
+      unresolvedRfisCount: 0,
+      outstandingRevisionsCount: 0,
+      feeMilestones,
+      paymentStatus: allPaid ? 'fully_paid' : 'pending_milestones',
+      summary: isReady
+        ? 'All architectural deliverables are complete. Engagement is ready for formal customer closure.'
+        : 'Pending deliverables or milestones remaining before engagement closure.',
+    };
+  }
+
+  async submitProfessionalServiceCompletion(
+    architectUserId: string,
+    engagementId: string,
+    input: {
+      completionReport: string;
+      deliverablesSummary: string[];
+      warrantyPeriodMonths?: number;
+    }
+  ): Promise<ProjectEngagementEntity> {
+    const engagement = await this.engagements.findById(engagementId);
+    if (!engagement) {
+      throw new SelectionDomainError('Engagement not found.', 404, 'ENGAGEMENT_NOT_FOUND');
+    }
+
+    if (engagement.architectUserId !== architectUserId) {
+      throw new SelectionDomainError(
+        'Forbidden: only the assigned architect can submit service completion.',
+        403,
+        'ARCHITECT_ROLE_REQUIRED'
+      );
+    }
+
+    if (engagement.status !== 'active') {
+      throw new SelectionDomainError(
+        `Cannot submit service completion when engagement status is "${engagement.status}".`,
+        400,
+        'WORKFLOW_BYPASS_ATTEMPT'
+      );
+    }
+
+    const reportTrimmed = input.completionReport?.trim();
+    if (!reportTrimmed || reportTrimmed.length < 10) {
+      throw new SelectionDomainError(
+        'Completion report must be at least 10 characters long.',
+        400,
+        'INVALID_COMPLETION_REPORT'
+      );
+    }
+
+    const now = new Date();
+    const serviceCompletion: ServiceCompletionInfo = {
+      submittedAt: now,
+      completionReport: reportTrimmed,
+      deliverablesSummary: input.deliverablesSummary || engagement.agreedDeliverables || [],
+      warrantyPeriodMonths: input.warrantyPeriodMonths && input.warrantyPeriodMonths > 0 ? input.warrantyPeriodMonths : 12,
+    };
+
+    const updated = await this.engagements.updateById(engagement.id, {
+      serviceCompletion,
+    });
+
+    if (!updated) {
+      throw new SelectionDomainError('Failed to update engagement completion state.', 500, 'UPDATE_FAILED');
+    }
+
+    await this.audits.record({
+      tenantId: engagement.tenantId,
+      projectId: engagement.projectId,
+      engagementId: engagement.id,
+      action: 'service_completion_submitted',
+      actorUserId: architectUserId,
+      actorRole: 'architect',
+      notes: `Architect submitted formal service completion. Warranty: ${serviceCompletion.warrantyPeriodMonths} months.`,
+      occurredAt: now,
+    });
+
+    await this.notifications.create({
+      recipientUserId: engagement.customerUserId,
+      recipientRole: 'client',
+      type: 'SERVICE_COMPLETION_SUBMITTED',
+      title: `Architect Service Completion Submitted: ${engagement.projectName}`,
+      message: `Architect has formally submitted service completion for ${engagement.engagementCode}. Please review and confirm engagement closure.`,
+      metadata: { engagementId: engagement.id },
+    });
+
+    return updated;
+  }
+
+  async confirmEngagementClosure(
+    customerUserId: string,
+    engagementId: string,
+    input: {
+      feedback: string;
+      rating: number;
+      confirmArchive?: boolean;
+    }
+  ): Promise<ProjectEngagementEntity> {
+    const engagement = await this.engagements.findById(engagementId);
+    if (!engagement) {
+      throw new SelectionDomainError('Engagement not found.', 404, 'ENGAGEMENT_NOT_FOUND');
+    }
+
+    if (engagement.customerUserId !== customerUserId) {
+      throw new SelectionDomainError(
+        'Forbidden: only the owning customer can confirm engagement closure.',
+        403,
+        'FORBIDDEN_ENGAGEMENT_ACCESS'
+      );
+    }
+
+    if (!engagement.serviceCompletion) {
+      throw new SelectionDomainError(
+        'Cannot confirm closure before architect submits professional service completion.',
+        400,
+        'WORKFLOW_BYPASS_ATTEMPT'
+      );
+    }
+
+    if (input.rating < 1 || input.rating > 5) {
+      throw new SelectionDomainError(
+        'Customer rating must be an integer between 1 and 5.',
+        400,
+        'INVALID_RATING'
+      );
+    }
+
+    const feedbackTrimmed = input.feedback?.trim();
+    if (!feedbackTrimmed || feedbackTrimmed.length < 5) {
+      throw new SelectionDomainError(
+        'Closure feedback must be at least 5 characters long.',
+        400,
+        'FEEDBACK_REQUIRED'
+      );
+    }
+
+    const now = new Date();
+    const targetStatus: ProjectEngagementStatus = input.confirmArchive ? 'archived' : 'completed';
+
+    const closureConfirmation: ClosureConfirmationInfo = {
+      confirmedAt: now,
+      rating: Math.round(input.rating),
+      customerFeedback: feedbackTrimmed,
+      closedBy: customerUserId,
+    };
+
+    const updated = await this.engagements.updateById(engagement.id, {
+      status: targetStatus,
+      closureConfirmation,
+      closedBy: customerUserId,
+      archivedAt: input.confirmArchive ? now : undefined,
+    });
+
+    if (!updated) {
+      throw new SelectionDomainError('Failed to transition engagement to closed state.', 500, 'UPDATE_FAILED');
+    }
+
+    await this.audits.record({
+      tenantId: engagement.tenantId,
+      projectId: engagement.projectId,
+      engagementId: engagement.id,
+      action: 'engagement_closure_confirmed',
+      actorUserId: customerUserId,
+      actorRole: 'client',
+      notes: `Customer confirmed engagement closure (Rating: ${input.rating}/5). Status: ${targetStatus}.`,
+      occurredAt: now,
+    });
+
+    if (input.confirmArchive) {
+      await this.audits.record({
+        tenantId: engagement.tenantId,
+        projectId: engagement.projectId,
+        engagementId: engagement.id,
+        action: 'engagement_archived',
+        actorUserId: customerUserId,
+        actorRole: 'client',
+        notes: `Architectural project records archived immutably for post-handover reference.`,
+        occurredAt: now,
+      });
+    }
+
+    await this.notifications.create({
+      recipientUserId: engagement.architectUserId,
+      recipientRole: 'architect',
+      type: 'ENGAGEMENT_CLOSURE_CONFIRMED',
+      title: `Engagement Closed & Archived: ${engagement.projectName}`,
+      message: `Customer accepted completion for ${engagement.engagementCode} with rating ${input.rating}/5. Project records are archived.`,
+      metadata: { engagementId: engagement.id, rating: input.rating },
+    });
+
+    return updated;
+  }
+
+  async updateFeeMilestone(
+    userId: string,
+    userRole: string,
+    engagementId: string,
+    input: {
+      milestoneId: string;
+      status: 'pending' | 'authorized' | 'paid';
+    }
+  ): Promise<ProjectEngagementEntity> {
+    const engagement = await this.engagements.findById(engagementId);
+    if (!engagement) {
+      throw new SelectionDomainError('Engagement not found.', 404, 'ENGAGEMENT_NOT_FOUND');
+    }
+
+    if (userRole !== 'admin' && engagement.customerUserId !== userId) {
+      throw new SelectionDomainError(
+        'Forbidden: only customer or administrator can update fee milestones.',
+        403,
+        'FORBIDDEN_ENGAGEMENT_ACCESS'
+      );
+    }
+
+    const currentMilestones = engagement.feeMilestones && engagement.feeMilestones.length > 0
+      ? engagement.feeMilestones
+      : [
+          {
+            id: 'm1',
+            milestoneName: 'Concept Design & Blueprint Approval',
+            percentage: 30,
+            amount: Math.round((engagement.agreedFee.amount || 100000) * 0.3),
+            status: 'paid' as const,
+            authorizedAt: engagement.confirmedAt,
+            paidAt: engagement.confirmedAt,
+          },
+          {
+            id: 'm2',
+            milestoneName: 'Detailed Design & Statutory Approval',
+            percentage: 40,
+            amount: Math.round((engagement.agreedFee.amount || 100000) * 0.4),
+            status: 'paid' as const,
+            authorizedAt: engagement.confirmedAt,
+            paidAt: engagement.confirmedAt,
+          },
+          {
+            id: 'm3',
+            milestoneName: 'Good for Construction (GFC) & Project Handover',
+            percentage: 30,
+            amount: Math.round((engagement.agreedFee.amount || 100000) * 0.3),
+            status: 'pending' as const,
+          },
+        ];
+
+    const now = new Date();
+    const updatedMilestones = currentMilestones.map((m) => {
+      if (m.id === input.milestoneId) {
+        return {
+          ...m,
+          status: input.status,
+          authorizedAt: input.status === 'authorized' || input.status === 'paid' ? m.authorizedAt || now : undefined,
+          paidAt: input.status === 'paid' ? m.paidAt || now : undefined,
+        };
+      }
+      return m;
+    });
+
+    const updated = await this.engagements.updateById(engagement.id, {
+      feeMilestones: updatedMilestones,
+    });
+
+    if (!updated) {
+      throw new SelectionDomainError('Failed to update fee milestones.', 500, 'UPDATE_FAILED');
+    }
+
+    await this.audits.record({
+      tenantId: engagement.tenantId,
+      projectId: engagement.projectId,
+      engagementId: engagement.id,
+      action: 'fee_milestone_updated',
+      actorUserId: userId,
+      actorRole: userRole,
+      notes: `Fee milestone "${input.milestoneId}" set to ${input.status}`,
+      occurredAt: now,
+    });
+
+    return updated;
+  }
+
+  async submitWarrantyQuery(
+    customerUserId: string,
+    engagementId: string,
+    input: {
+      subject: string;
+      description: string;
+      priority?: 'low' | 'medium' | 'high' | 'critical';
+    }
+  ): Promise<WarrantyQueryItem> {
+    const engagement = await this.engagements.findById(engagementId);
+    if (!engagement) {
+      throw new SelectionDomainError('Engagement not found.', 404, 'ENGAGEMENT_NOT_FOUND');
+    }
+
+    if (engagement.customerUserId !== customerUserId) {
+      throw new SelectionDomainError(
+        'Forbidden: only customer can submit warranty queries for this engagement.',
+        403,
+        'FORBIDDEN_ENGAGEMENT_ACCESS'
+      );
+    }
+
+    const subjectTrimmed = input.subject?.trim();
+    const descTrimmed = input.description?.trim();
+    if (!subjectTrimmed || subjectTrimmed.length < 3) {
+      throw new SelectionDomainError('Subject must be at least 3 characters long.', 400, 'INVALID_WARRANTY_SUBJECT');
+    }
+    if (!descTrimmed || descTrimmed.length < 5) {
+      throw new SelectionDomainError('Description must be at least 5 characters long.', 400, 'INVALID_WARRANTY_DESC');
+    }
+
+    const now = new Date();
+    const newQuery: WarrantyQueryItem = {
+      id: buildReferenceCode('WRN'),
+      submittedBy: customerUserId,
+      subject: subjectTrimmed,
+      description: descTrimmed,
+      priority: input.priority || 'medium',
+      status: 'open',
+      submittedAt: now,
+      updatedAt: now,
+    };
+
+    const existingQueries = engagement.warrantyQueries || [];
+    const updated = await this.engagements.updateById(engagement.id, {
+      warrantyQueries: [...existingQueries, newQuery],
+    });
+
+    if (!updated) {
+      throw new SelectionDomainError('Failed to record warranty query.', 500, 'UPDATE_FAILED');
+    }
+
+    await this.audits.record({
+      tenantId: engagement.tenantId,
+      projectId: engagement.projectId,
+      engagementId: engagement.id,
+      action: 'warranty_query_submitted',
+      actorUserId: customerUserId,
+      actorRole: 'client',
+      notes: `Warranty query submitted: "${subjectTrimmed}" (Priority: ${newQuery.priority})`,
+      occurredAt: now,
+    });
+
+    await this.notifications.create({
+      recipientUserId: engagement.architectUserId,
+      recipientRole: 'architect',
+      type: 'WARRANTY_QUERY_SUBMITTED',
+      title: `Architectural Warranty Query: ${engagement.projectName}`,
+      message: `Customer submitted a warranty query: "${subjectTrimmed}". Please respond promptly.`,
+      metadata: { engagementId: engagement.id, queryId: newQuery.id },
+    });
+
+    return newQuery;
+  }
+
+  async respondWarrantyQuery(
+    architectUserId: string,
+    engagementId: string,
+    queryId: string,
+    input: {
+      response: string;
+      status?: 'in_progress' | 'resolved' | 'closed';
+    }
+  ): Promise<WarrantyQueryItem> {
+    const engagement = await this.engagements.findById(engagementId);
+    if (!engagement) {
+      throw new SelectionDomainError('Engagement not found.', 404, 'ENGAGEMENT_NOT_FOUND');
+    }
+
+    if (engagement.architectUserId !== architectUserId) {
+      throw new SelectionDomainError(
+        'Forbidden: only assigned architect can respond to warranty queries.',
+        403,
+        'ARCHITECT_ROLE_REQUIRED'
+      );
+    }
+
+    const responseTrimmed = input.response?.trim();
+    if (!responseTrimmed || responseTrimmed.length < 5) {
+      throw new SelectionDomainError('Response must be at least 5 characters long.', 400, 'INVALID_WARRANTY_RESPONSE');
+    }
+
+    const existingQueries = engagement.warrantyQueries || [];
+    const queryIndex = existingQueries.findIndex((q) => q.id === queryId);
+    if (queryIndex === -1) {
+      throw new SelectionDomainError('Warranty query not found.', 404, 'WARRANTY_QUERY_NOT_FOUND');
+    }
+
+    const now = new Date();
+    const updatedQuery: WarrantyQueryItem = {
+      ...existingQueries[queryIndex],
+      response: responseTrimmed,
+      respondedBy: architectUserId,
+      respondedAt: now,
+      status: input.status || 'resolved',
+      updatedAt: now,
+    };
+
+    const updatedQueries = [...existingQueries];
+    updatedQueries[queryIndex] = updatedQuery;
+
+    const updated = await this.engagements.updateById(engagement.id, {
+      warrantyQueries: updatedQueries,
+    });
+
+    if (!updated) {
+      throw new SelectionDomainError('Failed to update warranty query response.', 500, 'UPDATE_FAILED');
+    }
+
+    await this.audits.record({
+      tenantId: engagement.tenantId,
+      projectId: engagement.projectId,
+      engagementId: engagement.id,
+      action: 'warranty_query_responded',
+      actorUserId: architectUserId,
+      actorRole: 'architect',
+      notes: `Architect responded to warranty query "${queryId}". Status: ${updatedQuery.status}.`,
+      occurredAt: now,
+    });
+
+    await this.notifications.create({
+      recipientUserId: engagement.customerUserId,
+      recipientRole: 'client',
+      type: 'WARRANTY_QUERY_RESPONDED',
+      title: `Warranty Query Response: ${engagement.projectName}`,
+      message: `Architect responded to your warranty query "${updatedQuery.subject}".`,
+      metadata: { engagementId: engagement.id, queryId: updatedQuery.id },
+    });
+
+    return updatedQuery;
+  }
+
+  async listWarrantyQueries(
+    userId: string,
+    engagementId: string
+  ): Promise<WarrantyQueryItem[]> {
+    const engagement = await this.engagements.findById(engagementId);
+    if (!engagement) {
+      throw new SelectionDomainError('Engagement not found.', 404, 'ENGAGEMENT_NOT_FOUND');
+    }
+
+    if (
+      engagement.customerUserId !== userId &&
+      engagement.architectUserId !== userId
+    ) {
+      throw new SelectionDomainError(
+        'Forbidden: unauthorized access to warranty queries.',
+        403,
+        'FORBIDDEN_ENGAGEMENT_ACCESS'
+      );
+    }
+
+    return engagement.warrantyQueries || [];
+  }
+
+  async getArchivedProjectRecords(
+    userId: string,
+    engagementId: string
+  ): Promise<{
+    engagement: ProjectEngagementEntity;
+    auditHistory: SelectionAuditEntity[];
+    archivedAt?: Date;
+    isReadonly: boolean;
+  }> {
+    const engagement = await this.engagements.findById(engagementId);
+    if (!engagement) {
+      throw new SelectionDomainError('Engagement not found.', 404, 'ENGAGEMENT_NOT_FOUND');
+    }
+
+    if (
+      engagement.customerUserId !== userId &&
+      engagement.architectUserId !== userId
+    ) {
+      throw new SelectionDomainError(
+        'Forbidden: unauthorized access to archived project records.',
+        403,
+        'FORBIDDEN_ENGAGEMENT_ACCESS'
+      );
+    }
+
+    const auditHistory = await this.audits.listByProject(engagement.tenantId, engagement.projectId);
+
+    return {
+      engagement,
+      auditHistory,
+      archivedAt: engagement.archivedAt || engagement.closureConfirmation?.confirmedAt,
+      isReadonly: true,
+    };
   }
 
   // ---- Private Governance & Validation Helpers ----

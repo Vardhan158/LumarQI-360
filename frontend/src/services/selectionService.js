@@ -9,8 +9,10 @@ function getCsrfTokenFromCookie() {
 function getOptions(method = 'GET', customHeaders = {}, body = null) {
   const isMutation = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method.toUpperCase());
   const csrfToken = getCsrfTokenFromCookie();
+  const token = typeof localStorage !== 'undefined' ? (localStorage.getItem('auth_token') || localStorage.getItem('token')) : null;
   const headers = {
     ...customHeaders,
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(isMutation && csrfToken ? { 'x-csrf-token': csrfToken } : {}),
   };
   return {
@@ -307,5 +309,78 @@ export const selectionService = {
       getOptions('POST', { 'Content-Type': 'application/json' }, payload)
     );
     return parseResponse(response, 'Failed to process replacement decision.');
+  },
+
+  // Checkpoint 19 & 20: Project Closure, Records, Fee Milestones & Warranty Queries
+  async architectSubmitServiceCompletion(engagementId, payload) {
+    const response = await fetch(
+      `${API_BASE_URL}/architect/selection/engagements/${engagementId}/submit-completion`,
+      getOptions('POST', { 'Content-Type': 'application/json' }, payload)
+    );
+    return parseResponse(response, 'Failed to submit service completion.');
+  },
+
+  async architectRespondWarrantyQuery(engagementId, queryId, payload) {
+    const response = await fetch(
+      `${API_BASE_URL}/architect/selection/engagements/${engagementId}/warranty-queries/${queryId}/respond`,
+      getOptions('POST', { 'Content-Type': 'application/json' }, payload)
+    );
+    return parseResponse(response, 'Failed to respond to warranty query.');
+  },
+
+  async getClosureReadiness(engagementId) {
+    const response = await fetch(
+      `${API_BASE_URL}/customer/architect-selection/engagements/${engagementId}/closure-readiness`,
+      getOptions('GET', { 'Content-Type': 'application/json' })
+    );
+    return parseResponse(response, 'Failed to fetch engagement closure readiness.');
+  },
+
+  async confirmClosure(engagementId, payload) {
+    const response = await fetch(
+      `${API_BASE_URL}/customer/architect-selection/engagements/${engagementId}/confirm-closure`,
+      getOptions('POST', { 'Content-Type': 'application/json' }, payload)
+    );
+    return parseResponse(response, 'Failed to confirm engagement closure.');
+  },
+
+  async updateFeeMilestone(engagementId, milestoneId, status) {
+    const response = await fetch(
+      `${API_BASE_URL}/customer/architect-selection/engagements/${engagementId}/fee-milestones/${milestoneId}`,
+      getOptions('PATCH', { 'Content-Type': 'application/json' }, { status })
+    );
+    return parseResponse(response, 'Failed to update fee milestone status.');
+  },
+
+  async submitWarrantyQuery(engagementId, payload) {
+    const response = await fetch(
+      `${API_BASE_URL}/customer/architect-selection/engagements/${engagementId}/warranty-queries`,
+      getOptions('POST', { 'Content-Type': 'application/json' }, payload)
+    );
+    return parseResponse(response, 'Failed to submit warranty query.');
+  },
+
+  async listWarrantyQueries(engagementId) {
+    const response = await fetch(
+      `${API_BASE_URL}/customer/architect-selection/engagements/${engagementId}/warranty-queries`,
+      getOptions('GET', { 'Content-Type': 'application/json' })
+    );
+    return parseResponse(response, 'Failed to list warranty queries.');
+  },
+
+  async getArchivedRecords(engagementId) {
+    const response = await fetch(
+      `${API_BASE_URL}/customer/architect-selection/engagements/${engagementId}/archived-records`,
+      getOptions('GET', { 'Content-Type': 'application/json' })
+    );
+    return parseResponse(response, 'Failed to fetch archived project records.');
+  },
+
+  async adminVerifyBackupRecovery() {
+    const response = await fetch(
+      `${API_BASE_URL}/admin/selection/backup-recovery/verify`,
+      getOptions('POST', { 'Content-Type': 'application/json' })
+    );
+    return parseResponse(response, 'Failed to verify backup recovery status.');
   },
 };

@@ -6,10 +6,10 @@ const consultationAppointmentSchema = new Schema({
     requestedDate: { type: String, required: true, index: true },
     requestedTimeSlot: { type: String, required: true },
     purpose: { type: String, required: true },
-    meetingMode: { type: String, enum: ['video', 'in_person', 'phone'], default: 'video' },
+    meetingMode: { type: String, enum: ['video', 'in_person', 'phone', 'site_visit'], default: 'video' },
     status: {
         type: String,
-        enum: ['requested', 'confirmed', 'rescheduled', 'cancelled', 'completed'],
+        enum: ['requested', 'confirmed', 'rescheduled', 'cancelled', 'completed', 'no_show'],
         default: 'requested',
         index: true,
     },

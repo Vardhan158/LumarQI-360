@@ -5,7 +5,11 @@ const drawingPackageSchema = new Schema({
     scopeVersion: { type: String, index: true },
     architectUserId: { type: String, required: true, index: true },
     title: { type: String, required: true },
-    category: { type: String, enum: ['architectural', 'structural', 'MEP'], required: true },
+    category: {
+        type: String,
+        enum: ['architectural', 'structural', 'MEP', 'concept_design', 'site_plan', 'floor_plans', 'elevation', 'electrical', 'plumbing', '3d_visualization', 'landscape', 'final_package'],
+        required: true,
+    },
     versionNumber: { type: Number, required: true, default: 1 },
     isLatest: { type: Boolean, default: true, index: true },
     status: {

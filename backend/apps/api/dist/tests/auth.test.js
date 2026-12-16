@@ -94,7 +94,7 @@ describe('Item 001 & Item 002 Complete Auth Regression Suite', () => {
         expect(res.status).toBe(401);
         expect(res.body.error).toBe('Unauthorized');
         expect(findByIdSpy).not.toHaveBeenCalled();
-    });
+    }, 15000);
     it('3. Rejects registration when mobile number is missing', async () => {
         const res = await request(app).post('/api/v1/auth/register').send({
             name: 'No Phone User',

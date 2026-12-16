@@ -10,16 +10,91 @@ import { ArchitectStudioProjectWorkspace } from './ArchitectStudioProjectWorkspa
 import { AdminVerificationPanel } from './AdminVerificationPanel';
 import { AdminEngagementGovernancePanel } from './AdminEngagementGovernancePanel';
 import { FeasibilityReviewPanel } from './customer/FeasibilityReviewPanel';
-import { Building2, Compass, FileText, CheckCircle2, ShieldCheck, UserCheck, RefreshCw } from 'lucide-react';
+import { ContractorExecutionStudio } from './ContractorExecutionStudio';
+import {
+  Building2,
+  Compass,
+  FileText,
+  CheckCircle2,
+  ShieldCheck,
+  UserCheck,
+  RefreshCw,
+  LayoutDashboard,
+  Inbox,
+  FolderKanban,
+  PencilRuler,
+  FileSpreadsheet,
+  Users,
+  CheckSquare,
+  Landmark,
+  MapPin,
+  HelpCircle,
+  GitPullRequest,
+  CalendarDays,
+  BadgeIndianRupee,
+  FileStack,
+  Bell,
+  BarChart3,
+  LifeBuoy,
+  User,
+  LogOut,
+  Menu,
+  X,
+  Layers,
+  HardHat,
+  Wrench,
+  Truck
+} from 'lucide-react';
+
+const ARCHITECT_SIDEBAR_ITEMS = [
+  { id: 'overview', label: 'Dashboard', icon: LayoutDashboard, initialTab: 'brief' },
+  { id: 'project-requests', label: 'Project Requests', icon: Inbox, initialTab: 'brief' },
+  { id: 'my-projects', label: 'My Projects', icon: FolderKanban, initialTab: 'brief' },
+  { id: 'design-studio', label: 'Design Studio', icon: PencilRuler, initialTab: 'concept' },
+  { id: 'drawing-register', label: 'Drawing Register', icon: FileSpreadsheet, initialTab: 'drawings' },
+  { id: 'consultant-coordination', label: 'Consultant Coordination', icon: Users, initialTab: 'coordination' },
+  { id: 'approvals-reviews', label: 'Approvals & Reviews', icon: CheckSquare, initialTab: 'approvals' },
+  { id: 'statutory-approvals', label: 'Statutory Approvals', icon: Landmark, initialTab: 'permits' },
+  { id: 'site-visits', label: 'Site Visits & Inspections', icon: MapPin, initialTab: 'construction' },
+  { id: 'rfis-clarifications', label: 'RFIs & Clarifications', icon: HelpCircle, initialTab: 'rfis' },
+  { id: 'change-requests', label: 'Change Requests', icon: GitPullRequest, initialTab: 'changes' },
+  { id: 'calendar-milestones', label: 'Calendar & Milestones', icon: CalendarDays, initialTab: 'schematic' },
+  { id: 'professional-fees', label: 'Professional Fees', icon: BadgeIndianRupee, initialTab: 'handover' },
+  { id: 'documents', label: 'Documents', icon: FileStack, initialTab: 'handover' },
+  { id: 'notifications', label: 'Notifications', icon: Bell, initialTab: 'brief' },
+  { id: 'reports', label: 'Reports', icon: BarChart3, initialTab: 'handover' },
+  { id: 'support', label: 'Support', icon: LifeBuoy, initialTab: 'brief' },
+  { id: 'profile', label: 'My Profile', icon: User, initialTab: 'brief' },
+];
+
+const CONTRACTOR_SIDEBAR_ITEMS = [
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'tenders', label: 'Tenders & Opportunities', icon: Inbox },
+  { id: 'my-bids', label: 'My Bids', icon: FileText },
+  { id: 'contracts', label: 'Contracts', icon: Building2 },
+  { id: 'my-projects', label: 'My Projects', icon: FolderKanban },
+  { id: 'construction-planning', label: 'Construction Planning', icon: Layers },
+  { id: 'site-execution', label: 'Site Execution', icon: MapPin },
+  { id: 'labour-management', label: 'Labour Management', icon: HardHat },
+  { id: 'subcontractors', label: 'Subcontractors', icon: Users },
+  { id: 'equipment-management', label: 'Equipment Management', icon: Wrench },
+  { id: 'materials-inventory', label: 'Materials & Inventory', icon: Truck },
+  { id: 'drawings-rfis', label: 'Drawings & RFIs', icon: HelpCircle },
+  { id: 'daily-reports', label: 'Daily Progress Reports', icon: FileSpreadsheet },
+  { id: 'quality-management', label: 'Quality Management', icon: ShieldCheck },
+  { id: 'safety-management', label: 'Safety Management', icon: CheckSquare },
+  { id: 'change-orders', label: 'Change Orders & Claims', icon: GitPullRequest },
+  { id: 'billing-payments', label: 'Billing & Payments', icon: BadgeIndianRupee },
+  { id: 'testing-handover', label: 'Testing & Handover', icon: CheckCircle2 },
+  { id: 'warranty-defects', label: 'Warranty & Defects', icon: ShieldCheck },
+  { id: 'documents', label: 'Documents', icon: FileStack },
+  { id: 'reports-analytics', label: 'Reports & Analytics', icon: BarChart3 },
+  { id: 'notifications', label: 'Notifications', icon: Bell },
+  { id: 'support', label: 'Support', icon: LifeBuoy },
+  { id: 'profile', label: 'My Profile', icon: User },
+];
 
 const workspaceTabs = {
-  architect: [
-    ['overview', 'Studio Overview'],
-    ['project-requests', 'Project Requests'],
-    ['design-studio', 'Design & Blueprint Studio'],
-    ['my-projects', 'My Active Engagements'],
-    ['profile', 'Profile & Credentials'],
-  ],
   admin: [
     ['verification', 'Credential Verification'],
     ['ownership', 'Ownership & Feasibility'],
@@ -95,7 +170,7 @@ function ArchitectProjects({ onNavigateToStudio }) {
               {onNavigateToStudio && (
                 <button
                   type="button"
-                  onClick={onNavigateToStudio}
+                  onClick={() => onNavigateToStudio('overview')}
                   className="px-3.5 py-2 bg-blue-700 text-white font-bold text-xs rounded-xl hover:bg-blue-800 transition-colors cursor-pointer w-full text-center"
                 >
                   Open Design &amp; Blueprint Studio →
@@ -118,24 +193,292 @@ function ArchitectProjects({ onNavigateToStudio }) {
 export function RoleWorkspace({ role }) {
   const { user, logout } = useAuth();
   const [section, setSection] = useState(role === 'architect' ? 'overview' : 'verification');
+  const [studioInitialTab, setStudioInitialTab] = useState('overview');
   const [profileTab, setProfileTab] = useState('profile');
-  const tabs = workspaceTabs[role] || workspaceTabs.architect;
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   const navigateProfile = (tab = 'profile') => {
     setProfileTab(tab);
     setSection('profile');
   };
 
+  const handleNavClick = (navItem) => {
+    setSection(navItem.id);
+    if (navItem.initialTab) {
+      setStudioInitialTab(navItem.initialTab);
+    }
+    setMobileSidebarOpen(false);
+  };
+
+  if (role === 'architect') {
+    return (
+      <div className="min-h-screen bg-[#F6F7F9] flex flex-col md:flex-row text-left font-sans">
+        {/* Mobile Header Bar */}
+        <div className="md:hidden p-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
+          <div>
+            <span className="text-[10px] font-black uppercase tracking-widest text-blue-400 block">LumarQI Build360</span>
+            <span className="text-sm font-extrabold text-white">ARCHITECT WORKSPACE</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
+            className="p-2 text-slate-300 hover:text-white"
+          >
+            {mobileSidebarOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
+
+        {/* Architect Dedicated Left Sidebar Navigation */}
+        <aside
+          className={`${
+            mobileSidebarOpen ? 'block' : 'hidden'
+          } md:block w-full md:w-64 bg-slate-900 text-slate-300 shrink-0 border-r border-slate-800 flex flex-col justify-between`}
+        >
+          <div>
+            {/* Sidebar Brand Header */}
+            <div className="p-5 border-b border-slate-800 hidden md:block">
+              <span className="text-[10px] font-black uppercase tracking-widest text-blue-400 block">LumarQI Build360</span>
+              <h2 className="text-base font-black text-white tracking-tight mt-0.5">ARCHITECT WORKSPACE</h2>
+            </div>
+
+            {/* Top-Level Navigation Items */}
+            <nav className="p-3 space-y-1 overflow-y-auto max-h-[calc(100vh-160px)]">
+              {ARCHITECT_SIDEBAR_ITEMS.map((item) => {
+                const IconComp = item.icon;
+                const isActive = section === item.id || (
+                  ['design-studio', 'drawing-register', 'consultant-coordination', 'approvals-reviews', 'statutory-approvals', 'site-visits', 'rfis-clarifications', 'change-requests', 'calendar-milestones', 'professional-fees', 'documents', 'reports'].includes(section) &&
+                  ['design-studio', 'drawing-register', 'consultant-coordination', 'approvals-reviews', 'statutory-approvals', 'site-visits', 'rfis-clarifications', 'change-requests', 'calendar-milestones', 'professional-fees', 'documents', 'reports'].includes(item.id) &&
+                  section === item.id
+                );
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleNavClick(item)}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-blue-700 text-white shadow-xs'
+                        : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                    }`}
+                  >
+                    <IconComp size={16} className={isActive ? 'text-white' : 'text-slate-400'} />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* User Profile Footer */}
+          <div className="p-4 border-t border-slate-800 flex items-center justify-between bg-slate-950/50">
+            <div className="flex items-center gap-2.5 overflow-hidden">
+              <div className="w-8 h-8 rounded-full bg-blue-600 text-white font-extrabold flex items-center justify-center text-xs shrink-0">
+                {user?.name?.[0] || 'A'}
+              </div>
+              <div className="overflow-hidden text-xs">
+                <span className="font-extrabold text-white block truncate">{user?.name || 'Ar. Rajesh Sharma'}</span>
+                <span className="text-[10px] text-slate-400 block truncate">{user?.email || 'architect@lumarqi.com'}</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={logout}
+              title="Sign Out"
+              className="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg transition-colors cursor-pointer"
+            >
+              <LogOut size={16} />
+            </button>
+          </div>
+        </aside>
+
+        {/* Main Content Viewport */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+          {section === 'overview' && (
+            <ArchitectDashboard onNavigateToOnboardingTab={navigateProfile} onNavigateToSection={setSection} />
+          )}
+          {section === 'project-requests' && (
+            <ArchitectProjectRequestsWorkspace onNavigateToMyProjects={() => setSection('my-projects')} onBackToDashboard={() => setSection('overview')} />
+          )}
+          {section === 'my-projects' && (
+            <ArchitectProjects onNavigateToStudio={(tab) => { setStudioInitialTab(tab); setSection('design-studio'); }} />
+          )}
+
+          {/* Architect Dedicated Studio / Project Workspace mapping to specific section */}
+          {['design-studio', 'drawing-register', 'consultant-coordination', 'approvals-reviews', 'statutory-approvals', 'site-visits', 'rfis-clarifications', 'change-requests', 'calendar-milestones', 'professional-fees', 'documents', 'reports'].includes(section) && (
+            <ArchitectStudioProjectWorkspace initialTab={
+              section === 'drawing-register' ? 'drawings' :
+              section === 'consultant-coordination' ? 'coordination' :
+              section === 'approvals-reviews' ? 'approvals' :
+              section === 'statutory-approvals' ? 'permits' :
+              section === 'site-visits' ? 'construction' :
+              section === 'rfis-clarifications' ? 'rfis' :
+              section === 'change-requests' ? 'changes' :
+              section === 'calendar-milestones' ? 'schematic' :
+              section === 'professional-fees' ? 'approvals' :
+              section === 'documents' ? 'drawings' :
+              section === 'reports' ? 'handover' :
+              studioInitialTab || 'concept'
+            } />
+          )}
+
+          {section === 'notifications' && (
+            <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-4">
+              <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                <Bell size={20} className="text-blue-700" /> Notifications &amp; System Alerts
+              </h2>
+              <p className="text-xs text-slate-500">Project invitations, offer reviews, client approvals, and RFI notifications.</p>
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600">
+                All recent selection and project notifications are active.
+              </div>
+            </div>
+          )}
+
+          {section === 'support' && (
+            <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-4">
+              <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                <LifeBuoy size={20} className="text-blue-700" /> Architect Technical Support &amp; Help Desk
+              </h2>
+              <p className="text-xs text-slate-500">Get technical assistance with CAD blueprint uploads, COA credential verification, and client contract management.</p>
+              <div className="p-4 bg-blue-50/50 rounded-xl border border-blue-200 text-xs text-blue-900 space-y-2">
+                <span className="font-bold block">Support Channels:</span>
+                <p>📧 Email Support: support-architect@lumarqi.com</p>
+                <p>📞 Dedicated Line: +91 (040) 800-LUMAR-ARC</p>
+              </div>
+            </div>
+          )}
+
+          {section === 'profile' && (
+            <ArchitectOnboardingWorkspace activeTab={profileTab} onTabChange={setProfileTab} onBackToDashboard={() => setSection('overview')} />
+          )}
+        </main>
+      </div>
+    );
+  }
+
+  // Contractor Workspace Shell
+  if (role === 'contractor') {
+    return (
+      <div className="min-h-screen bg-[#F6F7F9] flex flex-col md:flex-row text-left font-sans w-full">
+        {/* Mobile Header Bar */}
+        <div className="md:hidden p-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
+          <div>
+            <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400 block">LumarQI Build360</span>
+            <span className="text-sm font-extrabold text-white">CONTRACTOR WORKSPACE</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
+            className="p-2 text-slate-300 hover:text-white"
+          >
+            {mobileSidebarOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
+
+        {/* Contractor Left Sidebar Navigation */}
+        <aside
+          className={`${
+            mobileSidebarOpen ? 'block' : 'hidden'
+          } md:block w-full md:w-64 bg-slate-900 text-slate-300 shrink-0 border-r border-slate-800 flex flex-col justify-between`}
+        >
+          <div>
+            {/* Sidebar Brand Header */}
+            <div className="p-5 border-b border-slate-800 hidden md:block">
+              <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400 block">LumarQI Build360</span>
+              <h2 className="text-base font-black text-white tracking-tight mt-0.5">CONTRACTOR WORKSPACE</h2>
+            </div>
+
+            {/* Top-Level Navigation Items */}
+            <nav className="p-3 space-y-1 overflow-y-auto max-h-[calc(100vh-160px)]">
+              {CONTRACTOR_SIDEBAR_ITEMS.map((item) => {
+                const IconComp = item.icon;
+                const isActive = section === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => { setSection(item.id); setMobileSidebarOpen(false); }}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-emerald-700 text-white shadow-xs'
+                        : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                    }`}
+                  >
+                    <IconComp size={16} className={isActive ? 'text-white' : 'text-slate-400'} />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* User Profile Footer */}
+          <div className="p-4 border-t border-slate-800 flex items-center justify-between bg-slate-950/50">
+            <div className="flex items-center gap-2.5 overflow-hidden">
+              <div className="w-8 h-8 rounded-full bg-emerald-600 text-white font-extrabold flex items-center justify-center text-xs shrink-0">
+                {user?.name?.[0] || 'C'}
+              </div>
+              <div className="overflow-hidden text-xs">
+                <span className="font-extrabold text-white block truncate">{user?.name || 'Vikram Singh (Apex Civil)'}</span>
+                <span className="text-[10px] text-slate-400 block truncate">{user?.email || 'contractor@lumarqi.com'}</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={logout}
+              title="Sign Out"
+              className="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg transition-colors cursor-pointer"
+            >
+              <LogOut size={16} />
+            </button>
+          </div>
+        </aside>
+
+        {/* Main Content Viewport */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto space-y-6">
+          <ContractorExecutionStudio initialTab={
+            section === 'dashboard' ? 'overview' :
+            section === 'tenders' ? 'tenders' :
+            section === 'my-bids' ? 'tenders' :
+            section === 'contracts' ? 'contracts' :
+            section === 'my-projects' ? 'contracts' :
+            section === 'construction-planning' ? 'wbs' :
+            section === 'site-execution' ? 'sitelogs' :
+            section === 'labour-management' ? 'labour' :
+            section === 'subcontractors' ? 'labour' :
+            section === 'equipment-management' ? 'labour' :
+            section === 'materials-inventory' ? 'materials' :
+            section === 'drawings-rfis' ? 'drawings' :
+            section === 'daily-reports' ? 'sitelogs' :
+            section === 'quality-management' ? 'quality' :
+            section === 'safety-management' ? 'quality' :
+            section === 'change-orders' ? 'billing' :
+            section === 'billing-payments' ? 'billing' :
+            section === 'testing-handover' ? 'handover' :
+            section === 'warranty-defects' ? 'handover' :
+            section === 'documents' ? 'drawings' :
+            section === 'reports-analytics' ? 'overview' :
+            section === 'notifications' ? 'overview' :
+            section === 'support' ? 'overview' :
+            section === 'profile' ? 'overview' :
+            'overview'
+          } />
+        </main>
+      </div>
+    );
+  }
+
+  // Admin Workspace Shell
+  const adminTabs = workspaceTabs.admin;
+
   return (
     <div className="w-full min-h-screen bg-[#F6F7F9] p-4 sm:p-6 lg:p-8 space-y-6 text-left">
-      {/* Workspace Header */}
       <header className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div>
           <span className="text-xs font-bold uppercase tracking-wider text-blue-700 block mb-1">
-            {role === 'architect' ? 'Architect Studio Workspace' : 'Enterprise Administration'}
+            Enterprise Administration
           </span>
           <h1 className="text-2xl font-black text-slate-900 leading-tight">
-            {user?.name || (role === 'architect' ? 'Ar. Rajesh Sharma' : 'Administrator')}
+            {user?.name || 'Administrator'}
           </h1>
         </div>
         <Button type="button" variant="outline" onClick={logout} className="text-xs font-bold px-4 py-2 border-slate-300 text-slate-700 hover:bg-slate-100">
@@ -143,9 +486,8 @@ export function RoleWorkspace({ role }) {
         </Button>
       </header>
 
-      {/* Navigation Tabs */}
-      <nav className="flex items-center gap-2 border-b border-slate-200 pb-3 overflow-x-auto text-xs font-semibold" aria-label={`${role} workspace sections`}>
-        {tabs.map(([id, label]) => (
+      <nav className="flex items-center gap-2 border-b border-slate-200 pb-3 overflow-x-auto text-xs font-semibold" aria-label="Admin workspace sections">
+        {adminTabs.map(([id, label]) => (
           <button
             key={id}
             type="button"
@@ -162,27 +504,12 @@ export function RoleWorkspace({ role }) {
         ))}
       </nav>
 
-      {/* Content Panels */}
       <section className="w-full">
-        {role === 'architect' && section === 'overview' && (
-          <ArchitectDashboard onNavigateToOnboardingTab={navigateProfile} onNavigateToSection={setSection} />
-        )}
-        {role === 'architect' && section === 'project-requests' && (
-          <ArchitectProjectRequestsWorkspace onNavigateToMyProjects={() => setSection('my-projects')} onBackToDashboard={() => setSection('overview')} />
-        )}
-        {role === 'architect' && section === 'design-studio' && (
-          <ArchitectStudioProjectWorkspace />
-        )}
-        {role === 'architect' && section === 'my-projects' && (
-          <ArchitectProjects onNavigateToStudio={() => setSection('design-studio')} />
-        )}
-        {role === 'architect' && section === 'profile' && (
-          <ArchitectOnboardingWorkspace activeTab={profileTab} onTabChange={setProfileTab} onBackToDashboard={() => setSection('overview')} />
-        )}
-        {role === 'admin' && section === 'verification' && <AdminVerificationPanel />}
-        {role === 'admin' && section === 'ownership' && <FeasibilityReviewPanel role="admin" />}
-        {role === 'admin' && section === 'engagements' && <AdminEngagementGovernancePanel />}
+        {section === 'verification' && <AdminVerificationPanel />}
+        {section === 'ownership' && <FeasibilityReviewPanel role="admin" />}
+        {section === 'engagements' && <AdminEngagementGovernancePanel />}
       </section>
     </div>
   );
 }
+

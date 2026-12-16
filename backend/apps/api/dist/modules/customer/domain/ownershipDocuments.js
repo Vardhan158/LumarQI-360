@@ -1,3 +1,11 @@
+export const ownershipMaxFilesPerUpload = 5;
+const ownershipFileDefinitions = {
+    pdf: { mimeType: 'application/pdf', signature: (bytes) => bytes.subarray(0, 5).toString('ascii') === '%PDF-' },
+    jpg: { mimeType: 'image/jpeg', signature: (bytes) => bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff },
+    jpeg: { mimeType: 'image/jpeg', signature: (bytes) => bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff },
+    png: { mimeType: 'image/png', signature: (bytes) => bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) && bytes.subarray(-12).equals(Buffer.from([0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130])) },
+};
+export const ownershipSupportedFileExtensions = Object.keys(ownershipFileDefinitions).map((extension) => `.${extension}`);
 export function parseOwnershipMultipart(body, contentType) {
     const boundaryMatch = contentType?.match(/boundary=(?:"([^"]+)"|([^;]+))/i);
     const boundary = boundaryMatch?.[1] || boundaryMatch?.[2]?.trim();
@@ -46,13 +54,7 @@ export function parseOwnershipMultipart(body, contentType) {
 }
 export function validateOwnershipFile(file, maxBytes) {
     const extension = file.filename.split('.').pop()?.toLowerCase();
-    const definitions = {
-        pdf: { mimeType: 'application/pdf', signature: (bytes) => bytes.subarray(0, 5).toString('ascii') === '%PDF-' },
-        jpg: { mimeType: 'image/jpeg', signature: (bytes) => bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff },
-        jpeg: { mimeType: 'image/jpeg', signature: (bytes) => bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff },
-        png: { mimeType: 'image/png', signature: (bytes) => bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) && bytes.subarray(-12).equals(Buffer.from([0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130])) },
-    };
-    const definition = extension ? definitions[extension] : undefined;
+    const definition = extension ? ownershipFileDefinitions[extension] : undefined;
     if (!definition)
         return 'Only PDF, JPEG, and PNG ownership documents are supported';
     if (file.bytes.length === 0 || file.bytes.length > maxBytes)

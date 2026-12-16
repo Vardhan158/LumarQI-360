@@ -13,6 +13,7 @@ export interface SelectionAuditDocument extends Document {
   actorRole: string;
   reason?: string;
   notes?: string;
+  auditHash?: string;
   metadata?: Record<string, unknown>;
   occurredAt: Date;
 }
@@ -30,6 +31,7 @@ const selectionAuditSchema = new Schema<SelectionAuditDocument>(
     actorRole: { type: String, required: true },
     reason: { type: String },
     notes: { type: String },
+    auditHash: { type: String },
     metadata: { type: Schema.Types.Mixed },
     occurredAt: { type: Date, required: true, index: true },
   },

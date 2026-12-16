@@ -13,7 +13,7 @@ import { authRouter } from './modules/auth/presentation/authRoutes.js';
 import { customerRouter } from './modules/customer/presentation/customerRoutes.js';
 export const app = express();
 app.disable('x-powered-by');
-app.use(helmet(), cors({ origin: webOrigins, credentials: true }), rateLimit({ windowMs: 60000, limit: 120 }), pinoHttp({ redact: ['req.headers.authorization', 'req.headers.cookie'] }), express.json({ limit: '128kb' }));
+app.use(helmet(), cors({ origin: webOrigins, credentials: true, exposedHeaders: ['Content-Disposition'] }), rateLimit({ windowMs: 60000, limit: 120 }), pinoHttp({ redact: ['req.headers.authorization', 'req.headers.cookie'] }), express.json({ limit: '128kb' }));
 app.get('/health/live', (_req, res) => {
     res.json({ status: 'ok' });
 });
@@ -70,6 +70,10 @@ import { interiorDesignRouter } from './modules/interior-design/index.js';
 app.use('/api/v1/customer/interior-design', interiorDesignRouter);
 // General Customer / Property Owner (R01) routes
 app.use('/api/v1/customer', customerRouter);
+// Section 9 Proposed API Endpoint Contracts Reconciliation Router
+import { createProposedApiRouter } from './modules/proposedApiRoutes.js';
+import { consultationPlanningService } from './modules/consultation-planning/index.js';
+app.use('/api', createProposedApiRouter(selectionService, onboardingService, consultationPlanningService));
 app.get('/api/v1/modules', authenticate, (_req, res) => {
     res.json(moduleNames.map((name) => ({ name, status: 'not-implemented' })));
 });

@@ -185,5 +185,17 @@ export function createConsultationPlanningRouter(service: ConsultationPlanningSe
     }
   });
 
+  // Section 7 Mandatory Project Progression & Approval Gates Endpoint
+  router.get('/projects/:projectId/progression-gates', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const gates = await service.evaluateProgressionGates(userId, projectId);
+      res.json({ status: 'success', gates });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to evaluate project progression gates.');
+    }
+  });
+
   return router;
 }

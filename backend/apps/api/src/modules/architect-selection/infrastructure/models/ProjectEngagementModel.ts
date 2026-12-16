@@ -1,5 +1,12 @@
 import mongoose, { Schema, type Document } from 'mongoose';
-import type { ProfessionalFeeProposal, ProjectEngagementStatus } from '../../domain/types.js';
+import type {
+  ClosureConfirmationInfo,
+  FeeMilestoneItem,
+  ProfessionalFeeProposal,
+  ProjectEngagementStatus,
+  ServiceCompletionInfo,
+  WarrantyQueryItem,
+} from '../../domain/types.js';
 
 export interface ProjectEngagementDocument extends Document {
   engagementCode: string;
@@ -24,6 +31,11 @@ export interface ProjectEngagementDocument extends Document {
   supersededAt?: Date;
   terminationOrReplacementReason?: string;
   closedBy?: string;
+  serviceCompletion?: ServiceCompletionInfo;
+  closureConfirmation?: ClosureConfirmationInfo;
+  archivedAt?: Date;
+  feeMilestones?: FeeMilestoneItem[];
+  warrantyQueries?: WarrantyQueryItem[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -57,7 +69,7 @@ const projectEngagementSchema = new Schema<ProjectEngagementDocument>(
     estimatedDuration: { type: String, required: true },
     status: {
       type: String,
-      enum: ['active', 'replacement_pending', 'replaced', 'terminated', 'completed'],
+      enum: ['active', 'replacement_pending', 'replaced', 'terminated', 'completed', 'archived'],
       default: 'active',
       index: true,
     },
@@ -66,6 +78,45 @@ const projectEngagementSchema = new Schema<ProjectEngagementDocument>(
     supersededAt: { type: Date },
     terminationOrReplacementReason: { type: String },
     closedBy: { type: String },
+    serviceCompletion: {
+      submittedAt: { type: Date },
+      completionReport: { type: String },
+      deliverablesSummary: { type: [String], default: [] },
+      warrantyPeriodMonths: { type: Number, default: 12 },
+    },
+    closureConfirmation: {
+      confirmedAt: { type: Date },
+      rating: { type: Number },
+      customerFeedback: { type: String },
+      closedBy: { type: String },
+    },
+    archivedAt: { type: Date },
+    feeMilestones: [
+      {
+        id: { type: String, required: true },
+        milestoneName: { type: String, required: true },
+        amount: { type: Number, required: true },
+        percentage: { type: Number, required: true },
+        status: { type: String, enum: ['pending', 'authorized', 'paid'], default: 'pending' },
+        authorizedAt: { type: Date },
+        paidAt: { type: Date },
+      },
+    ],
+    warrantyQueries: [
+      {
+        id: { type: String, required: true },
+        submittedBy: { type: String, required: true },
+        subject: { type: String, required: true },
+        description: { type: String, required: true },
+        priority: { type: String, enum: ['low', 'medium', 'high', 'critical'], default: 'medium' },
+        status: { type: String, enum: ['open', 'in_progress', 'resolved', 'closed'], default: 'open' },
+        response: { type: String },
+        respondedBy: { type: String },
+        respondedAt: { type: Date },
+        submittedAt: { type: Date, required: true },
+        updatedAt: { type: Date, required: true },
+      },
+    ],
   },
   {
     strict: 'throw',

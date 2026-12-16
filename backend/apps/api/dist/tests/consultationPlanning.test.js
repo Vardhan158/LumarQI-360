@@ -6,6 +6,7 @@ import { User } from '../modules/auth/domain/User.js';
 import { DrawingPackageModel } from '../modules/consultation-planning/infrastructure/models/DrawingPackageModel.js';
 import { DesignApprovalHistoryModel } from '../modules/consultation-planning/infrastructure/models/DesignApprovalHistoryModel.js';
 import { SiteSurveyReportModel } from '../modules/consultation-planning/infrastructure/models/SiteSurveyReportModel.js';
+import { RfiModel } from '../modules/consultation-planning/infrastructure/models/RfiModel.js';
 import { membershipStore } from '../shared/persistence/membership.js';
 import * as authUtils from '../modules/auth/infrastructure/authUtils.js';
 import { generateToken } from '../modules/auth/infrastructure/authUtils.js';
@@ -24,6 +25,9 @@ beforeEach(() => {
     vi.restoreAllMocks();
     vi.spyOn(authUtils, 'isTokenRevoked').mockResolvedValue(false);
     vi.spyOn(membershipStore, 'permissions').mockResolvedValue(['project:read', 'project:write']);
+    vi.spyOn(RfiModel, 'find').mockReturnValue({
+        sort: vi.fn().mockResolvedValue([]),
+    });
     vi.spyOn(DesignApprovalHistoryModel, 'find').mockReturnValue({
         sort: vi.fn().mockResolvedValue([]),
     });
@@ -178,5 +182,43 @@ describe('Checkpoint 6: Consultation & Planning Tests', () => {
             .send({ signoffType: 'structural_engineer' });
         expect(res.status).toBe(403);
         expect(res.body.code).toBe('MISSING_SPECIALIST_COMPETENCY');
+    });
+    it('6. GET /api/v1/customer/consultation-planning/projects/:id/progression-gates evaluates all 11 backend mandatory progression gates (Section 7)', async () => {
+        const mockProject = {
+            _id: projectId,
+            ownerId: clientId,
+            selectedArchitectId: architectId,
+            ownershipVerificationStatus: 'Verified',
+            feasibilityStatus: 'feasible',
+            scopeApproved: true,
+            status: 'active',
+            ownershipDocuments: [{ id: 'doc-1' }],
+        };
+        vi.spyOn(CustomerProject, 'findById').mockResolvedValue(mockProject);
+        vi.spyOn(SiteSurveyReportModel, 'findOne').mockResolvedValue({
+            _id: 'survey-1',
+            projectId,
+            status: 'feasible',
+            feasibilityVerdict: 'feasible',
+            createdAt: new Date(),
+        });
+        vi.spyOn(DrawingPackageModel, 'find').mockReturnValue({
+            sort: vi.fn().mockResolvedValue([
+                { _id: 'd1', category: 'concept', status: 'approved', professionalSignoffs: [{ signoffType: 'architect' }], createdAt: new Date(), updatedAt: new Date() },
+                { _id: 'd2', category: 'schematic', status: 'approved', professionalSignoffs: [{ signoffType: 'architect' }], createdAt: new Date(), updatedAt: new Date() },
+                { _id: 'd3', category: 'detailed', status: 'approved', professionalSignoffs: [{ signoffType: 'structural_engineer' }], createdAt: new Date(), updatedAt: new Date() },
+            ]),
+        });
+        const res = await request(app)
+            .get(`/api/v1/customer/consultation-planning/projects/${projectId}/progression-gates`)
+            .set('Authorization', `Bearer ${clientToken}`);
+        expect(res.status).toBe(200);
+        expect(res.body.status).toBe('success');
+        expect(Array.isArray(res.body.gates)).toBe(true);
+        expect(res.body.gates.length).toBe(11);
+        expect(res.body.gates[0].stage).toBe('project_engagement');
+        expect(res.body.gates[0].satisfied).toBe(true);
+        expect(res.body.gates[1].stage).toBe('feasibility_completion');
+        expect(res.body.gates[1].satisfied).toBe(true);
     });
 });

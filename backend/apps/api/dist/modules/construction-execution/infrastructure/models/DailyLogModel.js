@@ -7,6 +7,15 @@ const dailyLogSchema = new Schema({
     workersOnSite: { type: Number, required: true, default: 0 },
     equipmentAvailable: { type: [String], default: [] },
     issuesAndDelays: { type: [String], default: [] },
+    activitiesPerformed: { type: String },
+    milestoneReference: { type: String },
+    completionPercent: { type: Number },
+    labourSummary: { type: String },
+    materialConsumption: { type: [String], default: [] },
+    photos: { type: [String], default: [] },
+    delaysReported: { type: [String], default: [] },
+    nextPlannedActivity: { type: String },
+    submittedByName: { type: String },
     recordedByUserId: { type: String, required: true },
 }, { timestamps: { createdAt: true, updatedAt: false } });
 export const DailyLogModel = mongoose.models.DailyLog ||

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { app } from '../app.js';
-import { parseOwnershipMultipart, validateOwnershipFile } from '../modules/customer/domain/ownershipDocuments.js';
+import { ownershipMaxFilesPerUpload, ownershipSupportedFileExtensions, parseOwnershipMultipart, validateOwnershipFile } from '../modules/customer/domain/ownershipDocuments.js';
 const maxBytes = 10 * 1024 * 1024;
 const pdf = Buffer.from('%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n');
 const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x00, 0xff, 0xd9]);
@@ -11,6 +11,10 @@ function file(filename, mimeType, bytes) {
     return { filename, mimeType, bytes };
 }
 describe('ownership evidence file validation', () => {
+    it('publishes upload restrictions from the same rules used by backend validation', () => {
+        expect(ownershipSupportedFileExtensions).toEqual(['.pdf', '.jpg', '.jpeg', '.png']);
+        expect(ownershipMaxFilesPerUpload).toBe(5);
+    });
     it('accepts supported PDF, JPG, JPEG and PNG files', () => {
         expect(validateOwnershipFile(file('title.pdf', 'application/pdf', pdf), maxBytes)).toBeNull();
         expect(validateOwnershipFile(file('site.jpg', 'image/jpeg', jpg), maxBytes)).toBeNull();
@@ -28,6 +32,10 @@ describe('ownership evidence file validation', () => {
     });
     it('rejects ownership uploads without an authenticated user', async () => {
         const response = await request(app).post('/api/v1/customer/projects/507f1f77bcf86cd799439011/ownership-documents');
+        expect(response.status).toBe(401);
+    });
+    it('exposes the ownership review queue only through the authenticated reviewer endpoint', async () => {
+        const response = await request(app).get('/api/v1/customer/ownership-reviews');
         expect(response.status).toBe(401);
     });
     it('preserves binary file bytes and multipart fields during parsing', () => {

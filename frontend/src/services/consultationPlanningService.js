@@ -138,4 +138,12 @@ export const consultationPlanningService = {
     );
     return parseResponse(response, 'Failed to load approval history.');
   },
+
+  async getProgressionGates(projectId) {
+    const response = await fetch(
+      `${API_BASE_URL}/customer/consultation-planning/projects/${projectId}/progression-gates`,
+      getOptions('GET', { 'Content-Type': 'application/json' })
+    );
+    return parseResponse(response, 'Failed to evaluate project progression gates.');
+  },
 };

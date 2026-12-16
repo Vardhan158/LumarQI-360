@@ -130,6 +130,10 @@ export interface ProjectEngagementRepository {
     expectedStatuses: ProjectEngagementStatus[],
     patch: Partial<Omit<ProjectEngagementEntity, 'id' | 'createdAt' | 'updatedAt'>>
   ): Promise<ProjectEngagementEntity | null>;
+  updateById(
+    engagementId: string,
+    patch: Partial<Omit<ProjectEngagementEntity, 'id' | 'createdAt' | 'updatedAt'>>
+  ): Promise<ProjectEngagementEntity | null>;
   deleteById(engagementId: string): Promise<boolean>;
 }
 

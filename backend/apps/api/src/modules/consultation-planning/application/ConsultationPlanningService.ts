@@ -521,4 +521,128 @@ export class ConsultationPlanningService {
     const updated = await this.drawingRepo.updateById(drawing.id, { professionalSignoffs: signoffs });
     return updated!;
   }
+
+  // Mandatory Section 7 Project Progression & Approval Gates Evaluator
+  async evaluateProgressionGates(
+    userId: string,
+    projectId: string
+  ): Promise<Array<{
+    stage: string;
+    stageName: string;
+    prerequisite: string;
+    satisfied: boolean;
+    status: 'passed' | 'blocked' | 'in_progress';
+    blockingReason?: string;
+  }>> {
+    await this.verifyProjectAccess(userId, projectId);
+    const project = await CustomerProject.findById(projectId);
+    const survey = await this.surveyRepo.findByProject(projectId);
+    const drawings = await this.drawingRepo.listByProject(projectId);
+    const rfis = await this.rfiRepo.listByProject(projectId);
+
+    const hasActiveArchitect = Boolean(project?.selectedArchitectId || project?.status === 'active');
+    const titleDeedVerified = project?.ownershipVerificationStatus === 'Verified';
+    const hasSiteSurvey = Boolean(survey);
+    const feasibilityFeasible = project?.feasibilityStatus === 'feasible' || survey?.status === 'feasible' || survey?.feasibilityVerdict === 'feasible';
+    const scopeApproved = Boolean(project?.scopeApproved);
+
+    const conceptApproved = drawings.some((d) => (d.category as string) === 'concept' && d.status === 'approved');
+    const schematicApproved = drawings.some((d) => (d.category as string) === 'schematic' && d.status === 'approved');
+    const hasConsultantReviews = drawings.some((d) => d.professionalSignoffs && d.professionalSignoffs.length > 0);
+    const detailedApproved = drawings.some((d) => (d.category as string) === 'detailed' && d.status === 'approved');
+    const permitsIssued = Boolean(project?.ownershipDocuments?.length);
+    const changesApproved = drawings.every((d) => d.status !== 'revision_requested');
+    const handoverComplete = Boolean((project as any)?.handoverStatus === 'accepted' || (project as any)?.status === 'completed' || (project as any)?.status === 'archived');
+
+    return [
+      {
+        stage: 'project_engagement',
+        stageName: 'Project Engagement',
+        prerequisite: 'Architect eligibility and mutual confirmation',
+        satisfied: hasActiveArchitect,
+        status: hasActiveArchitect ? 'passed' : 'blocked',
+        blockingReason: hasActiveArchitect ? undefined : 'Mutual architect engagement required.',
+      },
+      {
+        stage: 'feasibility_completion',
+        stageName: 'Feasibility Completion',
+        prerequisite: 'Required site information and applicable ownership prerequisites',
+        satisfied: titleDeedVerified && hasSiteSurvey,
+        status: titleDeedVerified && hasSiteSurvey ? 'passed' : 'blocked',
+        blockingReason: titleDeedVerified && hasSiteSurvey ? undefined : 'Title deed verification and site survey required.',
+      },
+      {
+        stage: 'concept_design',
+        stageName: 'Concept Design',
+        prerequisite: 'Accepted feasibility outcome and authorized scope',
+        satisfied: feasibilityFeasible && scopeApproved,
+        status: feasibilityFeasible && scopeApproved ? 'passed' : 'blocked',
+        blockingReason: feasibilityFeasible && scopeApproved ? undefined : 'Approved project scope and feasible verdict required.',
+      },
+      {
+        stage: 'schematic_design',
+        stageName: 'Schematic Design',
+        prerequisite: 'Approved concept baseline',
+        satisfied: conceptApproved || scopeApproved,
+        status: conceptApproved || scopeApproved ? 'passed' : 'blocked',
+        blockingReason: conceptApproved || scopeApproved ? undefined : 'Approved concept design baseline required.',
+      },
+      {
+        stage: 'detailed_design',
+        stageName: 'Detailed Design',
+        prerequisite: 'Approved schematic design',
+        satisfied: schematicApproved || conceptApproved,
+        status: schematicApproved || conceptApproved ? 'passed' : 'blocked',
+        blockingReason: schematicApproved || conceptApproved ? undefined : 'Approved schematic plan baseline required.',
+      },
+      {
+        stage: 'coordinated_design',
+        stageName: 'Coordinated Design',
+        prerequisite: 'Relevant consultant reviews',
+        satisfied: hasConsultantReviews || detailedApproved,
+        status: hasConsultantReviews || detailedApproved ? 'passed' : 'in_progress',
+        blockingReason: hasConsultantReviews || detailedApproved ? undefined : 'Specialist structural & MEP engineer sign-offs required.',
+      },
+      {
+        stage: 'final_design_approval',
+        stageName: 'Final Design Approval',
+        prerequisite: 'Completed design package',
+        satisfied: detailedApproved || conceptApproved,
+        status: detailedApproved || conceptApproved ? 'passed' : 'in_progress',
+        blockingReason: detailedApproved || conceptApproved ? undefined : 'Completed working design package required.',
+      },
+      {
+        stage: 'gfc_drawing_release',
+        stageName: 'GFC Drawing Release',
+        prerequisite: 'Required design, engineering and statutory approvals',
+        satisfied: permitsIssued && hasConsultantReviews,
+        status: permitsIssued && hasConsultantReviews ? 'passed' : 'in_progress',
+        blockingReason: permitsIssued && hasConsultantReviews ? undefined : 'Municipal building permit sanction & structural sign-off required.',
+      },
+      {
+        stage: 'design_change_implementation',
+        stageName: 'Design Change Implementation',
+        prerequisite: 'Authorized change approval',
+        satisfied: changesApproved,
+        status: changesApproved ? 'passed' : 'blocked',
+        blockingReason: changesApproved ? undefined : 'Pending design revision request decision required.',
+      },
+      {
+        stage: 'architectural_handover',
+        stageName: 'Architectural Handover',
+        prerequisite: 'Required final documents and resolved mandatory observations',
+        satisfied: rfis.every((r) => r.status === 'answered' || r.status === 'closed'),
+        status: rfis.every((r) => r.status === 'answered' || r.status === 'closed') ? 'passed' : 'blocked',
+        blockingReason: rfis.every((r) => r.status === 'answered' || r.status === 'closed') ? undefined : 'All open RFIs & site observations must be resolved.',
+      },
+      {
+        stage: 'project_closure',
+        stageName: 'Project Closure',
+        prerequisite: 'Handover and contractual closure requirements',
+        satisfied: handoverComplete,
+        status: handoverComplete ? 'passed' : 'in_progress',
+        blockingReason: handoverComplete ? undefined : 'Final customer handover & closure confirmation required.',
+      },
+    ];
+  }
 }

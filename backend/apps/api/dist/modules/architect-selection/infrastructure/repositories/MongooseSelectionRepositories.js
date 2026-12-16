@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { SelectionDomainError } from '../../domain/errors.js';
 import { EngagementOfferModel, } from '../models/EngagementOfferModel.js';
 import { ProjectEngagementModel, } from '../models/ProjectEngagementModel.js';
@@ -120,6 +121,49 @@ function mapEngagement(doc) {
         supersededAt: doc.supersededAt,
         terminationOrReplacementReason: doc.terminationOrReplacementReason,
         closedBy: doc.closedBy,
+        serviceCompletion: doc.serviceCompletion
+            ? {
+                submittedAt: doc.serviceCompletion.submittedAt,
+                completionReport: doc.serviceCompletion.completionReport,
+                deliverablesSummary: [...(doc.serviceCompletion.deliverablesSummary || [])],
+                warrantyPeriodMonths: doc.serviceCompletion.warrantyPeriodMonths,
+            }
+            : undefined,
+        closureConfirmation: doc.closureConfirmation
+            ? {
+                confirmedAt: doc.closureConfirmation.confirmedAt,
+                rating: doc.closureConfirmation.rating,
+                customerFeedback: doc.closureConfirmation.customerFeedback,
+                closedBy: doc.closureConfirmation.closedBy,
+            }
+            : undefined,
+        archivedAt: doc.archivedAt,
+        feeMilestones: doc.feeMilestones
+            ? doc.feeMilestones.map((m) => ({
+                id: m.id,
+                milestoneName: m.milestoneName,
+                amount: m.amount,
+                percentage: m.percentage,
+                status: m.status,
+                authorizedAt: m.authorizedAt,
+                paidAt: m.paidAt,
+            }))
+            : undefined,
+        warrantyQueries: doc.warrantyQueries
+            ? doc.warrantyQueries.map((q) => ({
+                id: q.id,
+                submittedBy: q.submittedBy,
+                subject: q.subject,
+                description: q.description,
+                priority: q.priority,
+                status: q.status,
+                response: q.response,
+                respondedBy: q.respondedBy,
+                respondedAt: q.respondedAt,
+                submittedAt: q.submittedAt,
+                updatedAt: q.updatedAt,
+            }))
+            : undefined,
         createdAt: doc.createdAt,
         updatedAt: doc.updatedAt,
     };
@@ -160,6 +204,7 @@ function mapAudit(doc) {
         actorRole: doc.actorRole,
         reason: doc.reason,
         notes: doc.notes,
+        auditHash: doc.auditHash,
         metadata: doc.metadata,
         occurredAt: doc.occurredAt,
     };
@@ -333,6 +378,10 @@ export class MongooseProjectEngagementRepository {
         const doc = await ProjectEngagementModel.findOneAndUpdate({ _id: engagementId, status: { $in: expectedStatuses } }, { $set: patch }, { new: true }).catch(() => null);
         return doc ? mapEngagement(doc) : null;
     }
+    async updateById(engagementId, patch) {
+        const doc = await ProjectEngagementModel.findByIdAndUpdate(engagementId, { $set: patch }, { new: true }).catch(() => null);
+        return doc ? mapEngagement(doc) : null;
+    }
     async deleteById(engagementId) {
         const res = await ProjectEngagementModel.findByIdAndDelete(engagementId).catch(() => null);
         return Boolean(res);
@@ -372,7 +421,14 @@ export class MongooseReplacementRequestRepository {
 }
 export class MongooseSelectionAuditRepository {
     async record(entry) {
-        const doc = await SelectionAuditModel.create(entry);
+        const occurredAt = entry.occurredAt || new Date();
+        const payload = `${entry.tenantId}:${entry.projectId}:${entry.action}:${entry.actorUserId}:${occurredAt.toISOString()}`;
+        const auditHash = crypto.createHash('sha256').update(payload).digest('hex');
+        const doc = await SelectionAuditModel.create({
+            ...entry,
+            occurredAt,
+            auditHash,
+        });
         return mapAudit(doc);
     }
     async listByRequestId(requestId) {

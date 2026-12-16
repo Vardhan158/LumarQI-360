@@ -11,6 +11,7 @@ const selectionAuditSchema = new Schema({
     actorRole: { type: String, required: true },
     reason: { type: String },
     notes: { type: String },
+    auditHash: { type: String },
     metadata: { type: Schema.Types.Mixed },
     occurredAt: { type: Date, required: true, index: true },
 }, { strict: 'throw' });

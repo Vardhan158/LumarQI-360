@@ -110,6 +110,11 @@ app.use('/api/v1/customer/interior-design', interiorDesignRouter);
 // General Customer / Property Owner (R01) routes
 app.use('/api/v1/customer', customerRouter);
 
+// Section 9 Proposed API Endpoint Contracts Reconciliation Router
+import { createProposedApiRouter } from './modules/proposedApiRoutes.js';
+import { consultationPlanningService } from './modules/consultation-planning/index.js';
+app.use('/api', createProposedApiRouter(selectionService, onboardingService, consultationPlanningService));
+
 app.get('/api/v1/modules', authenticate, (_req, res) => {
   res.json(moduleNames.map((name) => ({ name, status: 'not-implemented' })));
 });

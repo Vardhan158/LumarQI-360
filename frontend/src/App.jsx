@@ -41,6 +41,8 @@ function AppRoutes() {
     <main className="flex-1 flex w-full max-w-[1600px] mx-auto h-[calc(100vh-64px)] overflow-hidden bg-slate-50">
       {user?.role === 'architect' ? (
         <RoleWorkspace role="architect" />
+      ) : user?.role === 'contractor' ? (
+        <RoleWorkspace role="contractor" />
       ) : user?.role === 'admin' ? (
         <RoleWorkspace role="admin" />
       ) : user?.role === 'client' ? (

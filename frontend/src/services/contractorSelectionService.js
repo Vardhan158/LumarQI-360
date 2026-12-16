@@ -144,4 +144,58 @@ export const contractorSelectionService = {
     );
     return parseResponse(response, 'Failed to mark notification as read.');
   },
+
+  // Contractor Operations
+  async contractorListRequests({ status = '', search = '' } = {}) {
+    const params = new URLSearchParams();
+    if (status) params.set('status', status);
+    if (search) params.set('search', search);
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    const response = await fetch(
+      `${API_BASE_URL}/contractor/selection/project-requests${qs}`,
+      getOptions('GET', { 'Content-Type': 'application/json' })
+    );
+    return parseResponse(response, 'Failed to load contractor project requests.');
+  },
+
+  async contractorGetRequestDetail(requestId) {
+    const response = await fetch(
+      `${API_BASE_URL}/contractor/selection/project-requests/${requestId}`,
+      getOptions('GET', { 'Content-Type': 'application/json' })
+    );
+    return parseResponse(response, 'Failed to load request detail.');
+  },
+
+  async contractorSubmitOffer(requestId, payload) {
+    const response = await fetch(
+      `${API_BASE_URL}/contractor/selection/project-requests/${requestId}/offers`,
+      getOptions('POST', { 'Content-Type': 'application/json' }, payload)
+    );
+    return parseResponse(response, 'Could not submit contractor proposal.');
+  },
+
+  async contractorListEngagements(status = '') {
+    const qs = status ? `?status=${encodeURIComponent(status)}` : '';
+    const response = await fetch(
+      `${API_BASE_URL}/contractor/selection/engagements${qs}`,
+      getOptions('GET', { 'Content-Type': 'application/json' })
+    );
+    return parseResponse(response, 'Failed to load contractor engagements.');
+  },
+
+  async contractorListNotifications() {
+    const response = await fetch(
+      `${API_BASE_URL}/contractor/selection/notifications`,
+      getOptions('GET', { 'Content-Type': 'application/json' })
+    );
+    return parseResponse(response, 'Failed to load contractor notifications.');
+  },
+
+  async contractorMarkNotificationRead(notificationId) {
+    const response = await fetch(
+      `${API_BASE_URL}/contractor/selection/notifications/${notificationId}/read`,
+      getOptions('PATCH', { 'Content-Type': 'application/json' })
+    );
+    return parseResponse(response, 'Failed to mark notification as read.');
+  },
 };

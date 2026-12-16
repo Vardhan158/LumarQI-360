@@ -180,5 +180,17 @@ export function createConsultationPlanningRouter(service) {
             handleControllerError(res, err, 'Failed to record professional sign-off.');
         }
     });
+    // Section 7 Mandatory Project Progression & Approval Gates Endpoint
+    router.get('/projects/:projectId/progression-gates', async (req, res) => {
+        try {
+            const userId = res.locals.subject;
+            const projectId = req.params.projectId;
+            const gates = await service.evaluateProgressionGates(userId, projectId);
+            res.json({ status: 'success', gates });
+        }
+        catch (err) {
+            handleControllerError(res, err, 'Failed to evaluate project progression gates.');
+        }
+    });
     return router;
 }

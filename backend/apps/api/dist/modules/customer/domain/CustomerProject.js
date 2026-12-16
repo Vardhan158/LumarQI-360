@@ -1,10 +1,12 @@
 import mongoose, { Schema } from 'mongoose';
-import { INTENDED_USES, OWNERSHIP_TYPES, PROPERTY_TYPES } from './projectCategories.js';
+import { INTENDED_USES, OWNERSHIP_TYPES, PROJECT_CATEGORIES, PROPERTY_TYPES } from './projectCategories.js';
 const customerProjectSchema = new Schema({
     ownerId: { type: String, required: true, index: true },
     idempotencyKey: { type: String, immutable: true, select: false },
     idempotencyPayloadHash: { type: String, immutable: true, select: false },
     name: { type: String, required: function () { return this.status !== 'draft'; }, trim: true },
+    category: { type: String, enum: PROJECT_CATEGORIES },
+    existingConstructionDetails: { type: String, trim: true },
     propertyType: { type: String, enum: PROPERTY_TYPES },
     intendedUse: { type: String, enum: INTENDED_USES },
     ownershipType: { type: String, enum: OWNERSHIP_TYPES },
@@ -121,6 +123,11 @@ const customerProjectSchema = new Schema({
         type: [new Schema({
                 id: { type: String, required: true, immutable: true },
                 projectId: { type: String, immutable: true },
+                documentId: { type: String, immutable: true },
+                documentType: { type: String, immutable: true },
+                filename: { type: String, immutable: true },
+                version: { type: Number, immutable: true },
+                verificationStatus: { type: String, immutable: true },
                 milestoneId: { type: String, immutable: true },
                 action: { type: String, required: true, immutable: true },
                 description: { type: String, required: true, immutable: true },

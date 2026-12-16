@@ -1,4 +1,4 @@
-export type DrawingCategory = 'architectural' | 'structural' | 'MEP';
+export type DrawingCategory = 'architectural' | 'structural' | 'MEP' | 'concept' | 'schematic' | 'detailed';
 
 export type DrawingStatus =
   | 'draft'
@@ -147,6 +147,7 @@ export interface SiteSurveyReportEntity {
   constraints: string[];
   feasibilityFindings: string;
   status: 'feasible' | 'conditional' | 'unfeasible';
+  feasibilityVerdict?: 'feasible' | 'conditional' | 'unfeasible';
   conditions: string[];
   documents: Array<{ title: string; storageKey: string; mimeType: string }>;
   createdAt: Date;

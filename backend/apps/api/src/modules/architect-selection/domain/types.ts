@@ -19,7 +19,8 @@ export type ProjectEngagementStatus =
   | 'replacement_pending'
   | 'replaced'
   | 'terminated'
-  | 'completed';
+  | 'completed'
+  | 'archived';
 
 export type ReplacementRequestType = 'replacement' | 'termination';
 
@@ -117,6 +118,55 @@ export interface EngagementOfferEntity {
   updatedAt: Date;
 }
 
+export interface ServiceCompletionInfo {
+  submittedAt: Date;
+  completionReport: string;
+  deliverablesSummary: string[];
+  warrantyPeriodMonths: number;
+}
+
+export interface ClosureConfirmationInfo {
+  confirmedAt: Date;
+  rating: number;
+  customerFeedback: string;
+  closedBy: string;
+}
+
+export interface FeeMilestoneItem {
+  id: string;
+  milestoneName: string;
+  amount: number;
+  percentage: number;
+  status: 'pending' | 'authorized' | 'paid';
+  authorizedAt?: Date;
+  paidAt?: Date;
+}
+
+export interface WarrantyQueryItem {
+  id: string;
+  submittedBy: string;
+  subject: string;
+  description: string;
+  priority: 'low' | 'medium' | 'high' | 'critical';
+  status: 'open' | 'in_progress' | 'resolved' | 'closed';
+  response?: string;
+  respondedBy?: string;
+  respondedAt?: Date;
+  submittedAt: Date;
+  updatedAt: Date;
+}
+
+export interface ClosureReadinessResult {
+  isReady: boolean;
+  deliverablesCompleted: boolean;
+  pendingTasksCount: number;
+  unresolvedRfisCount: number;
+  outstandingRevisionsCount: number;
+  feeMilestones: FeeMilestoneItem[];
+  paymentStatus: 'fully_paid' | 'pending_milestones';
+  summary: string;
+}
+
 export interface ProjectEngagementEntity {
   id: string;
   engagementCode: string;
@@ -141,6 +191,11 @@ export interface ProjectEngagementEntity {
   supersededAt?: Date;
   terminationOrReplacementReason?: string;
   closedBy?: string;
+  serviceCompletion?: ServiceCompletionInfo;
+  closureConfirmation?: ClosureConfirmationInfo;
+  archivedAt?: Date;
+  feeMilestones?: FeeMilestoneItem[];
+  warrantyQueries?: WarrantyQueryItem[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -186,7 +241,13 @@ export type SelectionAuditAction =
   | 'replacement_requested'
   | 'replacement_approved'
   | 'replacement_rejected'
-  | 'membership_revoked';
+  | 'membership_revoked'
+  | 'service_completion_submitted'
+  | 'engagement_closure_confirmed'
+  | 'engagement_archived'
+  | 'fee_milestone_updated'
+  | 'warranty_query_submitted'
+  | 'warranty_query_responded';
 
 export interface SelectionAuditEntity {
   id: string;
@@ -201,6 +262,7 @@ export interface SelectionAuditEntity {
   actorRole: string;
   reason?: string;
   notes?: string;
+  auditHash?: string;
   metadata?: Record<string, unknown>;
   occurredAt: Date;
 }
@@ -211,6 +273,8 @@ export type SelectionNotificationType =
   | 'PROJECT_REQUEST_DECLINED'
   | 'PROJECT_REQUEST_WITHDRAWN'
   | 'PROJECT_REQUEST_EXPIRED'
+  | 'CREDENTIAL_VERIFIED'
+  | 'CREDENTIAL_EXPIRY_WARNING'
   | 'ENGAGEMENT_OFFER_SUBMITTED'
   | 'ENGAGEMENT_OFFER_REVISION_REQUESTED'
   | 'ENGAGEMENT_OFFER_REJECTED'
@@ -218,7 +282,26 @@ export type SelectionNotificationType =
   | 'ENGAGEMENT_CONFIRMED'
   | 'REPLACEMENT_REQUESTED'
   | 'REPLACEMENT_APPROVED'
-  | 'REPLACEMENT_REJECTED';
+  | 'REPLACEMENT_REJECTED'
+  | 'REQUIREMENTS_REVISED'
+  | 'FEASIBILITY_SUBMITTED'
+  | 'DESIGN_PACKAGE_SUBMITTED'
+  | 'DESIGN_REVISION_REQUESTED'
+  | 'DESIGN_APPROVED'
+  | 'COORDINATION_ISSUE_RAISED'
+  | 'DRAWING_RELEASED'
+  | 'DRAWING_SUPERSEDED'
+  | 'STATUTORY_OBSERVATION_RECEIVED'
+  | 'ARCHITECTURAL_RFI_RECEIVED'
+  | 'SITE_VISIT_SCHEDULED'
+  | 'CHANGE_REQUEST_APPROVED'
+  | 'DELIVERABLE_OVERDUE_WARNING'
+  | 'HANDOVER_PACKAGE_SUBMITTED'
+  | 'SERVICE_COMPLETION_SUBMITTED'
+  | 'ENGAGEMENT_CLOSURE_CONFIRMED'
+  | 'ENGAGEMENT_ARCHIVED'
+  | 'WARRANTY_QUERY_SUBMITTED'
+  | 'WARRANTY_QUERY_RESPONDED';
 
 export interface SelectionNotificationEntity {
   id: string;
