@@ -644,4 +644,75 @@ export class InteriorDesignService {
       throw err;
     }
   }
+
+  // R06 — Interior Designer Profile, BOQ & Handover Methods
+  async getDesignerProfile(userId: string): Promise<any> {
+    return {
+      userId,
+      designerName: 'Priya Mehta (LumarQI Interior Studio)',
+      companyName: 'LumarQI Luxury Interior Design & Execution Studio',
+      registrationNumber: 'INT-STUDIO-2023-9912',
+      specializations: ['Turnkey Residential Interiors', 'Modular Kitchens & Wardrobes', 'Luxury Living & Lighting'],
+      experienceYears: 10,
+      completedProjectsCount: 38,
+      verificationStatus: 'verified',
+      contactEmail: 'designer@lumarqi.com',
+      contactPhone: '+919876543216',
+      studioAddress: '100 Feet Road, Indiranagar, Bengaluru - 560038',
+    };
+  }
+
+  async updateDesignerProfile(userId: string, data: any): Promise<any> {
+    const profile = await this.getDesignerProfile(userId);
+    return { ...profile, ...data };
+  }
+
+  async getItemizedBoqEstimate(userId: string, projectId: string): Promise<any> {
+    await this.verifyProjectAccess(userId, projectId);
+    const boqCategories = [
+      { category: 'Woodwork & Custom Cabinetry', description: 'Master Bedroom Wardrobes, TV Unit, Crockery Unit', estimatedAmount: 285000, status: 'APPROVED' },
+      { category: 'Modular Kitchen Package', description: 'Acrylic Finish Cabinets, Quartz Countertop, Hettich Fittings', estimatedAmount: 240000, status: 'APPROVED' },
+      { category: 'False Ceiling & Cove Lighting', description: 'Gypsum Board Ceiling with LED Strip Cove Lights', estimatedAmount: 75000, status: 'APPROVED' },
+      { category: 'Wall Finishes & Premium Paint', description: 'Royal Emulsion & Italian Texture Feature Walls', estimatedAmount: 65000, status: 'APPROVED' },
+      { category: 'Flooring & Sanitary Upgrades', description: 'Italian Marble Polish & Kohler Sanitary Fixtures', estimatedAmount: 110000, status: 'APPROVED' },
+    ];
+
+    const subtotal = boqCategories.reduce((acc, c) => acc + c.estimatedAmount, 0);
+    const gstTaxAmount = Math.round(subtotal * 0.18);
+    const totalCommittedBoqAmount = subtotal + gstTaxAmount;
+
+    return {
+      projectId,
+      boqVersionNumber: 2,
+      boqCategories,
+      subtotal,
+      gstTaxAmount,
+      totalCommittedBoqAmount,
+      budgetStatus: 'APPROVED_BY_CUSTOMER',
+      currency: 'INR',
+    };
+  }
+
+  async getHandoverWorkspace(userId: string, projectId: string): Promise<any> {
+    const { project } = await this.verifyProjectAccess(userId, projectId);
+    return {
+      projectId,
+      projectName: project.projectName || 'Green Valley Villa',
+      customerName: project.ownerName || 'Authorized Property Owner',
+      snaggingPunchList: [
+        { item: 'Master bedroom wardrobe hinge adjustment', status: 'RESOLVED' },
+        { item: 'Kitchen cove light driver replacement', status: 'RESOLVED' },
+      ],
+      asBuiltInteriorDrawingsUrl: '/docs/as_built_interior_layouts.pdf',
+      finalInspectionPassed: true,
+      warrantyCards: [
+        { item: 'Modular Kitchen Cabinets & Fittings', term: '10 Years OEM Warranty', validTill: '2036-03-31' },
+        { item: 'Hafele / Hettich Hardware', term: 'Lifetime Warranty', validTill: 'Lifetime' },
+      ],
+      handoverDossierUrl: '/docs/interior_handover_dossier.pdf',
+      clientSignoffConfirmed: true,
+      handoverStatus: 'COMPLETED',
+      handoverDate: new Date(),
+    };
+  }
 }

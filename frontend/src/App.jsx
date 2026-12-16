@@ -49,6 +49,8 @@ function AppRoutes() {
         <RoleWorkspace role="supplier" />
       ) : user?.role === 'government_assistant' ? (
         <RoleWorkspace role="government_assistant" />
+      ) : user?.role === 'interior_designer' ? (
+        <RoleWorkspace role="interior_designer" />
       ) : user?.role === 'client' ? (
         <DashboardPage />
       ) : (

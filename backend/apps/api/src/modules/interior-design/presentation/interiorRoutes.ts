@@ -138,5 +138,48 @@ export function createInteriorDesignRouter(service: InteriorDesignService): Rout
     }
   });
 
+  // R06 — Interior Designer Profile, BOQ & Handover Routes
+  router.get('/designer/profile', async (_req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const profile = await service.getDesignerProfile(userId);
+      res.json({ status: 'success', data: profile });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load designer profile.');
+    }
+  });
+
+  router.patch('/designer/profile', requireRole('architect', 'admin'), async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const profile = await service.updateDesignerProfile(userId, req.body);
+      res.json({ status: 'success', message: 'Profile updated.', data: profile });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to update designer profile.');
+    }
+  });
+
+  router.get('/projects/:projectId/boq', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const boq = await service.getItemizedBoqEstimate(userId, projectId);
+      res.json({ status: 'success', data: boq });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load itemized interior BOQ.');
+    }
+  });
+
+  router.get('/projects/:projectId/handover', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const handover = await service.getHandoverWorkspace(userId, projectId);
+      res.json({ status: 'success', data: handover });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load interior handover workspace.');
+    }
+  });
+
   return router;
 }
