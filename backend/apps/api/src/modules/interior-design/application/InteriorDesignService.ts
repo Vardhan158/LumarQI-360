@@ -1082,7 +1082,14 @@ export class InteriorDesignService {
     return {
       projectId,
       totalRoomsCount: roomRenders.length,
-      supported3dTools: ['SketchUp', 'Revit', 'D5 Render', 'Enscape', 'Three.js / React Three Fiber'],
+      supported3dTools: ['SketchUp', 'Revit', 'AutoCAD', 'Blender', 'D5 Render', 'Enscape', 'Twinmotion'],
+      renderingEngineStack: ['Three.js', 'React Three Fiber', 'Drei'],
+      assetOptimizationPipeline: {
+        geometryCompression: 'Draco / Meshopt Geometry Compressed',
+        textureCompression: 'KTX2 / Basis Universal GPU Textures',
+        cdnDeliveryActive: true,
+        reactThreeFiberReady: true,
+      },
       supportedFormats: ['GLB', 'GLTF', '360 Panorama', 'MP4 Walkthrough'],
       customerApproved3dVisualization: true,
       renderVersionLocked: true,
