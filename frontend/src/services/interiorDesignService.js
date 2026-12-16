@@ -115,6 +115,196 @@ export const interiorDesignService = {
     return parseResponse(res, 'Failed to update designer profile.', { ...DEFAULT_DESIGNER_PROFILE, ...data });
   },
 
+  async getDesignerAnalytics() {
+    const res = await safeFetch(`${API_BASE_URL}/customer/interior-design/designer/analytics`, getOptions('GET'));
+    return parseResponse(res, 'Failed to load designer dashboard analytics.', {
+      activeProjectsCount: 8,
+      newRequestsCount: 4,
+      designsPendingCount: 12,
+      customerApprovalsCount: 6,
+      underExecutionProjectsCount: 3,
+      completedProjectsCount: 15,
+      pendingMaterialsCount: 9,
+      openSnagsCount: 5,
+      outstandingPaymentsAmount: 240000,
+    });
+  },
+
+  async listEngagements() {
+    const res = await safeFetch(`${API_BASE_URL}/customer/interior-design/designer/engagements`, getOptions('GET'));
+    return parseResponse(res, 'Failed to load engagement requests.', [
+      {
+        id: 'REQ-INT-2026-001',
+        projectName: 'Green Valley Villa (G+2)',
+        location: 'Green Valley Enclave, Bengaluru',
+        ownerName: 'Authorized Property Owner',
+        builtUpAreaSqFt: 4200,
+        numberOfRooms: 4,
+        constructionStage: 'Framing & Masonry Complete',
+        interiorProjectType: 'Turnkey Residential Package',
+        customerBudgetRange: '₹8.0L - ₹10.0L',
+        expectedCompletionDate: '2026-04-30',
+        status: 'proposal_submitted',
+      },
+    ]);
+  },
+
+  async getDesignBrief(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/interior-design/projects/${projectId}/design-brief`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load customer design brief.', {
+      preferredStyle: 'Modern Scandinavian / Contemporary Luxury',
+      overallInteriorBudget: 914500,
+      customerApprovedBrief: true,
+    });
+  },
+
+  async getSiteMeasurements(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/interior-design/projects/${projectId}/site-measurements`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load site measurements.', {
+      lengthFeet: 14,
+      widthFeet: 12,
+      calculatedAreaSqFt: 168,
+      clearHeightFeet: 10,
+    });
+  },
+
+  async getRoomHierarchy(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/interior-design/projects/${projectId}/room-hierarchy`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load room hierarchy.', {
+      totalRoomsCount: 12,
+      floorHierarchy: [],
+    });
+  },
+
+  async getConceptMoodboard(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/interior-design/projects/${projectId}/concept-moodboard`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load concept design mood board.', {
+      conceptTitle: 'Living Room — Contemporary Warm Luxury',
+      designStyle: 'Contemporary Warm Luxury',
+      colorPalette: [],
+      customerApprovedConcept: true,
+    });
+  },
+
+  async getSpacePlanning(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/interior-design/projects/${projectId}/space-planning`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load space planning layout.', {
+      layoutRevisionNumber: 2,
+      customerApprovedLayout: true,
+      roomLayouts: [],
+    });
+  },
+
+  async getTechnicalDrawings(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/interior-design/projects/${projectId}/technical-drawings`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load 2D technical drawings workspace.', {
+      totalDrawingsCount: 4,
+      approvedForExecutionReleased: true,
+      technicalDrawings: [],
+    });
+  },
+
+  async get3dVisualizations(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/interior-design/projects/${projectId}/3d-visualizations`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load 3D visualization gallery.', {
+      totalRoomsCount: 5,
+      customerApproved3dVisualization: true,
+      roomRenders: [],
+    });
+  },
+
+  async getMaterialSelections(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/interior-design/projects/${projectId}/material-selections`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load material selection catalog.', {
+      totalMaterialsCount: 6,
+      customerApprovedSelections: true,
+      specificationsLocked: true,
+      materialCatalog: [],
+    });
+  },
+
+  async getApprovalTracker(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/interior-design/projects/${projectId}/approval-tracker`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load consolidated design approval tracker.', {
+      executionReadinessValidated: true,
+      procurementReadinessValidated: true,
+      approvalTrackerMatrix: [],
+    });
+  },
+
+  async getCommercialContract(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/interior-design/projects/${projectId}/commercial-contract`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load commercial proposal and contract.', {
+      serviceModel: 'turnkey_interiors',
+      contractActivated: true,
+      paymentMilestones: [],
+    });
+  },
+
+  async getSupplierProcurement(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/interior-design/projects/${projectId}/supplier-procurement`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load supplier procurement integration.', {
+      sourceOfTruthModule: 'R04 Material Supplier Engine',
+      supplierQuotationComparison: [],
+    });
+  },
+
+  async getExecutionSchedule(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/interior-design/projects/${projectId}/execution-schedule`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load 8-week interior execution plan.', {
+      totalDurationWeeks: 8,
+      overallProgressPercent: 72,
+      executionSchedule8Weeks: [],
+    });
+  },
+
+  async getContractorCoordination(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/interior-design/projects/${projectId}/contractor-coordination`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load contractor coordination.', {
+      sourceOfTruthModule: 'R03 Contractor Execution Module',
+      specialistTeams: [],
+    });
+  },
+
   async getWorkspaceSummary(projectId) {
     const res = await safeFetch(
       `${API_BASE_URL}/customer/interior-design/projects/${projectId}/summary`,

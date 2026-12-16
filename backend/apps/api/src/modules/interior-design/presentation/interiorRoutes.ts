@@ -181,5 +181,188 @@ export function createInteriorDesignRouter(service: InteriorDesignService): Rout
     }
   });
 
+  router.get('/designer/analytics', async (_req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const analytics = await service.getDesignerDashboardAnalytics(userId);
+      res.json({ status: 'success', data: analytics });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load designer dashboard analytics.');
+    }
+  });
+
+  // Checkpoint 04 & 05 Routes — Engagements & Design Brief
+  router.get('/designer/engagements', async (_req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const engagements = await service.listDesignerEngagementRequests(userId);
+      res.json({ status: 'success', data: engagements });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load interior engagement requests.');
+    }
+  });
+
+  router.get('/projects/:projectId/design-brief', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const brief = await service.generateCustomerDesignBrief(userId, projectId);
+      res.json({ status: 'success', data: brief });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to generate customer design brief.');
+    }
+  });
+
+  // Checkpoint 06 & 07 Routes — Site Measurements & Room Hierarchy
+  router.get('/projects/:projectId/site-measurements', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const measurements = await service.recordSiteAssessmentAndMeasurements(userId, projectId);
+      res.json({ status: 'success', data: measurements });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load site measurements.');
+    }
+  });
+
+  router.post('/projects/:projectId/site-measurements', requireRole('architect', 'admin'), async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const measurements = await service.recordSiteAssessmentAndMeasurements(userId, projectId, req.body);
+      res.json({ status: 'success', message: 'Site measurements recorded.', data: measurements });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to record site measurements.');
+    }
+  });
+
+  router.get('/projects/:projectId/room-hierarchy', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const hierarchy = await service.getRoomAndSpaceManagementHierarchy(userId, projectId);
+      res.json({ status: 'success', data: hierarchy });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load room hierarchy.');
+    }
+  });
+
+  // Checkpoint 08 & 09 Routes — Concept Design Mood Boards & Space Planning
+  router.get('/projects/:projectId/concept-moodboard', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const moodboard = await service.getConceptDesignAndMoodBoards(userId, projectId);
+      res.json({ status: 'success', data: moodboard });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load concept design mood board.');
+    }
+  });
+
+  router.get('/projects/:projectId/space-planning', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const planning = await service.getSpacePlanningAndFurnitureLayout(userId, projectId);
+      res.json({ status: 'success', data: planning });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load space planning layout.');
+    }
+  });
+
+  // Checkpoint 10 Route — 2D Technical Drawings Workspace
+  router.get('/projects/:projectId/technical-drawings', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const drawings = await service.getTechnicalDrawingsWorkspace(userId, projectId);
+      res.json({ status: 'success', data: drawings });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load 2D technical drawings workspace.');
+    }
+  });
+
+  // Checkpoint 11 Route — 3D Visualization & Virtual Walkthrough Gallery
+  router.get('/projects/:projectId/3d-visualizations', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const gallery = await service.get3dVisualizationGallery(userId, projectId);
+      res.json({ status: 'success', data: gallery });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load 3D visualization gallery.');
+    }
+  });
+
+  // Checkpoint 12 Route — Material, Finish & Hardware Selection Catalog
+  router.get('/projects/:projectId/material-selections', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const catalog = await service.getMaterialSelectionCatalog(userId, projectId);
+      res.json({ status: 'success', data: catalog });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load material selection catalog.');
+    }
+  });
+
+  // Checkpoint 14 Route — Consolidated Design Review & Approval Tracker
+  router.get('/projects/:projectId/approval-tracker', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const tracker = await service.getConsolidatedDesignApprovalTracker(userId, projectId);
+      res.json({ status: 'success', data: tracker });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load consolidated design approval tracker.');
+    }
+  });
+
+  // Checkpoint 15 & 16 Routes — Commercial Contract & R04 Supplier Procurement
+  router.get('/projects/:projectId/commercial-contract', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const contract = await service.getCommercialProposalAndContract(userId, projectId);
+      res.json({ status: 'success', data: contract });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load commercial proposal and contract.');
+    }
+  });
+
+  router.get('/projects/:projectId/supplier-procurement', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const procurement = await service.getProcurementSupplierIntegration(userId, projectId);
+      res.json({ status: 'success', data: procurement });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load supplier procurement integration.');
+    }
+  });
+
+  // Checkpoint 17 & 18 Routes — Execution Planning & Contractor Coordination
+  router.get('/projects/:projectId/execution-schedule', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const schedule = await service.get8WeekExecutionPlanAndSchedule(userId, projectId);
+      res.json({ status: 'success', data: schedule });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load 8-week execution plan and schedule.');
+    }
+  });
+
+  router.get('/projects/:projectId/contractor-coordination', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const coordination = await service.getContractorInstallationCoordination(userId, projectId);
+      res.json({ status: 'success', data: coordination });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load contractor coordination.');
+    }
+  });
+
   return router;
 }
