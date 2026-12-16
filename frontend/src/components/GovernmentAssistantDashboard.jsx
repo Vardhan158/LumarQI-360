@@ -19,7 +19,11 @@ import {
   MapPin,
   UserCheck,
   CheckSquare,
-  AlertTriangle
+  AlertTriangle,
+  FolderCheck,
+  Receipt,
+  Eye,
+  CalendarDays
 } from 'lucide-react';
 
 export function GovernmentAssistantDashboard() {
@@ -81,11 +85,33 @@ export function GovernmentAssistantDashboard() {
     },
   ]);
 
+  // Documents Register
+  const [documents] = useState([
+    { title: 'Registered Sale Deed / Title Deed', type: 'Property Ownership', status: 'VERIFIED', verifiedBy: 'Town Planning Registrar' },
+    { title: 'Encumbrance Certificate (15-Year Form 15)', type: 'Property Legal', status: 'VERIFIED', verifiedBy: 'Sub-Registrar Office' },
+    { title: 'Property Khata Certificate (A-Khata)', type: 'Municipal Record', status: 'VERIFIED', verifiedBy: 'BBMP Revenue Dept' },
+    { title: 'Architect CAD Plan Blueprint (v1.2)', type: 'Architectural Blueprint', status: 'VERIFIED', verifiedBy: 'Chief Architect' },
+    { title: 'Structural Stability Certificate & Calculation', type: 'Engineering Report', status: 'VERIFIED', verifiedBy: 'Structural Engineer' },
+    { title: 'Soil Test & Geotechnical Investigation', type: 'Site Assessment', status: 'VERIFIED', verifiedBy: 'Geo-Tech Lab' },
+  ]);
+
+  // Inspections Schedule
+  const [inspections, setInspections] = useState([
+    { id: 'INSP-101', project: 'Green Valley Villa', inspector: 'Insp. Ramesh Rao', date: '2026-03-20', type: 'Pre-Sanction Site Verification', status: 'SCHEDULED' },
+    { id: 'INSP-102', project: 'Apex Commercial Complex', inspector: 'Insp. S. K. Nair', date: '2026-03-22', type: 'Fire Safety Equipment Inspection', status: 'PENDING' },
+  ]);
+
   const [selectedApp, setSelectedApp] = useState(null);
   const [sanctionForm, setSanctionForm] = useState({
     permitNumber: '',
     conditions: '',
     validityYears: '3',
+  });
+
+  const [ocForm, setOcForm] = useState({
+    ocNumber: '',
+    expiryDate: '2031-03-31',
+    notes: '',
   });
 
   const handleApprovePlan = (app) => {
@@ -153,8 +179,12 @@ export function GovernmentAssistantDashboard() {
           <nav className="p-3 space-y-1">
             {[
               { id: 'applications', label: 'Plan Sanctions Queue', icon: FileText, count: applications.filter((a) => a.status === 'under_review').length },
-              { id: 'checklist', label: 'Statutory Zoning Checklist', icon: CheckSquare },
-              { id: 'work-holds', label: 'Work-Hold & NOC Lift', icon: ShieldCheck },
+              { id: 'documents', label: 'Property & Title Verification', icon: FolderCheck },
+              { id: 'fees', label: 'Statutory Fee Records', icon: Receipt },
+              { id: 'inspections', label: 'Site Inspection Schedules', icon: CalendarDays },
+              { id: 'oc-cc', label: 'Completion & OC Certs', icon: ShieldCheck },
+              { id: 'checklist', label: 'Statutory Zoning Rules', icon: CheckSquare },
+              { id: 'work-holds', label: 'Work-Hold & Construction NOC', icon: Landmark },
               { id: 'analytics', label: 'Clearance Analytics', icon: BarChart3 },
               { id: 'profile', label: 'Official Profile & Seal', icon: UserCheck },
             ].map((item) => {
@@ -212,13 +242,13 @@ export function GovernmentAssistantDashboard() {
           <div>
             <div className="flex items-center gap-2">
               <span className="px-2.5 py-0.5 bg-indigo-50 text-indigo-700 font-extrabold rounded text-[10px] tracking-wider uppercase">
-                MUNICIPAL STATUTORY CLEARANCE PORTAL
+                STATUTORY COMPLIANCE &amp; MUNICIPAL CLEARANCE WORKSPACE
               </span>
               <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 font-bold rounded text-[10px]">
                 OFFICER VERIFIED
               </span>
             </div>
-            <h1 className="text-xl font-black text-slate-900 mt-1">Government Assistant Statutory Dashboard</h1>
+            <h1 className="text-xl font-black text-slate-900 mt-1">Government Approval Assistant Dashboard</h1>
             <p className="text-xs text-slate-500">
               Inspect building plan sanctions, zoning compliance reports, setback calculations, and issue statutory NOC permits.
             </p>
@@ -243,7 +273,7 @@ export function GovernmentAssistantDashboard() {
           </div>
         )}
 
-        {/* APPLICATIONS QUEUE TAB */}
+        {/* 1. APPLICATIONS QUEUE TAB */}
         {selectedTab === 'applications' && (
           <div className="space-y-6">
             {/* Search and Filters */}
@@ -408,7 +438,115 @@ export function GovernmentAssistantDashboard() {
           </div>
         )}
 
-        {/* ZONING CHECKLIST TAB */}
+        {/* 2. PROPERTY DOCUMENTS VERIFICATION TAB */}
+        {selectedTab === 'documents' && (
+          <Card className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
+            <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+              <FolderCheck className="w-5 h-5 text-indigo-600" /> Property Title &amp; Statutory Document Repository
+            </h3>
+
+            <div className="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden text-xs">
+              {documents.map((doc, idx) => (
+                <div key={idx} className="p-4 flex justify-between items-center hover:bg-slate-50">
+                  <div>
+                    <span className="font-extrabold text-slate-900 block">{doc.title}</span>
+                    <span className="text-slate-500 text-[11px]">{doc.type} • Verified by: {doc.verifiedBy}</span>
+                  </div>
+                  <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 font-black rounded-lg text-[10px]">
+                    ✓ {doc.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
+
+        {/* 3. STATUTORY FEES TAB */}
+        {selectedTab === 'fees' && (
+          <Card className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
+            <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+              <Receipt className="w-5 h-5 text-indigo-600" /> Statutory Fee Assessments &amp; Treasury Receipts
+            </h3>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs text-slate-700">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-900 font-bold">
+                  <tr>
+                    <th className="p-3">Application Ref</th>
+                    <th className="p-3">Permit Type</th>
+                    <th className="p-3">Assessed Fee</th>
+                    <th className="p-3">Payment Status</th>
+                    <th className="p-3 text-right">Receipt Evidence</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {applications.map((app) => (
+                    <tr key={app.id} className="hover:bg-slate-50">
+                      <td className="p-3 font-bold text-slate-900">{app.id}</td>
+                      <td className="p-3">{app.permitType}</td>
+                      <td className="p-3 font-bold text-slate-900">{app.feeAmount}</td>
+                      <td className="p-3">
+                        <span className={`px-2 py-0.5 font-bold rounded text-[11px] ${app.feeStatus === 'paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                          {app.feeStatus.toUpperCase()}
+                        </span>
+                      </td>
+                      <td className="p-3 text-right">
+                        <span className="text-blue-600 hover:underline cursor-pointer font-semibold">View Challan Receipt →</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        )}
+
+        {/* 4. SITE INSPECTION SCHEDULES TAB */}
+        {selectedTab === 'inspections' && (
+          <Card className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
+            <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+              <CalendarDays className="w-5 h-5 text-indigo-600" /> Statutory Site Inspection Schedules
+            </h3>
+
+            <div className="space-y-3 text-xs">
+              {inspections.map((insp) => (
+                <div key={insp.id} className="p-4 bg-slate-50 rounded-xl border border-slate-200 flex justify-between items-center">
+                  <div>
+                    <span className="font-black text-slate-900 text-xs block">{insp.id} • {insp.type}</span>
+                    <span className="text-slate-500 text-[11px]">Project: {insp.project} • Assigned Inspector: {insp.inspector}</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="font-bold text-slate-900 block">{insp.date}</span>
+                    <span className="px-2 py-0.5 bg-blue-100 text-blue-800 font-bold rounded text-[10px]">{insp.status}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
+
+        {/* 5. OCCUPANCY CERTIFICATE (OC/CC) TAB */}
+        {selectedTab === 'oc-cc' && (
+          <Card className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
+            <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-emerald-600" /> Completion Certificate (CC) &amp; Occupancy Certificate (OC)
+            </h3>
+
+            <div className="p-5 bg-emerald-50 border border-emerald-200 rounded-xl space-y-3 text-xs">
+              <div className="font-black text-emerald-900 text-sm">Official Occupancy Certificate Clearance</div>
+              <p className="text-emerald-800 text-[11px]">
+                Upon satisfactory site inspection and verification of as-built architectural CAD drawings, the statutory authority issues final Occupancy &amp; Completion Certificates allowing legal building occupancy.
+              </p>
+              <div className="flex justify-end">
+                <Button size="small" variant="primary" onClick={() => setSuccessMsg('Occupancy Certificate OC-2026-9912 successfully issued!')}>
+                  Issue Occupancy Certificate (OC)
+                </Button>
+              </div>
+            </div>
+          </Card>
+        )}
+
+        {/* 6. ZONING CHECKLIST TAB */}
         {selectedTab === 'checklist' && (
           <Card className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
             <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
@@ -437,11 +575,11 @@ export function GovernmentAssistantDashboard() {
           </Card>
         )}
 
-        {/* WORK-HOLDS TAB */}
+        {/* 7. WORK-HOLDS TAB */}
         {selectedTab === 'work-holds' && (
           <Card className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
             <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-emerald-600" /> Construction Work-Hold Status &amp; Statutory Lift
+              <Landmark className="w-5 h-5 text-emerald-600" /> Construction Work-Hold Status &amp; Statutory Lift
             </h3>
 
             <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl space-y-2 text-xs">
@@ -451,6 +589,53 @@ export function GovernmentAssistantDashboard() {
               <p className="text-emerald-800 text-[11px]">
                 All mandatory municipal plan sanctions, water board NOCs, and environmental clearances are verified. The property owner and contractor are legally authorized to proceed with construction activities under approved blueprints.
               </p>
+            </div>
+          </Card>
+        )}
+
+        {/* 8. ANALYTICS TAB */}
+        {selectedTab === 'analytics' && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <Card className="p-4 bg-white border border-slate-200 rounded-2xl text-center space-y-1">
+              <span className="text-slate-500 font-semibold block">Average Plan Approval Days</span>
+              <span className="text-2xl font-black text-slate-900 block">14 Days</span>
+              <span className="text-emerald-600 text-[11px]">↓ 3 days faster than SLA benchmark</span>
+            </Card>
+            <Card className="p-4 bg-white border border-slate-200 rounded-2xl text-center space-y-1">
+              <span className="text-slate-500 font-semibold block">Total Permits Issued</span>
+              <span className="text-2xl font-black text-indigo-600 block">45 Permits</span>
+              <span className="text-slate-400 text-[11px]">Across BBMP &amp; GHMC Jurisdictions</span>
+            </Card>
+            <Card className="p-4 bg-white border border-slate-200 rounded-2xl text-center space-y-1">
+              <span className="text-slate-500 font-semibold block">Compliance Success Rate</span>
+              <span className="text-2xl font-black text-emerald-600 block">96%</span>
+              <span className="text-emerald-600 text-[11px]">High statutory compliance accuracy</span>
+            </Card>
+          </div>
+        )}
+
+        {/* 9. OFFICIAL PROFILE TAB */}
+        {selectedTab === 'profile' && (
+          <Card className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
+            <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+              <UserCheck className="w-5 h-5 text-indigo-600" /> Official Officer Accreditation &amp; Seal Configuration
+            </h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                <span className="font-extrabold text-slate-900 block">Officer Identity &amp; Designation</span>
+                <p><strong>Name:</strong> {user?.name || 'Shri K. V. Raman'}</p>
+                <p><strong>Department:</strong> Town Planning &amp; Municipal Clearances Dept</p>
+                <p><strong>Official Seal Code:</strong> GOV-TPO-99201</p>
+                <p><strong>Jurisdiction Coverage:</strong> Bengaluru Urban, GHMC, DDA</p>
+              </div>
+
+              <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-200 space-y-2">
+                <span className="font-extrabold text-emerald-900 block">Verification &amp; Accreditation Status</span>
+                <p className="text-emerald-800">✓ Official Government Authority Verified</p>
+                <p className="text-emerald-800">✓ Digital Signature &amp; Stamp Active</p>
+                <p className="text-emerald-800">✓ Authorized for Plan Sanctions &amp; Occupancy Certificates</p>
+              </div>
             </div>
           </Card>
         )}
