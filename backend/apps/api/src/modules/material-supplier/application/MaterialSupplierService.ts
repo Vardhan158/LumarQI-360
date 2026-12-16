@@ -1,4 +1,4 @@
-import { MongooseSupplierRepositories } from '../infrastructure/repositories/MongooseSupplierRepositories.js';
+import { MongooseSupplierRepositories, mapRfqDocToEntity, mapQuotationDocToEntity } from '../infrastructure/repositories/MongooseSupplierRepositories.js';
 import { MaterialSupplierDomainError } from '../domain/errors.js';
 import {
   SupplierProfileEntity,
@@ -8,6 +8,8 @@ import {
   SupplierInvoiceEntity,
   SupplierPerformanceEntity,
 } from '../domain/types.js';
+import { SupplierRfqModel } from '../infrastructure/models/SupplierRfqModel.js';
+import { SupplierQuotationModel } from '../infrastructure/models/SupplierQuotationModel.js';
 import { PurchaseOrderModel } from '../../material-procurement/infrastructure/models/PurchaseOrderModel.js';
 import { MaterialDeliveryModel } from '../../material-procurement/infrastructure/models/MaterialDeliveryModel.js';
 import { MaterialInspectionModel } from '../../material-procurement/infrastructure/models/MaterialInspectionModel.js';

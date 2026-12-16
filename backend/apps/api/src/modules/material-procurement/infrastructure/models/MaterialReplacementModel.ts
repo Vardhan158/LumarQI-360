@@ -70,11 +70,6 @@ const materialReplacementSchema = new Schema<MaterialReplacementDocument>(
     disputeNotes: { type: String, default: '' },
     requestDate: { type: Date, required: true, default: Date.now },
     expectedDeliveryDate: { type: Date, required: true },
-    qualityAcceptedReplacementQuantity: { type: Number, required: true, default: 0 },
-    outstandingReplacementQuantity: { type: Number, required: true, default: 0 },
-    replacementReason: { type: String, required: true },
-    requestDate: { type: Date, required: true, default: Date.now },
-    expectedDeliveryDate: { type: Date, required: true },
     actualReplacementDeliveryIds: { type: [String], default: [] },
     status: {
       type: String,

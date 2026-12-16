@@ -24,7 +24,7 @@ supplierRouter.get(
   '/profile',
   authenticate,
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = res.locals.user?.id || (req.user as any)?.id;
+    const userId = res.locals.user?.id || (req as any).user?.id || res.locals.subject;
     const profile = await service.getProfile(userId);
     res.json(profile);
   })
@@ -34,7 +34,7 @@ supplierRouter.patch(
   '/profile',
   authenticate,
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = res.locals.user?.id || (req.user as any)?.id;
+    const userId = res.locals.user?.id || (req as any).user?.id || res.locals.subject;
     const profile = await service.updateProfile(userId, req.body);
     res.json(profile);
   })
@@ -44,7 +44,7 @@ supplierRouter.post(
   '/kyc',
   authenticate,
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = res.locals.user?.id || (req.user as any)?.id;
+    const userId = res.locals.user?.id || (req as any).user?.id || res.locals.subject;
     const { companyName, gstin, tradeLicenseNumber, bankDetails, documents } = req.body;
     const profile = await service.submitKyc(
       userId,
@@ -85,7 +85,7 @@ supplierRouter.get(
   '/catalogue',
   authenticate,
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = res.locals.user?.id || (req.user as any)?.id;
+    const userId = res.locals.user?.id || (req as any).user?.id || res.locals.subject;
     const category = req.query.category as string | undefined;
     const items = await service.getCatalogue(userId, category);
     res.json(items);
@@ -106,7 +106,7 @@ supplierRouter.post(
   authenticate,
   requireRole('supplier', 'material_supplier', 'admin'),
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = res.locals.user?.id || (req.user as any)?.id;
+    const userId = res.locals.user?.id || (req as any).user?.id || res.locals.subject;
     const item = await service.addCatalogueItem(userId, req.body);
     res.status(201).json(item);
   })
@@ -117,8 +117,9 @@ supplierRouter.put(
   authenticate,
   requireRole('supplier', 'material_supplier', 'admin'),
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = res.locals.user?.id || (req.user as any)?.id;
-    const item = await service.updateCatalogueItem(req.params.id, userId, req.body);
+    const userId = res.locals.user?.id || (req as any).user?.id || res.locals.subject;
+    const paramId = String(req.params.id);
+    const item = await service.updateCatalogueItem(paramId, userId, req.body);
     res.json(item);
   })
 );
@@ -128,8 +129,9 @@ supplierRouter.delete(
   authenticate,
   requireRole('supplier', 'material_supplier', 'admin'),
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = res.locals.user?.id || (req.user as any)?.id;
-    const success = await service.deleteCatalogueItem(req.params.id, userId);
+    const userId = res.locals.user?.id || (req as any).user?.id || res.locals.subject;
+    const paramId = String(req.params.id);
+    const success = await service.deleteCatalogueItem(paramId, userId);
     res.json({ success });
   })
 );
@@ -139,7 +141,7 @@ supplierRouter.post(
   authenticate,
   requireRole('supplier', 'material_supplier', 'admin'),
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = res.locals.user?.id || (req.user as any)?.id;
+    const userId = res.locals.user?.id || (req as any).user?.id || res.locals.subject;
     const { items } = req.body;
     const created = await service.bulkAddCatalogueItems(userId, items || []);
     res.status(201).json({ count: created.length, items: created });
@@ -151,8 +153,8 @@ supplierRouter.post(
   '/rfqs',
   authenticate,
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = res.locals.user?.id || (req.user as any)?.id;
-    const userRole = (res.locals.role || (req.user as any)?.role || 'contractor') as 'client' | 'contractor';
+    const userId = res.locals.user?.id || (req as any).user?.id || res.locals.subject;
+    const userRole = (res.locals.role || (req as any).user?.role || 'contractor') as 'client' | 'contractor';
     const { projectId, title, items, deliveryLocation, requiredDeliveryDate, notes } = req.body;
     const rfq = await service.createRfq(
       userId,
@@ -184,9 +186,10 @@ supplierRouter.post(
   authenticate,
   requireRole('supplier', 'material_supplier', 'admin'),
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = res.locals.user?.id || (req.user as any)?.id;
+    const userId = res.locals.user?.id || (req as any).user?.id || res.locals.subject;
+    const paramId = String(req.params.id);
     const { status } = req.body;
-    const updated = await service.respondToRfqParticipation(req.params.id, userId, status);
+    const updated = await service.respondToRfqParticipation(paramId, userId, status);
     res.json(updated);
   })
 );
@@ -195,9 +198,10 @@ supplierRouter.post(
   '/rfqs/:id/clarify',
   authenticate,
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = res.locals.user?.id || (req.user as any)?.id;
+    const userId = res.locals.user?.id || (req as any).user?.id || res.locals.subject;
+    const paramId = String(req.params.id);
     const { question } = req.body;
-    const updated = await service.submitRfqClarification(req.params.id, userId, question);
+    const updated = await service.submitRfqClarification(paramId, userId, question);
     res.json(updated);
   })
 );
@@ -207,7 +211,7 @@ supplierRouter.post(
   authenticate,
   requireRole('supplier', 'material_supplier', 'admin'),
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = res.locals.user?.id || (req.user as any)?.id;
+    const userId = res.locals.user?.id || (req as any).user?.id || res.locals.subject;
     const { rfqId, projectId, items, taxAmount, freightCharges, validityDate, paymentTerms } = req.body;
     const quotation = await service.submitQuotation(
       userId,
@@ -240,28 +244,9 @@ supplierRouter.post(
   authenticate,
   requireRole('supplier', 'material_supplier', 'admin'),
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = res.locals.user?.id || (req.user as any)?.id;
-    const quotation = await service.withdrawQuotation(req.params.id, userId);
-    res.json(quotation);
-  })
-);
-
-supplierRouter.post(
-  '/quotations/:id/negotiate',
-  authenticate,
-  asyncHandler(async (req: Request, res: Response) => {
-    const { requestNote } = req.body;
-    const quotation = await service.requestCommercialNegotiation(req.params.id, requestNote);
-    res.json(quotation);
-  })
-);
-
-supplierRouter.post(
-  '/quotations/:id/respond',
-  authenticate,
-  asyncHandler(async (req: Request, res: Response) => {
-    const { action, rejectionReason } = req.body;
-    const quotation = await service.respondToQuotation(req.params.id, action, rejectionReason);
+    const userId = res.locals.user?.id || (req as any).user?.id || res.locals.subject;
+    const paramId = String(req.params.id);
+    const quotation = await service.withdrawQuotation(paramId, userId);
     res.json(quotation);
   })
 );
@@ -271,7 +256,7 @@ supplierRouter.get(
   '/purchase-orders',
   authenticate,
   asyncHandler(async (req: Request, res: Response) => {
-    const supplierUserId = res.locals.user?.id || (req.user as any)?.id;
+    const supplierUserId = res.locals.user?.id || (req as any).user?.id || res.locals.subject;
     const projectId = req.query.projectId as string | undefined;
     const pos = await service.listSupplierPurchaseOrders(supplierUserId, projectId);
     res.json(pos);
@@ -283,8 +268,9 @@ supplierRouter.post(
   authenticate,
   requireRole('supplier', 'material_supplier', 'admin'),
   asyncHandler(async (req: Request, res: Response) => {
+    const paramId = String(req.params.id);
     const { notes } = req.body;
-    const po = await service.acknowledgePurchaseOrder(req.params.id, notes);
+    const po = await service.acknowledgePurchaseOrder(paramId, notes);
     res.json(po);
   })
 );
@@ -294,8 +280,9 @@ supplierRouter.post(
   authenticate,
   requireRole('supplier', 'material_supplier', 'admin'),
   asyncHandler(async (req: Request, res: Response) => {
+    const paramId = String(req.params.id);
     const { rejectionReason } = req.body;
-    const po = await service.rejectPurchaseOrder(req.params.id, rejectionReason || 'Rejected by supplier');
+    const po = await service.rejectPurchaseOrder(paramId, rejectionReason || 'Rejected by supplier');
     res.json(po);
   })
 );
@@ -305,8 +292,9 @@ supplierRouter.patch(
   authenticate,
   requireRole('supplier', 'material_supplier', 'admin'),
   asyncHandler(async (req: Request, res: Response) => {
+    const paramId = String(req.params.id);
     const { preparationStatus, batchNumber } = req.body;
-    const po = await service.updatePreparationStatus(req.params.id, preparationStatus, batchNumber);
+    const po = await service.updatePreparationStatus(paramId, preparationStatus, batchNumber);
     res.json(po);
   })
 );
@@ -334,8 +322,9 @@ supplierRouter.patch(
   '/deliveries/:id/status',
   authenticate,
   asyncHandler(async (req: Request, res: Response) => {
+    const paramId = String(req.params.id);
     const { status, deliveredQuantity, delayReason } = req.body;
-    const updated = await service.updateDeliveryStatus(req.params.id, status, deliveredQuantity, delayReason);
+    const updated = await service.updateDeliveryStatus(paramId, status, deliveredQuantity, delayReason);
     res.json(updated);
   })
 );
@@ -344,11 +333,12 @@ supplierRouter.post(
   '/deliveries/:id/receipt',
   authenticate,
   asyncHandler(async (req: Request, res: Response) => {
-    const receiverUserId = res.locals.user?.id || (req.user as any)?.id;
-    const receiverName = res.locals.user?.name || (req.user as any)?.name || 'Site Storekeeper';
+    const receiverUserId = res.locals.user?.id || (req as any).user?.id || res.locals.subject;
+    const receiverName = res.locals.user?.name || (req as any).user?.name || 'Site Storekeeper';
+    const paramId = String(req.params.id);
     const { actualReceivedQuantity, transitDamagedQuantity, evidenceUrls } = req.body;
     const receipt = await service.recordSiteReceipt(
-      req.params.id,
+      paramId,
       receiverUserId,
       receiverName,
       actualReceivedQuantity,
@@ -385,7 +375,8 @@ supplierRouter.post(
   authenticate,
   requireRole('supplier', 'material_supplier', 'admin'),
   asyncHandler(async (req: Request, res: Response) => {
-    const rep = await service.acknowledgeReplacement(req.params.id);
+    const paramId = String(req.params.id);
+    const rep = await service.acknowledgeReplacement(paramId);
     res.json(rep);
   })
 );
@@ -395,8 +386,9 @@ supplierRouter.post(
   authenticate,
   requireRole('supplier', 'material_supplier', 'admin'),
   asyncHandler(async (req: Request, res: Response) => {
+    const paramId = String(req.params.id);
     const { dispatchQuantity } = req.body;
-    const rep = await service.dispatchReplacement(req.params.id, dispatchQuantity);
+    const rep = await service.dispatchReplacement(paramId, dispatchQuantity);
     res.json(rep);
   })
 );
@@ -406,8 +398,9 @@ supplierRouter.post(
   authenticate,
   requireRole('supplier', 'material_supplier', 'admin'),
   asyncHandler(async (req: Request, res: Response) => {
+    const paramId = String(req.params.id);
     const { creditNoteAmount } = req.body;
-    const rep = await service.generateCreditNote(req.params.id, creditNoteAmount);
+    const rep = await service.generateCreditNote(paramId, creditNoteAmount);
     res.json(rep);
   })
 );
@@ -417,8 +410,9 @@ supplierRouter.post(
   authenticate,
   requireRole('supplier', 'material_supplier', 'admin'),
   asyncHandler(async (req: Request, res: Response) => {
+    const paramId = String(req.params.id);
     const { disputeNotes } = req.body;
-    const rep = await service.submitReturnDispute(req.params.id, disputeNotes);
+    const rep = await service.submitReturnDispute(paramId, disputeNotes);
     res.json(rep);
   })
 );
@@ -450,7 +444,7 @@ supplierRouter.post(
   authenticate,
   requireRole('supplier', 'material_supplier', 'admin'),
   asyncHandler(async (req: Request, res: Response) => {
-    const supplierUserId = res.locals.user?.id || (req.user as any)?.id;
+    const supplierUserId = res.locals.user?.id || (req as any).user?.id || res.locals.subject;
     const { poId, poReferenceCode, customerOrContractorUserId, projectId, lineItems, taxAmount, freightCharges, dueDate } = req.body;
     const invoice = await service.createInvoice(
       poId,
@@ -471,7 +465,7 @@ supplierRouter.get(
   '/invoices',
   authenticate,
   asyncHandler(async (req: Request, res: Response) => {
-    const supplierUserId = res.locals.user?.id || (req.user as any)?.id;
+    const supplierUserId = res.locals.user?.id || (req as any).user?.id || res.locals.subject;
     const projectId = req.query.projectId as string | undefined;
     const poId = req.query.poId as string | undefined;
     const invoices = await service.listInvoices(supplierUserId, projectId, poId);
@@ -483,8 +477,9 @@ supplierRouter.post(
   '/invoices/:id/payment',
   authenticate,
   asyncHandler(async (req: Request, res: Response) => {
+    const paramId = String(req.params.id);
     const { amountPaid, paymentReference } = req.body;
-    const invoice = await service.recordInvoicePayment(req.params.id, amountPaid, paymentReference);
+    const invoice = await service.recordInvoicePayment(paramId, amountPaid, paymentReference);
     res.json(invoice);
   })
 );
@@ -494,8 +489,8 @@ supplierRouter.post(
   '/performance',
   authenticate,
   asyncHandler(async (req: Request, res: Response) => {
-    const evaluatorUserId = res.locals.user?.id || (req.user as any)?.id;
-    const evaluatorRole = res.locals.role || (req.user as any)?.role || 'contractor';
+    const evaluatorUserId = res.locals.user?.id || (req as any).user?.id || res.locals.subject;
+    const evaluatorRole = res.locals.role || (req as any).user?.role || 'contractor';
     const { supplierUserId, projectId, onTimeDeliveryScore, qualityAcceptanceScore, pricingCompetitivenessScore, reviewComments } = req.body;
 
     const record = await service.submitPerformanceRating(
@@ -516,7 +511,8 @@ supplierRouter.get(
   '/performance/:supplierUserId',
   authenticate,
   asyncHandler(async (req: Request, res: Response) => {
-    const records = await service.getPerformanceRecords(req.params.supplierUserId);
+    const paramUserId = String(req.params.supplierUserId);
+    const records = await service.getPerformanceRecords(paramUserId);
     res.json(records);
   })
 );
@@ -525,7 +521,8 @@ supplierRouter.get(
   '/performance/:supplierUserId/kpis',
   authenticate,
   asyncHandler(async (req: Request, res: Response) => {
-    const kpis = await service.calculateSupplierKpis(req.params.supplierUserId);
+    const paramUserId = String(req.params.supplierUserId);
+    const kpis = await service.calculateSupplierKpis(paramUserId);
     res.json(kpis);
   })
 );
@@ -535,8 +532,9 @@ supplierRouter.post(
   authenticate,
   requireRole('supplier', 'material_supplier', 'admin'),
   asyncHandler(async (req: Request, res: Response) => {
+    const paramId = String(req.params.id);
     const { closureNotes } = req.body;
-    const closed = await service.closePurchaseOrder(req.params.id, closureNotes);
+    const closed = await service.closePurchaseOrder(paramId, closureNotes);
     res.json(closed);
   })
 );
