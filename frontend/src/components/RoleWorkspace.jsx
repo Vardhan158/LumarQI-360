@@ -119,6 +119,28 @@ const SUPPLIER_SIDEBAR_ITEMS = [
   { id: 'profile', label: 'My Profile', icon: User },
 ];
 
+const GOVERNMENT_ASSISTANT_SIDEBAR_ITEMS = [
+  { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'project-requests', label: 'Project Requests', icon: Inbox },
+  { id: 'my-projects', label: 'My Projects', icon: FolderKanban },
+  { id: 'assessments', label: 'Regulatory Assessments', icon: ShieldCheck },
+  { id: 'applications', label: 'Government Applications', icon: FileText },
+  { id: 'permits', label: 'Permits & Approvals', icon: Landmark },
+  { id: 'nocs', label: 'NOCs & Clearances', icon: CheckSquare },
+  { id: 'queries', label: 'Queries & Objections', icon: HelpCircle },
+  { id: 'inspections', label: 'Inspections', icon: CalendarDays },
+  { id: 'compliance', label: 'Compliance Monitoring', icon: CheckCircle2 },
+  { id: 'renewals', label: 'Renewals & Amendments', icon: RefreshCw },
+  { id: 'cc-oc', label: 'Completion & Occupancy', icon: ShieldCheck },
+  { id: 'fees', label: 'Fees & Billing', icon: BadgeIndianRupee },
+  { id: 'documents', label: 'Documents', icon: FileStack },
+  { id: 'calendar', label: 'Calendar & Deadlines', icon: CalendarDays },
+  { id: 'analytics', label: 'Reports & Analytics', icon: BarChart3 },
+  { id: 'notifications', label: 'Notifications', icon: Bell },
+  { id: 'support', label: 'Support', icon: LifeBuoy },
+  { id: 'profile', label: 'My Profile', icon: User },
+];
+
 const workspaceTabs = {
   admin: [
     ['verification', 'Credential Verification'],
@@ -225,7 +247,115 @@ export function RoleWorkspace({ role }) {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   if (role === 'government_assistant') {
-    return <GovernmentAssistantDashboard />;
+    const govTabMap = {
+      overview: 'applications',
+      'project-requests': 'applications',
+      'my-projects': 'applications',
+      assessments: 'checklist',
+      applications: 'applications',
+      permits: 'work-holds',
+      nocs: 'work-holds',
+      queries: 'applications',
+      inspections: 'inspections',
+      compliance: 'work-holds',
+      renewals: 'work-holds',
+      'cc-oc': 'oc-cc',
+      fees: 'fees',
+      documents: 'documents',
+      calendar: 'inspections',
+      analytics: 'analytics',
+      notifications: 'applications',
+      support: 'applications',
+      profile: 'profile',
+    };
+
+    return (
+      <div className="min-h-screen bg-[#F6F7F9] flex flex-col md:flex-row text-left font-sans w-full">
+        {/* Mobile Header Bar */}
+        <div className="md:hidden p-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
+          <div>
+            <span className="text-[10px] font-black uppercase tracking-widest text-indigo-400 block">LumarQI Build360</span>
+            <span className="text-sm font-extrabold text-white">GOVERNMENT APPROVAL ASSISTANT</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
+            className="p-2 text-slate-300 hover:text-white"
+          >
+            {mobileSidebarOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
+
+        {/* Government Assistant Left Sidebar Navigation */}
+        <aside
+          className={`${
+            mobileSidebarOpen ? 'block' : 'hidden'
+          } md:block w-full md:w-64 bg-slate-900 text-slate-300 shrink-0 border-r border-slate-800 flex flex-col justify-between`}
+        >
+          <div>
+            {/* Sidebar Brand Header */}
+            <div className="p-5 border-b border-slate-800 hidden md:block">
+              <span className="text-[10px] font-black uppercase tracking-widest text-indigo-400 block">LumarQI Build360</span>
+              <h2 className="text-base font-black text-white tracking-tight mt-0.5 flex items-center gap-2">
+                <Landmark className="w-5 h-5 text-indigo-400" /> TOWN PLANNING DEPT
+              </h2>
+            </div>
+
+            {/* Top-Level Navigation Items */}
+            <nav className="p-3 space-y-1 overflow-y-auto max-h-[calc(100vh-160px)]">
+              {GOVERNMENT_ASSISTANT_SIDEBAR_ITEMS.map((item) => {
+                const IconComp = item.icon;
+                const isActive = section === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setSection(item.id);
+                      setMobileSidebarOpen(false);
+                    }}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-indigo-600 text-white shadow-xs'
+                        : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                    }`}
+                  >
+                    <IconComp size={16} className={isActive ? 'text-white' : 'text-slate-400'} />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* User Profile Footer */}
+          <div className="p-4 border-t border-slate-800 flex items-center justify-between bg-slate-950/50">
+            <div className="flex items-center gap-2.5 overflow-hidden">
+              <div className="w-8 h-8 rounded-full bg-indigo-600 text-white font-extrabold flex items-center justify-center text-xs shrink-0">
+                {user?.name?.[0] || 'G'}
+              </div>
+              <div className="overflow-hidden text-xs">
+                <span className="font-extrabold text-white block truncate">{user?.name || 'Shri K. V. Raman'}</span>
+                <span className="text-[10px] text-slate-400 block truncate">{user?.email || 'govassistant@lumarqi.com'}</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={logout}
+              title="Sign Out"
+              className="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg transition-colors cursor-pointer"
+            >
+              <LogOut size={16} />
+            </button>
+          </div>
+        </aside>
+
+        {/* Main Content Viewport */}
+        <main className="flex-1 overflow-y-auto">
+          <GovernmentAssistantDashboard activeTab={govTabMap[section] || 'applications'} />
+        </main>
+      </div>
+    );
   }
 
   if (role === 'supplier' || role === 'material_supplier') {

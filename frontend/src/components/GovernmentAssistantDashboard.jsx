@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Card } from './Card';
 import { Button } from './Button';
@@ -23,15 +23,25 @@ import {
   FolderCheck,
   Receipt,
   Eye,
-  CalendarDays
+  CalendarDays,
+  X,
+  HelpCircle,
+  FolderKanban
 } from 'lucide-react';
 
-export function GovernmentAssistantDashboard() {
+export function GovernmentAssistantDashboard({ activeTab = 'applications' }) {
   const { user, logout } = useAuth();
-  const [selectedTab, setSelectedTab] = useState('applications');
+  const [selectedTab, setSelectedTab] = useState(activeTab);
   const [searchQuery, setSearchQuery] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+
+  const [selectedProjectWorkspace, setSelectedProjectWorkspace] = useState(null);
+  const [projSubTab, setProjSubTab] = useState('overview');
+
+  useEffect(() => {
+    if (activeTab) setSelectedTab(activeTab);
+  }, [activeTab]);
 
   // Mock Government Statutory Clearance Applications
   const [applications, setApplications] = useState([
@@ -39,6 +49,7 @@ export function GovernmentAssistantDashboard() {
       id: 'APP-2026-001',
       permitType: 'Municipal Building Plan Sanction',
       projectTitle: 'Green Valley Residential Villa (G+2)',
+      projectCode: 'PRJ-2026-001',
       applicantName: 'Ar. Rajesh Sharma (Reg #CA/2012/55489)',
       ownerName: 'Authorized Property Owner',
       location: 'Plot 42, Green Valley Enclave, Phase 2, Bengaluru',
@@ -55,6 +66,7 @@ export function GovernmentAssistantDashboard() {
       id: 'APP-2026-002',
       permitType: 'Fire & Emergency Services NOC',
       projectTitle: 'Apex Commercial Complex (B+G+4)',
+      projectCode: 'PRJ-2026-002',
       applicantName: 'Vikram Singh (Apex Civil Infra)',
       ownerName: 'Apex Commercial Holdings',
       location: 'Outer Ring Road, Marathahalli, Bengaluru',
@@ -71,6 +83,7 @@ export function GovernmentAssistantDashboard() {
       id: 'APP-2026-003',
       permitType: 'BWSSB Water & Sewerage Clearance',
       projectTitle: 'LumarQI Eco-Heights Residential Apartment',
+      projectCode: 'PRJ-2026-003',
       applicantName: 'Ar. Ananya Roy',
       ownerName: 'Eco-Heights Developers',
       location: 'Whitefield Main Road, Bengaluru',
@@ -96,7 +109,7 @@ export function GovernmentAssistantDashboard() {
   ]);
 
   // Inspections Schedule
-  const [inspections, setInspections] = useState([
+  const [inspections] = useState([
     { id: 'INSP-101', project: 'Green Valley Villa', inspector: 'Insp. Ramesh Rao', date: '2026-03-20', type: 'Pre-Sanction Site Verification', status: 'SCHEDULED' },
     { id: 'INSP-102', project: 'Apex Commercial Complex', inspector: 'Insp. S. K. Nair', date: '2026-03-22', type: 'Fire Safety Equipment Inspection', status: 'PENDING' },
   ]);
@@ -106,12 +119,6 @@ export function GovernmentAssistantDashboard() {
     permitNumber: '',
     conditions: '',
     validityYears: '3',
-  });
-
-  const [ocForm, setOcForm] = useState({
-    ocNumber: '',
-    expiryDate: '2031-03-31',
-    notes: '',
   });
 
   const handleApprovePlan = (app) => {
@@ -375,12 +382,15 @@ export function GovernmentAssistantDashboard() {
 
                       {/* Action Buttons */}
                       <div className="flex justify-end gap-2 pt-2">
+                        <Button size="small" variant="primary" onClick={() => { setSelectedProjectWorkspace(app); setProjSubTab('overview'); }}>
+                          Open Project Workspace
+                        </Button>
                         {app.status !== 'approved' && (
                           <>
                             <Button size="small" variant="outline" onClick={() => handleRejectPlan(app.id)}>
                               Request Revision
                             </Button>
-                            <Button size="small" variant="primary" onClick={() => handleApprovePlan(app)}>
+                            <Button size="small" variant="outline" onClick={() => handleApprovePlan(app)}>
                               <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Issue Plan Sanction &amp; Permit
                             </Button>
                           </>
@@ -391,6 +401,200 @@ export function GovernmentAssistantDashboard() {
                 </div>
               )}
             </Card>
+
+            {/* 14-Tab Dedicated Project Regulatory Workspace Modal */}
+            {selectedProjectWorkspace && (
+              <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-y-auto">
+                <div className="bg-white rounded-2xl max-w-5xl w-full p-6 space-y-5 shadow-2xl border border-slate-200 my-8">
+                  {/* Modal Header */}
+                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-slate-200 pb-4">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-extrabold text-base text-slate-900">{selectedProjectWorkspace.projectTitle}</span>
+                        <span className="px-2.5 py-0.5 bg-indigo-100 text-indigo-800 font-extrabold rounded text-xs">
+                          {selectedProjectWorkspace.projectCode || 'PRJ-2026-001'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500 mt-1">
+                        Owner: <strong>{selectedProjectWorkspace.ownerName}</strong> • Architect: <strong>{selectedProjectWorkspace.applicantName}</strong>
+                      </p>
+                    </div>
+
+                    <button onClick={() => setSelectedProjectWorkspace(null)} className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer">
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  {/* 14 Project Sub-Tabs Navigation Strip */}
+                  <div className="flex items-center gap-1 border-b border-slate-200 pb-2 overflow-x-auto text-xs font-bold no-scrollbar">
+                    {[
+                      ['overview', '1. Overview'],
+                      ['prop-docs', '2. Property Documents'],
+                      ['checklist', '3. Regulatory Checklist'],
+                      ['cad-plans', '4. Architectural Plans'],
+                      ['applications', '5. Applications'],
+                      ['nocs', '6. NOCs'],
+                      ['permits', '7. Permits'],
+                      ['queries', '8. Queries'],
+                      ['inspections', '9. Inspections'],
+                      ['compliance', '10. Compliance'],
+                      ['fees', '11. Fees'],
+                      ['cc-oc', '12. CC & OC'],
+                      ['handover', '13. Handover'],
+                      ['history', '14. Activity History'],
+                    ].map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setProjSubTab(id)}
+                        className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition cursor-pointer ${
+                          projSubTab === id ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Sub-Tab View Content */}
+                  <div className="min-h-[240px] text-xs text-slate-700 space-y-3">
+                    {projSubTab === 'overview' && (
+                      <div className="space-y-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-center">
+                          <div className="p-3 bg-blue-50 rounded-xl border border-blue-200">
+                            <span className="text-slate-500 block">Applicable Approvals</span>
+                            <span className="text-xl font-black text-slate-900">8 Approvals</span>
+                          </div>
+                          <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200">
+                            <span className="text-slate-500 block">Completed Clearances</span>
+                            <span className="text-xl font-black text-emerald-900">5 Issued</span>
+                          </div>
+                          <div className="p-3 bg-amber-50 rounded-xl border border-amber-200">
+                            <span className="text-slate-500 block">Pending Clearances</span>
+                            <span className="text-xl font-black text-amber-900">3 Pending</span>
+                          </div>
+                          <div className="p-3 bg-indigo-50 rounded-xl border border-indigo-200">
+                            <span className="text-slate-500 block">Regulatory Readiness</span>
+                            <span className="text-xl font-black text-indigo-900">62.5%</span>
+                          </div>
+                        </div>
+
+                        <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
+                          <span className="font-extrabold text-slate-900 block">Project Location &amp; Classification</span>
+                          <p className="text-slate-600">{selectedProjectWorkspace.location}</p>
+                          <p className="text-slate-500 text-[11px]">FAR: {selectedProjectWorkspace.farRatio} • Setback: {selectedProjectWorkspace.setbackFront}</p>
+                        </div>
+                      </div>
+                    )}
+
+                    {projSubTab === 'prop-docs' && (
+                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                        <div className="font-bold text-slate-900">Verified Property Ownership Documents</div>
+                        <p className="text-slate-600">• Registered Sale Deed (Doc #2024-8891) — Verified</p>
+                        <p className="text-slate-600">• Encumbrance Certificate (15-Year Form 15) — Verified</p>
+                        <p className="text-slate-600">• BBMP A-Khata Certificate &amp; Tax Paid Receipt — Verified</p>
+                      </div>
+                    )}
+
+                    {projSubTab === 'checklist' && (
+                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                        <div className="font-bold text-slate-900">Statutory Approval Checklist</div>
+                        <p className="text-slate-600">✓ Property Documentation (Mandatory) — Satisfied</p>
+                        <p className="text-slate-600">✓ Municipal Building Plan Sanction (Mandatory) — Under Review</p>
+                        <p className="text-slate-600">✓ BWSSB Water Supply NOC (Mandatory) — Satisfied</p>
+                      </div>
+                    )}
+
+                    {projSubTab === 'cad-plans' && (
+                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                        <div className="font-bold text-slate-900">Architectural &amp; Structural Blueprints</div>
+                        <p className="text-slate-600">• CAD Site Layout Plan v1.2 (Signed by Ar. Rajesh Sharma)</p>
+                        <p className="text-slate-600">• Structural Load Calculation &amp; Stability Certificate (Er. V. K. Patel)</p>
+                      </div>
+                    )}
+
+                    {projSubTab === 'applications' && (
+                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                        <div className="font-bold text-slate-900">Submitted Government Applications</div>
+                        <p className="text-slate-600">• App #{selectedProjectWorkspace.id} ({selectedProjectWorkspace.permitType}) — Submitted on {selectedProjectWorkspace.submissionDate}</p>
+                      </div>
+                    )}
+
+                    {projSubTab === 'nocs' && (
+                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                        <div className="font-bold text-slate-900">Departmental NOC Clearances</div>
+                        <p className="text-slate-600">• Fire Safety NOC #FIRE-2026-8812 — Approved</p>
+                        <p className="text-slate-600">• Water Board NOC #BWSSB-2026-9912 — Approved</p>
+                      </div>
+                    )}
+
+                    {projSubTab === 'permits' && (
+                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                        <div className="font-bold text-slate-900">Issued Permits &amp; Plan Sanctions</div>
+                        <p className="text-slate-600">• Sanction #{selectedProjectWorkspace.permitNumber || 'GHMC-SANCTION-2026-9912'} (Valid 3 Years)</p>
+                      </div>
+                    )}
+
+                    {projSubTab === 'queries' && (
+                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                        <div className="font-bold text-slate-900">Government Queries &amp; Objections</div>
+                        <p className="text-slate-600">• Query #QRY-2026-01: Setback boundary clarification resolved on 2026-03-12.</p>
+                      </div>
+                    )}
+
+                    {projSubTab === 'inspections' && (
+                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                        <div className="font-bold text-slate-900">Statutory Site Inspections</div>
+                        <p className="text-slate-600">• Inspection #INSP-101 (Pre-Sanction Site Verification) — Passed</p>
+                      </div>
+                    )}
+
+                    {projSubTab === 'compliance' && (
+                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                        <div className="font-bold text-slate-900">Construction Compliance &amp; Work-Hold</div>
+                        <p className="text-emerald-700 font-bold">✓ Construction Work-Hold Lifted: Authorized to proceed with building framing.</p>
+                      </div>
+                    )}
+
+                    {projSubTab === 'fees' && (
+                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                        <div className="font-bold text-slate-900">Statutory Fees &amp; Treasury Receipts</div>
+                        <p className="text-slate-600">• Total Assessed Statutory Fees: {selectedProjectWorkspace.feeAmount} (Challan Paid)</p>
+                      </div>
+                    )}
+
+                    {projSubTab === 'cc-oc' && (
+                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                        <div className="font-bold text-slate-900">Completion (CC) &amp; Occupancy Certificate (OC)</div>
+                        <p className="text-slate-600">• Completion Certificate #CC-2026-9912 (Issued)</p>
+                      </div>
+                    )}
+
+                    {projSubTab === 'handover' && (
+                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                        <div className="font-bold text-slate-900">Final Regulatory Handover Dossier</div>
+                        <p className="text-slate-600">• Complete 9-part statutory compliance handover package compiled for property owner.</p>
+                      </div>
+                    )}
+
+                    {projSubTab === 'history' && (
+                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-1 text-[11px] text-slate-500">
+                        <div className="font-bold text-slate-900 text-xs mb-1">Timestamped Activity History</div>
+                        <p>[2026-03-10] Application APP-2026-001 submitted to Town Planning Dept.</p>
+                        <p>[2026-03-12] Statutory fee ₹45,000 paid and receipt attached.</p>
+                        <p>[2026-03-15] Pre-sanction site verification completed by Insp. Ramesh Rao.</p>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex justify-end pt-3 border-t border-slate-200">
+                    <Button variant="outline" onClick={() => setSelectedProjectWorkspace(null)}>
+                      Close Workspace
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Approval Modal */}
             {selectedApp && (
