@@ -1574,4 +1574,63 @@ export class InteriorDesignService {
       ],
     };
   }
+
+  // Section 8 PRD — Real-World 30-Step End-to-End Interior Journey
+  async getEndToEndJourney30Steps(userId: string, projectId: string): Promise<any> {
+    const { project } = await this.verifyProjectAccess(userId, projectId);
+    const steps30 = [
+      { stepNumber: 1, activity: 'Customer requests interior design services', responsible: 'Customer', status: 'COMPLETED' },
+      { stepNumber: 2, activity: 'Designer accepts project engagement', responsible: 'Interior Designer', status: 'COMPLETED' },
+      { stepNumber: 3, activity: 'Customer consultation conducted', responsible: 'Customer, Designer', status: 'COMPLETED' },
+      { stepNumber: 4, activity: 'Existing architectural drawings reviewed', responsible: 'Architect, Designer', status: 'COMPLETED' },
+      { stepNumber: 5, activity: 'Site measurements completed', responsible: 'Interior Designer', status: 'COMPLETED' },
+      { stepNumber: 6, activity: 'Floor and room structure created', responsible: 'Interior Designer', status: 'COMPLETED' },
+      { stepNumber: 7, activity: 'Customer requirements finalized', responsible: 'Customer, Designer', status: 'COMPLETED' },
+      { stepNumber: 8, activity: 'Mood boards prepared', responsible: 'Interior Designer', status: 'COMPLETED' },
+      { stepNumber: 9, activity: 'Concept design approved', responsible: 'Customer', status: 'COMPLETED' },
+      { stepNumber: 10, activity: 'Furniture layouts prepared', responsible: 'Interior Designer', status: 'COMPLETED' },
+      { stepNumber: 11, activity: '2D technical drawings prepared', responsible: 'Interior Designer', status: 'COMPLETED' },
+      { stepNumber: 12, activity: 'Room-wise 3D renders prepared', responsible: 'Interior Designer', status: 'COMPLETED' },
+      { stepNumber: 13, activity: 'Materials and finishes selected', responsible: 'Customer, Designer', status: 'COMPLETED' },
+      { stepNumber: 14, activity: 'BOQ and cost estimate generated', responsible: 'Interior Designer', status: 'COMPLETED' },
+      { stepNumber: 15, activity: 'Final design package approved', responsible: 'Customer', status: 'COMPLETED' },
+      { stepNumber: 16, activity: 'Commercial contract activated', responsible: 'Customer, Designer', status: 'COMPLETED' },
+      { stepNumber: 17, activity: 'Required supplier quotations collected', responsible: 'Material Supplier', status: 'COMPLETED' },
+      { stepNumber: 18, activity: 'Approved materials ordered', responsible: 'Authorized procurement team', status: 'COMPLETED' },
+      { stepNumber: 19, activity: 'Execution schedule finalized', responsible: 'Designer, Contractor', status: 'COMPLETED' },
+      { stepNumber: 20, activity: 'Site readiness confirmed', responsible: 'Contractor, Designer', status: 'COMPLETED' },
+      { stepNumber: 21, activity: 'Interior installation begins', responsible: 'Contractor', status: 'IN_PROGRESS' },
+      { stepNumber: 22, activity: 'Daily progress monitored', responsible: 'Interior Designer', status: 'IN_PROGRESS' },
+      { stepNumber: 23, activity: 'Design changes authorized', responsible: 'Customer', status: 'IN_PROGRESS' },
+      { stepNumber: 24, activity: 'Interior work completed', responsible: 'Contractor', status: 'PENDING' },
+      { stepNumber: 25, activity: 'Quality inspection conducted', responsible: 'Authorized inspection team', status: 'PENDING' },
+      { stepNumber: 26, activity: 'Snags resolved', responsible: 'Contractor', status: 'PENDING' },
+      { stepNumber: 27, activity: 'Final customer walkthrough', responsible: 'Customer, Designer', status: 'PENDING' },
+      { stepNumber: 28, activity: 'Handover documents delivered', responsible: 'Interior Designer', status: 'PENDING' },
+      { stepNumber: 29, activity: 'Financial reconciliation completed', responsible: 'Finance', status: 'PENDING' },
+      { stepNumber: 30, activity: 'Warranty and service period begins', responsible: 'Designer, Supplier, Contractor', status: 'PENDING' },
+    ];
+
+    const roomDeliverables = [
+      { roomName: 'Living Room', scope: 'TV unit, seating, lighting and wall finishes', imageUrl: '/renders/3d_living_room_contemporary_warm_luxury.jpg' },
+      { roomName: 'Kitchen', scope: 'Cabinets, countertops, appliances and hardware', imageUrl: '/renders/3d_modular_kitchen_charcoal_quartz.jpg' },
+      { roomName: 'Master Bedroom', scope: 'Bed, wardrobe, lighting and storage', imageUrl: '/renders/3d_master_bedroom_fluted_oak.jpg' },
+      { roomName: 'Dining Room', scope: 'Dining furniture, lighting and display units', imageUrl: '/renders/3d_dining_room.jpg' },
+      { roomName: 'Bathroom', scope: 'Vanity, fixtures and approved finishes', imageUrl: '/renders/3d_master_bathroom_marble_brass.jpg' },
+      { roomName: 'Home Office', scope: 'Workstation, storage and task lighting', imageUrl: '/renders/3d_home_office_walnut_library.jpg' },
+    ];
+
+    return {
+      projectId,
+      projectName: project.projectName || 'Green Valley Villa',
+      propertyType: 'Residential Villa',
+      interiorAreaSqFt: 2400,
+      interiorBudgetAmount: 2500000, // ₹25,00,000
+      targetDurationDays: 90,
+      completedStepsCount: steps30.filter((s) => s.status === 'COMPLETED').length,
+      totalStepsCount: 30,
+      steps30,
+      roomDeliverables,
+    };
+  }
 }

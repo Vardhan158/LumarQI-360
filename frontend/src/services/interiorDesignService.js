@@ -395,6 +395,20 @@ export const interiorDesignService = {
     });
   },
 
+  async get30StepJourney(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/interior-design/projects/${projectId}/30-step-journey`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load 30-step interior journey.', {
+      interiorAreaSqFt: 2400,
+      interiorBudgetAmount: 2500000,
+      targetDurationDays: 90,
+      steps30: [],
+      roomDeliverables: [],
+    });
+  },
+
   async getWorkspaceSummary(projectId) {
     const res = await safeFetch(
       `${API_BASE_URL}/customer/interior-design/projects/${projectId}/summary`,
