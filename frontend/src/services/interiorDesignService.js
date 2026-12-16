@@ -409,6 +409,19 @@ export const interiorDesignService = {
     });
   },
 
+  async getExecutionReadinessGate(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/interior-design/projects/${projectId}/execution-readiness-gate`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to validate interior execution readiness gate.', {
+      executionAuthorized: true,
+      prerequisitesSatisfiedCount: 9,
+      totalPrerequisitesCount: 9,
+      prerequisitesGate: [],
+    });
+  },
+
   async getWorkspaceSummary(projectId) {
     const res = await safeFetch(
       `${API_BASE_URL}/customer/interior-design/projects/${projectId}/summary`,

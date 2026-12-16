@@ -468,5 +468,17 @@ export function createInteriorDesignRouter(service: InteriorDesignService): Rout
     }
   });
 
+  // Section 9 Route — Mandatory Execution Readiness Gate
+  router.get('/projects/:projectId/execution-readiness-gate', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const gate = await service.validateInteriorExecutionReadinessGate(userId, projectId);
+      res.json({ status: 'success', data: gate });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to validate interior execution readiness gate.');
+    }
+  });
+
   return router;
 }
