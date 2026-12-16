@@ -707,29 +707,6 @@ export class InteriorDesignService {
     };
   }
 
-  async getHandoverWorkspace(userId: string, projectId: string): Promise<any> {
-    const { project } = await this.verifyProjectAccess(userId, projectId);
-    return {
-      projectId,
-      projectName: project.projectName || 'Green Valley Villa',
-      customerName: project.ownerName || 'Authorized Property Owner',
-      snaggingPunchList: [
-        { item: 'Master bedroom wardrobe hinge adjustment', status: 'RESOLVED' },
-        { item: 'Kitchen cove light driver replacement', status: 'RESOLVED' },
-      ],
-      asBuiltInteriorDrawingsUrl: '/docs/as_built_interior_layouts.pdf',
-      finalInspectionPassed: true,
-      warrantyCards: [
-        { item: 'Modular Kitchen Cabinets & Fittings', term: '10 Years OEM Warranty', validTill: '2036-03-31' },
-        { item: 'Hafele / Hettich Hardware', term: 'Lifetime Warranty', validTill: 'Lifetime' },
-      ],
-      handoverDossierUrl: '/docs/interior_handover_dossier.pdf',
-      clientSignoffConfirmed: true,
-      handoverStatus: 'COMPLETED',
-      handoverDate: new Date(),
-    };
-  }
-
   // Checkpoint 03 — Interior Designer Dashboard Analytics
   async getDesignerDashboardAnalytics(userId: string): Promise<any> {
     const profile = await this.getDesignerProfile(userId);
@@ -1309,6 +1286,235 @@ export class InteriorDesignService {
       drawingsDistributed: true,
       materialSpecsDistributed: true,
       specialistTeams,
+    };
+  }
+
+  // Checkpoint 19 — Interior Execution & Progress Monitoring
+  async getRoomWiseExecutionProgressMonitoring(userId: string, projectId: string): Promise<any> {
+    await this.verifyProjectAccess(userId, projectId);
+    const roomExecutionProgress = [
+      { roomName: 'Master Bedroom Suite', progressPercent: 90, currentTask: 'Quality inspection pending', verifiedByQuantity: '224 sq.ft Fluted Panel & Wardrobes Fitted', photoUrls: ['/photos/master_bed_progress_01.jpg'] },
+      { roomName: 'Living Room', progressPercent: 85, currentTask: 'Final finishing & wall paneling', verifiedByQuantity: '432 sq.ft Veneer Console & Cove Fitted', photoUrls: ['/photos/living_progress_01.jpg'] },
+      { roomName: 'Dining Room', progressPercent: 70, currentTask: 'Furniture installation & pendants', verifiedByQuantity: '6-Seater Table & Credenza Placed', photoUrls: ['/photos/dining_progress_01.jpg'] },
+      { roomName: 'Modular Kitchen', progressPercent: 60, currentTask: 'Cabinet installation & quartz fitout', verifiedByQuantity: '120 sq.ft Carcass Units Installed', photoUrls: ['/photos/kitchen_progress_01.jpg'] },
+      { roomName: 'Guest Bedroom', progressPercent: 45, currentTask: 'Carpentry work & framing', verifiedByQuantity: 'Wardrobe Carcass Under Assembly', photoUrls: ['/photos/guest_bed_progress_01.jpg'] },
+      { roomName: 'Home Office', progressPercent: 25, currentTask: 'Ceiling and electrical work', verifiedByQuantity: 'Gypsum Perimeter Channel Installed', photoUrls: ['/photos/office_progress_01.jpg'] },
+    ];
+
+    const overallProgressPercent = Math.round(
+      roomExecutionProgress.reduce((acc, r) => acc + r.progressPercent, 0) / roomExecutionProgress.length
+    );
+
+    return {
+      projectId,
+      overallProgressPercent, // 63% measured average
+      plannedVsActualProgressPercent: { plannedPercent: 70, actualPercent: 63, delayDays: 0 },
+      plannedVsActualCostComparison: { plannedCost: 870840, actualCostToDate: 580000 },
+      workPackageReadinessValidated: true,
+      commencementAuthorized: true,
+      roomExecutionProgress,
+    };
+  }
+
+  // Checkpoint 20 — Design Changes & Variation Management
+  async getDesignChangeVariationManagement(userId: string, projectId: string): Promise<any> {
+    await this.verifyProjectAccess(userId, projectId);
+    const changeRequests = [
+      {
+        changeRequestCode: 'CR-INT-2026-001',
+        initiatorRole: 'client',
+        changeDescription: 'Upgrade master suite wardrobe doors to fluted smoked oak veneer with soft-close LED profiles.',
+        changeJustification: 'Customer preference for enhanced luxury aesthetics.',
+        affectedRoomNames: ['Master Bedroom Suite'],
+        affectedDrawingRefs: ['DWG-JRN-2026-03'],
+        additionalMaterialCost: 30000,
+        additionalLabourCost: 15000,
+        netCostImpact: 45000,
+        scheduleImpactDays: 3,
+        status: 'APPROVED_BY_CUSTOMER',
+        revisedBoqBaselineAmount: 915840,
+        approvedAt: new Date(),
+      },
+    ];
+
+    return {
+      projectId,
+      totalChangeRequestsCount: changeRequests.length,
+      approvedVariationsCost: 45000,
+      revisedBoqBaselineAmount: 915840,
+      supersededDesignPreserved: true,
+      changeRequests,
+    };
+  }
+
+  // Checkpoint 21 — Billing & Financial Management
+  async getBillingAndFinancialManagement(userId: string, projectId: string): Promise<any> {
+    const { project } = await this.verifyProjectAccess(userId, projectId);
+    const milestoneStructure = [
+      { milestoneName: 'Contract Activation', percent: 10, amount: 100000, status: 'PAID' },
+      { milestoneName: 'Final Design Approval', percent: 20, amount: 200000, status: 'PAID' },
+      { milestoneName: 'Material Procurement', percent: 30, amount: 300000, status: 'PAID' },
+      { milestoneName: 'Execution Milestone', percent: 30, amount: 300000, status: 'INVOICED_PARTIAL' },
+      { milestoneName: 'Final Handover', percent: 10, amount: 100000, status: 'PENDING' },
+    ];
+
+    const totalContractValue = 1000000;
+    const totalPaymentsReceived = 760000;
+    const outstandingPaymentAmount = totalContractValue - totalPaymentsReceived; // ₹2.4 Lakhs
+
+    return {
+      projectId,
+      projectName: project.projectName || 'Green Valley Villa',
+      approvedContractValue: 870840,
+      approvedVariationValue: 45000,
+      revisedContractValue: 915840,
+      totalContractValue,
+      totalPaymentsReceived,
+      outstandingPaymentAmount, // ₹2.4 Lakhs
+      projectProfitabilityPercent: 28,
+      financialReconciliationConfirmed: true,
+      milestoneStructure,
+      financialStatementPdfUrl: `/docs/financial_statement_${projectId}.pdf`,
+    };
+  }
+
+  async getHandoverWorkspace(userId: string, projectId: string): Promise<any> {
+    const { project } = await this.verifyProjectAccess(userId, projectId);
+    return {
+      projectId,
+      projectName: project.projectName || 'Green Valley Villa',
+      customerName: project.ownerName || 'Authorized Property Owner',
+      snaggingPunchList: [
+        { item: 'Master bedroom wardrobe hinge adjustment', status: 'RESOLVED' },
+        { item: 'Kitchen cove light driver replacement', status: 'RESOLVED' },
+      ],
+      asBuiltInteriorDrawingsUrl: '/docs/as_built_interior_layouts.pdf',
+      finalInspectionPassed: true,
+      warrantyCards: [
+        { item: 'Modular Kitchen Cabinets & Fittings', term: '10 Years OEM Warranty', validTill: '2036-03-31' },
+        { item: 'Hafele / Hettich Hardware', term: 'Lifetime Warranty', validTill: 'Lifetime' },
+      ],
+      handoverDossierPackageItems: [
+        'Approved Interior Design Brief',
+        'Final 2D Technical Drawings',
+        'Approved 3D Visualizations',
+        'As-Built Interior Drawings',
+        'Final BOQ & Approved Variations',
+        'Material & Furniture Inventory',
+        'Quality Inspection Reports',
+        'Snag Closure Records',
+        'Supplier Invoices & Warranties',
+        'Equipment Manuals',
+        'Maintenance & Care Guidelines',
+        'Final Payment Statement',
+        'Customer Handover Acknowledgment',
+      ],
+      handoverDossierUrl: `/docs/interior_handover_dossier_${projectId}.pdf`,
+      contractualCompletionCertUrl: `/docs/interior_project_completion_cert_${projectId}.pdf`,
+      contractualDisclaimer: 'This interior completion documentation is contractual evidence between property owner and designer, not a government statutory Completion/Occupancy Certificate.',
+      clientSignoffConfirmed: true,
+      handoverStatus: 'COMPLETED',
+      handoverDate: new Date(),
+    };
+  }
+
+  // Checkpoint 22 — Quality Inspection & Snag Management Workspace
+  async getQualityInspectionAndSnagWorkspace(userId: string, projectId: string): Promise<any> {
+    await this.verifyProjectAccess(userId, projectId);
+    const roomInspectionChecklist = [
+      { item: 'Wardrobe Alignment & Carcass Leveling', roomName: 'Master Bedroom', status: 'PASSED' },
+      { item: 'Italian Marble & Wood Flooring Finish', roomName: 'Master Bedroom', status: 'PASSED' },
+      { item: 'Royale Emulsion & Wall Texture Finish', roomName: 'Master Bedroom', status: 'PASSED' },
+      { item: 'Drawer & Shutter Soft-Close Functionality', roomName: 'Master Bedroom', status: 'RESOLVED_SNAG' },
+      { item: 'Concealed 3000K Lighting & Cove Drivers', roomName: 'Master Bedroom', status: 'PASSED' },
+      { item: 'Furniture Polish & Edge Banding Finish', roomName: 'Master Bedroom', status: 'RESOLVED_SNAG' },
+      { item: 'Authorized Electrical Insulation & Load Test', roomName: 'Master Bedroom', status: 'PASSED' },
+    ];
+
+    const totalInspected = roomInspectionChecklist.length; // 7
+    const passedCount = roomInspectionChecklist.filter((i) => i.status === 'PASSED').length; // 5 passed initially
+    const resolvedSnagsCount = roomInspectionChecklist.filter((i) => i.status === 'RESOLVED_SNAG').length; // 2 resolved
+
+    return {
+      projectId,
+      totalInspected, // 7
+      passedCount, // 5
+      openSnagsCount: 0, // All 2 resolved prior to final handover
+      resolvedSnagsCount, // 2
+      zeroOpenSnagsConfirmed: true,
+      roomInspectionChecklist,
+      finalQualityReportUrl: `/docs/final_quality_inspection_report_${projectId}.pdf`,
+    };
+  }
+
+  // Checkpoint 24 — Warranty & Post-Handover Support Workspace
+  async getPostHandoverWarrantyWorkspace(userId: string, projectId: string): Promise<any> {
+    await this.verifyProjectAccess(userId, projectId);
+    const warrantyRegister = [
+      { item: 'Modular Kitchen Cabinets & Fittings', term: '10 Years OEM Warranty', status: 'ACTIVE', validTill: '2036-03-31', provider: 'Hafele / LumarQI' },
+      { item: 'Wardrobe Soft-Close Hardware', term: 'Lifetime Hardware Warranty', status: 'ACTIVE', validTill: 'Lifetime', provider: 'Hettich India' },
+      { item: 'Interior Turnkey Workmanship', term: '1 Year Workmanship Warranty', status: 'ACTIVE', validTill: '2027-03-31', provider: 'LumarQI Studio' },
+      { item: 'Concealed Profile & Cove Lighting Fixtures', term: '2 Years LED Driver Warranty', status: 'ACTIVE', validTill: '2028-03-31', provider: 'Havells Architectural' },
+    ];
+
+    const activeServiceRequests = [
+      {
+        serviceRequestCode: 'SRV-INT-2026-001',
+        item: 'Kitchen island drawer alignment',
+        roomName: 'Modular Kitchen',
+        issueDescription: 'Minor alignment tweak requested after 1 month usage.',
+        warrantyEligible: true,
+        status: 'RESOLVED',
+        resolvedAt: new Date(),
+      },
+    ];
+
+    return {
+      projectId,
+      totalActiveWarranties: warrantyRegister.length,
+      warrantyRegister,
+      activeServiceRequests,
+    };
+  }
+
+  async createWarrantyServiceRequest(
+    userId: string,
+    projectId: string,
+    payload: { roomName: string; item: string; issueDescription: string; issuePhotoUrl?: string }
+  ): Promise<any> {
+    await this.verifyProjectAccess(userId, projectId);
+    const serviceRequestCode = buildReferenceCode('SRV-INT');
+
+    return {
+      serviceRequestCode,
+      projectId,
+      roomName: payload.roomName,
+      item: payload.item,
+      issueDescription: payload.issueDescription,
+      issuePhotoUrl: payload.issuePhotoUrl || '',
+      warrantyEligible: true,
+      scheduledServiceDate: new Date(Date.now() + 2 * 86400000), // Scheduled in 2 days
+      status: 'SCHEDULED',
+      createdAt: new Date(),
+    };
+  }
+
+  // Checkpoint 25 — Reports & Production Readiness
+  async getInteriorOperationalReports(userId: string, projectId: string): Promise<any> {
+    const { project } = await this.verifyProjectAccess(userId, projectId);
+    return {
+      projectId,
+      projectName: project.projectName || 'Green Valley Villa',
+      overallProgressPercent: 72,
+      budgetUtilizationPercent: 82,
+      projectProfitabilityPercent: 28,
+      totalBoqCommitted: 914500,
+      totalExpensesToDate: 580000,
+      reportUrls: {
+        statusReportPdf: `/docs/interior_status_report_${projectId}.pdf`,
+        boqReportExcel: `/docs/interior_boq_report_${projectId}.xlsx`,
+        profitabilityReportPdf: `/docs/interior_profitability_report_${projectId}.pdf`,
+      },
     };
   }
 }

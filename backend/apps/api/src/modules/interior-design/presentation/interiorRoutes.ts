@@ -364,5 +364,86 @@ export function createInteriorDesignRouter(service: InteriorDesignService): Rout
     }
   });
 
+  // Checkpoint 19 Route — Room-Wise Execution Progress Monitoring
+  router.get('/projects/:projectId/room-execution-progress', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const progress = await service.getRoomWiseExecutionProgressMonitoring(userId, projectId);
+      res.json({ status: 'success', data: progress });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load room-wise execution progress monitoring.');
+    }
+  });
+
+  // Checkpoint 20 & 21 Routes — Variations & Billing Management
+  router.get('/projects/:projectId/design-variations', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const variations = await service.getDesignChangeVariationManagement(userId, projectId);
+      res.json({ status: 'success', data: variations });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load design variations management.');
+    }
+  });
+
+  router.get('/projects/:projectId/billing-finances', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const finances = await service.getBillingAndFinancialManagement(userId, projectId);
+      res.json({ status: 'success', data: finances });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load billing and financial management.');
+    }
+  });
+
+  // Checkpoint 22 & 23 Routes — Quality Inspections, Snag Management & Final Handover
+  router.get('/projects/:projectId/quality-inspections', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const inspections = await service.getQualityInspectionAndSnagWorkspace(userId, projectId);
+      res.json({ status: 'success', data: inspections });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load quality inspection workspace.');
+    }
+  });
+
+  // Checkpoint 24 & 25 Routes — Warranty Workspace, Service Requests & Reports
+  router.get('/projects/:projectId/warranty-workspace', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const warranty = await service.getPostHandoverWarrantyWorkspace(userId, projectId);
+      res.json({ status: 'success', data: warranty });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load warranty workspace.');
+    }
+  });
+
+  router.post('/projects/:projectId/service-requests', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const requestData = await service.createWarrantyServiceRequest(userId, projectId, req.body);
+      res.json({ status: 'success', message: 'Warranty service request scheduled.', data: requestData });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to schedule warranty service request.');
+    }
+  });
+
+  router.get('/projects/:projectId/operational-reports', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const reports = await service.getInteriorOperationalReports(userId, projectId);
+      res.json({ status: 'success', data: reports });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load operational reports.');
+    }
+  });
+
   return router;
 }

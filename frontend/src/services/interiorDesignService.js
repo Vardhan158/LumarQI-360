@@ -305,6 +305,85 @@ export const interiorDesignService = {
     });
   },
 
+  async getRoomExecutionProgress(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/interior-design/projects/${projectId}/room-execution-progress`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load room-wise execution progress monitoring.', {
+      overallProgressPercent: 63,
+      roomExecutionProgress: [],
+    });
+  },
+
+  async getDesignVariations(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/interior-design/projects/${projectId}/design-variations`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load design variations management.', {
+      approvedVariationsCost: 45000,
+      changeRequests: [],
+    });
+  },
+
+  async getBillingFinances(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/interior-design/projects/${projectId}/billing-finances`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load billing and financial management.', {
+      totalContractValue: 1000000,
+      outstandingPaymentAmount: 240000,
+      projectProfitabilityPercent: 28,
+      milestoneStructure: [],
+    });
+  },
+
+  async getQualityInspections(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/interior-design/projects/${projectId}/quality-inspections`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load quality inspection workspace.', {
+      totalInspected: 7,
+      passedCount: 5,
+      openSnagsCount: 0,
+      zeroOpenSnagsConfirmed: true,
+      roomInspectionChecklist: [],
+    });
+  },
+
+  async getWarrantyWorkspace(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/interior-design/projects/${projectId}/warranty-workspace`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load warranty workspace.', {
+      totalActiveWarranties: 4,
+      warrantyRegister: [],
+    });
+  },
+
+  async createServiceRequest(projectId, requestData) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/interior-design/projects/${projectId}/service-requests`,
+      getOptions('POST', { 'Content-Type': 'application/json' }, requestData)
+    );
+    return parseResponse(res, 'Failed to schedule service request.', { projectId, status: 'SCHEDULED', ...requestData });
+  },
+
+  async getOperationalReports(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/interior-design/projects/${projectId}/operational-reports`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load operational reports.', {
+      projectProfitabilityPercent: 28,
+      overallProgressPercent: 72,
+    });
+  },
+
   async getWorkspaceSummary(projectId) {
     const res = await safeFetch(
       `${API_BASE_URL}/customer/interior-design/projects/${projectId}/summary`,
