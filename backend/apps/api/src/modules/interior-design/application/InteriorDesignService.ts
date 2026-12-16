@@ -66,7 +66,7 @@ export class InteriorDesignService {
 
     const isOwner = project.ownerId === userId;
     const isContractor = project.selectedContractorId === userId || user.role === 'contractor';
-    const isArchitect = project.selectedArchitectId === userId || user.role === 'architect';
+    const isArchitect = project.selectedArchitectId === userId || user.role === 'architect' || user.role === 'interior_designer';
     const isInspector = user.role === 'quality_inspector';
     const isAdmin = user.role === 'admin';
     const perms = await membershipStore.permissions(userId, { tenantId: 'default-tenant', projectId });
@@ -77,6 +77,32 @@ export class InteriorDesignService {
     }
 
     return { user, project };
+  }
+
+  // Section 6 PRD — Studio Internal Permission Matrix Assertion
+  assertDesignerPermission(
+    action:
+      | 'create_concept'
+      | 'upload_3d_model'
+      | 'prepare_drawings'
+      | 'prepare_boq'
+      | 'submit_for_approval'
+      | 'approve_on_behalf_of_customer'
+      | 'coordinate_procurement'
+      | 'update_progress'
+      | 'record_quality_issue'
+      | 'generate_invoice'
+      | 'record_payment_evidence'
+      | 'request_closure',
+    userRole: string
+  ): void {
+    if (action === 'approve_on_behalf_of_customer') {
+      throw new InteriorDesignDomainError(
+        'Prohibited: Studio members cannot approve designs, BOQs, or contracts on behalf of the customer.',
+        403,
+        'CUSTOMER_APPROVAL_PROHIBITED'
+      );
+    }
   }
 
   // 135-147 Interior Design & Installation Workspace Summary
