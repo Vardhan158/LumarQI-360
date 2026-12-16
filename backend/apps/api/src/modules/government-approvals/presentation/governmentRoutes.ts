@@ -128,5 +128,58 @@ export function createGovernmentApprovalsRouter(service: GovernmentApprovalsServ
     }
   });
 
+  // R05 — Government Approval Assistant Profile & Inspection Routes
+  router.get('/assistant/profile', async (_req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const profile = await service.getAssistantProfile(userId);
+      res.json({ status: 'success', data: profile });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load government assistant profile.');
+    }
+  });
+
+  router.patch('/assistant/profile', requireRole('government_assistant', 'admin'), async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const profile = await service.updateAssistantProfile(userId, req.body);
+      res.json({ status: 'success', message: 'Profile updated.', data: profile });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to update assistant profile.');
+    }
+  });
+
+  router.post('/applications/:applicationId/inspect', requireRole('government_assistant', 'admin'), async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const applicationId = req.params.applicationId as string;
+      const updated = await service.scheduleSiteInspection(userId, applicationId, req.body);
+      res.json({ status: 'success', message: 'Site inspection scheduled.', data: updated });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to schedule site inspection.');
+    }
+  });
+
+  router.post('/applications/:applicationId/occupancy-certificate', requireRole('government_assistant', 'admin'), async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const applicationId = req.params.applicationId as string;
+      const updated = await service.issueOccupancyCertificate(userId, applicationId, req.body);
+      res.json({ status: 'success', message: 'Occupancy Certificate issued.', data: updated });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to issue occupancy certificate.');
+    }
+  });
+
+  router.get('/assistant/analytics', async (_req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const analytics = await service.getAssistantAnalytics(userId);
+      res.json({ status: 'success', data: analytics });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load assistant analytics.');
+    }
+  });
+
   return router;
 }
