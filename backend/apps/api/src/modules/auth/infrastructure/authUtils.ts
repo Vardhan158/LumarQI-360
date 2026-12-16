@@ -36,6 +36,7 @@ export async function generateToken(user: { id: string; email: string; name: str
     role: user.role,
   })
     .setProtectedHeader({ alg: 'HS256' })
+    .setJti(crypto.randomUUID())
     .setIssuedAt()
     .setExpirationTime('24h')
     .sign(getSecretKey());
@@ -195,9 +196,8 @@ export async function isTokenRevoked(token: string, userId?: string): Promise<bo
       return true;
     }
     const { RevokedToken } = await import('../domain/RevokedToken.js');
-    const doc = await RevokedToken.findOne({
-      $or: [{ tokenHash }, ...(userId ? [{ userId }] : [])],
-    }).catch(() => null);
+    // Logout revokes one session. Account-wide revocation is checked above.
+    const doc = await RevokedToken.findOne({ tokenHash }).catch(() => null);
     return !!doc;
   } catch {
     return false;

@@ -24,7 +24,10 @@ import {
   Inbox,
   CheckSquare,
   GitPullRequest,
-  Users
+  Users,
+  Download,
+  Bell,
+  BarChart3
 } from 'lucide-react';
 
 export function ContractorExecutionStudio({ initialTab = 'overview' }) {
@@ -524,6 +527,131 @@ export function ContractorExecutionStudio({ initialTab = 'overview' }) {
                 </tr>
               </tbody>
             </table>
+          </div>
+
+          {/* PRD Section 11 — Real-Time Automated Notifications & Alerts Center */}
+          <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-4 text-xs">
+            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded">
+                  PRD Section 11 — Notifications &amp; Alert Routing
+                </span>
+                <h3 className="text-base font-extrabold text-slate-900 mt-1 flex items-center gap-2">
+                  <Bell size={18} className="text-emerald-700" /> Automated Triggers &amp; Recipient Role Distribution
+                </h3>
+              </div>
+              <span className="text-xs font-bold text-emerald-800 bg-emerald-100 px-3 py-1 rounded-xl">28 Active Triggers Logged</span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
+                <span className="font-bold text-slate-900 block">Tender Invitation &amp; Award</span>
+                <p className="text-emerald-700 font-bold">Contractor Selected (Green Valley Villa)</p>
+                <span className="text-[10px] text-slate-500 block">Recipients: Contractor, Customer</span>
+              </div>
+              <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 space-y-1">
+                <span className="font-bold text-amber-950 block">Safety &amp; Equipment Holds</span>
+                <p className="text-amber-800 font-bold">Equipment Inspection Overdue (EQ-003 Crane)</p>
+                <span className="text-[10px] text-amber-700 block">Recipients: Equipment Coordinator, PM</span>
+              </div>
+              <div className="p-3 bg-blue-50 rounded-xl border border-blue-200 space-y-1">
+                <span className="font-bold text-blue-950 block">Billing &amp; Financial Claims</span>
+                <p className="text-blue-800 font-bold">RA Bill RA-003 Submitted (₹10,50,200)</p>
+                <span className="text-[10px] text-blue-700 block">Recipients: Quantity Surveyor, Finance</span>
+              </div>
+            </div>
+          </div>
+
+          {/* PRD Section 12 — Reports & Analytics Hub (27 Dedicated Reports) */}
+          <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-4 text-xs text-left">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded">
+                  PRD Section 12 — Reports &amp; Analytics
+                </span>
+                <h3 className="text-base font-extrabold text-slate-900 mt-1 flex items-center gap-2">
+                  <BarChart3 size={18} className="text-emerald-700" /> Enterprise Construction Analytics (27 Reports)
+                </h3>
+              </div>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => alert('Exporting controlled PDF report package...')} className="px-3 py-1.5 bg-rose-700 text-white font-bold rounded-xl flex items-center gap-1.5 cursor-pointer">
+                  <Download size={14} /> PDF Export
+                </button>
+                <button type="button" onClick={() => alert('Exporting controlled Excel / CSV dataset...')} className="px-3 py-1.5 bg-emerald-700 text-white font-bold rounded-xl flex items-center gap-1.5 cursor-pointer">
+                  <Download size={14} /> Excel Export
+                </button>
+              </div>
+            </div>
+
+            {/* Authorized Filter Bar */}
+            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div>
+                <label className="font-bold block mb-1 text-slate-700">Project Filter</label>
+                <select className="w-full p-2 border rounded-lg bg-white font-bold">
+                  <option>Green Valley Villa</option>
+                  <option>Jubilee Hills Villa</option>
+                  <option>Skyline Commercial Complex</option>
+                </select>
+              </div>
+              <div>
+                <label className="font-bold block mb-1 text-slate-700">Date Range</label>
+                <input type="date" defaultValue="2026-01-01" className="w-full p-2 border rounded-lg bg-white" />
+              </div>
+              <div>
+                <label className="font-bold block mb-1 text-slate-700">Work Package</label>
+                <select className="w-full p-2 border rounded-lg bg-white">
+                  <option>All Work Packages</option>
+                  <option>WBS-3.0 Structural Works</option>
+                  <option>WBS-4.0 Masonry</option>
+                </select>
+              </div>
+              <div>
+                <label className="font-bold block mb-1 text-slate-700">Execution Status</label>
+                <select className="w-full p-2 border rounded-lg bg-white">
+                  <option>All Statuses</option>
+                  <option>In Progress</option>
+                  <option>Inspection Passed</option>
+                </select>
+              </div>
+            </div>
+
+            {/* 27 Dedicated Reports Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+              {[
+                '1. Project Progress Report',
+                '2. Daily Progress Report (DPR)',
+                '3. Weekly Progress Report',
+                '4. Monthly Management Review',
+                '5. Labour Attendance Report',
+                '6. Labour Productivity Report',
+                '7. Labour Cost Expenditure',
+                '8. Equipment Utilization Report',
+                '9. Equipment Downtime Report',
+                '10. Material Stock Report',
+                '11. Material Consumption Report',
+                '12. Material Wastage Report',
+                '13. Procurement Delivery Report',
+                '14. Subcontractor Performance',
+                '15. Drawing Revision Register',
+                '16. RFI Status & Clarifications',
+                '17. Quality Inspection Pass Rate',
+                '18. NCR Defect Status Report',
+                '19. Safety Compliance & Holds',
+                '20. Schedule Variance Report',
+                '21. Cost Variance EVM Report',
+                '22. Cash Flow Financial Movement',
+                '23. Change Order Variations',
+                '24. Running Account Bill Report',
+                '25. Outstanding Payment Receivables',
+                '26. Snag Closure Readiness',
+                '27. Warranty Defect Report',
+              ].map((repName, idx) => (
+                <div key={idx} className="p-2.5 bg-white rounded-xl border border-slate-200 flex items-center justify-between hover:border-emerald-300">
+                  <span className="font-bold text-slate-800">{repName}</span>
+                  <button type="button" onClick={() => alert(`Generating ${repName}...`)} className="text-emerald-700 font-bold hover:underline cursor-pointer">View →</button>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}

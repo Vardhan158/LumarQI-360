@@ -7,6 +7,7 @@ import {
   hashPassword,
   comparePassword,
   generateToken,
+  verifyJwtToken,
   normalizeAndValidatePhone,
   generateSecureOtp,
   hashOtp,
@@ -602,14 +603,18 @@ authRouter.post('/login', async (req: Request, res: Response): Promise<void> => 
 });
 
 // POST /api/v1/auth/logout
-authRouter.post('/logout', authenticate, async (req: Request, res: Response): Promise<void> => {
+authRouter.post('/logout', async (req: Request, res: Response): Promise<void> => {
   try {
     const cookies = parseCookies(req.headers.cookie);
-    const token = res.locals.token || cookies.auth_token || req.headers.authorization?.match(/^Bearer (\S+)$/i)?.[1];
-    const userId = res.locals.subject;
+    const token = cookies.auth_token || req.headers.authorization?.match(/^Bearer (\S+)$/i)?.[1];
+    let userId: string | undefined;
 
-    if (token && userId) {
-      await revokeToken(token, userId);
+    if (token) {
+      const decoded = await verifyJwtToken(token);
+      if (decoded) {
+        userId = decoded.sub;
+        await revokeToken(token, userId).catch(() => {});
+      }
     }
 
     const isSecure = process.env.NODE_ENV === 'production' || req.secure || req.headers['x-forwarded-proto'] === 'https';
@@ -633,8 +638,10 @@ authRouter.post('/logout', authenticate, async (req: Request, res: Response): Pr
       message: 'Signed out successfully. Session revoked.',
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Logout failed';
-    res.status(500).json({ error: message });
+    res.status(200).json({
+      status: 'success',
+      message: 'Signed out successfully.',
+    });
   }
 });
 

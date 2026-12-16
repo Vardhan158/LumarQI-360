@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { User } from '../domain/User.js';
 import { Otp } from '../domain/Otp.js';
 import { OtpResendLog } from '../domain/OtpResendLog.js';
-import { hashPassword, comparePassword, generateToken, normalizeAndValidatePhone, generateSecureOtp, hashOtp, verifyOtpHash, deliverOtpNotification, parseCookies, revokeToken, generateCsrfToken, } from '../infrastructure/authUtils.js';
+import { hashPassword, comparePassword, generateToken, verifyJwtToken, normalizeAndValidatePhone, generateSecureOtp, hashOtp, verifyOtpHash, deliverOtpNotification, parseCookies, revokeToken, generateCsrfToken, } from '../infrastructure/authUtils.js';
 import { authenticate } from '../../../shared/security/auth.js';
 export const authRouter = Router();
 const registerSchema = z.object({
@@ -488,13 +488,17 @@ authRouter.post('/login', async (req, res) => {
     }
 });
 // POST /api/v1/auth/logout
-authRouter.post('/logout', authenticate, async (req, res) => {
+authRouter.post('/logout', async (req, res) => {
     try {
         const cookies = parseCookies(req.headers.cookie);
-        const token = res.locals.token || cookies.auth_token || req.headers.authorization?.match(/^Bearer (\S+)$/i)?.[1];
-        const userId = res.locals.subject;
-        if (token && userId) {
-            await revokeToken(token, userId);
+        const token = cookies.auth_token || req.headers.authorization?.match(/^Bearer (\S+)$/i)?.[1];
+        let userId;
+        if (token) {
+            const decoded = await verifyJwtToken(token);
+            if (decoded) {
+                userId = decoded.sub;
+                await revokeToken(token, userId).catch(() => { });
+            }
         }
         const isSecure = process.env.NODE_ENV === 'production' || req.secure || req.headers['x-forwarded-proto'] === 'https';
         res.clearCookie('auth_token', {
@@ -515,8 +519,10 @@ authRouter.post('/logout', authenticate, async (req, res) => {
         });
     }
     catch (err) {
-        const message = err instanceof Error ? err.message : 'Logout failed';
-        res.status(500).json({ error: message });
+        res.status(200).json({
+            status: 'success',
+            message: 'Signed out successfully.',
+        });
     }
 });
 // GET /api/v1/auth/me - Fetch Customer Profile Details

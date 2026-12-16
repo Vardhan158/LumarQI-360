@@ -41,6 +41,9 @@ export const onboardingService = {
       `${API_BASE_URL}/onboarding/architect/dashboard`,
       getOptions('GET', { 'Content-Type': 'application/json' })
     );
+    if (response.status === 401) {
+      throw new Error('Your session is no longer valid. Sign out and sign in again.');
+    }
     return parseResponse(response, 'Failed to load architect dashboard.');
   },
 

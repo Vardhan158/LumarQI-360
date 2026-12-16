@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { onboardingService } from '../services/onboardingService';
 import { Button } from './Button';
 import { Card } from './Card';
@@ -57,10 +57,14 @@ export function ArchitectDashboard({
   const [errorMsg, setErrorMsg] = useState('');
   const [actionMsg, setActionMsg] = useState('');
 
+  const initialRequest = useRef(null);
   useEffect(() => {
     let active = true;
-    onboardingService
-      .getArchitectDashboard()
+    // Share the pending load across React Strict Mode's effect replay.
+    initialRequest.current ??= onboardingService.getArchitectDashboard().finally(() => {
+      initialRequest.current = null;
+    });
+    initialRequest.current
       .then((res) => {
         if (active) {
           setDashboard(res);
