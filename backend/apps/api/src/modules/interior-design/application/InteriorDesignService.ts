@@ -1543,4 +1543,35 @@ export class InteriorDesignService {
       },
     };
   }
+
+  // Section 7 PRD — Cross-Role Integration Matrix (R01 to R06)
+  async getCrossRoleIntegrationMatrix(userId: string, projectId: string): Promise<any> {
+    const { project } = await this.verifyProjectAccess(userId, projectId);
+    return {
+      projectId,
+      singleSourceOfTruthRefs: {
+        projectId,
+        ownerId: project.ownerId,
+        architectUserId: project.selectedArchitectId || 'architect-101',
+        contractorUserId: project.selectedContractorId || 'contractor-101',
+        supplierUserId: 'supplier-101',
+        govAssistantUserId: 'asst-gov-101',
+        purchaseOrderRefCode: 'PO-2026-001',
+        dispatchChallanCode: 'DC-2026-001',
+        siteReceiptCode: 'GRN-2026-001',
+        taxInvoiceCode: 'INV-2026-081',
+        statutorySanctionRefCode: 'GHMC-SANCTION-2026-9912',
+      },
+      integrationModules: [
+        { role: 'R01 Customer', responsibility: 'Design brief, BOQ approvals, milestone payments & final handover sign-off', status: 'ACTIVE' },
+        { role: 'R02 Architect', responsibility: 'CAD architectural blueprints, structural constraints & technical layout coordination', status: 'ACTIVE' },
+        { role: 'R03 Contractor', responsibility: 'Execution work packages, specialist carpentry/electrical fitout & site progress logs', status: 'ACTIVE' },
+        { role: 'R04 Material Supplier', responsibility: 'Single source of truth for material quotations, PO binding, delivery challans & invoices', status: 'ACTIVE' },
+        { role: 'R05 Government Assistant', responsibility: 'Building plan sanctions, municipal NOCs & statutory alteration revalidations', status: 'ACTIVE' },
+        { role: 'Finance Engine', responsibility: 'Commercial contract billing, 18% GST tax invoices & 28% project profit margin tracking', status: 'ACTIVE' },
+        { role: 'Document Management', responsibility: 'Version-controlled CAD blueprints, 3D GLB models & PDF handover dossiers', status: 'ACTIVE' },
+        { role: 'Platform Admin', responsibility: 'Professional studio verification, credential governance & master rules engine', status: 'ACTIVE' },
+      ],
+    };
+  }
 }

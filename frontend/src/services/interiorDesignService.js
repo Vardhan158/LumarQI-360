@@ -384,6 +384,17 @@ export const interiorDesignService = {
     });
   },
 
+  async getCrossRoleIntegration(projectId) {
+    const res = await safeFetch(
+      `${API_BASE_URL}/customer/interior-design/projects/${projectId}/cross-role-integration`,
+      getOptions('GET')
+    );
+    return parseResponse(res, 'Failed to load cross-role integration matrix.', {
+      singleSourceOfTruthRefs: {},
+      integrationModules: [],
+    });
+  },
+
   async getWorkspaceSummary(projectId) {
     const res = await safeFetch(
       `${API_BASE_URL}/customer/interior-design/projects/${projectId}/summary`,

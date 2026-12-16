@@ -445,5 +445,17 @@ export function createInteriorDesignRouter(service: InteriorDesignService): Rout
     }
   });
 
+  // Section 7 Route — Cross-Role Integration Matrix
+  router.get('/projects/:projectId/cross-role-integration', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = res.locals.subject;
+      const projectId = req.params.projectId as string;
+      const matrix = await service.getCrossRoleIntegrationMatrix(userId, projectId);
+      res.json({ status: 'success', data: matrix });
+    } catch (err) {
+      handleControllerError(res, err, 'Failed to load cross-role integration matrix.');
+    }
+  });
+
   return router;
 }
