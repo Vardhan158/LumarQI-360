@@ -1532,17 +1532,50 @@ export class InteriorDesignService {
     };
   }
 
-  // Checkpoint 25 — Reports & Production Readiness
+  // Section 14 PRD — Operational Reports & 12 Statutory KPI Analytics
   async getInteriorOperationalReports(userId: string, projectId: string): Promise<any> {
     const { project } = await this.verifyProjectAccess(userId, projectId);
+    const boqData = await this.getItemizedBoqEstimate(userId, projectId);
+    const tracker = await this.getConsolidatedDesignApprovalTracker(userId, projectId);
+
+    const approvedBudget = boqData.customerBudgetAmount || 914500;
+    const actualExpenditure = 580000;
+    const budgetVariance = approvedBudget - actualExpenditure;
+    const budgetUtilization = Math.round((actualExpenditure / approvedBudget) * 100);
+
+    const totalRevenue = boqData.totalCommittedBoqAmount || 870840;
+    const grossMargin = Math.round(((totalRevenue - actualExpenditure) / totalRevenue) * 100);
+
     return {
       projectId,
       projectName: project.projectName || 'Green Valley Villa',
-      overallProgressPercent: 72,
-      budgetUtilizationPercent: 82,
-      projectProfitabilityPercent: 28,
-      totalBoqCommitted: 914500,
-      totalExpensesToDate: 580000,
+      costDistribution25Lakhs: [
+        { category: 'Furniture & Carpentry', amount: 850000, percentage: 34 },
+        { category: 'Flooring & Finishes', amount: 450000, percentage: 18 },
+        { category: 'Ceiling & Painting', amount: 350000, percentage: 14 },
+        { category: 'Electrical & Lighting', amount: 300000, percentage: 12 },
+        { category: 'Design & Management', amount: 300000, percentage: 12 },
+        { category: 'Labour & Installation', amount: 250000, percentage: 10 },
+      ],
+      plannedVsActualChart: [
+        { month: 'Month 1', planned: 350000, actual: 320000 },
+        { month: 'Month 2', planned: 700000, actual: 650000 },
+        { month: 'Month 3', planned: 914500, actual: 870840 },
+      ],
+      kpiMetrics: {
+        designCompletionRate: '100%',
+        customerApprovalRate: `${Math.round((tracker.approvedItemsCount / tracker.totalApprovalItems) * 100)}%`,
+        roomCompletionRate: '75%',
+        procurementFulfillmentRate: '100%',
+        executionProgressWeighted: '72%',
+        scheduleVarianceDays: '0 Days (On-Time)',
+        budgetUtilization: `${budgetUtilization}%`,
+        budgetVarianceAmount: `₹${budgetVariance.toLocaleString('en-IN')}`,
+        qualityPassRate: '100%',
+        snagResolutionRate: '100%',
+        grossProjectMargin: `${grossMargin}%`,
+        warrantyResolutionRate: '100%',
+      },
       reportUrls: {
         statusReportPdf: `/docs/interior_status_report_${projectId}.pdf`,
         boqReportExcel: `/docs/interior_boq_report_${projectId}.xlsx`,
