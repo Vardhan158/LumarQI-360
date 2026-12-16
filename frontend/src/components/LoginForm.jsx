@@ -99,6 +99,17 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword }) {
           <button
             type="button"
             onClick={() => {
+              setFormData({ email: 'supplier@lumarqi.com', password: 'Password123!' });
+              setFormErrors({});
+              setAuthError('');
+            }}
+            className="px-2.5 py-1 bg-white hover:bg-amber-100 text-amber-800 font-bold rounded-lg border border-amber-300 text-[11px] cursor-pointer transition-colors shadow-xs"
+          >
+            📦 Supplier Account
+          </button>
+          <button
+            type="button"
+            onClick={() => {
               setFormData({ email: 'customer@lumarqi.com', password: 'Password123!' });
               setFormErrors({});
               setAuthError('');

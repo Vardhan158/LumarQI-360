@@ -16,6 +16,8 @@ export interface MaterialReplacementDocument extends Document {
   purchaseOrderId: string;
   originalDeliveryId: string;
   originalInspectionId: string;
+  grnReferenceCode?: string;
+  batchNumber?: string;
   supplierName: string;
   rejectedOrDamagedQuantity: number;
   requiredReplacementQuantity: number;
@@ -23,6 +25,13 @@ export interface MaterialReplacementDocument extends Document {
   qualityAcceptedReplacementQuantity: number;
   outstandingReplacementQuantity: number;
   replacementReason: string;
+  resolutionType?: 'replacement' | 'credit_note' | 'reinspection';
+  scheduledPickupDate?: Date;
+  reverseVehicleNumber?: string;
+  reverseTransporter?: string;
+  creditNoteCode?: string;
+  creditNoteAmount?: number;
+  disputeNotes?: string;
   requestDate: Date;
   expectedDeliveryDate: Date;
   actualReplacementDeliveryIds: string[];
@@ -39,10 +48,28 @@ const materialReplacementSchema = new Schema<MaterialReplacementDocument>(
     purchaseOrderId: { type: String, required: true, index: true },
     originalDeliveryId: { type: String, required: true, index: true },
     originalInspectionId: { type: String, required: true, index: true },
+    grnReferenceCode: { type: String, default: '' },
+    batchNumber: { type: String, default: '' },
     supplierName: { type: String, required: true },
     rejectedOrDamagedQuantity: { type: Number, required: true, default: 0 },
     requiredReplacementQuantity: { type: Number, required: true, default: 0 },
     receivedReplacementQuantity: { type: Number, required: true, default: 0 },
+    qualityAcceptedReplacementQuantity: { type: Number, required: true, default: 0 },
+    outstandingReplacementQuantity: { type: Number, required: true, default: 0 },
+    replacementReason: { type: String, required: true },
+    resolutionType: {
+      type: String,
+      enum: ['replacement', 'credit_note', 'reinspection'],
+      default: 'replacement',
+    },
+    scheduledPickupDate: { type: Date },
+    reverseVehicleNumber: { type: String, default: '' },
+    reverseTransporter: { type: String, default: '' },
+    creditNoteCode: { type: String, default: '' },
+    creditNoteAmount: { type: Number, default: 0 },
+    disputeNotes: { type: String, default: '' },
+    requestDate: { type: Date, required: true, default: Date.now },
+    expectedDeliveryDate: { type: Date, required: true },
     qualityAcceptedReplacementQuantity: { type: Number, required: true, default: 0 },
     outstandingReplacementQuantity: { type: Number, required: true, default: 0 },
     replacementReason: { type: String, required: true },

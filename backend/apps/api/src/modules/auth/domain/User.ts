@@ -6,7 +6,7 @@ export interface IUser extends Document {
   pendingPhone?: string;
   password?: string;
   name: string;
-  role: 'client' | 'contractor' | 'architect' | 'admin' | 'quality_inspector' | 'government_assistant';
+  role: 'client' | 'contractor' | 'architect' | 'admin' | 'quality_inspector' | 'government_assistant' | 'supplier' | 'material_supplier';
   status: 'pending' | 'active' | 'suspended';
   isVerified: boolean;
   createdAt: Date;
@@ -53,7 +53,7 @@ const userSchema = new Schema<IUser>(
     },
     role: {
       type: String,
-      enum: ['client', 'contractor', 'architect', 'admin', 'quality_inspector', 'government_assistant'],
+      enum: ['client', 'contractor', 'architect', 'admin', 'quality_inspector', 'government_assistant', 'supplier', 'material_supplier'],
       default: 'client',
     },
   },

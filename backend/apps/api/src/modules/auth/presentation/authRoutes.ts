@@ -32,7 +32,7 @@ const registerSchema = z.object({
       /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,}$/,
       'Password must be at least 8 characters and contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character'
     ),
-  role: z.enum(['client', 'contractor', 'architect']).optional().default('client'),
+  role: z.enum(['client', 'contractor', 'architect', 'supplier', 'material_supplier', 'quality_inspector']).optional().default('client'),
 });
 
 const loginSchema = z.object({

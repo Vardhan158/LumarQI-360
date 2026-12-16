@@ -1414,7 +1414,7 @@ export function ArchitectStudioProjectWorkspace({ initialTab = 'overview' }) {
                     </span>
                   </div>
                   <div className="space-y-1 text-[11px] text-slate-700 font-medium">
-                    <div><strong>Approved By:</strong> Harshavardhan Devang (Property Owner / Client)</div>
+                    <div><strong>Approved By:</strong> Authorized Property Owner (Client)</div>
                     <div><strong>User ID:</strong> <code>507f1f77bcf86cd799439099</code></div>
                     <div><strong>Timestamp:</strong> Oct 28, 2026 14:32:18 IST</div>
                     <div><strong>IP Address &amp; Session:</strong> 127.0.0.1 (Verified Signed Cookie)</div>
@@ -1742,7 +1742,7 @@ export function ArchitectStudioProjectWorkspace({ initialTab = 'overview' }) {
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                   <div>
                     <span className="font-bold text-slate-900 text-sm block">Design Change Order: #DCO-2026-003 (ARC-273)</span>
-                    <span className="text-[11px] text-slate-500">Initiator: Harshavardhan Devang (Customer Requested) · Date: Nov 22, 2026</span>
+                    <span className="text-[11px] text-slate-500">Initiator: Authorized Property Owner (Customer Requested) · Date: Nov 22, 2026</span>
                   </div>
                   <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 font-extrabold rounded text-[10px]">
                     APPROVED &amp; REVISED v2.1 (R03)
@@ -1850,7 +1850,7 @@ export function ArchitectStudioProjectWorkspace({ initialTab = 'overview' }) {
                   </div>
                   <div className="space-y-1 text-[11px] text-slate-700 font-medium">
                     <div><strong>Completion Report:</strong> <code>#ACR-2026-FINAL</code> (Certified Dec 14, 2026)</div>
-                    <div><strong>Handover Acknowledged By:</strong> Harshavardhan Devang (Property Owner)</div>
+                    <div><strong>Handover Acknowledged By:</strong> Authorized Property Owner</div>
                     <div><strong>Handover Acceptance Date:</strong> Dec 15, 2026 16:45 IST</div>
                     <div><strong>Transferred Assets:</strong> As-Built Blueprints, Occupancy Cert, O&amp;M Manuals &amp; Warranty Cards</div>
                   </div>

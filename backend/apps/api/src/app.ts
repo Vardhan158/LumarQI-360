@@ -95,6 +95,10 @@ app.use('/api/v1/customer/government-approvals', governmentApprovalsRouter);
 import { materialProcurementRouter } from './modules/material-procurement/index.js';
 app.use('/api/v1/customer/material-procurement', materialProcurementRouter);
 
+// Material Supplier & Quotations/Deliveries (R04 Material Supplier Module)
+import { supplierRouter } from './modules/material-supplier/index.js';
+app.use('/api/v1/supplier', supplierRouter);
+
 // Construction Execution & Progress Tracking routes (R01 Checkpoint 10)
 import { constructionExecutionRouter } from './modules/construction-execution/index.js';
 app.use('/api/v1/customer/construction-execution', constructionExecutionRouter);

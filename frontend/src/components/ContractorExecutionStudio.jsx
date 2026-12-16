@@ -614,44 +614,6 @@ export function ContractorExecutionStudio({ initialTab = 'overview' }) {
                 </select>
               </div>
             </div>
-
-            {/* 27 Dedicated Reports Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
-              {[
-                '1. Project Progress Report',
-                '2. Daily Progress Report (DPR)',
-                '3. Weekly Progress Report',
-                '4. Monthly Management Review',
-                '5. Labour Attendance Report',
-                '6. Labour Productivity Report',
-                '7. Labour Cost Expenditure',
-                '8. Equipment Utilization Report',
-                '9. Equipment Downtime Report',
-                '10. Material Stock Report',
-                '11. Material Consumption Report',
-                '12. Material Wastage Report',
-                '13. Procurement Delivery Report',
-                '14. Subcontractor Performance',
-                '15. Drawing Revision Register',
-                '16. RFI Status & Clarifications',
-                '17. Quality Inspection Pass Rate',
-                '18. NCR Defect Status Report',
-                '19. Safety Compliance & Holds',
-                '20. Schedule Variance Report',
-                '21. Cost Variance EVM Report',
-                '22. Cash Flow Financial Movement',
-                '23. Change Order Variations',
-                '24. Running Account Bill Report',
-                '25. Outstanding Payment Receivables',
-                '26. Snag Closure Readiness',
-                '27. Warranty Defect Report',
-              ].map((repName, idx) => (
-                <div key={idx} className="p-2.5 bg-white rounded-xl border border-slate-200 flex items-center justify-between hover:border-emerald-300">
-                  <span className="font-bold text-slate-800">{repName}</span>
-                  <button type="button" onClick={() => alert(`Generating ${repName}...`)} className="text-emerald-700 font-bold hover:underline cursor-pointer">View →</button>
-                </div>
-              ))}
-            </div>
           </div>
         </div>
       )}
@@ -901,7 +863,7 @@ export function ContractorExecutionStudio({ initialTab = 'overview' }) {
                     Agreement Code: CON-2026-981 v1.0 (CON-110)
                   </span>
                   <h3 className="font-black text-slate-900 text-base mt-0.5">Jubilee Hills Luxury Villa Construction (G+2 Residential)</h3>
-                  <p className="text-xs text-slate-500">Property Owner: Harshavardhan Devang | Lead Architect: Ar. Rajesh Sharma</p>
+                  <p className="text-xs text-slate-500">Property Owner: Authorized Property Owner | Lead Architect: Ar. Rajesh Sharma</p>
                 </div>
                 <div className="flex gap-2">
                   <button type="button" onClick={() => alert('Letter of Intent (LOI) Ref: LOI-2026-041 reviewed.')} className="px-3 py-1.5 bg-white border border-slate-300 font-bold text-xs rounded-xl hover:bg-slate-100 cursor-pointer">
@@ -933,7 +895,7 @@ export function ContractorExecutionStudio({ initialTab = 'overview' }) {
                   <span className="text-[11px] font-mono text-emerald-700">Digital SHA-256 Verified</span>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] text-emerald-900">
-                  <p>✓ Authorized Owner Signature: Harshavardhan Devang (Signed 2026-01-05 10:14:22 UTC)</p>
+                  <p>✓ Authorized Owner Signature: Authorized Property Owner (Signed 2026-01-05 10:14:22 UTC)</p>
                   <p>✓ Authorized Contractor Signature: Vikram Singh / Apex Civil Infra (Signed 2026-01-05 11:30:15 UTC)</p>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-emerald-200">

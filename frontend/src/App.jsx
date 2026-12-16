@@ -45,6 +45,10 @@ function AppRoutes() {
         <RoleWorkspace role="contractor" />
       ) : user?.role === 'admin' ? (
         <RoleWorkspace role="admin" />
+      ) : ['supplier', 'material_supplier'].includes(user?.role) ? (
+        <RoleWorkspace role="supplier" />
+      ) : user?.role === 'government_assistant' ? (
+        <RoleWorkspace role="government_assistant" />
       ) : user?.role === 'client' ? (
         <DashboardPage />
       ) : (

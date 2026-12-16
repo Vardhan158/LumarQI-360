@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { onboardingService } from '../services/onboardingService';
+import { materialSupplierService } from '../services/materialSupplierService';
 import { Button } from './Button';
 import { Card } from './Card';
 import { DocumentPreviewModal } from './DocumentPreviewModal';
@@ -60,6 +61,26 @@ export function AdminVerificationPanel() {
 
   const [feedback, setFeedback] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [supplierProfiles, setSupplierProfiles] = useState([]);
+
+  const loadSupplierProfiles = useCallback(async () => {
+    try {
+      const res = await materialSupplierService.listAdminProfiles();
+      setSupplierProfiles(res || []);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const handleVerifySupplier = async (supplierUserId, status) => {
+    try {
+      await materialSupplierService.verifySupplier(supplierUserId, status);
+      setFeedback(`Supplier ${status === 'verified' ? 'Approved' : 'Rejected'} successfully.`);
+      loadSupplierProfiles();
+    } catch (err) {
+      setErrorMsg(err.message || 'Failed to update supplier status.');
+    }
+  };
 
   const loadQueue = useCallback(async () => {
     setErrorMsg('');
@@ -286,6 +307,13 @@ export function AdminVerificationPanel() {
           onClick={() => setSubTab('queue')}
         >
           Credential Verification Queue ({items.length})
+        </button>
+        <button
+          type="button"
+          className={`workspace-tab ${subTab === 'suppliers' ? 'active' : ''}`}
+          onClick={() => { setSubTab('suppliers'); loadSupplierProfiles(); }}
+        >
+          Material Supplier Verifications ({supplierProfiles.length})
         </button>
         <button
           type="button"
@@ -692,6 +720,64 @@ export function AdminVerificationPanel() {
               Save Eligibility Policy to Database
             </Button>
           </form>
+        </Card>
+      )}
+
+      {subTab === 'suppliers' && (
+        <Card className="dashboard-card" title="Material Supplier Business KYC & Verification">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs text-slate-700">
+              <thead className="bg-slate-50 border-b border-slate-200 font-bold">
+                <tr>
+                  <th className="p-3">Company & Contact</th>
+                  <th className="p-3">GSTIN & Trade License</th>
+                  <th className="p-3">Categories Served</th>
+                  <th className="p-3">Status</th>
+                  <th className="p-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {supplierProfiles.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="p-6 text-center text-slate-400">
+                      No supplier applications registered yet.
+                    </td>
+                  </tr>
+                ) : (
+                  supplierProfiles.map((sup) => (
+                    <tr key={sup.id} className="hover:bg-slate-50">
+                      <td className="p-3 font-bold text-slate-900">
+                        {sup.companyName}
+                        <div className="text-[11px] font-normal text-slate-500">{sup.contactPerson} ({sup.phone})</div>
+                      </td>
+                      <td className="p-3">
+                        <div className="font-mono text-xs">{sup.gstin || '—'}</div>
+                        <div className="text-[11px] text-slate-400">{sup.tradeLicenseNumber}</div>
+                      </td>
+                      <td className="p-3 text-[11px]">{sup.categoriesServed?.join(', ') || 'General Construction'}</td>
+                      <td className="p-3">
+                        <span className={`px-2 py-0.5 font-bold rounded text-[10px] ${sup.verificationStatus === 'verified' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+                          {sup.verificationStatus?.toUpperCase()}
+                        </span>
+                      </td>
+                      <td className="p-3 text-right space-x-2">
+                        {sup.verificationStatus !== 'verified' && (
+                          <Button size="small" onClick={() => handleVerifySupplier(sup.userId, 'verified')}>
+                            Approve KYC
+                          </Button>
+                        )}
+                        {sup.verificationStatus !== 'rejected' && (
+                          <Button size="small" variant="outline" onClick={() => handleVerifySupplier(sup.userId, 'rejected')}>
+                            Reject
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </Card>
       )}
 

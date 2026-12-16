@@ -11,6 +11,8 @@ import { AdminVerificationPanel } from './AdminVerificationPanel';
 import { AdminEngagementGovernancePanel } from './AdminEngagementGovernancePanel';
 import { FeasibilityReviewPanel } from './customer/FeasibilityReviewPanel';
 import { ContractorExecutionStudio } from './ContractorExecutionStudio';
+import { MaterialSupplierStudio } from './MaterialSupplierStudio';
+import { GovernmentAssistantDashboard } from './GovernmentAssistantDashboard';
 import {
   Building2,
   Compass,
@@ -43,7 +45,8 @@ import {
   Layers,
   HardHat,
   Wrench,
-  Truck
+  Truck,
+  Package
 } from 'lucide-react';
 
 const ARCHITECT_SIDEBAR_ITEMS = [
@@ -89,6 +92,28 @@ const CONTRACTOR_SIDEBAR_ITEMS = [
   { id: 'warranty-defects', label: 'Warranty & Defects', icon: ShieldCheck },
   { id: 'documents', label: 'Documents', icon: FileStack },
   { id: 'reports-analytics', label: 'Reports & Analytics', icon: BarChart3 },
+  { id: 'notifications', label: 'Notifications', icon: Bell },
+  { id: 'support', label: 'Support', icon: LifeBuoy },
+  { id: 'profile', label: 'My Profile', icon: User },
+];
+
+const SUPPLIER_SIDEBAR_ITEMS = [
+  { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'catalogue', label: 'Material Catalogue', icon: Package },
+  { id: 'pricing', label: 'Pricing Management', icon: BadgeIndianRupee },
+  { id: 'rfqs', label: 'RFQs & Opportunities', icon: Inbox },
+  { id: 'my-quotations', label: 'My Quotations', icon: FileText },
+  { id: 'orders', label: 'Purchase Orders', icon: FolderKanban },
+  { id: 'availability', label: 'Material Availability', icon: Layers },
+  { id: 'dispatch', label: 'Dispatch Management', icon: Truck },
+  { id: 'delivery-tracking', label: 'Delivery Tracking', icon: MapPin },
+  { id: 'quality-compliance', label: 'Quality & Compliance', icon: ShieldCheck },
+  { id: 'returns-replacements', label: 'Returns & Replacements', icon: RefreshCw },
+  { id: 'invoicing', label: 'Invoices & Billing', icon: FileSpreadsheet },
+  { id: 'payments', label: 'Payments', icon: BadgeIndianRupee },
+  { id: 'warranty', label: 'Warranty & Claims', icon: CheckSquare },
+  { id: 'performance', label: 'Performance & Reports', icon: BarChart3 },
+  { id: 'documents', label: 'Documents', icon: FileStack },
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'support', label: 'Support', icon: LifeBuoy },
   { id: 'profile', label: 'My Profile', icon: User },
@@ -192,10 +217,126 @@ function ArchitectProjects({ onNavigateToStudio }) {
 
 export function RoleWorkspace({ role }) {
   const { user, logout } = useAuth();
-  const [section, setSection] = useState(role === 'architect' ? 'overview' : 'verification');
+  const [section, setSection] = useState(
+    ['supplier', 'material_supplier'].includes(role) ? 'overview' : role === 'architect' ? 'overview' : 'verification'
+  );
   const [studioInitialTab, setStudioInitialTab] = useState('overview');
   const [profileTab, setProfileTab] = useState('profile');
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  if (role === 'government_assistant') {
+    return <GovernmentAssistantDashboard />;
+  }
+
+  if (role === 'supplier' || role === 'material_supplier') {
+    const supplierTabMap = {
+      overview: 'overview',
+      catalogue: 'catalogue',
+      pricing: 'catalogue',
+      rfqs: 'rfqs',
+      'my-quotations': 'rfqs',
+      orders: 'orders',
+      availability: 'catalogue',
+      dispatch: 'dispatch',
+      'delivery-tracking': 'dispatch',
+      'quality-compliance': 'quality',
+      'returns-replacements': 'quality',
+      invoicing: 'invoicing',
+      payments: 'invoicing',
+      warranty: 'quality',
+      performance: 'performance',
+      documents: 'profile',
+      notifications: 'overview',
+      support: 'overview',
+      profile: 'profile',
+    };
+
+    return (
+      <div className="min-h-screen bg-[#F6F7F9] flex flex-col md:flex-row text-left font-sans w-full">
+        {/* Mobile Header Bar */}
+        <div className="md:hidden p-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
+          <div>
+            <span className="text-[10px] font-black uppercase tracking-widest text-amber-400 block">LumarQI Build360</span>
+            <span className="text-sm font-extrabold text-white">MATERIAL SUPPLIER WORKSPACE</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
+            className="p-2 text-slate-300 hover:text-white"
+          >
+            {mobileSidebarOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
+
+        {/* Supplier Left Sidebar Navigation */}
+        <aside
+          className={`${
+            mobileSidebarOpen ? 'block' : 'hidden'
+          } md:block w-full md:w-64 bg-slate-900 text-slate-300 shrink-0 border-r border-slate-800 flex flex-col justify-between`}
+        >
+          <div>
+            {/* Sidebar Brand Header */}
+            <div className="p-5 border-b border-slate-800 hidden md:block">
+              <span className="text-[10px] font-black uppercase tracking-widest text-amber-400 block">LumarQI Build360</span>
+              <h2 className="text-base font-black text-white tracking-tight mt-0.5">MATERIAL SUPPLIER</h2>
+            </div>
+
+            {/* Top-Level Navigation Items */}
+            <nav className="p-3 space-y-1 overflow-y-auto max-h-[calc(100vh-160px)]">
+              {SUPPLIER_SIDEBAR_ITEMS.map((item) => {
+                const IconComp = item.icon;
+                const isActive = section === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setSection(item.id);
+                      setMobileSidebarOpen(false);
+                    }}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-amber-600 text-white shadow-xs'
+                        : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                    }`}
+                  >
+                    <IconComp size={16} className={isActive ? 'text-white' : 'text-slate-400'} />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* User Profile Footer */}
+          <div className="p-4 border-t border-slate-800 flex items-center justify-between bg-slate-950/50">
+            <div className="flex items-center gap-2.5 overflow-hidden">
+              <div className="w-8 h-8 rounded-full bg-amber-600 text-white font-extrabold flex items-center justify-center text-xs shrink-0">
+                {user?.name?.[0] || 'S'}
+              </div>
+              <div className="overflow-hidden text-xs">
+                <span className="font-extrabold text-white block truncate">{user?.name || 'Apex Material Supplies'}</span>
+                <span className="text-[10px] text-slate-400 block truncate">{user?.email || 'supplier@lumarqi.com'}</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={logout}
+              title="Sign Out"
+              className="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg transition-colors cursor-pointer"
+            >
+              <LogOut size={16} />
+            </button>
+          </div>
+        </aside>
+
+        {/* Main Content Viewport */}
+        <main className="flex-1 overflow-y-auto">
+          <MaterialSupplierStudio activeTab={supplierTabMap[section] || 'overview'} />
+        </main>
+      </div>
+    );
+  }
 
   const navigateProfile = (tab = 'profile') => {
     setProfileTab(tab);

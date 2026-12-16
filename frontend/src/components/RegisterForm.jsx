@@ -15,6 +15,7 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
     if (['architect'].includes(lower)) return 'architect';
     if (['contractor'].includes(lower)) return 'contractor';
     if (['inspector', 'quality_inspector', 'qualityinspector'].includes(lower)) return 'quality_inspector';
+    if (['supplier', 'material_supplier'].includes(lower)) return 'supplier';
     return 'client';
   };
 
@@ -262,12 +263,14 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
           <option value="client">🏡 Customer / Property Owner</option>
           <option value="architect">📐 Licensed Architect</option>
           <option value="contractor">🏗️ General Contractor</option>
+          <option value="supplier">📦 Material Supplier / Vendor</option>
           <option value="quality_inspector">🔍 Quality Inspector (QA/QC)</option>
         </select>
         <p className="text-[11px] text-slate-500 mt-1.5">
           {selectedRole === 'client' && 'Project definition, BOQ approvals, and milestone tracking.'}
           {selectedRole === 'architect' && 'Site surveys, 3D CAD blueprint uploads & structural sign-offs.'}
           {selectedRole === 'contractor' && 'Rate bidding proposals, daily site progress logs & milestone billing.'}
+          {selectedRole === 'supplier' && 'Material catalogue, RFQ rate bidding, purchase orders & delivery dispatch.'}
           {selectedRole === 'quality_inspector' && 'QA/QC site inspection checklists & concrete strength tests.'}
         </p>
       </div>
