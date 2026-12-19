@@ -668,6 +668,62 @@ adminRouter.get('/credential-verifications', requireAdmin, async (req: Request, 
   }
 });
 
+adminRouter.get('/projects', requireAdmin, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const projects = await CustomerProject.find().sort({ updatedAt: -1 }).lean();
+    const relatedUserIds = [...new Set(projects.flatMap((project) => [
+      String(project.ownerId || ''), String(project.selectedArchitectId || ''), String(project.selectedContractorId || ''),
+    ]).filter(Boolean))];
+    const users = await User.find({ _id: { $in: relatedUserIds } }).select('name email role').lean();
+    const usersById = new Map(users.map((user) => [String(user._id), user]));
+    const search = String(req.query.search || '').trim().toLowerCase();
+
+    const rows = projects.map((project) => {
+      const owner = usersById.get(String(project.ownerId));
+      const architect = project.selectedArchitectId ? usersById.get(String(project.selectedArchitectId)) : undefined;
+      const contractor = project.selectedContractorId ? usersById.get(String(project.selectedContractorId)) : undefined;
+      const blockers = [
+        ...(project.progressionHolds || []).filter((hold: any) => hold?.status !== 'resolved').map((hold: any) => hold.reason || hold.description || 'A project progression hold is active.'),
+        ...(project.milestones || []).filter((milestone: any) => milestone?.status === 'blocked').map((milestone: any) => `${milestone.title || 'Milestone'} is blocked${milestone.delayReason ? `: ${milestone.delayReason}` : '.'}`),
+        ...(project.permits || []).filter((permit: any) => ['submitted', 'in_review', 'stop_work'].includes(permit?.status)).map((permit: any) => `${permit.permitName || 'Permit'}: ${permit.status}`),
+      ];
+      const row = {
+        id: String(project._id),
+        name: project.name || 'Untitled project',
+        status: project.status || 'active',
+        phase: project.currentPhase,
+        location: project.location,
+        address: project.address,
+        budget: project.totalBudget,
+        approvedBaseCost: project.approvedBaseCost,
+        currency: project.currency || 'INR',
+        startDate: project.expectedStartDate,
+        completionDate: project.expectedCompletionDate,
+        durationDays: project.estimatedDurationDays,
+        owner: owner ? { id: String(owner._id), name: owner.name, email: owner.email } : null,
+        providers: {
+          architect: architect ? { id: String(architect._id), name: architect.name, email: architect.email } : null,
+          contractor: contractor ? { id: String(contractor._id), name: contractor.name, email: contractor.email } : null,
+        },
+        scopeApproved: project.scopeApproved,
+        scopeApprovalStatus: project.scopeApprovalStatus,
+        scopeVersion: project.scopeVersion,
+        ownershipStatus: project.ownershipVerificationStatus,
+        feasibilityStatus: project.feasibilityStatus || project.submissionStatus,
+        permits: project.permits || [],
+        milestones: project.milestones || [],
+        blockers,
+        activity: project.activityLog || [],
+      };
+      return row;
+    }).filter((project) => !search || `${project.name} ${project.owner?.name || ''} ${project.owner?.email || ''} ${project.location || ''} ${project.phase || ''}`.toLowerCase().includes(search));
+
+    res.json({ projects: rows });
+  } catch (err: unknown) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load project monitoring data.' });
+  }
+});
+
 adminRouter.post('/accounts/invite', requireAdmin, async (req: Request, res: Response): Promise<void> => {
   try {
     const name = String(req.body?.name || '').trim();
