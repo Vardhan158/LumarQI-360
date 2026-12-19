@@ -225,7 +225,7 @@ export class MaterialSupplierService {
     const updated = await SupplierRfqModel.findByIdAndUpdate(
       rfqId,
       { $set: { participationStatus: status } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     return mapRfqDocToEntity(updated as any);
   }

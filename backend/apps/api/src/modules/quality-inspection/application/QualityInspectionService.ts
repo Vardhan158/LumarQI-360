@@ -56,7 +56,7 @@ export class QualityInspectionService {
     const accepted = session ? await acceptedQuery.session(session) : await acceptedQuery;
     if (accepted) throw new QualityInspectionDomainError('Quality records for a finally accepted interior scope cannot be changed.', 409, 'INTERIOR_ALREADY_ACCEPTED');
     const filter = { _id: projectId, scopeVersion, scopeApproved: true, scopeApprovalStatus: 'approved' };
-    const query = CustomerProject.findOneAndUpdate(filter, { $inc: { interiorAcceptanceRevision: 1 } }, { new: true, ...(session ? { session } : {}) });
+    const query = CustomerProject.findOneAndUpdate(filter, { $inc: { interiorAcceptanceRevision: 1 } }, { returnDocument: 'after', ...(session ? { session } : {}) });
     if (!await query) throw new QualityInspectionDomainError('Quality update targets a stale project scope version.', 409, 'STALE_SCOPE_VERSION');
   }
 
@@ -504,7 +504,7 @@ export class QualityInspectionService {
             specVersion: approvedSpecVersion,
           },
           { $set: { status: 'certified' } },
-          { new: true, session }
+          { returnDocument: 'after', session }
         );
         if (!updatedInsp || updatedInsp.status !== 'certified') {
           throw new QualityInspectionDomainError('Concurrent modification or version mismatch detected: Inspection status or specification version changed during certification.', 409, 'CONCURRENT_MODIFICATION_CONFLICT');
@@ -519,7 +519,7 @@ export class QualityInspectionService {
             specVersion: approvedSpecVersion,
           },
           { $set: { status: 'certified' } },
-          { new: true }
+          { returnDocument: 'after' }
         );
         if (!updatedInsp || updatedInsp.status !== 'certified') {
           throw new QualityInspectionDomainError('Concurrent modification or version mismatch detected: Inspection status or specification version changed during certification.', 409, 'CONCURRENT_MODIFICATION_CONFLICT');

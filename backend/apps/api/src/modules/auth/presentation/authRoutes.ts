@@ -420,7 +420,7 @@ authRouter.post(
         const updatedOtp = await Otp.findOneAndUpdate(
           { _id: activeOtp._id, consumed: false, attempts: { $lt: 5 } },
           { $inc: { attempts: 1 } },
-          { new: true },
+          { returnDocument: 'after' },
         );
         const remaining = updatedOtp ? Math.max(0, 5 - updatedOtp.attempts) : 0;
         res
@@ -435,7 +435,7 @@ authRouter.post(
       const consumedOtp = await Otp.findOneAndUpdate(
         { _id: activeOtp._id, consumed: false, attempts: { $lte: 5 } },
         { $set: { consumed: true } },
-        { new: true },
+        { returnDocument: 'after' },
       );
 
       if (!consumedOtp) {
@@ -560,7 +560,7 @@ authRouter.post(
           const updatedOtp = await Otp.findOneAndUpdate(
             { _id: activeOtp._id, consumed: false, attempts: { $lt: 5 } },
             { $inc: { attempts: 1 } },
-            { new: true },
+            { returnDocument: 'after' },
           );
           const remaining = updatedOtp
             ? Math.max(0, 5 - updatedOtp.attempts)
@@ -577,7 +577,7 @@ authRouter.post(
         const consumedOtp = await Otp.findOneAndUpdate(
           { _id: activeOtp._id, consumed: false, attempts: { $lte: 5 } },
           { $set: { consumed: true } },
-          { new: true },
+          { returnDocument: 'after' },
         );
 
         if (!consumedOtp) {
@@ -1092,7 +1092,7 @@ authRouter.post(
         const updatedOtp = await Otp.findOneAndUpdate(
           { _id: activeOtp._id, consumed: false, attempts: { $lt: 5 } },
           { $inc: { attempts: 1 } },
-          { new: true },
+          { returnDocument: 'after' },
         );
         const remaining = updatedOtp ? Math.max(0, 5 - updatedOtp.attempts) : 0;
         res

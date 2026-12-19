@@ -67,7 +67,7 @@ export const membershipStore: MembershipStore & {
           active: true,
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
   },
 
@@ -88,7 +88,7 @@ export const membershipStore: MembershipStore & {
           active: false,
         },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
     return Boolean(updated);
   },

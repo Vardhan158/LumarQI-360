@@ -252,7 +252,7 @@ export class MaterialProcurementService {
               $inc: { totalDeliveredQuantity: payload.deliveredQuantity },
               $set: { remainingQuantity, status },
             },
-            { new: true, session }
+            { returnDocument: 'after', session }
           )
         : await PurchaseOrderModel.findOneAndUpdate(
             {
@@ -265,7 +265,7 @@ export class MaterialProcurementService {
               $inc: { totalDeliveredQuantity: payload.deliveredQuantity },
               $set: { remainingQuantity, status },
             },
-            { new: true }
+            { returnDocument: 'after' }
           );
 
       if (!updatedPo) {

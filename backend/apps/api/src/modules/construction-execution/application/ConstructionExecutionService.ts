@@ -234,7 +234,7 @@ export class ConstructionExecutionService {
         scopeApproved: true,
       },
       { $inc: { interiorAcceptanceRevision: 1 } },
-      { new: true, ...(session ? { session } : {}) },
+      { returnDocument: 'after', ...(session ? { session } : {}) },
     );
     if (!(await projectLockQuery))
       throw new ConstructionExecutionDomainError(
@@ -260,7 +260,7 @@ export class ConstructionExecutionService {
         },
         $inc: { recordRevision: 1 },
       },
-      { new: true, runValidators: true, ...(session ? { session } : {}) },
+      { returnDocument: 'after', runValidators: true, ...(session ? { session } : {}) },
     );
     const updated = await updateQuery;
     if (!updated)

@@ -38,7 +38,7 @@ export class ConsultationPlanningService {
 
   private async advanceInteriorLifecycle(projectId: string, scopeVersion: string): Promise<void> {
     if (await InteriorAcceptanceModel.findOne({ tenantId: 'default-tenant', projectId, scopeVersion, decision: 'accepted' })) throw new ConsultationPlanningDomainError('Approved drawing packages cannot change after final interior acceptance.', 409, 'INTERIOR_ALREADY_ACCEPTED');
-    const updated = await CustomerProject.findOneAndUpdate({ _id: projectId, scopeVersion }, { $inc: { interiorAcceptanceRevision: 1 } }, { new: true });
+    const updated = await CustomerProject.findOneAndUpdate({ _id: projectId, scopeVersion }, { $inc: { interiorAcceptanceRevision: 1 } }, { returnDocument: 'after' });
     if (!updated) throw new ConsultationPlanningDomainError('Project scope changed while updating its drawing approvals.', 409, 'STALE_SCOPE_VERSION');
     await InteriorProposalModel.updateMany({ tenantId: 'default-tenant', projectId, scopeVersion, status: 'approved', customerDecisionStatus: 'approved' }, { $set: { status: 'revision_requested', customerDecisionStatus: 'pending', customerComments: 'Approval requires renewed customer review after a CP6 drawing change.' } });
   }

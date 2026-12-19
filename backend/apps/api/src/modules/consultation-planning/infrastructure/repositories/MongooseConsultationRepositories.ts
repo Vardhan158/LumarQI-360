@@ -192,7 +192,7 @@ export class MongooseDrawingPackageRepository implements DrawingPackageRepositor
   }
 
   async updateById(id: string, updates: Partial<DrawingPackageEntity>): Promise<DrawingPackageEntity | null> {
-    const updated = await DrawingPackageModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+    const updated = await DrawingPackageModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
     return updated ? toDrawingPackageEntity(updated) : null;
   }
 
@@ -204,7 +204,7 @@ export class MongooseDrawingPackageRepository implements DrawingPackageRepositor
     const updated = await DrawingPackageModel.findOneAndUpdate(
       { _id: id, status: { $in: expectedStatuses } },
       { $set: updates },
-      { new: true }
+      { returnDocument: 'after' }
     );
     return updated ? toDrawingPackageEntity(updated) : null;
   }
@@ -227,7 +227,7 @@ export class MongooseDrawingCommentRepository implements DrawingCommentRepositor
   }
 
   async updateById(id: string, updates: Partial<DrawingCommentEntity>): Promise<DrawingCommentEntity | null> {
-    const updated = await DrawingCommentModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+    const updated = await DrawingCommentModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
     return updated ? toCommentEntity(updated) : null;
   }
 }
@@ -249,7 +249,7 @@ export class MongooseDesignRevisionRequestRepository implements DesignRevisionRe
   }
 
   async updateById(id: string, updates: Partial<DesignRevisionRequestEntity>): Promise<DesignRevisionRequestEntity | null> {
-    const updated = await DesignRevisionRequestModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+    const updated = await DesignRevisionRequestModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
     return updated ? toRevisionRequestEntity(updated) : null;
   }
 }
@@ -273,7 +273,7 @@ export class MongooseRfiRepository implements RfiRepositoryPort {
   }
 
   async updateById(id: string, updates: Partial<RfiEntity>): Promise<RfiEntity | null> {
-    const updated = await RfiModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+    const updated = await RfiModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
     return updated ? toRfiEntity(updated) : null;
   }
 }
@@ -315,7 +315,7 @@ export class MongooseConsultationAppointmentRepository implements ConsultationAp
   }
 
   async updateById(id: string, updates: Partial<ConsultationAppointmentEntity>): Promise<ConsultationAppointmentEntity | null> {
-    const updated = await ConsultationAppointmentModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+    const updated = await ConsultationAppointmentModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
     return updated ? toAppointmentEntity(updated) : null;
   }
 }

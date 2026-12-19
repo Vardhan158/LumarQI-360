@@ -295,13 +295,13 @@ export class InteriorDesignService {
     try {
       if (session) {
         await session.withTransaction(async () => {
-          const lock = await CustomerProject.findOneAndUpdate({ _id: projectDoc._id, scopeVersion: proposal.scopeVersion, ...interiorAcceptanceRevisionCondition(projectDoc.interiorAcceptanceRevision) }, { $inc: { interiorAcceptanceRevision: 1 } }, { new: true, session });
+          const lock = await CustomerProject.findOneAndUpdate({ _id: projectDoc._id, scopeVersion: proposal.scopeVersion, ...interiorAcceptanceRevisionCondition(projectDoc.interiorAcceptanceRevision) }, { $inc: { interiorAcceptanceRevision: 1 } }, { returnDocument: 'after', session });
           if (!lock) throw new InteriorDesignDomainError('Proposal changed while requesting revision.', 409, 'STALE_PROPOSAL_VERSION');
-          updated = await InteriorProposalModel.findOneAndUpdate({ _id: proposal.id, tenantId: proposal.tenantId || 'default-tenant', projectId: proposal.projectId, scopeVersion: proposal.scopeVersion, versionNumber: proposal.versionNumber, status: { $in: ['pending', 'approved', 'rejected'] } }, { $set: { status: 'revision_requested', customerComments: comments.trim(), customerDecisionStatus: 'pending' } }, { new: true, session });
+          updated = await InteriorProposalModel.findOneAndUpdate({ _id: proposal.id, tenantId: proposal.tenantId || 'default-tenant', projectId: proposal.projectId, scopeVersion: proposal.scopeVersion, versionNumber: proposal.versionNumber, status: { $in: ['pending', 'approved', 'rejected'] } }, { $set: { status: 'revision_requested', customerComments: comments.trim(), customerDecisionStatus: 'pending' } }, { returnDocument: 'after', session });
           if (!updated) throw new InteriorDesignDomainError('Proposal changed while requesting revision.', 409, 'STALE_PROPOSAL_VERSION');
         });
       } else {
-        updated = await InteriorProposalModel.findOneAndUpdate({ _id: proposal.id, status: { $in: ['pending', 'approved', 'rejected'] } }, { $set: { status: 'revision_requested', customerComments: comments.trim(), customerDecisionStatus: 'pending' } }, { new: true });
+        updated = await InteriorProposalModel.findOneAndUpdate({ _id: proposal.id, status: { $in: ['pending', 'approved', 'rejected'] } }, { $set: { status: 'revision_requested', customerComments: comments.trim(), customerDecisionStatus: 'pending' } }, { returnDocument: 'after' });
       }
     } finally { if (session) await session.endSession(); }
 
@@ -363,13 +363,13 @@ export class InteriorDesignService {
     try {
       if (session) {
         await session.withTransaction(async () => {
-          const lock = await CustomerProject.findOneAndUpdate({ _id: project._id, ownerId: customerUserId, scopeVersion: project.scopeVersion, scopeApproved: true, ...interiorAcceptanceRevisionCondition(project.interiorAcceptanceRevision) }, { $inc: { interiorAcceptanceRevision: 1 } }, { new: true, session });
+          const lock = await CustomerProject.findOneAndUpdate({ _id: project._id, ownerId: customerUserId, scopeVersion: project.scopeVersion, scopeApproved: true, ...interiorAcceptanceRevisionCondition(project.interiorAcceptanceRevision) }, { $inc: { interiorAcceptanceRevision: 1 } }, { returnDocument: 'after', session });
           if (!lock) throw new InteriorDesignDomainError('Project scope or lifecycle changed during customer decision.', 409, 'STALE_PROPOSAL_VERSION');
-          updated = await InteriorProposalModel.findOneAndUpdate({ _id: proposalId, tenantId: 'default-tenant', projectId: proposal.projectId, proposalReference: proposal.proposalReference, scopeVersion: project.scopeVersion, versionNumber, status: { $in: ['pending', 'revision_requested'] }, customerDecisionStatus: 'pending' }, { $set: { customerDecisionStatus: 'approved', status: 'approved', approvalReferences }, $push: { customerDecisionHistory: { versionNumber, decision: 'approved', actorId: customerUserId, decidedAt, comments: '' } } }, { new: true, session });
+          updated = await InteriorProposalModel.findOneAndUpdate({ _id: proposalId, tenantId: 'default-tenant', projectId: proposal.projectId, proposalReference: proposal.proposalReference, scopeVersion: project.scopeVersion, versionNumber, status: { $in: ['pending', 'revision_requested'] }, customerDecisionStatus: 'pending' }, { $set: { customerDecisionStatus: 'approved', status: 'approved', approvalReferences }, $push: { customerDecisionHistory: { versionNumber, decision: 'approved', actorId: customerUserId, decidedAt, comments: '' } } }, { returnDocument: 'after', session });
           if (!updated) throw new InteriorDesignDomainError('Stale proposal version conflict, concurrent modification or duplicate decision detected.', 409, 'STALE_PROPOSAL_VERSION');
         });
       } else {
-        updated = await InteriorProposalModel.findOneAndUpdate({ _id: proposalId, versionNumber, status: { $in: ['pending', 'revision_requested'] } }, { $set: { customerDecisionStatus: 'approved', status: 'approved', approvalReferences } }, { new: true });
+        updated = await InteriorProposalModel.findOneAndUpdate({ _id: proposalId, versionNumber, status: { $in: ['pending', 'revision_requested'] } }, { $set: { customerDecisionStatus: 'approved', status: 'approved', approvalReferences } }, { returnDocument: 'after' });
       }
     } finally { if (session) await session.endSession(); }
 
@@ -426,11 +426,11 @@ export class InteriorDesignService {
     try {
       if (session) {
         await session.withTransaction(async () => {
-          updated = await InteriorProposalModel.findOneAndUpdate({ _id: proposalId, versionNumber, status: { $in: ['pending', 'revision_requested'] } }, { $set: { status: 'rejected', customerComments: reason.trim(), customerDecisionStatus: 'rejected' } }, { new: true, session });
+          updated = await InteriorProposalModel.findOneAndUpdate({ _id: proposalId, versionNumber, status: { $in: ['pending', 'revision_requested'] } }, { $set: { status: 'rejected', customerComments: reason.trim(), customerDecisionStatus: 'rejected' } }, { returnDocument: 'after', session });
           if (!updated) throw new InteriorDesignDomainError('Stale proposal version conflict, concurrent modification or duplicate decision detected.', 409, 'STALE_PROPOSAL_VERSION');
         });
       } else {
-        updated = await InteriorProposalModel.findOneAndUpdate({ _id: proposalId, versionNumber, status: { $in: ['pending', 'revision_requested'] } }, { $set: { status: 'rejected', customerComments: reason.trim(), customerDecisionStatus: 'rejected' } }, { new: true });
+        updated = await InteriorProposalModel.findOneAndUpdate({ _id: proposalId, versionNumber, status: { $in: ['pending', 'revision_requested'] } }, { $set: { status: 'rejected', customerComments: reason.trim(), customerDecisionStatus: 'rejected' } }, { returnDocument: 'after' });
       }
     } finally { if (session) await session.endSession(); }
 

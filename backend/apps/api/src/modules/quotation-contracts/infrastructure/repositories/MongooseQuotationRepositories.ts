@@ -138,7 +138,7 @@ export class MongooseQuotationPackageRepository implements QuotationPackageRepos
   }
 
   async updateById(id: string, updates: Partial<QuotationPackageEntity>): Promise<QuotationPackageEntity | null> {
-    const updated = await QuotationPackageModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+    const updated = await QuotationPackageModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
     return updated ? toQuotationEntity(updated) : null;
   }
 
@@ -150,7 +150,7 @@ export class MongooseQuotationPackageRepository implements QuotationPackageRepos
     const updated = await QuotationPackageModel.findOneAndUpdate(
       { _id: id, status: { $in: expectedStatuses } },
       { $set: updates },
-      { new: true }
+      { returnDocument: 'after' }
     );
     return updated ? toQuotationEntity(updated) : null;
   }
@@ -178,7 +178,7 @@ export class MongooseContractDocumentRepository implements ContractDocumentRepos
   }
 
   async updateById(id: string, updates: Partial<ContractDocumentEntity>): Promise<ContractDocumentEntity | null> {
-    const updated = await ContractDocumentModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+    const updated = await ContractDocumentModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
     return updated ? toContractEntity(updated) : null;
   }
 
@@ -190,7 +190,7 @@ export class MongooseContractDocumentRepository implements ContractDocumentRepos
     const updated = await ContractDocumentModel.findOneAndUpdate(
       { _id: id, status: { $in: expectedStatuses } },
       { $set: updates },
-      { new: true }
+      { returnDocument: 'after' }
     );
     return updated ? toContractEntity(updated) : null;
   }
@@ -220,7 +220,7 @@ export class MongooseChangeOrderRepository implements ChangeOrderRepositoryPort 
   }
 
   async updateById(id: string, updates: Partial<ChangeOrderEntity>): Promise<ChangeOrderEntity | null> {
-    const updated = await ChangeOrderModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+    const updated = await ChangeOrderModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
     return updated ? toChangeOrderEntity(updated) : null;
   }
 
@@ -232,7 +232,7 @@ export class MongooseChangeOrderRepository implements ChangeOrderRepositoryPort 
     const updated = await ChangeOrderModel.findOneAndUpdate(
       { _id: id, status: { $in: expectedStatuses } },
       { $set: updates },
-      { new: true }
+      { returnDocument: 'after' }
     );
     return updated ? toChangeOrderEntity(updated) : null;
   }

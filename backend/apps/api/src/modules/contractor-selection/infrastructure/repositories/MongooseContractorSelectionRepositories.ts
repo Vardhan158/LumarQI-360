@@ -232,7 +232,7 @@ export class MongooseContractorProjectRequestRepository implements ContractorPro
   }
 
   async updateById(id: string, updates: Partial<ContractorProjectRequestEntity>): Promise<ContractorProjectRequestEntity | null> {
-    const updated = await ContractorProjectRequestModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+    const updated = await ContractorProjectRequestModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
     return updated ? toRequestEntity(updated) : null;
   }
 
@@ -244,7 +244,7 @@ export class MongooseContractorProjectRequestRepository implements ContractorPro
     const updated = await ContractorProjectRequestModel.findOneAndUpdate(
       { _id: requestId, status: { $in: expectedStatuses } },
       { $set: updates },
-      { new: true }
+      { returnDocument: 'after' }
     );
     return updated ? toRequestEntity(updated) : null;
   }
@@ -272,7 +272,7 @@ export class MongooseContractorEngagementOfferRepository implements ContractorEn
   }
 
   async updateById(id: string, updates: Partial<ContractorEngagementOfferEntity>): Promise<ContractorEngagementOfferEntity | null> {
-    const updated = await ContractorEngagementOfferModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+    const updated = await ContractorEngagementOfferModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
     return updated ? toOfferEntity(updated) : null;
   }
 
@@ -284,7 +284,7 @@ export class MongooseContractorEngagementOfferRepository implements ContractorEn
     const updated = await ContractorEngagementOfferModel.findOneAndUpdate(
       { _id: offerId, status: { $in: expectedStatuses } },
       { $set: updates },
-      { new: true }
+      { returnDocument: 'after' }
     );
     return updated ? toOfferEntity(updated) : null;
   }
@@ -337,7 +337,7 @@ export class MongooseContractorProjectEngagementRepository implements Contractor
   }
 
   async updateById(id: string, updates: Partial<ContractorProjectEngagementEntity>): Promise<ContractorProjectEngagementEntity | null> {
-    const updated = await ContractorProjectEngagementModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+    const updated = await ContractorProjectEngagementModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
     return updated ? toEngagementEntity(updated) : null;
   }
 
@@ -349,7 +349,7 @@ export class MongooseContractorProjectEngagementRepository implements Contractor
     const updated = await ContractorProjectEngagementModel.findOneAndUpdate(
       { _id: engagementId, status: { $in: expectedStatuses } },
       { $set: updates },
-      { new: true }
+      { returnDocument: 'after' }
     );
     return updated ? toEngagementEntity(updated) : null;
   }
@@ -379,7 +379,7 @@ export class MongooseContractorReplacementRequestRepository implements Contracto
   }
 
   async updateById(id: string, updates: Partial<ContractorReplacementRequestEntity>): Promise<ContractorReplacementRequestEntity | null> {
-    const updated = await ContractorReplacementRequestModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+    const updated = await ContractorReplacementRequestModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
     return updated ? toReplacementEntity(updated) : null;
   }
 }
@@ -418,7 +418,7 @@ export class MongooseContractorSelectionNotificationRepository implements Contra
     const updated = await ContractorSelectionNotificationModel.findOneAndUpdate(
       { _id: notificationId, recipientUserId: userId },
       { $set: { isRead: true, readAt: new Date() } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     return !!updated;
   }

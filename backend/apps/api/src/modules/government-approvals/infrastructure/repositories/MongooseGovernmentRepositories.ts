@@ -89,7 +89,7 @@ export class MongooseGovernmentApplicationRepository implements GovernmentApplic
   }
 
   async updateById(id: string, updates: Partial<GovernmentApplicationEntity>): Promise<GovernmentApplicationEntity | null> {
-    const updated = await GovernmentApplicationModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+    const updated = await GovernmentApplicationModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
     return updated ? toApplicationEntity(updated) : null;
   }
 
@@ -101,7 +101,7 @@ export class MongooseGovernmentApplicationRepository implements GovernmentApplic
     const updated = await GovernmentApplicationModel.findOneAndUpdate(
       { _id: id, status: { $in: expectedStatuses } },
       { $set: updates },
-      { new: true }
+      { returnDocument: 'after' }
     );
     return updated ? toApplicationEntity(updated) : null;
   }

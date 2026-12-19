@@ -362,7 +362,7 @@ export class MongooseProjectRequestRepository implements ProjectRequestRepositor
     const doc = await ProjectRequestModel.findByIdAndUpdate(
       requestId,
       { $set: patch },
-      { new: true },
+      { returnDocument: 'after' },
     ).catch(() => null);
     return doc ? mapRequest(doc) : null;
   }
@@ -374,7 +374,7 @@ export class MongooseProjectRequestRepository implements ProjectRequestRepositor
     const doc = await ProjectRequestModel.findByIdAndUpdate(
       requestId,
       { $push: { attachments: attachment } },
-      { new: true },
+      { returnDocument: 'after' },
     ).catch(() => null);
     return doc ? mapRequest(doc) : null;
   }
@@ -389,7 +389,7 @@ export class MongooseProjectRequestRepository implements ProjectRequestRepositor
     const doc = await ProjectRequestModel.findOneAndUpdate(
       { _id: requestId, status: { $in: expectedStatuses } },
       { $set: patch },
-      { new: true },
+      { returnDocument: 'after' },
     ).catch(() => null);
     return doc ? mapRequest(doc) : null;
   }
@@ -438,7 +438,7 @@ export class MongooseEngagementOfferRepository implements EngagementOfferReposit
     const doc = await EngagementOfferModel.findOneAndUpdate(
       { _id: offerId, status: { $in: expectedStatuses } },
       { $set: patch },
-      { new: true },
+      { returnDocument: 'after' },
     ).catch(() => null);
     return doc ? mapOffer(doc) : null;
   }
@@ -452,7 +452,7 @@ export class MongooseEngagementOfferRepository implements EngagementOfferReposit
     const doc = await EngagementOfferModel.findByIdAndUpdate(
       offerId,
       { $set: patch },
-      { new: true },
+      { returnDocument: 'after' },
     ).catch(() => null);
     return doc ? mapOffer(doc) : null;
   }
@@ -555,7 +555,7 @@ export class MongooseProjectEngagementRepository implements ProjectEngagementRep
     const doc = await ProjectEngagementModel.findOneAndUpdate(
       { _id: engagementId, status: { $in: expectedStatuses } },
       { $set: patch },
-      { new: true },
+      { returnDocument: 'after' },
     ).catch(() => null);
     return doc ? mapEngagement(doc) : null;
   }
@@ -569,7 +569,7 @@ export class MongooseProjectEngagementRepository implements ProjectEngagementRep
     const doc = await ProjectEngagementModel.findByIdAndUpdate(
       engagementId,
       { $set: patch },
-      { new: true },
+      { returnDocument: 'after' },
     ).catch(() => null);
     return doc ? mapEngagement(doc) : null;
   }
@@ -639,7 +639,7 @@ export class MongooseReplacementRequestRepository implements ReplacementRequestR
     const doc = await ReplacementRequestModel.findOneAndUpdate(
       { _id: replacementRequestId, status: expectedStatus },
       { $set: patch },
-      { new: true },
+      { returnDocument: 'after' },
     ).catch(() => null);
     return doc ? mapReplacement(doc) : null;
   }
@@ -714,7 +714,7 @@ export class MongooseSelectionNotificationRepository implements SelectionNotific
     const doc = await SelectionNotificationModel.findOneAndUpdate(
       { _id: notificationId, recipientUserId },
       { $set: { isRead: true, readAt: new Date() } },
-      { new: true },
+      { returnDocument: 'after' },
     ).catch(() => null);
     return doc ? mapNotification(doc) : null;
   }

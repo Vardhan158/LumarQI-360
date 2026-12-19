@@ -168,7 +168,7 @@ export class MongoosePurchaseOrderRepository implements PurchaseOrderRepositoryP
   }
 
   async updateById(id: string, updates: Partial<PurchaseOrderEntity>): Promise<PurchaseOrderEntity | null> {
-    const updated = await PurchaseOrderModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+    const updated = await PurchaseOrderModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
     return updated ? toPOEntity(updated) : null;
   }
 }
@@ -238,7 +238,7 @@ export class MongooseMaterialReplacementRepository implements MaterialReplacemen
   }
 
   async updateById(id: string, updates: Partial<MaterialReplacementEntity>): Promise<MaterialReplacementEntity | null> {
-    const updated = await MaterialReplacementModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+    const updated = await MaterialReplacementModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
     return updated ? toReplacementEntity(updated) : null;
   }
 }
@@ -260,7 +260,7 @@ export class MongooseMaterialSubstitutionRepository implements MaterialSubstitut
   }
 
   async updateById(id: string, updates: Partial<MaterialSubstitutionEntity>): Promise<MaterialSubstitutionEntity | null> {
-    const updated = await MaterialSubstitutionModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+    const updated = await MaterialSubstitutionModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
     return updated ? toSubstitutionEntity(updated) : null;
   }
 
@@ -272,7 +272,7 @@ export class MongooseMaterialSubstitutionRepository implements MaterialSubstitut
     const updated = await MaterialSubstitutionModel.findOneAndUpdate(
       { _id: id, status: { $in: expectedStatuses } },
       { $set: updates },
-      { new: true }
+      { returnDocument: 'after' }
     );
     return updated ? toSubstitutionEntity(updated) : null;
   }

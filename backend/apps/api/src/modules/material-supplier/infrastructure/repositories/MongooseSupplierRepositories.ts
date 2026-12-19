@@ -231,7 +231,7 @@ export class MongooseSupplierRepositories {
     const doc = await SupplierProfileModel.findOneAndUpdate(
       { userId },
       { $set: { ...data, userId } },
-      { new: true, upsert: true }
+      { returnDocument: 'after', upsert: true }
     );
     return mapProfileDocToEntity(doc);
   }
@@ -252,7 +252,7 @@ export class MongooseSupplierRepositories {
     const doc = await SupplierProfileModel.findOneAndUpdate(
       { userId },
       { $set: { verificationStatus: status, rejectionReason: reason || '' } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     return doc ? mapProfileDocToEntity(doc) : null;
   }
@@ -285,7 +285,7 @@ export class MongooseSupplierRepositories {
     const doc = await SupplierCatalogueModel.findOneAndUpdate(
       { _id: id, supplierUserId },
       { $set: data },
-      { new: true }
+      { returnDocument: 'after' }
     );
     return doc ? mapCatalogueDocToEntity(doc) : null;
   }
@@ -315,7 +315,7 @@ export class MongooseSupplierRepositories {
   }
 
   async updateRfqStatus(id: string, status: SupplierRfqEntity['status']): Promise<SupplierRfqEntity | null> {
-    const doc = await SupplierRfqModel.findByIdAndUpdate(id, { $set: { status } }, { new: true });
+    const doc = await SupplierRfqModel.findByIdAndUpdate(id, { $set: { status } }, { returnDocument: 'after' });
     return doc ? mapRfqDocToEntity(doc) : null;
   }
 
@@ -347,7 +347,7 @@ export class MongooseSupplierRepositories {
     const doc = await SupplierQuotationModel.findByIdAndUpdate(
       id,
       { $set: { status, rejectionReason } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     return doc ? mapQuotationDocToEntity(doc) : null;
   }
@@ -394,7 +394,7 @@ export class MongooseSupplierRepositories {
           paidAt: newBalance === 0 ? new Date() : invoice.paidAt,
         },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
     return doc ? mapInvoiceDocToEntity(doc) : null;
   }

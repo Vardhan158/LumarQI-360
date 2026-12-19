@@ -101,7 +101,7 @@ try {
           status: acc.status,
           isVerified: acc.isVerified,
         },
-        { upsert: true, new: true, setDefaultsOnInsert: true }
+        { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
       );
 
       // Seed verified architect profile if architect account
@@ -120,7 +120,7 @@ try {
             completionPercentage: 100,
             verifiedAt: new Date(),
           },
-          { upsert: true, new: true, setDefaultsOnInsert: true }
+          { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
         );
       }
     }

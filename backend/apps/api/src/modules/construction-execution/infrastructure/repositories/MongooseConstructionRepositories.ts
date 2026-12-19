@@ -134,7 +134,7 @@ export class MongooseConstructionScheduleRepository implements ConstructionSched
     const updated = await ConstructionScheduleModel.findByIdAndUpdate(
       id,
       { $set: updates },
-      { new: true },
+      { returnDocument: 'after' },
     );
     return updated ? toScheduleEntity(updated) : null;
   }
@@ -160,7 +160,7 @@ export class MongooseWorkPackageRepository implements WorkPackageRepositoryPort 
     const updated = await WorkPackageModel.findByIdAndUpdate(
       id,
       { $set: updates },
-      { new: true },
+      { returnDocument: 'after' },
     );
     return updated ? toWorkPackageEntity(updated) : null;
   }
@@ -188,7 +188,7 @@ export class MongooseConstructionMilestoneRepository implements ConstructionMile
     const updated = await ConstructionMilestoneModel.findByIdAndUpdate(
       id,
       { $set: updates },
-      { new: true },
+      { returnDocument: 'after' },
     );
     return updated ? toMilestoneEntity(updated) : null;
   }

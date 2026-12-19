@@ -1485,14 +1485,14 @@ customerRouter.post('/projects/:id/scope-approve', async (req: Request, res: Res
           const scopeUpdated = await InteriorScopeModel.findOneAndUpdate(
             { _id: interiorScope._id, tenantId: 'default-tenant', projectId: project._id.toString(), scopeVersion: req.body.scopeVersion, status: 'draft' },
             { $set: { status: 'approved', approvedByUserId: userId, approvedAt }, $push: { approvalHistory: { scopeVersion: req.body.scopeVersion, actorId: userId, approvedAt, requirements: interiorScope.mandatoryInstallationRequirements } } },
-            { new: true, session, runValidators: true },
+            { returnDocument: 'after', session, runValidators: true },
           );
           if (!scopeUpdated) throw new Error('Interior scope changed during project scope approval. Refresh and retry.');
         }
         updated = await CustomerProject.findOneAndUpdate(
           { _id: project._id, ownerId: userId, scopeVersion: req.body.scopeVersion, ...interiorAcceptanceRevisionCondition(project.interiorAcceptanceRevision), scopeApproved: { $ne: true } },
           { $set: { scopeApproved: true, scopeApprovalStatus: 'approved', currentPhase: 'design' }, $inc: { interiorAcceptanceRevision: 1 }, $push: { scopeVersions: snapshot, activityLog: activity, notifications: { id: randomUUID(), type: 'scope_approved', message: `Scope ${project.scopeVersion} was approved by the customer.`, ...(project.selectedArchitectId || project.feasibilityReviewerId ? { recipientId: project.selectedArchitectId || project.feasibilityReviewerId } : { recipientRole: 'admin' }), createdAt: approvedAt, readAt: null } } },
-          { new: true, runValidators: true, session },
+          { returnDocument: 'after', runValidators: true, session },
         );
         if (!updated) throw new Error('The scope changed or was approved by another request. Refresh before continuing.');
       });

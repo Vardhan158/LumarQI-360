@@ -207,7 +207,7 @@ export class MongooseOnboardingProfileRepository implements OnboardingProfileRep
     if (Object.keys(unsetOps).length > 0) updateDoc.$unset = unsetOps;
 
     const updated = await ArchitectProfileModel.findOneAndUpdate({ userId }, updateDoc, {
-      new: true,
+      returnDocument: 'after',
     });
     return updated ? mapProfile(updated) : null;
   }
@@ -283,7 +283,7 @@ export class MongooseCredentialRevisionRepository implements CredentialRevisionR
     const updated = await CredentialRevisionModel.findByIdAndUpdate(
       revisionId,
       { $set: patch },
-      { new: true }
+      { returnDocument: 'after' }
     );
     return updated ? mapRevision(updated) : null;
   }
@@ -333,7 +333,7 @@ export class MongooseArchitectNotificationRepository
     const updated = await ArchitectNotificationModel.findOneAndUpdate(
       { _id: notificationId, architectUserId },
       { $set: { isRead: true, readAt: new Date() } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     return updated ? mapNotification(updated) : null;
   }
@@ -363,7 +363,7 @@ export class MongooseEligibilityPolicyRepository implements EligibilityPolicyRep
           updatedAt: new Date(),
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
     return mapPolicy(created);
   }
@@ -385,7 +385,7 @@ export class MongooseEligibilityPolicyRepository implements EligibilityPolicyRep
         },
         $inc: { version: 1 },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!updated) {
       throw new Error('Failed to update default eligibility policy');

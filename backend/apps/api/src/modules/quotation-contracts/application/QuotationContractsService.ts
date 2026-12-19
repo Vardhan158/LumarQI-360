@@ -42,7 +42,7 @@ export class QuotationContractsService {
 
   private async advanceInteriorLifecycle(projectId: string, scopeVersion: string): Promise<void> {
     if (await InteriorAcceptanceModel.findOne({ tenantId: 'default-tenant', projectId, scopeVersion, decision: 'accepted' })) throw new QuotationContractsDomainError('Commercial terms cannot change after final interior acceptance.', 409, 'INTERIOR_ALREADY_ACCEPTED');
-    const updated = await CustomerProject.findOneAndUpdate({ _id: projectId, scopeVersion }, { $inc: { interiorAcceptanceRevision: 1 } }, { new: true });
+    const updated = await CustomerProject.findOneAndUpdate({ _id: projectId, scopeVersion }, { $inc: { interiorAcceptanceRevision: 1 } }, { returnDocument: 'after' });
     if (!updated) throw new QuotationContractsDomainError('Project scope changed while updating quotation or contract approvals.', 409, 'STALE_SCOPE_VERSION');
     await InteriorProposalModel.updateMany({ tenantId: 'default-tenant', projectId, scopeVersion, status: 'approved', customerDecisionStatus: 'approved' }, { $set: { status: 'revision_requested', customerDecisionStatus: 'pending', customerComments: 'Approval requires renewed customer review after a CP7 commercial or contract change.' } });
   }

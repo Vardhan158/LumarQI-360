@@ -620,7 +620,7 @@ export class GovernmentApprovalsService {
   }
 
   async updateAssistantProfile(userId: string, data: any): Promise<any> {
-    let profile = await GovernmentAssistantProfileModel.findOneAndUpdate({ userId }, { $set: data }, { new: true, upsert: true });
+    let profile = await GovernmentAssistantProfileModel.findOneAndUpdate({ userId }, { $set: data }, { returnDocument: 'after', upsert: true });
     return profile;
   }
 

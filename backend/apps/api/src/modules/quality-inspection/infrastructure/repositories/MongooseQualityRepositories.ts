@@ -129,7 +129,7 @@ export class MongooseQualityInspectionRepository implements QualityInspectionRep
   }
 
   async updateById(id: string, updates: Partial<QualityInspectionEntity>): Promise<QualityInspectionEntity | null> {
-    const updated = await QualityInspectionModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+    const updated = await QualityInspectionModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
     return updated ? toInspectionEntity(updated) : null;
   }
 }
@@ -151,7 +151,7 @@ export class MongooseDefectNcrRepository implements DefectNcrRepositoryPort {
   }
 
   async updateById(id: string, updates: Partial<DefectNcrEntity>): Promise<DefectNcrEntity | null> {
-    const updated = await DefectNcrModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+    const updated = await DefectNcrModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
     return updated ? toDefectEntity(updated) : null;
   }
 }
@@ -173,7 +173,7 @@ export class MongooseRectificationRepository implements RectificationRepositoryP
   }
 
   async updateById(id: string, updates: Partial<RectificationEntity>): Promise<RectificationEntity | null> {
-    const updated = await RectificationModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+    const updated = await RectificationModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
     return updated ? toRectificationEntity(updated) : null;
   }
 }
@@ -195,7 +195,7 @@ export class MongooseQualityCertificateRepository implements QualityCertificateR
   }
 
   async updateById(id: string, updates: Partial<QualityCertificateEntity>): Promise<QualityCertificateEntity | null> {
-    const updated = await QualityCertificateModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+    const updated = await QualityCertificateModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
     return updated ? toCertificateEntity(updated) : null;
   }
 }
