@@ -49,13 +49,15 @@ import {
   Truck,
   Package,
   Palette,
-  FolderCheck
+  FolderCheck,
+  ClipboardCheck
 } from 'lucide-react';
 
 const ARCHITECT_SIDEBAR_ITEMS = [
   { id: 'overview', label: 'Dashboard', icon: LayoutDashboard, initialTab: 'brief' },
   { id: 'project-requests', label: 'Project Requests', icon: Inbox, initialTab: 'brief' },
   { id: 'my-projects', label: 'My Projects', icon: FolderKanban, initialTab: 'brief' },
+  { id: 'feasibility-reviews', label: 'Feasibility Reviews', icon: ClipboardCheck, initialTab: 'brief' },
   { id: 'design-studio', label: 'Design Studio', icon: PencilRuler, initialTab: 'concept' },
   { id: 'drawing-register', label: 'Drawing Register', icon: FileSpreadsheet, initialTab: 'drawings' },
   { id: 'consultant-coordination', label: 'Consultant Coordination', icon: Users, initialTab: 'coordination' },
@@ -712,6 +714,9 @@ export function RoleWorkspace({ role }) {
           )}
           {section === 'my-projects' && (
             <ArchitectProjects onNavigateToStudio={(tab) => { setStudioInitialTab(tab); setSection('design-studio'); }} />
+          )}
+          {section === 'feasibility-reviews' && (
+            <FeasibilityReviewPanel role="architect" />
           )}
 
           {/* Architect Dedicated Studio / Project Workspace mapping to specific section */}
