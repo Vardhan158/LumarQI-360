@@ -57,13 +57,9 @@ function isHttpsDocumentUrl(value: unknown): value is string {
 // GET /api/v1/admin/customers - List all registered customers with associated projects
 adminRouter.get('/customers', requireAdmin, async (_req: Request, res: Response): Promise<void> => {
   try {
-    if (process.env.NODE_ENV === 'test') {
-      res.status(200).json({ status: 'success', customers: [] });
-      return;
-    }
-    const customers = await User.find({ role: 'client' }).sort({ createdAt: -1 }).lean();
-    const customerIds = customers.map((c) => c._id.toString());
-    const projects = await CustomerProject.find({ ownerId: { $in: customerIds } }).lean();
+    const customers = await User.collection.find({ role: 'client' }).sort({ createdAt: -1 }).toArray();
+    const customerIds = customers.map((c) => c._id);
+    const projects = await CustomerProject.collection.find({ ownerId: { $in: customerIds } }).toArray();
 
     const projectsByOwner = new Map<string, any[]>();
     for (const proj of projects) {
@@ -93,13 +89,9 @@ adminRouter.get('/customers', requireAdmin, async (_req: Request, res: Response)
 // GET /api/v1/admin/architects - List all registered architects and their profile details
 adminRouter.get('/architects', requireAdmin, async (_req: Request, res: Response): Promise<void> => {
   try {
-    if (process.env.NODE_ENV === 'test') {
-      res.status(200).json({ status: 'success', architects: [] });
-      return;
-    }
-    const architects = await User.find({ role: 'architect' }).sort({ createdAt: -1 }).lean();
-    const archIds = architects.map((a) => a._id.toString());
-    const profiles = await ArchitectProfileModel.find({ userId: { $in: archIds } }).lean();
+    const architects = await User.collection.find({ role: 'architect' }).sort({ createdAt: -1 }).toArray();
+    const archIds = architects.map((a) => a._id);
+    const profiles = await ArchitectProfileModel.collection.find({ userId: { $in: archIds.map(String) } }).toArray();
 
     const profileMap = new Map<string, any>();
     for (const p of profiles) {
@@ -221,13 +213,9 @@ adminRouter.post('/architects/:architectUserId/verify', requireAdmin, async (req
 // GET /api/v1/admin/contractors - List all registered contractors and their profile details
 adminRouter.get('/contractors', requireAdmin, async (_req: Request, res: Response): Promise<void> => {
   try {
-    if (process.env.NODE_ENV === 'test') {
-      res.status(200).json({ status: 'success', contractors: [] });
-      return;
-    }
-    const contractors = await User.find({ role: 'contractor' }).sort({ createdAt: -1 }).lean();
-    const contrIds = contractors.map((c) => c._id.toString());
-    const profiles = await ContractorProfileModel.find({ contractorUserId: { $in: contrIds } }).lean();
+    const contractors = await User.collection.find({ role: 'contractor' }).sort({ createdAt: -1 }).toArray();
+    const contrIds = contractors.map((c) => c._id);
+    const profiles = await ContractorProfileModel.collection.find({ contractorUserId: { $in: contrIds.map(String) } }).toArray();
 
     const profileMap = new Map<string, any>();
     for (const p of profiles) {
