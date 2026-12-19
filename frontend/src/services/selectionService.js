@@ -395,4 +395,28 @@ export const selectionService = {
     );
     return parseResponse(response, 'Failed to list registered customers.');
   },
+
+  async adminListArchitects() {
+    const response = await fetch(
+      `${API_BASE_URL}/admin/architects`,
+      getOptions('GET', { 'Content-Type': 'application/json' })
+    );
+    return parseResponse(response, 'Failed to list architects.');
+  },
+
+  async adminInviteArchitect(payload) {
+    const response = await fetch(
+      `${API_BASE_URL}/admin/architects/invite`,
+      getOptions('POST', { 'Content-Type': 'application/json' }, payload)
+    );
+    return parseResponse(response, 'Failed to invite architect.');
+  },
+
+  async adminVerifyArchitect(architectUserId, status) {
+    const response = await fetch(
+      `${API_BASE_URL}/admin/architects/${architectUserId}/verify`,
+      getOptions('POST', { 'Content-Type': 'application/json' }, { status })
+    );
+    return parseResponse(response, 'Failed to update architect verification status.');
+  },
 };
