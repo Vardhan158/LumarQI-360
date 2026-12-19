@@ -150,6 +150,14 @@ export const authService = {
       throw new Error(data.error || 'Failed to verify account.');
     }
 
+    if (data.token && typeof window !== 'undefined') {
+      localStorage.setItem('auth_token', data.token);
+    }
+
+    if (data.csrfToken) {
+      this.setCsrfToken(data.csrfToken);
+    }
+
     return data;
   },
 
