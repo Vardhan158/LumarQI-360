@@ -23,6 +23,7 @@ import {
   ShieldCheck,
   UserCheck,
   RefreshCw,
+  Handshake,
   LayoutDashboard,
   Inbox,
   FolderKanban,
