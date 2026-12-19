@@ -171,6 +171,27 @@ const INTERIOR_DESIGNER_SIDEBAR_ITEMS = [
   { id: 'profile', label: 'My Profile', icon: User },
 ];
 
+const ADMIN_SIDEBAR_ITEMS = [
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, category: 'OVERVIEW' },
+  { id: 'customers', label: 'Customers', icon: Users, category: 'USER MANAGEMENT' },
+  { id: 'architects', label: 'Architects', icon: Compass, category: 'USER MANAGEMENT' },
+  { id: 'contractors', label: 'Contractors', icon: Building2, category: 'USER MANAGEMENT' },
+  { id: 'material-suppliers', label: 'Material Suppliers', icon: Truck, category: 'USER MANAGEMENT' },
+  { id: 'gov-assistants', label: 'Government Approval Assistants', icon: Landmark, category: 'USER MANAGEMENT' },
+  { id: 'interior-designers', label: 'Interior Designers', icon: Palette, category: 'USER MANAGEMENT' },
+  { id: 'verification', label: 'Credential Verification', icon: CheckSquare, category: 'PLATFORM OPERATIONS' },
+  { id: 'projects', label: 'Projects', icon: FolderKanban, category: 'PLATFORM OPERATIONS' },
+  { id: 'engagements', label: 'Engagements', icon: Handshake, category: 'PLATFORM OPERATIONS' },
+  { id: 'approvals-compliance', label: 'Approvals & Compliance', icon: ShieldCheck, category: 'PLATFORM OPERATIONS' },
+  { id: 'payments-transactions', label: 'Payments & Transactions', icon: BadgeIndianRupee, category: 'PLATFORM OPERATIONS' },
+  { id: 'support-disputes', label: 'Support & Disputes', icon: LifeBuoy, category: 'PLATFORM OPERATIONS' },
+  { id: 'notifications', label: 'Notifications', icon: Bell, category: 'ADMINISTRATION' },
+  { id: 'reports-analytics', label: 'Reports & Analytics', icon: BarChart3, category: 'ADMINISTRATION' },
+  { id: 'audit-logs', label: 'Audit Logs', icon: FileStack, category: 'ADMINISTRATION' },
+  { id: 'settings', label: 'Settings', icon: Wrench, category: 'ADMINISTRATION' },
+  { id: 'profile', label: 'My Profile', icon: User, category: 'ADMINISTRATION' },
+];
+
 const workspaceTabs = {
   admin: [
     ['verification', 'Credential Verification'],
@@ -886,63 +907,112 @@ export function RoleWorkspace({ role }) {
   }
 
   // Admin Workspace Shell
-  const adminTabs = workspaceTabs.admin;
-
   return (
-    <div className="w-full h-full overflow-y-auto bg-[#F6F7F9] p-4 sm:p-6 lg:p-8 space-y-6 text-left">
-      <header className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+    <div className="w-full h-full flex flex-col bg-slate-950 overflow-hidden text-left font-sans">
+      {/* Mobile Header Bar */}
+      <div className="md:hidden p-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
         <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-blue-700 block mb-1">
-            Build360 System Administrator
-          </span>
-          <h1 className="text-2xl font-black text-slate-900 leading-tight">
-            {user?.name || 'Administrator'}
-          </h1>
+          <span className="text-[10px] font-black uppercase tracking-widest text-blue-400 block">LumarQI Build360</span>
+          <span className="text-sm font-extrabold text-white">ADMIN WORKSPACE</span>
         </div>
-        <Button type="button" variant="outline" onClick={logout} className="text-xs font-bold px-4 py-2 border-slate-300 text-slate-700 hover:bg-slate-100">
-          Sign Out
-        </Button>
-      </header>
-
-      {/* Actionable Priority Review Scroll */}
-      <div className="bg-gradient-to-r from-amber-50 to-blue-50 rounded-2xl border border-amber-200/80 p-4 shadow-xs overflow-x-auto whitespace-nowrap flex items-center gap-4 text-xs font-bold text-slate-800">
-        <span className="px-2.5 py-1 bg-amber-600 text-white rounded-lg uppercase tracking-wider text-[10px] shrink-0 font-black">
-          Priority Review Queue
-        </span>
-        <div className="flex items-center gap-3 overflow-x-auto no-scrollbar py-1">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white rounded-xl border border-amber-300 shadow-xs cursor-pointer hover:bg-amber-50 transition-colors">
-            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-            <span className="font-extrabold text-slate-900">Modern Horizon Villa</span>
-            <span className="text-slate-400">·</span>
-            <span className="text-amber-800 font-bold">Pending Review</span>
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
+          className="p-2 text-slate-300 hover:text-white"
+        >
+          {mobileSidebarOpen ? <X size={20} /> : <Menu size={20} />}
+        </button>
       </div>
 
-      <nav className="flex items-center gap-2 border-b border-slate-200 pb-3 overflow-x-auto text-xs font-semibold" aria-label="Admin workspace sections">
-        {adminTabs.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            className={`px-4 py-2 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
-              section === id
-                ? 'bg-blue-700 text-white font-bold shadow-xs'
-                : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
-            }`}
-            aria-current={section === id ? 'page' : undefined}
-            onClick={() => setSection(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
+      <div className="flex-1 flex overflow-hidden">
+        {/* Admin Left Sidebar Navigation */}
+        <aside
+          className={`${
+            mobileSidebarOpen ? 'block' : 'hidden'
+          } md:block w-full md:w-72 bg-slate-900 text-slate-300 shrink-0 border-r border-slate-800 flex flex-col justify-between`}
+        >
+          <div>
+            {/* Sidebar Brand Header */}
+            <div className="p-5 border-b border-slate-800 hidden md:block">
+              <span className="text-[10px] font-black uppercase tracking-widest text-blue-400 block">LumarQI Build360</span>
+              <h2 className="text-base font-black text-white tracking-tight mt-0.5">ADMIN WORKSPACE</h2>
+            </div>
 
-      <section className="w-full pb-16">
-        {section === 'verification' && <AdminVerificationPanel />}
-        {section === 'ownership' && <FeasibilityReviewPanel role="admin" />}
-        {section === 'engagements' && <AdminEngagementGovernancePanel />}
-        {section === 'operations' && <AdminOperationsPanel />}
-      </section>
+            {/* Categorized Navigation Items */}
+            <nav className="p-3 space-y-4 overflow-y-auto max-h-[calc(100vh-160px)]">
+              {['OVERVIEW', 'USER MANAGEMENT', 'PLATFORM OPERATIONS', 'ADMINISTRATION'].map((cat) => {
+                const items = ADMIN_SIDEBAR_ITEMS.filter((i) => i.category === cat);
+                if (!items.length) return null;
+                return (
+                  <div key={cat} className="space-y-1">
+                    <div className="px-3 text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
+                      {cat}
+                    </div>
+                    {items.map((item) => {
+                      const IconComp = item.icon;
+                      const isActive = section === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => { setSection(item.id); setMobileSidebarOpen(false); }}
+                          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
+                            isActive
+                              ? 'bg-blue-700 text-white shadow-xs'
+                              : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                          }`}
+                        >
+                          <IconComp size={16} className={isActive ? 'text-white' : 'text-slate-400'} />
+                          <span>{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* User Profile Footer */}
+          <div className="p-4 border-t border-slate-800 flex items-center justify-between bg-slate-950/50">
+            <div className="flex items-center gap-2.5 overflow-hidden">
+              <div className="w-8 h-8 rounded-full bg-blue-600 text-white font-extrabold flex items-center justify-center text-xs shrink-0">
+                {user?.name?.[0] || 'A'}
+              </div>
+              <div className="overflow-hidden text-xs">
+                <span className="font-extrabold text-white block truncate">{user?.name || 'Build360 System Administrator'}</span>
+                <span className="text-[10px] text-slate-400 block truncate">{user?.email || 'admin@lumarqi.com'}</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={logout}
+              title="Sign Out"
+              className="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg transition-colors cursor-pointer"
+            >
+              <LogOut size={16} />
+            </button>
+          </div>
+        </aside>
+
+        {/* Main Content Viewport */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto space-y-6 bg-[#F6F7F9] text-left">
+          {['dashboard', 'customers', 'architects', 'contractors', 'material-suppliers', 'gov-assistants', 'interior-designers', 'reports-analytics', 'audit-logs', 'settings', 'operations'].includes(section) && (
+            <AdminOperationsPanel />
+          )}
+          {section === 'verification' && <AdminVerificationPanel />}
+          {['projects', 'ownership', 'approvals-compliance'].includes(section) && <FeasibilityReviewPanel role="admin" />}
+          {['engagements', 'payments-transactions', 'support-disputes'].includes(section) && <AdminEngagementGovernancePanel />}
+          {['notifications', 'profile'].includes(section) && (
+            <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-4">
+              <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                <Bell size={20} className="text-blue-700" /> Admin Notifications &amp; System Settings
+              </h2>
+              <p className="text-xs text-slate-500">Platform security alerts, verification submissions, and governance queues are active.</p>
+            </div>
+          )}
+        </main>
+      </div>
     </div>
   );
 }
