@@ -467,6 +467,130 @@ adminRouter.post('/government-assistants/:userId/verify', requireAdmin, async (r
   }
 });
 
+// Interior designer administration
+adminRouter.get('/interior-designers', requireAdmin, async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const users = await User.find({ role: 'interior_designer' }).sort({ createdAt: -1 }).lean();
+    const userIds = users.map((user) => String(user._id));
+    const profiles = await InteriorDesignerProfileModel.find({ userId: { $in: userIds } }).lean();
+    const profilesByUserId = new Map(profiles.map((profile) => [profile.userId, profile]));
+
+    res.json(users.map((user) => {
+      const profile = profilesByUserId.get(String(user._id));
+      return {
+        ...profile,
+        userId: String(user._id),
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        status: user.status,
+        isVerified: user.isVerified,
+        verificationStatus: profile?.verificationStatus || 'pending',
+      };
+    }));
+  } catch (err: unknown) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to retrieve interior designers.' });
+  }
+});
+
+adminRouter.post('/interior-designers/invite', requireAdmin, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const name = String(req.body?.name || '').trim();
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const phoneCheck = normalizeAndValidatePhone(String(req.body?.phone || '').trim());
+    const qualification = String(req.body?.qualification || '').trim();
+    if (name.length < 2 || !/^\S+@\S+\.\S+$/.test(email) || !phoneCheck.valid || !qualification) {
+      res.status(400).json({ error: 'Enter a valid name, email, mobile number, and qualification.' }); return;
+    }
+    if (await User.findOne({ email })) { res.status(409).json({ error: 'An account with this email already exists.' }); return; }
+
+    const user = await User.create({
+      name,
+      email,
+      phone: phoneCheck.normalized,
+      password: hashPassword(randomBytes(32).toString('hex')),
+      role: 'interior_designer',
+      status: 'pending',
+      isVerified: false,
+    });
+
+    try {
+      await InteriorDesignerProfileModel.create({
+        userId: user._id.toString(),
+        qualification,
+        experienceYears: Number(req.body?.experienceYears) || 0,
+        specializations: Array.isArray(req.body?.specializations) ? req.body.specializations : [],
+        serviceAreas: Array.isArray(req.body?.serviceAreas) ? req.body.serviceAreas : [],
+        portfolio: Array.isArray(req.body?.portfolio) ? req.body.portfolio : [],
+        supportingCredentials: Array.isArray(req.body?.supportingCredentials) ? req.body.supportingCredentials : [],
+        verificationStatus: 'pending',
+      });
+      await sendAccountActivationInvitation({ email, phone: phoneCheck.normalized, name });
+    } catch (err) {
+      await InteriorDesignerProfileModel.deleteOne({ userId: user._id.toString() });
+      await User.deleteOne({ _id: user._id });
+      throw err;
+    }
+
+    res.status(201).json({ userId: user._id.toString(), name, email, phone: phoneCheck.normalized, status: user.status, verificationStatus: 'pending' });
+  } catch (err: unknown) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to invite interior designer.' });
+  }
+});
+
+adminRouter.put('/interior-designers/:userId', requireAdmin, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const user = await User.findOne({ _id: req.params.userId, role: 'interior_designer' });
+    if (!user) { res.status(404).json({ error: 'Interior designer not found.' }); return; }
+    const name = String(req.body?.name || '').trim();
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const qualification = String(req.body?.qualification || '').trim();
+    if (name.length < 2 || !/^\S+@\S+\.\S+$/.test(email) || !qualification) { res.status(400).json({ error: 'Enter a valid name, email, and qualification.' }); return; }
+    if (await User.findOne({ email, _id: { $ne: user._id } })) { res.status(409).json({ error: 'An account with this email already exists.' }); return; }
+    const phoneCheck = normalizeAndValidatePhone(String(req.body?.phone || '').trim());
+    if (!phoneCheck.valid) { res.status(400).json({ error: phoneCheck.error || 'Enter a valid mobile number.' }); return; }
+
+    user.name = name;
+    user.email = email;
+    user.phone = phoneCheck.normalized;
+    await user.save();
+    const profile = await InteriorDesignerProfileModel.findOneAndUpdate(
+      { userId: user._id.toString() },
+      { $set: {
+        qualification,
+        experienceYears: Number(req.body?.experienceYears) || 0,
+        specializations: Array.isArray(req.body?.specializations) ? req.body.specializations : [],
+        serviceAreas: Array.isArray(req.body?.serviceAreas) ? req.body.serviceAreas : [],
+        portfolio: Array.isArray(req.body?.portfolio) ? req.body.portfolio : [],
+        supportingCredentials: Array.isArray(req.body?.supportingCredentials) ? req.body.supportingCredentials : [],
+      } },
+      { returnDocument: 'after', upsert: true, runValidators: true }
+    );
+    res.json({ ...profile?.toObject(), userId: user._id.toString(), name, email, phone: phoneCheck.normalized, status: user.status });
+  } catch (err: unknown) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to update interior designer.' });
+  }
+});
+
+adminRouter.post('/interior-designers/:userId/verify', requireAdmin, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const verificationStatus = req.body?.status;
+    if (!['verified', 'rejected'].includes(verificationStatus)) { res.status(400).json({ error: 'Status must be verified or rejected.' }); return; }
+    const user = await User.findOne({ _id: req.params.userId, role: 'interior_designer' });
+    if (!user) { res.status(404).json({ error: 'Interior designer not found.' }); return; }
+    const profile = await InteriorDesignerProfileModel.findOneAndUpdate(
+      { userId: user._id.toString() },
+      { $set: { verificationStatus } },
+      { returnDocument: 'after', upsert: true, runValidators: true }
+    );
+    user.isVerified = verificationStatus === 'verified';
+    await user.save();
+    res.json({ status: 'success', profile });
+  } catch (err: unknown) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to update interior designer verification.' });
+  }
+});
+
 adminRouter.post('/accounts/invite', requireAdmin, async (req: Request, res: Response): Promise<void> => {
   try {
     const name = String(req.body?.name || '').trim();
