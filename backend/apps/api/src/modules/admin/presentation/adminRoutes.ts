@@ -596,7 +596,7 @@ adminRouter.get('/credential-verifications', requireAdmin, async (req: Request, 
     const providerFilter = String(req.query.provider || '').trim();
     const statusFilter = String(req.query.status || '').trim();
     const search = String(req.query.search || '').trim().toLowerCase();
-    const roles = ['architect', 'contractor', 'supplier', 'material_supplier', 'government_assistant', 'interior_designer'];
+    const roles = ['architect', 'contractor', 'supplier', 'material_supplier', 'government_assistant', 'interior_designer'] as const;
     const users = await User.find({ role: { $in: roles } }).sort({ createdAt: -1 }).lean();
     const ids = users.map((user) => String(user._id));
     const [architectProfiles, contractorProfiles, supplierProfiles, assistantProfiles, designerProfiles, architectDocs, contractorDocs] = await Promise.all([
