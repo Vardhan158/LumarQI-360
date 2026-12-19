@@ -39,7 +39,7 @@ export const selectionService = {
   // Discovery & Attachments
   async listEligibleArchitects() {
     const response = await fetch(
-      `${API_BASE_URL}/customer/architect-discovery/architects`,
+      `${API_BASE_URL}/customer/architect-discovery/eligible-architects`,
       getOptions('GET', { 'Content-Type': 'application/json' })
     );
     return parseResponse(response, 'Failed to load eligible verified architects.');

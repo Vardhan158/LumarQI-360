@@ -42,7 +42,7 @@ export function BiddingTab({ project, onSelectArchitect, onSelectContractor }) {
       {/* Architect Selection Workspace */}
       {activeTabMode === 'architects' && (
         <Card title="Architect Proposals & Mutual Engagements">
-          <CustomerSelectionWorkspace mode="requests" />
+          <CustomerSelectionWorkspace project={project} mode="requests" />
         </Card>
       )}
 

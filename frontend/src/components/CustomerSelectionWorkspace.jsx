@@ -45,7 +45,7 @@ function defaultRequestExpiryDate() {
   return new Date(Date.now() + 21 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
-export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
+export function CustomerSelectionWorkspace({ mode = 'requests', user, project }) {
   const [architects, setArchitects] = useState([]);
   const [requests, setRequests] = useState([]);
   const [engagements, setEngagements] = useState([]);
@@ -57,19 +57,19 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
 
   const [requestForm, setRequestForm] = useState({
     architectUserId: '',
-    projectName: '',
-    location: '',
-    propertyType: 'Residential Villa',
-    requirements: '',
-    scope: '',
-    minAmount: '',
-    maxAmount: '',
-    currency: 'INR',
-    budgetNotes: '',
-    expectedTimeline: '',
+    projectName: project?.name || '',
+    location: project?.location || '',
+    propertyType: project?.propertyType || 'Residential Villa',
+    requirements: project?.projectDescription || project?.projectObjectives || '',
+    scope: project?.architectureTheme || 'Full Architectural Service',
+    minAmount: project?.totalBudget ? Math.round(project.totalBudget * 0.05) : '',
+    maxAmount: project?.totalBudget ? Math.round(project.totalBudget * 0.12) : '',
+    currency: project?.currency || 'INR',
+    budgetNotes: project?.additionalRequirementsNotes || '',
+    expectedTimeline: project?.targetTimeline || '',
     expiresAt: defaultRequestExpiryDate(),
     companyOrHousehold: '',
-    discloseContactDetails: true,
+    discloseContactDetails: false, // Unchecked by default per requirement 7
   });
 
   const [selectedRequestDetail, setSelectedRequestDetail] = useState(null);
@@ -149,19 +149,21 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
     setErrorMsg('');
     try {
       const payload = {
+        projectId: project?._id,
+        scopeVersion: project?.scopeVersion || 'v1.0',
         architectUserId: requestForm.architectUserId,
-        projectName: requestForm.projectName.trim(),
-        location: requestForm.location.trim(),
-        propertyType: requestForm.propertyType.trim(),
-        requirements: requestForm.requirements.trim(),
-        scope: requestForm.scope.trim(),
+        projectName: project?.name || requestForm.projectName.trim(),
+        location: project?.location || requestForm.location.trim(),
+        propertyType: project?.propertyType || requestForm.propertyType.trim(),
+        requirements: project?.projectDescription || project?.projectObjectives || requestForm.requirements.trim(),
+        scope: project?.architectureTheme || requestForm.scope.trim(),
         budget: {
-          minAmount: requestForm.minAmount !== '' ? Number(requestForm.minAmount) : undefined,
-          maxAmount: requestForm.maxAmount !== '' ? Number(requestForm.maxAmount) : undefined,
-          currency: requestForm.currency.trim() || 'INR',
-          notes: requestForm.budgetNotes.trim() || undefined,
+          minAmount: project?.totalBudget ? Math.round(project.totalBudget * 0.05) : (requestForm.minAmount !== '' ? Number(requestForm.minAmount) : undefined),
+          maxAmount: project?.totalBudget ? Math.round(project.totalBudget * 0.12) : (requestForm.maxAmount !== '' ? Number(requestForm.maxAmount) : undefined),
+          currency: project?.currency || requestForm.currency.trim() || 'INR',
+          notes: project?.additionalRequirementsNotes || requestForm.budgetNotes.trim() || undefined,
         },
-        expectedTimeline: requestForm.expectedTimeline.trim(),
+        expectedTimeline: project?.targetTimeline || requestForm.expectedTimeline.trim(),
         expiresAt: requestForm.expiresAt
           ? new Date(`${requestForm.expiresAt}T23:59:59Z`).toISOString()
           : undefined,
@@ -177,14 +179,8 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
       setSelectedRequestDetail(res);
       setRequestForm((prev) => ({
         ...prev,
-        projectName: '',
-        location: '',
-        requirements: '',
-        scope: '',
-        minAmount: '',
-        maxAmount: '',
-        budgetNotes: '',
-        expectedTimeline: '',
+        architectUserId: '',
+        discloseContactDetails: false,
       }));
       setFeedback(`Project request ${res.request.referenceCode} sent to eligible architect.`);
       await refreshAll();
@@ -348,13 +344,9 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
         reason: '',
         proposedReplacementArchitectUserId: '',
       });
-      await openEngagementDetail(selectedEngagementDetail.engagement.id, {
-        preserveFeedback: true,
-      });
+      setSelectedEngagementDetail(res);
+      setFeedback('Replacement / termination governance request submitted successfully.');
       await refreshAll();
-      setFeedback(
-        `Submitted ${res.replacementRequest.requestType} request for administrator governance review.`
-      );
     } catch (err) {
       setErrorMsg(err.message || 'Could not submit replacement request.');
     } finally {
@@ -366,59 +358,216 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
     try {
       await selectionService.customerMarkNotificationRead(notifId);
       await refreshAll();
-    } catch {
-      // ignore
+    } catch (err) {
+      setErrorMsg(err.message || 'Could not mark notification read.');
     }
   };
 
-  const unreadNotifs = notifications.filter((n) => !n.isRead);
-
   return (
     <div className="workspace-stack" data-testid="customer-selection-workspace">
-      {feedback && (
-        <div className="alert alert-success" role="status">
-          <span>✅ {feedback}</span>
-        </div>
-      )}
       {errorMsg && (
-        <div className="alert alert-danger" role="alert">
+        <div className="alert alert-error" role="alert">
           <span>⚠️ {errorMsg}</span>
         </div>
       )}
+      {feedback && (
+        <div className="alert alert-success" role="status">
+          <span>✓ {feedback}</span>
+        </div>
+      )}
 
-      {unreadNotifs.length > 0 && (
-        <Card className="dashboard-card" title={`Project & Offer Notifications (${unreadNotifs.length} unread)`}>
-          <div className="section-list">
-            {unreadNotifs.slice(0, 4).map((n) => (
-              <div key={n.id} className="repeater-item notif-unread">
-                <div className="doc-title-row">
-                  <strong>{n.title}</strong>
+      {/* Mode navigation / overview */}
+      <div className="admin-toolbar">
+        <div className="admin-tabs">
+          <button
+            type="button"
+            className={`admin-tab ${mode === 'requests' ? 'active' : ''}`}
+            onClick={() => {
+              setSelectedRequestDetail(null);
+              setSelectedEngagementDetail(null);
+            }}
+          >
+            Project Requests &amp; Proposals ({requests.length})
+          </button>
+          <button
+            type="button"
+            className={`admin-tab ${mode === 'engagements' ? 'active' : ''}`}
+            onClick={() => {
+              setSelectedRequestDetail(null);
+            }}
+          >
+            Active Engagements &amp; Governance ({engagements.length})
+          </button>
+          <button
+            type="button"
+            className={`admin-tab ${notifications.some((n) => !n.isRead) ? 'font-bold' : ''}`}
+            onClick={() => {}}
+          >
+            Notifications ({notifications.filter((n) => !n.isRead).length})
+          </button>
+        </div>
+      </div>
+
+      {mode === 'requests' && selectedRequestDetail && (
+        <Card className="dashboard-card" title="Project Request & Engagement Proposals">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+              <div>
+                <h3 className="text-lg font-extrabold text-slate-900">
+                  Request #{selectedRequestDetail.request.referenceCode} ·{' '}
+                  <span className={`status-pill ${statusPillClass(selectedRequestDetail.request.status)}`}>
+                    {selectedRequestDetail.request.status}
+                  </span>
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Project: {selectedRequestDetail.request.projectName} · Target Architect: <code>{selectedRequestDetail.request.architectUserId}</code>
+                </p>
+              </div>
+              <div className="flex gap-2">
+                {!['accepted', 'declined', 'withdrawn', 'expired'].includes(selectedRequestDetail.request.status) && (
                   <Button
                     type="button"
                     size="small"
-                    variant="outline"
-                    onClick={() => handleMarkNotifRead(n.id)}
+                    variant="danger"
+                    loading={busy}
+                    onClick={() => handleWithdrawRequest(selectedRequestDetail.request.id)}
                   >
-                    Mark as Read
+                    Withdraw Request
                   </Button>
-                </div>
-                <p className="muted-note">{n.message}</p>
+                )}
+                <Button type="button" size="small" variant="outline" onClick={() => setSelectedRequestDetail(null)}>
+                  Back to List
+                </Button>
               </div>
-            ))}
+            </div>
+
+            {/* Request Details & Proposals */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl text-xs text-slate-700">
+              <div><strong>Location:</strong> {selectedRequestDetail.request.location}</div>
+              <div><strong>Property Type:</strong> {selectedRequestDetail.request.propertyType}</div>
+              <div><strong>Scope:</strong> {selectedRequestDetail.request.scope}</div>
+              <div><strong>Timeline:</strong> {selectedRequestDetail.request.expectedTimeline}</div>
+              <div className="md:col-span-2"><strong>Requirements:</strong> {selectedRequestDetail.request.requirements}</div>
+            </div>
+
+            {/* Proposals Received */}
+            <h4 className="text-sm font-extrabold text-slate-900 pt-2">
+              Proposals Received ({selectedRequestDetail.offers?.length || 0})
+            </h4>
+            {(!selectedRequestDetail.offers || selectedRequestDetail.offers.length === 0) ? (
+              <p className="text-xs text-slate-500">Awaiting architect response and professional fee proposal.</p>
+            ) : (
+              <div className="space-y-3">
+                {selectedRequestDetail.offers.map((offer) => {
+                  const isAccepted = offer.status === 'accepted';
+                  return (
+                    <div key={offer.id} className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <strong>Proposal v{offer.version}</strong>
+                          <span className={`ml-2 status-pill ${statusPillClass(offer.status)}`}>{offer.status}</span>
+                        </div>
+                        <span className="font-extrabold text-slate-900 text-sm">
+                          {offer.feeStructure?.currency || 'INR'} {Number(offer.feeStructure?.totalFeeAmount || 0).toLocaleString()}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600 leading-relaxed">{offer.proposalText}</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-lg">
+                        <div><strong>Milestones:</strong> {offer.feeStructure?.milestones?.length || 0} stages</div>
+                        <div><strong>Deliverables:</strong> {offer.deliverablesList?.length || 0} items</div>
+                        <div><strong>Valid Until:</strong> {formatDate(offer.validUntil)}</div>
+                      </div>
+
+                      {offer.status === 'pending_customer_review' && (
+                        <div className="space-y-3 pt-2 border-t border-slate-100">
+                          {confirmAcceptOfferId === offer.id ? (
+                            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl space-y-2 text-xs">
+                              <p className="font-bold text-amber-900">Confirm Master Engagement Acceptance</p>
+                              <p className="text-amber-800 leading-relaxed">
+                                Accepting this proposal locks professional fees, binds master terms, creates engagement code, and grants the architect project access.
+                              </p>
+                              <div className="flex gap-2">
+                                <Button
+                                  type="button"
+                                  size="small"
+                                  variant="primary"
+                                  loading={busy}
+                                  onClick={() => handleAcceptOffer(offer.id)}
+                                >
+                                  Confirm &amp; Execute Engagement
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="small"
+                                  variant="outline"
+                                  onClick={() => setConfirmAcceptOfferId(null)}
+                                >
+                                  Cancel
+                                </Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Button
+                                type="button"
+                                size="small"
+                                variant="primary"
+                                onClick={() => setConfirmAcceptOfferId(offer.id)}
+                              >
+                                Accept Proposal &amp; Execute Engagement
+                              </Button>
+                              <Button
+                                type="button"
+                                size="small"
+                                variant="outline"
+                                onClick={() => handleOfferFeedbackAction(offer.id, 'revision')}
+                              >
+                                Request Revision
+                              </Button>
+                              <Button
+                                type="button"
+                                size="small"
+                                variant="danger"
+                                onClick={() => handleOfferFeedbackAction(offer.id, 'reject')}
+                              >
+                                Reject Proposal
+                              </Button>
+                            </div>
+                          )}
+
+                          <div className="space-y-1">
+                            <label className="input-label" htmlFor={`feedback-${offer.id}`}>
+                              Revision Notes / Rejection Reason (min 5 chars)
+                            </label>
+                            <input
+                              id={`feedback-${offer.id}`}
+                              type="text"
+                              className="input-control"
+                              placeholder="Enter feedback notes..."
+                              value={offerFeedbackByOfferId[offer.id] || ''}
+                              onChange={(e) =>
+                                setOfferFeedbackByOfferId((prev) => ({ ...prev, [offer.id]: e.target.value }))
+                              }
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </Card>
       )}
 
-      {mode === 'requests' && (
+      {mode === 'requests' && !selectedRequestDetail && (
         <>
-          <div className="alert alert-info">
-            <span>
-              <strong>R01 Brief Integration Disclosure:</strong> The standalone R01{' '}
-              <code>project-requirements</code> module is currently a scaffold, so you can enter your
-              project brief, budget, timeline, and supporting attachments directly below to engage
-              platform-verified architects.
-            </span>
-          </div>
+          {project && (
+            <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-semibold rounded-xl mb-4">
+              ✓ Authoritative project scope v1.0 data loaded read-only from "{project.name}". All project brief parameters are locked and read-only.
+            </div>
+          )}
 
           {/* Eligible Verified Architects Directory */}
           <Card
@@ -524,6 +673,7 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
                   onChange={(e) =>
                     setRequestForm((p) => ({ ...p, projectName: e.target.value }))
                   }
+                  disabled={Boolean(project)}
                   required
                 />
               </div>
@@ -535,6 +685,7 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
                   placeholder="e.g., Indiranagar, Bengaluru"
                   value={requestForm.location}
                   onChange={(e) => setRequestForm((p) => ({ ...p, location: e.target.value }))}
+                  disabled={Boolean(project)}
                   required
                 />
                 <InputField
@@ -545,6 +696,7 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
                   onChange={(e) =>
                     setRequestForm((p) => ({ ...p, propertyType: e.target.value }))
                   }
+                  disabled={Boolean(project)}
                   required
                 />
                 <InputField
@@ -555,6 +707,7 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
                   onChange={(e) =>
                     setRequestForm((p) => ({ ...p, expectedTimeline: e.target.value }))
                   }
+                  disabled={Boolean(project)}
                   required
                 />
               </div>
@@ -566,10 +719,11 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
                 <input
                   id="cust-scope"
                   type="text"
-                  className="input-control"
+                  className={`input-control ${project ? 'opacity-60 bg-slate-100 cursor-not-allowed' : ''}`}
                   placeholder="e.g., Full architectural design, structural coordination, and site supervision"
                   value={requestForm.scope}
                   onChange={(e) => setRequestForm((p) => ({ ...p, scope: e.target.value }))}
+                  disabled={Boolean(project)}
                   required
                 />
               </div>
@@ -581,12 +735,13 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
                 <textarea
                   id="cust-requirements"
                   rows={3}
-                  className="input-control"
+                  className={`input-control ${project ? 'opacity-60 bg-slate-100 cursor-not-allowed' : ''}`}
                   placeholder="Plot dimensions, number of floors, sustainability goals, parking, Vastu/orientation..."
                   value={requestForm.requirements}
                   onChange={(e) =>
                     setRequestForm((p) => ({ ...p, requirements: e.target.value }))
                   }
+                  disabled={Boolean(project)}
                   required
                 />
               </div>
@@ -598,6 +753,7 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
                   type="number"
                   value={requestForm.minAmount}
                   onChange={(e) => setRequestForm((p) => ({ ...p, minAmount: e.target.value }))}
+                  disabled={Boolean(project)}
                 />
                 <InputField
                   id="cust-budget-max"
@@ -605,6 +761,7 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
                   type="number"
                   value={requestForm.maxAmount}
                   onChange={(e) => setRequestForm((p) => ({ ...p, maxAmount: e.target.value }))}
+                  disabled={Boolean(project)}
                 />
                 <InputField
                   id="cust-expires"
@@ -615,20 +772,31 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
                 />
               </div>
 
-              <label className="checkbox-row">
+              <label className="checkbox-row mt-4 flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <input
                   type="checkbox"
+                  className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                   checked={requestForm.discloseContactDetails}
                   onChange={(e) =>
                     setRequestForm((p) => ({ ...p, discloseContactDetails: e.target.checked }))
                   }
                 />
-                <span>Authorize disclosure of my contact email/mobile to the selected architect</span>
+                <span className="text-xs font-semibold text-slate-700">
+                  Explicitly authorize disclosure of my contact email/mobile to the selected architect before sharing contact information.
+                </span>
               </label>
 
-              <Button type="submit" variant="primary" loading={busy} data-testid="send-project-request-btn">
-                Send Project Request
-              </Button>
+              <div className="mt-4">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  loading={busy}
+                  disabled={busy || !requestForm.architectUserId || architects.length === 0 || !requestForm.discloseContactDetails}
+                  data-testid="send-project-request-btn"
+                >
+                  Send Project Request
+                </Button>
+              </div>
             </form>
           </Card>
 
@@ -649,278 +817,46 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
               </select>
               <input
                 type="text"
-                aria-label="Search sent requests"
                 className="input-control"
-                placeholder="Search sent project requests..."
+                placeholder="Search sent requests..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
-              <Button type="button" variant="outline" onClick={refreshAll}>
-                Refresh
-              </Button>
             </div>
 
-            {requests.length === 0 ? (
-              <div className="empty-state">No sent project requests yet.</div>
-            ) : (
-              <div className="admin-users-list" data-testid="customer-requests-list">
-                {requests.map((item) => {
-                  const req = item.request || item;
-                  return (
-                    <div key={req.id} className="admin-user-row">
-                      <div className="doc-title-row">
-                        <div>
-                          <strong>{req.projectName}</strong>{' '}
-                          <span className="muted-inline">({req.referenceCode})</span>
-                          <div className="admin-user-meta">
-                            {item.architectSummary?.name ? `Architect: ${item.architectSummary.name} · ` : ''}
-                            {req.location} · {req.propertyType} · Offer revisions: v
-                            {req.latestOfferVersion}
-                          </div>
-                        </div>
-                        <div className="doc-actions">
-                          <span className={`status-pill ${statusPillClass(req.status)}`}>
-                            {req.status}
-                          </span>
-                          <Button
-                            type="button"
-                            size="small"
-                            variant="primary"
-                            onClick={() => openRequestDetail(req.id)}
-                          >
-                            Manage &amp; Review Offers
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+            {loading ? (
+              <div className="loading-inline">
+                <div className="loader-spinner small"></div>
+                <span>Loading sent requests...</span>
               </div>
-            )}
-          </Card>
-
-          {selectedRequestDetail && (
-            <Card
-              className="dashboard-card"
-              title={`Request Detail: ${selectedRequestDetail.request.projectName} (${selectedRequestDetail.request.referenceCode})`}
-              subtitle={`Architect: ${selectedRequestDetail.architectSummary?.name || 'Architect'} · Status: ${selectedRequestDetail.request.status}`}
-            >
-              {(selectedRequestDetail.request.status === 'pending' ||
-                selectedRequestDetail.request.status === 'accepted') &&
-                !selectedRequestDetail.engagement && (
-                  <div className="doc-actions" style={{ marginBottom: '14px' }}>
-                    <Button
-                      type="button"
-                      size="small"
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() => handleWithdrawRequest(selectedRequestDetail.request.id)}
-                    >
-                      Withdraw Project Request
-                    </Button>
-                  </div>
-                )}
-
-              {/* Upload Attachment */}
-              {!selectedRequestDetail.engagement && (
-                <form onSubmit={handleUploadAttachment} className="decision-box" style={{ marginBottom: '16px' }}>
-                  <h4 className="subsection-heading">Attach Brief or Site Document (PDF / Image)</h4>
-                  <div className="two-col-grid">
-                    <InputField
-                      id="cust-attach-title"
-                      label="Attachment Title"
-                      placeholder="e.g., Site Boundary Plan"
-                      value={attachTitle}
-                      onChange={(e) => setAttachTitle(e.target.value)}
-                      required
-                    />
-                    <div className="input-group">
-                      <label className="input-label" htmlFor="cust-attach-file">
-                        File (PDF, PNG, JPEG, WEBP)
-                      </label>
-                      <input
-                        id="cust-attach-file"
-                        type="file"
-                        className="input-control"
-                        onChange={(e) => setAttachFile(e.target.files?.[0] || null)}
-                        required
-                      />
-                    </div>
-                  </div>
-                  <Button type="submit" size="small" variant="outline" loading={busy}>
-                    Upload Attachment
-                  </Button>
-                </form>
-              )}
-
-              {/* Offer Review Section */}
-              <h4 className="subsection-heading">
-                Engagement Offers ({selectedRequestDetail.offers?.length || 0})
-              </h4>
-              {!selectedRequestDetail.offers?.length ? (
-                <p className="empty-inline">
-                  Waiting for the architect to accept your request and submit an engagement offer.
-                </p>
-              ) : (
-                <div className="section-list" data-testid="customer-offers-list">
-                  {selectedRequestDetail.offers.map((offer) => {
-                    const isLatestReviewable =
-                      offer.status === 'pending_customer_review' &&
-                      offer.versionNumber === selectedRequestDetail.request.latestOfferVersion &&
-                      !selectedRequestDetail.engagement;
-                    return (
-                      <div key={offer.id} className="repeater-item">
-                        <div className="doc-title-row">
-                          <strong>
-                            Offer v{offer.versionNumber} · {offer.projectReference}
-                          </strong>
-                          <span className={`status-pill ${statusPillClass(offer.status)}`}>
-                            {offer.status}
-                          </span>
-                        </div>
-                        <p className="muted-note">
-                          <strong>Scope:</strong> {offer.proposedServiceScope}
-                        </p>
-                        <p className="muted-note">
-                          <strong>Fee:</strong>{' '}
-                          {offer.professionalFee?.applicable
-                            ? `${offer.professionalFee.currency || 'INR'} ${Number(offer.professionalFee.amount || 0).toLocaleString()} (${offer.professionalFee.feeStructure || 'custom'})`
-                            : 'Not applicable / TBD'}
-                          {offer.professionalFee?.feeNotes
-                            ? ` · ${offer.professionalFee.feeNotes}`
-                            : ''}
-                        </p>
-                        <p className="muted-note">
-                          <strong>Duration:</strong> {offer.estimatedDuration} ·{' '}
-                          <strong>Valid Until:</strong> {formatDate(offer.validUntil)}
-                        </p>
-                        <p className="muted-note">
-                          <strong>Deliverables:</strong> {(offer.deliverables || []).join(', ')}
-                        </p>
-                        <p className="muted-note">
-                          <strong>Terms:</strong> {offer.engagementTerms}
-                        </p>
-
-                        {isLatestReviewable && (
-                          <div className="decision-box" style={{ marginTop: '12px' }}>
-                            <div className="input-group">
-                              <label
-                                className="input-label"
-                                htmlFor={`offer-feedback-${offer.id}`}
-                              >
-                                Feedback (Required if requesting revision or rejecting)
-                              </label>
-                              <input
-                                id={`offer-feedback-${offer.id}`}
-                                type="text"
-                                className="input-control"
-                                placeholder="Provide revision notes or rejection reason..."
-                                value={offerFeedbackByOfferId[offer.id] || ''}
-                                onChange={(e) =>
-                                  setOfferFeedbackByOfferId((prev) => ({
-                                    ...prev,
-                                    [offer.id]: e.target.value,
-                                  }))
-                                }
-                              />
-                            </div>
-                            <div className="doc-actions">
-                              {confirmAcceptOfferId === offer.id ? (
-                                <>
-                                  <Button
-                                    type="button"
-                                    variant="primary"
-                                    loading={busy}
-                                    onClick={() => handleAcceptOffer(offer.id)}
-                                    data-testid={`confirm-accept-offer-v${offer.versionNumber}`}
-                                  >
-                                    Confirm Mutual Acceptance &amp; Assign Architect
-                                  </Button>
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    disabled={busy}
-                                    onClick={() => setConfirmAcceptOfferId(null)}
-                                  >
-                                    Cancel
-                                  </Button>
-                                </>
-                              ) : (
-                                <Button
-                                  type="button"
-                                  variant="primary"
-                                  disabled={busy}
-                                  onClick={() => setConfirmAcceptOfferId(offer.id)}
-                                  data-testid={`accept-offer-v${offer.versionNumber}`}
-                                >
-                                  Accept Offer v{offer.versionNumber}
-                                </Button>
-                              )}
-                              <Button
-                                type="button"
-                                variant="outline"
-                                disabled={busy}
-                                onClick={() => handleOfferFeedbackAction(offer.id, 'revision')}
-                              >
-                                Request Revision
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                disabled={busy}
-                                onClick={() => handleOfferFeedbackAction(offer.id, 'reject')}
-                              >
-                                Reject Offer
-                              </Button>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </Card>
-          )}
-        </>
-      )}
-
-      {mode === 'engagements' && (
-        <>
-          <Card
-            className="dashboard-card"
-            title="My Confirmed Architectural Engagements"
-            subtitle="Projects with confirmed mutual offer acceptance. You can inspect agreed deliverables or initiate an architect replacement/termination request for administrator review."
-          >
-            {engagements.length === 0 ? (
-              <div className="empty-state">
-                No confirmed architectural engagements yet. Accept an architect&apos;s engagement
-                offer to confirm a project.
-              </div>
+            ) : requests.length === 0 ? (
+              <div className="empty-state">No project requests sent yet.</div>
             ) : (
-              <div className="admin-users-list" data-testid="customer-engagements-list">
-                {engagements.map((eng) => (
-                  <div key={eng.id} className="admin-user-row">
+              <div className="section-list" data-testid="sent-requests-list">
+                {requests.map((reqItem) => (
+                  <div key={reqItem.id} className="repeater-item" data-testid={`sent-request-${reqItem.id}`}>
                     <div className="doc-title-row">
                       <div>
-                        <strong>{eng.projectName}</strong>{' '}
-                        <span className="muted-inline">({eng.engagementCode})</span>
+                        <strong>{reqItem.projectName}</strong>
+                        <span className={`ml-2 status-pill ${statusPillClass(reqItem.status)}`}>
+                          {reqItem.status}
+                        </span>
                         <div className="admin-user-meta">
-                          {eng.location} · Offer v{eng.offerVersion} · Confirmed:{' '}
-                          {formatDate(eng.confirmedAt)}
+                          Request #{reqItem.referenceCode} · Architect: <code>{reqItem.architectUserId}</code> · Sent:{' '}
+                          {formatDate(reqItem.createdAt)}
+                        </div>
+                        <div className="admin-user-meta">
+                          Offers: {reqItem.offerCount ?? 0} · Valid Until: {formatDate(reqItem.expiresAt)}
                         </div>
                       </div>
                       <div className="doc-actions">
-                        <span className={`status-pill ${statusPillClass(eng.status)}`}>
-                          {eng.status}
-                        </span>
                         <Button
                           type="button"
                           size="small"
-                          variant="primary"
-                          onClick={() => openEngagementDetail(eng.id)}
+                          variant="outline"
+                          onClick={() => openRequestDetail(reqItem.id)}
                         >
-                          View &amp; Manage
+                          Review Proposals ({reqItem.offerCount ?? 0})
                         </Button>
                       </div>
                     </div>
@@ -929,134 +865,122 @@ export function CustomerSelectionWorkspace({ mode = 'requests', user }) {
               </div>
             )}
           </Card>
-
-          {selectedEngagementDetail && (
-            <Card
-              className="dashboard-card"
-              title={`${selectedEngagementDetail.engagement.projectName} (${selectedEngagementDetail.engagement.engagementCode})`}
-              subtitle={`Status: ${selectedEngagementDetail.engagement.status}`}
-            >
-              <div className="review-detail-grid">
-                <div>
-                  <strong>Agreed Scope</strong>
-                  <p>{selectedEngagementDetail.engagement.agreedScope}</p>
-                </div>
-                <div>
-                  <strong>Agreed Fee &amp; Duration</strong>
-                  <p>
-                    {selectedEngagementDetail.engagement.agreedFee?.applicable
-                      ? `${selectedEngagementDetail.engagement.agreedFee.currency || 'INR'} ${Number(selectedEngagementDetail.engagement.agreedFee.amount || 0).toLocaleString()} (${selectedEngagementDetail.engagement.agreedFee.feeStructure || 'custom'})`
-                      : 'N/A'}{' '}
-                    · {selectedEngagementDetail.engagement.estimatedDuration}
-                  </p>
-                </div>
-                <div>
-                  <strong>Deliverables</strong>
-                  <p>{(selectedEngagementDetail.engagement.agreedDeliverables || []).join(', ')}</p>
-                </div>
-                <div>
-                  <strong>Terms</strong>
-                  <p>{selectedEngagementDetail.engagement.agreedTerms}</p>
-                </div>
-              </div>
-
-              {selectedEngagementDetail.engagement.status === 'active' && (
-                <form onSubmit={handleSubmitReplacement} className="decision-box" style={{ marginBottom: '16px' }}>
-                  <h4 className="subsection-heading">Request Architect Replacement or Termination</h4>
-                  <p className="muted-note" style={{ marginBottom: '10px' }}>
-                    Requires administrator governance approval. Existing project records and
-                    deliverables remain preserved upon transition.
-                  </p>
-                  <div className="two-col-grid">
-                    <div className="input-group">
-                      <label className="input-label" htmlFor="rep-type">
-                        Governance Action
-                      </label>
-                      <select
-                        id="rep-type"
-                        className="input-control select-control"
-                        value={replacementForm.requestType}
-                        onChange={(e) =>
-                          setReplacementForm((p) => ({ ...p, requestType: e.target.value }))
-                        }
-                      >
-                        <option value="replacement">Replace Architect</option>
-                        <option value="termination">Terminate Engagement</option>
-                      </select>
-                    </div>
-                    {replacementForm.requestType === 'replacement' && (
-                      <div className="input-group">
-                        <label className="input-label" htmlFor="rep-arch">
-                          Proposed Replacement Architect (Optional)
-                        </label>
-                        <select
-                          id="rep-arch"
-                          className="input-control select-control"
-                          value={replacementForm.proposedReplacementArchitectUserId}
-                          onChange={(e) =>
-                            setReplacementForm((p) => ({
-                              ...p,
-                              proposedReplacementArchitectUserId: e.target.value,
-                            }))
-                          }
-                        >
-                          <option value="">Decide later after approval</option>
-                          {architects
-                            .filter(
-                              (a) =>
-                                a.architectUserId !==
-                                selectedEngagementDetail.engagement.architectUserId
-                            )
-                            .map((a) => (
-                              <option key={a.architectUserId} value={a.architectUserId}>
-                                {a.name} ({a.firmName || 'Independent'})
-                              </option>
-                            ))}
-                        </select>
-                      </div>
-                    )}
-                  </div>
-                  <div className="input-group">
-                    <label className="input-label" htmlFor="rep-reason">
-                      Mandatory Reason (Min 10 characters)
-                    </label>
-                    <textarea
-                      id="rep-reason"
-                      rows={2}
-                      className="input-control"
-                      placeholder="Explain reason for replacement or termination..."
-                      value={replacementForm.reason}
-                      onChange={(e) =>
-                        setReplacementForm((p) => ({ ...p, reason: e.target.value }))
-                      }
-                      required
-                    />
-                  </div>
-                  <Button type="submit" variant="primary" loading={busy} data-testid="submit-replacement-btn">
-                    Submit Replacement / Termination Request
-                  </Button>
-                </form>
-              )}
-
-              <h4 className="subsection-heading">Governance &amp; Audit History</h4>
-              <div className="admin-users-list">
-                {(selectedEngagementDetail.auditHistory || []).map((entry) => (
-                  <div key={entry.id} className="admin-user-row">
-                    <div className="doc-title-row">
-                      <strong className="text-capitalize">{entry.action.replaceAll('_', ' ')}</strong>
-                      <span className="admin-user-meta">
-                        {formatDate(entry.occurredAt)} · {entry.actorRole}
-                      </span>
-                    </div>
-                    {(entry.reason || entry.notes) && (
-                      <div className="admin-user-meta">{entry.reason || entry.notes}</div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </Card>
-          )}
         </>
+      )}
+
+      {mode === 'engagements' && (
+        <Card className="dashboard-card" title="Active Engagements &amp; Master Agreements">
+          {loading ? (
+            <div className="loading-inline">
+              <div className="loader-spinner small"></div>
+              <span>Loading engagements...</span>
+            </div>
+          ) : engagements.length === 0 ? (
+            <div className="empty-state">No active master engagements executed yet.</div>
+          ) : (
+            <div className="section-list" data-testid="engagements-list">
+              {engagements.map((eng) => (
+                <div key={eng.id} className="repeater-item" data-testid={`engagement-${eng.id}`}>
+                  <div className="doc-title-row">
+                    <div>
+                      <strong>{eng.projectName}</strong>
+                      <span className={`ml-2 status-pill ${statusPillClass(eng.status)}`}>{eng.status}</span>
+                      <div className="admin-user-meta">
+                        Code: {eng.engagementCode} · Architect: <code>{eng.architectUserId}</code> · Executed:{' '}
+                        {formatDate(eng.executedAt)}
+                      </div>
+                      <div className="admin-user-meta">
+                        Fee: {eng.feeStructure?.currency || 'INR'} {Number(eng.feeStructure?.totalFeeAmount || 0).toLocaleString()}
+                      </div>
+                    </div>
+                    <div className="doc-actions">
+                      <Button
+                        type="button"
+                        size="small"
+                        variant="outline"
+                        onClick={() => openEngagementDetail(eng.id)}
+                      >
+                        View Master Agreement
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      )}
+
+      {/* Engagement Detail / Replacement Modal or View */}
+      {selectedEngagementDetail && (
+        <Card className="dashboard-card" title="Master Agreement &amp; Governance Record">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+              <div>
+                <h3 className="text-lg font-extrabold text-slate-900">
+                  Engagement {selectedEngagementDetail.engagement.engagementCode} ·{' '}
+                  <span className={`status-pill ${statusPillClass(selectedEngagementDetail.engagement.status)}`}>
+                    {selectedEngagementDetail.engagement.status}
+                  </span>
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Project: {selectedEngagementDetail.engagement.projectName} · Architect: <code>{selectedEngagementDetail.engagement.architectUserId}</code>
+                </p>
+              </div>
+              <Button type="button" size="small" variant="outline" onClick={() => setSelectedEngagementDetail(null)}>
+                Back to List
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl text-xs text-slate-700">
+              <div><strong>Total Fee:</strong> {selectedEngagementDetail.engagement.feeStructure?.currency || 'INR'} {Number(selectedEngagementDetail.engagement.feeStructure?.totalFeeAmount || 0).toLocaleString()}</div>
+              <div><strong>Executed At:</strong> {formatDate(selectedEngagementDetail.engagement.executedAt)}</div>
+              <div><strong>Status:</strong> {selectedEngagementDetail.engagement.status}</div>
+            </div>
+
+            <h4 className="text-sm font-extrabold text-slate-900 pt-2">Replacement &amp; Termination Governance</h4>
+            <form onSubmit={handleSubmitReplacement} className="auth-form bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+              <div className="two-col-grid">
+                <div className="input-group">
+                  <label className="input-label" htmlFor="rep-type">Governance Action Type</label>
+                  <select
+                    id="rep-type"
+                    className="input-control select-control"
+                    value={replacementForm.requestType}
+                    onChange={(e) => setReplacementForm((p) => ({ ...p, requestType: e.target.value }))}
+                  >
+                    <option value="replacement">Architect Replacement</option>
+                    <option value="termination">Engagement Termination</option>
+                  </select>
+                </div>
+                <InputField
+                  id="rep-proposed"
+                  label="Proposed Replacement Architect ID (Optional)"
+                  placeholder="Enter verified architect user ID..."
+                  value={replacementForm.proposedReplacementArchitectUserId}
+                  onChange={(e) => setReplacementForm((p) => ({ ...p, proposedReplacementArchitectUserId: e.target.value }))}
+                />
+              </div>
+
+              <div className="input-group">
+                <label className="input-label" htmlFor="rep-reason">Reason for Replacement / Termination</label>
+                <textarea
+                  id="rep-reason"
+                  rows={2}
+                  className="input-control"
+                  placeholder="Provide detailed justification..."
+                  value={replacementForm.reason}
+                  onChange={(e) => setReplacementForm((p) => ({ ...p, reason: e.target.value }))}
+                  required
+                />
+              </div>
+
+              <Button type="submit" variant="danger" loading={busy}>
+                Submit Governance Request
+              </Button>
+            </form>
+          </div>
+        </Card>
       )}
     </div>
   );

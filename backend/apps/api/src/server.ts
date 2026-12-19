@@ -113,6 +113,7 @@ try {
             credentialStatus: 'verified',
             licenseApplicable: true,
             licenseNumber: 'CA/2026/98412',
+            licenseExpiryDate: '2028-12-31',
             licensingAuthority: 'Council of Architecture India',
             headline: 'Licensed Senior Architectural Principal & Structural Designer',
             yearsOfExperience: 12,
