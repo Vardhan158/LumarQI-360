@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { customerService } from '../services/customerService';
 import { CustomerDashboardView } from '../components/customer/CustomerDashboardView';
 import { OverviewTab } from '../components/customer/OverviewTab';
@@ -242,6 +243,7 @@ function PlotFields({ value, onChange, errors = {} }) {
 
 export function DashboardPage() {
   const { user } = useAuth();
+  const { addToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [sidebarOpen, setSidebarOpen] = useState(() => typeof window === 'undefined' || window.innerWidth >= 768);
@@ -719,13 +721,14 @@ export function DashboardPage() {
     }
   };
 
-  const handleApproveScope = async () => {
+  const handleApproveScope = async (projectId, scopeVersion) => {
     try {
-      await customerService.approveScope(activeProject._id);
+      await customerService.approveScope(projectId || activeProject._id, scopeVersion || activeProject?.scopeVersion);
+      addToast({ type: 'success', message: 'Project scope authorized and approved successfully.' });
       await handleSelectProject(activeProject._id);
       fetchPendingApprovals();
     } catch (err) {
-      setError(err.message || 'Failed to approve scope');
+      addToast({ type: 'error', message: err.message || 'Failed to approve scope' });
     }
   };
 

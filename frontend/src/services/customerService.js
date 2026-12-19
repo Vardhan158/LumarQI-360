@@ -287,8 +287,11 @@ export const customerService = {
     window.URL.revokeObjectURL(url);
   },
 
-  async approveScope(projectId) {
-    return request(`/projects/${projectId}/approve-scope`, { method: 'POST' });
+  async approveScope(projectId, scopeVersion) {
+    return request(`/projects/${projectId}/scope-approve`, {
+      method: 'POST',
+      body: JSON.stringify({ scopeVersion }),
+    });
   },
 
   async selectArchitect(projectId, architectId) {
