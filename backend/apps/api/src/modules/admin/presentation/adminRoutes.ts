@@ -331,6 +331,142 @@ adminRouter.post('/contractors/:contractorUserId/verify', requireAdmin, async (r
   }
 });
 
+// Government approval assistant administration
+adminRouter.get('/government-assistants', requireAdmin, async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const users = await User.find({ role: 'government_assistant' }).sort({ createdAt: -1 }).lean();
+    const userIds = users.map((user) => String(user._id));
+    const profiles = await GovernmentAssistantProfileModel.find({ userId: { $in: userIds } }).lean();
+    const profilesByUserId = new Map(profiles.map((profile) => [profile.userId, profile]));
+
+    res.json(users.map((user) => {
+      const profile = profilesByUserId.get(String(user._id));
+      return {
+        ...profile,
+        userId: String(user._id),
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        status: user.status,
+        isVerified: user.isVerified,
+        officerName: profile?.officerName || user.name,
+        contactEmail: profile?.contactEmail || user.email,
+        contactPhone: profile?.contactPhone || user.phone,
+        verificationStatus: profile?.verificationStatus || 'pending',
+      };
+    }));
+  } catch (err: unknown) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to retrieve government assistants.' });
+  }
+});
+
+adminRouter.post('/government-assistants/invite', requireAdmin, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const name = String(req.body?.name || req.body?.officerName || '').trim();
+    const email = String(req.body?.email || req.body?.contactEmail || '').trim().toLowerCase();
+    const phoneCheck = normalizeAndValidatePhone(String(req.body?.phone || req.body?.contactPhone || '').trim());
+    if (name.length < 2 || !/^\S+@\S+\.\S+$/.test(email) || !phoneCheck.valid) {
+      res.status(400).json({ error: 'Enter a valid name, email, and mobile number.' }); return;
+    }
+    if (await User.findOne({ email })) { res.status(409).json({ error: 'An account with this email already exists.' }); return; }
+
+    const user = await User.create({
+      name,
+      email,
+      phone: phoneCheck.normalized,
+      password: hashPassword(randomBytes(32).toString('hex')),
+      role: 'government_assistant',
+      status: 'pending',
+      isVerified: false,
+    });
+
+    try {
+      await GovernmentAssistantProfileModel.create({
+        userId: user._id.toString(),
+        officerName: name,
+        contactEmail: email,
+        contactPhone: phoneCheck.normalized,
+        department: String(req.body?.department || '').trim(),
+        designation: String(req.body?.designation || '').trim(),
+        licenseSealCode: String(req.body?.licenseSealCode || '').trim(),
+        classification: req.body?.classification === 'agency' ? 'agency' : 'individual',
+        agencyName: String(req.body?.agencyName || '').trim(),
+        experienceYears: Number(req.body?.experienceYears) || 0,
+        jurisdictions: Array.isArray(req.body?.jurisdictions) ? req.body.jurisdictions : [],
+        specializations: Array.isArray(req.body?.specializations) ? req.body.specializations : [],
+        qualifications: Array.isArray(req.body?.qualifications) ? req.body.qualifications : [],
+        licenseDocumentUrl: String(req.body?.licenseDocumentUrl || '').trim(),
+        identityDocumentUrl: String(req.body?.identityDocumentUrl || '').trim(),
+        agencyDocumentUrl: String(req.body?.agencyDocumentUrl || '').trim(),
+        officeAddress: String(req.body?.officeAddress || '').trim(),
+        verificationStatus: 'pending',
+      });
+      await sendAccountActivationInvitation({ email, phone: phoneCheck.normalized, name });
+    } catch (err) {
+      await GovernmentAssistantProfileModel.deleteOne({ userId: user._id.toString() });
+      await User.deleteOne({ _id: user._id });
+      throw err;
+    }
+
+    res.status(201).json({ userId: user._id.toString(), name, email, phone: phoneCheck.normalized, status: user.status, verificationStatus: 'pending' });
+  } catch (err: unknown) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to invite government assistant.' });
+  }
+});
+
+adminRouter.put('/government-assistants/:userId', requireAdmin, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const user = await User.findOne({ _id: req.params.userId, role: 'government_assistant' });
+    if (!user) { res.status(404).json({ error: 'Government assistant not found.' }); return; }
+
+    const name = String(req.body?.name || req.body?.officerName || '').trim();
+    const email = String(req.body?.email || req.body?.contactEmail || '').trim().toLowerCase();
+    if (name.length < 2 || !/^\S+@\S+\.\S+$/.test(email)) { res.status(400).json({ error: 'Enter a valid name and email.' }); return; }
+    const duplicate = await User.findOne({ email, _id: { $ne: user._id } });
+    if (duplicate) { res.status(409).json({ error: 'An account with this email already exists.' }); return; }
+
+    const phoneCheck = normalizeAndValidatePhone(String(req.body?.phone || req.body?.contactPhone || '').trim());
+    if (!phoneCheck.valid) { res.status(400).json({ error: phoneCheck.error || 'Enter a valid mobile number.' }); return; }
+    user.name = name;
+    user.email = email;
+    user.phone = phoneCheck.normalized;
+    await user.save();
+
+    const fields = ['officerName', 'classification', 'agencyName', 'department', 'designation', 'licenseSealCode', 'qualifications', 'experienceYears', 'specializations', 'jurisdictions', 'licenseDocumentUrl', 'identityDocumentUrl', 'agencyDocumentUrl', 'officeAddress'] as const;
+    const profileUpdate: Record<string, unknown> = { contactEmail: email, contactPhone: phoneCheck.normalized };
+    for (const field of fields) {
+      if (req.body?.[field] !== undefined) profileUpdate[field] = field === 'officerName' ? name : req.body[field];
+    }
+    const profile = await GovernmentAssistantProfileModel.findOneAndUpdate(
+      { userId: user._id.toString() },
+      { $set: profileUpdate },
+      { returnDocument: 'after', upsert: true, runValidators: true }
+    );
+    res.json({ ...profile?.toObject(), userId: user._id.toString(), name, email, phone: phoneCheck.normalized, status: user.status });
+  } catch (err: unknown) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to update government assistant.' });
+  }
+});
+
+adminRouter.post('/government-assistants/:userId/verify', requireAdmin, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const verificationStatus = req.body?.status;
+    if (!['verified', 'rejected'].includes(verificationStatus)) { res.status(400).json({ error: 'Status must be verified or rejected.' }); return; }
+    const user = await User.findOne({ _id: req.params.userId, role: 'government_assistant' });
+    if (!user) { res.status(404).json({ error: 'Government assistant not found.' }); return; }
+    const profile = await GovernmentAssistantProfileModel.findOneAndUpdate(
+      { userId: user._id.toString() },
+      { $set: { verificationStatus, verificationRejectionReason: verificationStatus === 'rejected' ? String(req.body?.reason || '') : '' } },
+      { returnDocument: 'after', upsert: true, runValidators: true, setDefaultsOnInsert: true }
+    );
+    user.isVerified = verificationStatus === 'verified';
+    await user.save();
+    res.json({ status: 'success', profile });
+  } catch (err: unknown) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to update government assistant verification.' });
+  }
+});
+
 adminRouter.post('/accounts/invite', requireAdmin, async (req: Request, res: Response): Promise<void> => {
   try {
     const name = String(req.body?.name || '').trim();
