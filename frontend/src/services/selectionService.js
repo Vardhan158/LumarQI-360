@@ -163,6 +163,10 @@ export const selectionService = {
     return parseResponse(response, 'Failed to mark notification as read.');
   },
 
+  async architectListReplacementAssignments() {
+    return { items: [] };
+  },
+
   // Customer Endpoints
   async customerListRequests({ status = '', search = '' } = {}) {
     const params = new URLSearchParams();
