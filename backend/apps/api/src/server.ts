@@ -9,6 +9,7 @@ import { ArchitectProfileModel } from './modules/onboarding/infrastructure/model
 try {
   await mongoose.connect(config.MONGO_URI, { autoIndex: false });
   await CustomerProject.createIndexes();
+  await User.createIndexes();
   console.log('MongoDB connected');
 
   // Seed / Upsert default role accounts for seamless testing & login

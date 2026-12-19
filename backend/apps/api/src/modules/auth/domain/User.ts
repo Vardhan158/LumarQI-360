@@ -87,6 +87,12 @@ const userSchema = new Schema<IUser>(
   },
 );
 
+// Keep the admin overview's role totals, verification count, and recent-user
+// list from scanning the full users collection on every dashboard load.
+userSchema.index({ role: 1 });
+userSchema.index({ isVerified: 1 });
+userSchema.index({ createdAt: -1 });
+
 export const User =
   (mongoose.models.User as mongoose.Model<IUser> | undefined) ||
   mongoose.model<IUser>('User', userSchema);

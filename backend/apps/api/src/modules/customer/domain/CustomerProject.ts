@@ -441,6 +441,8 @@ customerProjectSchema.index(
   }
 );
 
+customerProjectSchema.index({ status: 1 });
+
 export const CustomerProject =
   (mongoose.models.CustomerProject as mongoose.Model<ICustomerProject> | undefined) ||
   mongoose.model<ICustomerProject>('CustomerProject', customerProjectSchema);

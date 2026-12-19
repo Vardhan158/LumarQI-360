@@ -308,7 +308,11 @@ function ArchitectProjects({ onNavigateToStudio }) {
 export function RoleWorkspace({ role }) {
   const { user, logout } = useAuth();
   const [section, setSection] = useState(
-    ['supplier', 'material_supplier'].includes(role) ? 'overview' : role === 'architect' ? 'overview' : 'verification'
+    role === 'admin'
+      ? 'dashboard'
+      : ['supplier', 'material_supplier'].includes(role) || role === 'architect'
+        ? 'overview'
+        : 'verification'
   );
   const [studioInitialTab, setStudioInitialTab] = useState('overview');
   const [profileTab, setProfileTab] = useState('profile');
