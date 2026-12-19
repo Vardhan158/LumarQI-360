@@ -1,4 +1,5 @@
 ﻿import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { InputField } from './InputField';
 import { Button } from './Button';
@@ -7,6 +8,7 @@ import { CheckCircle2, ArrowRight, Info, ArrowLeft } from 'lucide-react';
 
 export function VerifyOtpForm({ onBackToLogin, initialEmail = '' }) {
   const { verifyAccount, resendOtp, isLoading, clearError } = useAuth();
+  const navigate = useNavigate();
   const [email, setEmail] = useState(initialEmail);
   const [otpCode, setOtpCode] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -36,11 +38,10 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '' }) {
     try {
       await verifyAccount(email.trim(), otpCode.trim());
       setIsVerified(true);
-      setSuccessMsg('Account verified and activated successfully! You will be redirected to the dashboard momentarily.');
-      // Automatically redirect to the protected dashboard path upon successful account activation
+      setSuccessMsg('Account verified and activated successfully! Redirecting to your dashboard...');
       setTimeout(() => {
-        window.location.href = '/dashboard';
-      }, 1500);
+        navigate('/dashboard', { replace: true });
+      }, 1000);
     } catch (err) {
       setVerificationError(err.message || 'Verification failed');
       setVerificationErrorType('verify');
@@ -77,7 +78,7 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '' }) {
         </div>
         <button
           type="button"
-          onClick={() => { window.location.href = '/dashboard'; }}
+          onClick={() => navigate('/dashboard', { replace: true })}
           className="w-full py-3.5 px-4 bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-sm rounded-xl shadow-md transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
         >
           <span>Proceed to Dashboard</span>

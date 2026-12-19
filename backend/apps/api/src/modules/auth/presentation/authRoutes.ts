@@ -19,6 +19,51 @@ import {
 } from '../infrastructure/authUtils.js';
 import { authenticate } from '../../../shared/security/auth.js';
 
+async function sendAuthResponse(req: Request, res: Response, user: any, message: string = 'Success') {
+  const token = await generateToken({
+    id: user._id.toString(),
+    email: user.email,
+    name: user.name,
+    role: user.role,
+  });
+
+  const isSecure = process.env.NODE_ENV === 'production' || req.secure || req.headers['x-forwarded-proto'] === 'https';
+  const csrfToken = generateCsrfToken();
+
+  res.cookie('auth_token', token, {
+    httpOnly: true,
+    secure: isSecure,
+    sameSite: 'lax',
+    maxAge: 24 * 60 * 60 * 1000,
+    path: '/',
+  });
+
+  res.cookie('XSRF-TOKEN', csrfToken, {
+    httpOnly: false,
+    secure: isSecure,
+    sameSite: 'lax',
+    maxAge: 24 * 60 * 60 * 1000,
+    path: '/',
+  });
+
+  res.status(200).json({
+    status: 'success',
+    message,
+    token,
+    csrfToken,
+    user: {
+      id: user._id.toString(),
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      role: user.role,
+      status: user.status || 'active',
+      isVerified: user.isVerified,
+      createdAt: user.createdAt,
+    },
+  });
+}
+
 export const authRouter = Router();
 
 const registerSchema = z.object({
@@ -417,48 +462,7 @@ authRouter.post('/verify-account', async (req: Request, res: Response): Promise<
     user.status = 'active';
     await user.save();
 
-    const token = await generateToken({
-      id: user._id.toString(),
-      email: user.email,
-      name: user.name,
-      role: user.role,
-    });
-
-    const isSecure = process.env.NODE_ENV === 'production' || req.secure || req.headers['x-forwarded-proto'] === 'https';
-    const csrfToken = generateCsrfToken();
-
-    res.cookie('auth_token', token, {
-      httpOnly: true,
-      secure: isSecure,
-      sameSite: 'lax',
-      maxAge: 24 * 60 * 60 * 1000,
-      path: '/',
-    });
-
-    res.cookie('XSRF-TOKEN', csrfToken, {
-      httpOnly: false,
-      secure: isSecure,
-      sameSite: 'lax',
-      maxAge: 24 * 60 * 60 * 1000,
-      path: '/',
-    });
-
-    res.status(200).json({
-      status: 'success',
-      message: 'Account verified successfully and signed in.',
-      token,
-      csrfToken,
-      user: {
-        id: user._id.toString(),
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        status: user.status || 'active',
-        isVerified: user.isVerified,
-        createdAt: user.createdAt,
-      },
-    });
+    await sendAuthResponse(req, res, user, 'Account verified successfully and signed in.');
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Verification failed';
     res.status(500).json({ error: message });
@@ -590,50 +594,7 @@ authRouter.post('/login', async (req: Request, res: Response): Promise<void> => 
       return;
     }
 
-    const token = await generateToken({
-      id: user._id.toString(),
-      email: user.email,
-      name: user.name,
-      role: user.role,
-    });
-
-    const isSecure = process.env.NODE_ENV === 'production' || req.secure || req.headers['x-forwarded-proto'] === 'https';
-    const csrfToken = generateCsrfToken();
-
-    // Set secure HttpOnly cookie (SameSite=Lax, Secure in HTTPS)
-    res.cookie('auth_token', token, {
-      httpOnly: true,
-      secure: isSecure,
-      sameSite: 'lax',
-      maxAge: 24 * 60 * 60 * 1000,
-      path: '/',
-    });
-
-    // Set anti-CSRF token cookie for double-submit header validation
-    res.cookie('XSRF-TOKEN', csrfToken, {
-      httpOnly: false,
-      secure: isSecure,
-      sameSite: 'lax',
-      maxAge: 24 * 60 * 60 * 1000,
-      path: '/',
-    });
-
-    res.status(200).json({
-      status: 'success',
-      message: 'Login successful',
-      token,
-      csrfToken,
-      user: {
-        id: user._id.toString(),
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        status: user.status || 'active',
-        isVerified: user.isVerified,
-        createdAt: user.createdAt,
-      },
-    });
+    await sendAuthResponse(req, res, user, 'Login successful');
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Login failed';
     res.status(500).json({ error: message });
