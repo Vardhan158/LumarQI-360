@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { customerService } from '../../services/customerService';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import { getReadableWorkflowStatus } from '../../utils/projectWorkflowStatus';
 import { Button } from '../Button';
 import { Card } from '../Card';
@@ -16,16 +17,16 @@ const reviewOutcomes = [
 
 export function FeasibilityReviewPanel({ role = 'architect' }) {
   const { user } = useAuth();
+  const { addToast } = useToast();
   const [projects, setProjects] = useState([]);
   const [reviewers, setReviewers] = useState([]);
   const [revisions, setRevisions] = useState([]);
   const [drafts, setDrafts] = useState({});
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState('');
-  const [error, setError] = useState('');
 
   const refresh = useCallback(async () => {
-    setLoading(true); setError('');
+    setLoading(true);
     try {
       const [queue, reviewerList, revisionQueue] = await Promise.all([
         customerService.getFeasibilityReviews(),
@@ -35,9 +36,12 @@ export function FeasibilityReviewPanel({ role = 'architect' }) {
       setProjects(Array.isArray(queue.data) ? queue.data : []);
       setReviewers(Array.isArray(reviewerList.data) ? reviewerList.data : []);
       setRevisions(Array.isArray(revisionQueue.data) ? revisionQueue.data : []);
-    } catch (err) { setError(err.message || 'Could not load review queue.'); }
-    finally { setLoading(false); }
-  }, [role]);
+    } catch (err) {
+      addToast({ type: 'error', message: err.message || 'Could not load review queue.' });
+    } finally {
+      setLoading(false);
+    }
+  }, [role, addToast]);
 
   useEffect(() => { refresh(); }, [refresh]);
 
@@ -51,49 +55,73 @@ export function FeasibilityReviewPanel({ role = 'architect' }) {
 
   const updateDraft = (id, update) => setDrafts((current) => ({ ...current, [id]: { outcome: 'feasible', remarks: '', conditions: '', ...current[id], ...update } }));
   const assignReviewer = async (projectId, architectId) => {
-    setSavingId(projectId); setError('');
-    try { await customerService.assignFeasibilityReviewer(projectId, architectId); await refresh(); }
-    catch (err) { setError(err.message || 'Could not assign the reviewer.'); }
-    finally { setSavingId(''); }
+    setSavingId(projectId);
+    try {
+      await customerService.assignFeasibilityReviewer(projectId, architectId);
+      addToast({ type: 'success', message: 'Feasibility reviewer assigned successfully.' });
+      await refresh();
+    } catch (err) {
+      addToast({ type: 'error', message: err.message || 'Could not assign the reviewer.' });
+    } finally {
+      setSavingId('');
+    }
   };
   const submitReview = async (project) => {
     const draft = drafts[project._id] || { outcome: 'feasible', remarks: '', conditions: '' };
-    setSavingId(project._id); setError('');
+    setSavingId(project._id);
     try {
       await customerService.reviewFeasibility(project._id, { outcome: draft.outcome, remarks: draft.remarks, conditions: draft.conditions.split(/\r?\n/).map((value) => value.trim()).filter(Boolean) });
+      addToast({ type: 'success', message: 'Feasibility review saved successfully.' });
       await refresh();
-    } catch (err) { setError(err.message || 'Could not save the feasibility decision.'); }
-    finally { setSavingId(''); }
+    } catch (err) {
+      addToast({ type: 'error', message: err.message || 'Could not save the feasibility decision.' });
+    } finally {
+      setSavingId('');
+    }
   };
   const decideRevision = async (project, revision, status) => {
     const key = `${project._id}:${revision.id}`;
     const remarks = drafts[key]?.remarks || '';
-    setSavingId(key); setError('');
-    try { await customerService.reviewProjectRevision(project._id, revision.id, status, remarks); await refresh(); }
-    catch (err) { setError(err.message || 'Could not save the revision decision.'); }
-    finally { setSavingId(''); }
+    setSavingId(key);
+    try {
+      await customerService.reviewProjectRevision(project._id, revision.id, status, remarks);
+      addToast({ type: 'success', message: 'Scope revision decision recorded successfully.' });
+      await refresh();
+    } catch (err) {
+      addToast({ type: 'error', message: err.message || 'Could not save the revision decision.' });
+    } finally {
+      setSavingId('');
+    }
   };
   const decideCondition = async (project, condition, decision) => {
-    const key = `condition:${project._id}:${condition.id}`; const remarks = drafts[key]?.remarks || '';
-    setSavingId(key); setError('');
-    try { await customerService.reviewFeasibilityCondition(project._id, condition.id, decision, remarks); await refresh(); }
-    catch (err) { setError(err.message || 'Could not save the condition decision.'); }
-    finally { setSavingId(''); }
+    const key = `condition:${project._id}:${condition.id}`;
+    const remarks = drafts[key]?.remarks || '';
+    setSavingId(key);
+    try {
+      await customerService.reviewFeasibilityCondition(project._id, condition.id, decision, remarks);
+      addToast({ type: 'success', message: 'Feasibility condition updated successfully.' });
+      await refresh();
+    } catch (err) {
+      addToast({ type: 'error', message: err.message || 'Could not save the condition decision.' });
+    } finally {
+      setSavingId('');
+    }
   };
 
   const reviewOwnershipDoc = async (project, doc, decision) => {
     const key = `ownership:${project._id}:${doc.id}`;
     const remarks = drafts[key]?.remarks || '';
     if (decision === 'Rejected' && !remarks.trim()) {
-      setError('A rejection reason / remarks are required when rejecting ownership evidence.');
+      addToast({ type: 'error', message: 'A rejection reason is required when rejecting ownership evidence.' });
       return;
     }
-    setSavingId(key); setError('');
+    setSavingId(key);
     try {
       await customerService.reviewOwnershipDocument(project._id, doc.id, decision, remarks);
+      addToast({ type: 'success', message: 'Ownership evidence review recorded successfully.' });
       await refresh();
     } catch (err) {
-      setError(err.message || 'Could not record ownership document review.');
+      addToast({ type: 'error', message: err.message || 'Could not record ownership document review.' });
     } finally {
       setSavingId('');
     }
@@ -101,7 +129,6 @@ export function FeasibilityReviewPanel({ role = 'architect' }) {
 
   return <div className="space-y-5">
     <div className="flex items-center justify-between gap-3"><div><h1 className="text-2xl font-bold text-slate-900">Project Review Queue</h1><p className="text-sm text-slate-600">Review saved requirements versions, verify ownership evidence, and record decisions with server timestamps.</p></div><Button variant="outline" loading={loading} onClick={refresh}>Refresh</Button></div>
-    {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
     {loading ? <Card title="Loading reviews"><p className="text-sm text-slate-500">Loading saved project reviews…</p></Card> : projects.length === 0 && revisions.length === 0 ? <Card title="Review Queue"><p className="text-sm text-slate-500">No submitted project reviews require action.</p></Card> : null}
     {projects.map((project) => {
       const draft = drafts[project._id] || { outcome: 'feasible', remarks: '', conditions: '' };
@@ -161,11 +188,11 @@ export function FeasibilityReviewPanel({ role = 'architect' }) {
                           loading={savingId === `${project._id}:view:${doc.id}`}
                           onClick={async () => {
                             const key = `${project._id}:view:${doc.id}`;
-                            setSavingId(key); setError('');
+                            setSavingId(key);
                             try {
                               await customerService.downloadOwnershipDocument(project._id, doc.id, { view: true, filename: doc.filename });
                             } catch (err) {
-                              setError(err.message || 'Could not view ownership document.');
+                              addToast({ type: 'error', message: err.message || 'Could not view ownership document.' });
                             } finally {
                               setSavingId('');
                             }
@@ -179,11 +206,11 @@ export function FeasibilityReviewPanel({ role = 'architect' }) {
                           loading={savingId === `${project._id}:download:${doc.id}`}
                           onClick={async () => {
                             const key = `${project._id}:download:${doc.id}`;
-                            setSavingId(key); setError('');
+                            setSavingId(key);
                             try {
                               await customerService.downloadOwnershipDocument(project._id, doc.id, { view: false, filename: doc.filename });
                             } catch (err) {
-                              setError(err.message || 'Could not download ownership document.');
+                              addToast({ type: 'error', message: err.message || 'Could not download ownership document.' });
                             } finally {
                               setSavingId('');
                             }
@@ -255,7 +282,7 @@ export function FeasibilityReviewPanel({ role = 'architect' }) {
         )}
 
         <details className="mt-3 rounded border border-slate-200 p-3"><summary className="cursor-pointer text-sm font-semibold">Submitted project brief</summary><dl className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">{requirementFields.map(([label, value]) => <div key={label}><dt className="font-semibold">{label}</dt><dd className="whitespace-pre-wrap text-slate-600">{Array.isArray(value) ? value.filter(Boolean).join(', ') || 'Not provided' : value == null || value === '' ? 'Not provided' : String(value)}</dd></div>)}</dl>
-          <div className="mt-3 border-t pt-3"><p className="text-sm font-semibold">Supporting documents</p>{requirementDocuments.length ? <ul className="mt-2 space-y-2">{requirementDocuments.map((document) => <li key={document.id} className="flex items-center justify-between gap-3 text-sm"><span>{document.category || 'Uncategorized'} · {document.filename || 'Filename unavailable'} · v{document.version || '—'}</span><Button size="small" variant="outline" loading={savingId === `${project._id}:document:${document.id}`} onClick={async () => { const key = `${project._id}:document:${document.id}`; setSavingId(key); setError(''); try { await customerService.downloadRequirementDocument(project._id, document.id, { filename: document.filename }); } catch (err) { setError(err.message || 'Could not download the submitted brief document.'); } finally { setSavingId(''); } }}>View / Download</Button></li>)}</ul> : <p className="mt-2 text-sm text-slate-500">No supporting documents submitted.</p>}</div>
+          <div className="mt-3 border-t pt-3"><p className="text-sm font-semibold">Supporting documents</p>{requirementDocuments.length ? <ul className="mt-2 space-y-2">{requirementDocuments.map((document) => <li key={document.id} className="flex items-center justify-between gap-3 text-sm"><span>{document.category || 'Uncategorized'} · {document.filename || 'Filename unavailable'} · v{document.version || '—'}</span><Button size="small" variant="outline" loading={savingId === `${project._id}:document:${document.id}`} onClick={async () => { const key = `${project._id}:document:${document.id}`; setSavingId(key); try { await customerService.downloadRequirementDocument(project._id, document.id, { filename: document.filename }); } catch (err) { addToast({ type: 'error', message: err.message || 'Could not download the submitted brief document.' }); } finally { setSavingId(''); } }}>View / Download</Button></li>)}</ul> : <p className="mt-2 text-sm text-slate-500">No supporting documents submitted.</p>}</div>
         </details>
         {(project.feasibilityConditions || []).filter((condition) => condition.status === 'pending_verification').map((condition) => { const conditionKey = `condition:${project._id}:${condition.id}`; const conditionDraft = drafts[conditionKey] || { remarks: '' }; return <div key={condition.id} className="mt-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm"><p className="font-semibold">Condition: {condition.text}</p><p className="mt-1">Customer response: {condition.response || 'Not provided'}</p><label className="mt-2 block">Reviewer remarks<textarea className="mt-1 block w-full rounded border p-2" value={conditionDraft.remarks} onChange={(event) => updateDraft(conditionKey, { remarks: event.target.value })} placeholder="Required for rejection" /></label><div className="mt-2 flex justify-end gap-2"><Button variant="outline" loading={savingId === conditionKey} onClick={() => decideCondition(project, condition, 'rejected')}>Reject</Button><Button variant="primary" loading={savingId === conditionKey} onClick={() => decideCondition(project, condition, 'satisfied')}>Mark Satisfied</Button></div></div>; })}
         {['submitted', 'under_review'].includes(project.submissionStatus) && <><div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="text-sm font-semibold text-slate-700">Outcome<select value={draft.outcome} onChange={(event) => updateDraft(project._id, { outcome: event.target.value })} className="mt-1 block w-full rounded border border-slate-300 bg-white p-2">{reviewOutcomes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><label className="text-sm font-semibold text-slate-700">Reviewer remarks<textarea value={draft.remarks} onChange={(event) => updateDraft(project._id, { remarks: event.target.value })} className="mt-1 block w-full rounded border border-slate-300 p-2" placeholder="Required for outcomes other than feasible" /></label></div>
