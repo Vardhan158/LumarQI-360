@@ -591,6 +591,83 @@ adminRouter.post('/interior-designers/:userId/verify', requireAdmin, async (req:
   }
 });
 
+adminRouter.get('/credential-verifications', requireAdmin, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const providerFilter = String(req.query.provider || '').trim();
+    const statusFilter = String(req.query.status || '').trim();
+    const search = String(req.query.search || '').trim().toLowerCase();
+    const roles = ['architect', 'contractor', 'supplier', 'material_supplier', 'government_assistant', 'interior_designer'];
+    const users = await User.find({ role: { $in: roles } }).sort({ createdAt: -1 }).lean();
+    const ids = users.map((user) => String(user._id));
+    const [architectProfiles, contractorProfiles, supplierProfiles, assistantProfiles, designerProfiles, architectDocs, contractorDocs] = await Promise.all([
+      ArchitectProfileModel.find({ userId: { $in: ids } }).lean(),
+      ContractorProfileModel.find({ contractorUserId: { $in: ids } }).lean(),
+      SupplierProfileModel.find({ userId: { $in: ids } }).lean(),
+      GovernmentAssistantProfileModel.find({ userId: { $in: ids } }).lean(),
+      InteriorDesignerProfileModel.find({ userId: { $in: ids } }).lean(),
+      CredentialDocumentModel.find({ architectUserId: { $in: ids } }).sort({ uploadedAt: -1 }).lean(),
+      ContractorCredentialDocumentModel.find({ contractorUserId: { $in: ids } }).sort({ createdAt: -1 }).lean(),
+    ]);
+    const byKey = <T extends { userId?: string; contractorUserId?: string }>(records: T[], key: 'userId' | 'contractorUserId') =>
+      new Map(records.map((record) => [String(record[key]), record]));
+    const architectByUser = byKey(architectProfiles, 'userId');
+    const contractorByUser = byKey(contractorProfiles, 'contractorUserId');
+    const supplierByUser = byKey(supplierProfiles, 'userId');
+    const assistantByUser = byKey(assistantProfiles, 'userId');
+    const designerByUser = byKey(designerProfiles, 'userId');
+    const architectDocsByUser = new Map<string, typeof architectDocs>();
+    for (const doc of architectDocs) architectDocsByUser.set(doc.architectUserId, [...(architectDocsByUser.get(doc.architectUserId) || []), doc]);
+    const contractorDocsByUser = new Map<string, typeof contractorDocs>();
+    for (const doc of contractorDocs) contractorDocsByUser.set(doc.contractorUserId, [...(contractorDocsByUser.get(doc.contractorUserId) || []), doc]);
+
+    const queueItems = users.map((user) => {
+      const userId = String(user._id);
+      const providerType = user.role === 'supplier' ? 'material_supplier' : user.role;
+      const profile = providerType === 'architect' ? architectByUser.get(userId)
+        : providerType === 'contractor' ? contractorByUser.get(userId)
+          : providerType === 'material_supplier' ? supplierByUser.get(userId)
+            : providerType === 'government_assistant' ? assistantByUser.get(userId) : designerByUser.get(userId);
+      const profileRecord = profile as Record<string, any> | undefined;
+      const rawStatus = profileRecord?.credentialStatus || profileRecord?.verificationStatus || 'pending_verification';
+      const verificationStatus = rawStatus === 'pending' ? 'pending_verification' : rawStatus;
+      let documents: Array<Record<string, unknown>> = [];
+
+      if (providerType === 'architect') {
+        documents = (architectDocsByUser.get(userId) || []).map((doc) => ({ id: String(doc._id), title: doc.title, category: doc.category, fileName: doc.originalFileName, url: doc.externalUrl || '', expiryDate: doc.expiryDate, uploadedAt: doc.uploadedAt }));
+      } else if (providerType === 'contractor') {
+        documents = (contractorDocsByUser.get(userId) || []).map((doc) => ({ id: String(doc._id), title: doc.title, category: doc.category, fileName: doc.originalFileName, url: doc.documentUrl || '', expiryDate: doc.expiryDate, uploadedAt: doc.createdAt }));
+      } else if (providerType === 'material_supplier') {
+        documents = (profileRecord?.verificationDocuments || []).map((doc: Record<string, any>, index: number) => ({ id: `${userId}-supplier-${index}`, title: doc.documentType || 'Supplier credential', category: doc.documentType || 'Credential', url: doc.documentUrl || '', uploadedAt: doc.uploadedAt }));
+      } else if (providerType === 'government_assistant') {
+        documents = [
+          ['License', profileRecord?.licenseDocumentUrl], ['Identity', profileRecord?.identityDocumentUrl], ['Agency', profileRecord?.agencyDocumentUrl],
+        ].filter(([, url]) => typeof url === 'string' && url).map(([title, url], index) => ({ id: `${userId}-assistant-${index}`, title, category: title, url }));
+      } else {
+        documents = (profileRecord?.supportingCredentials || []).map((doc: Record<string, any>, index: number) => ({ id: `${userId}-designer-${index}`, title: doc.name || 'Designer credential', category: 'Credential', url: doc.url || '' }));
+      }
+
+      return {
+        providerType,
+        userId,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        accountStatus: user.status,
+        verificationStatus,
+        credentialStatus: verificationStatus,
+        expiryDate: profileRecord?.credentialExpiryDate || profileRecord?.licenseExpiryDate || profileRecord?.insuranceExpiryDate || null,
+        documents,
+      };
+    }).filter((item) => (!providerFilter || item.providerType === providerFilter)
+      && (!statusFilter || item.verificationStatus === statusFilter || (statusFilter === 'pending_verification' && item.verificationStatus === 'pending'))
+      && (!search || `${item.name} ${item.email} ${item.providerType}`.toLowerCase().includes(search)));
+
+    res.json({ items: queueItems });
+  } catch (err: unknown) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load provider credential queue.' });
+  }
+});
+
 adminRouter.post('/accounts/invite', requireAdmin, async (req: Request, res: Response): Promise<void> => {
   try {
     const name = String(req.body?.name || '').trim();
