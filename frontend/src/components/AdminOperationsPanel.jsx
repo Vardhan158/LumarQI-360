@@ -2,43 +2,48 @@ import { useCallback, useEffect, useState } from 'react';
 import { customerService } from '../services/customerService';
 import { Card } from './Card';
 import { Button } from './Button';
-import { ShieldCheck, RefreshCw } from 'lucide-react';
+import { Users, Building, Truck, Package, Landmark, Palette, FolderKanban, CheckSquare, RefreshCw } from 'lucide-react';
 
 export function AdminOperationsPanel() {
-  const [auditLogs, setAuditLogs] = useState([]);
+  const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const loadOperations = useCallback(async () => {
+  const loadStats = useCallback(async () => {
     setLoading(true);
     setErrorMsg('');
     try {
-      const res = await customerService.getAuditTrail().catch(() => ({ data: [] }));
-      setAuditLogs(Array.isArray(res.data) ? res.data : Array.isArray(res) ? res : []);
+      const res = await customerService.getAdminDashboardStats();
+      if (res?.data) {
+        setStats(res.data);
+      }
     } catch (err) {
-      setErrorMsg(err.message || 'Failed to load platform operations data.');
+      setErrorMsg(err.message || 'Failed to load live admin dashboard metrics.');
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadOperations();
-  }, [loadOperations]);
+    loadStats();
+  }, [loadStats]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 font-sans">
       <div className="flex items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
         <div>
-          <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
-            <ShieldCheck size={22} className="text-blue-700" /> Platform Operations &amp; Security Command Center
-          </h2>
+          <span className="text-xs font-bold uppercase tracking-wider text-blue-700 block mb-1">
+            Build360 System Administrator
+          </span>
+          <h1 className="text-2xl font-black text-slate-900 leading-tight">
+            Platform Dashboard &amp; Operations Command Center (M02)
+          </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Centralized governance, system audit logs, cryptographic access controls, and platform health telemetry.
+            Centralized management of customers, service providers, construction projects, platform operations and security.
           </p>
         </div>
-        <Button variant="outline" size="small" loading={loading} onClick={loadOperations} className="flex items-center gap-1.5">
-          <RefreshCw size={14} /> Refresh Telemetry
+        <Button variant="outline" size="small" loading={loading} onClick={loadStats} className="flex items-center gap-1.5">
+          <RefreshCw size={14} /> Refresh Live Metrics
         </Button>
       </div>
 
@@ -48,82 +53,134 @@ export function AdminOperationsPanel() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card title="Security &amp; RBAC Enforcement">
-          <div className="space-y-2 text-xs text-slate-600">
-            <div className="flex justify-between py-1 border-b border-slate-100">
-              <span className="font-medium">Authentication Protocol:</span>
-              <span className="font-bold text-slate-900">Signed JWT &amp; HttpOnly Cookies</span>
-            </div>
-            <div className="flex justify-between py-1 border-b border-slate-100">
-              <span className="font-medium">CSRF Protection:</span>
-              <span className="font-bold text-emerald-700">Strict XSRF-TOKEN Headers</span>
-            </div>
-            <div className="flex justify-between py-1">
-              <span className="font-medium">Platform Role Scope:</span>
-              <span className="font-bold text-blue-700">9 Specialized Personas</span>
-            </div>
+      {/* Live Metric Cards (M02 Dashboard Requirement) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+          <div>
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Customers</span>
+            <h3 className="text-2xl font-black text-slate-900 mt-1">{stats?.totalCustomers ?? '—'}</h3>
           </div>
-        </Card>
+          <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <Users size={22} />
+          </div>
+        </div>
 
-        <Card title="Database &amp; Storage Integrity">
-          <div className="space-y-2 text-xs text-slate-600">
-            <div className="flex justify-between py-1 border-b border-slate-100">
-              <span className="font-medium">Primary Datastore:</span>
-              <span className="font-bold text-slate-900">MongoDB Atlas (Encrypted)</span>
-            </div>
-            <div className="flex justify-between py-1 border-b border-slate-100">
-              <span className="font-medium">Transaction Isolation:</span>
-              <span className="font-bold text-emerald-700">Atomic Document Concurrency</span>
-            </div>
-            <div className="flex justify-between py-1">
-              <span className="font-medium">Audit Immutability:</span>
-              <span className="font-bold text-blue-700">Server Timestamped Logs</span>
-            </div>
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+          <div>
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Architects</span>
+            <h3 className="text-2xl font-black text-slate-900 mt-1">{stats?.totalArchitects ?? '—'}</h3>
           </div>
-        </Card>
+          <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <Building size={22} />
+          </div>
+        </div>
 
-        <Card title="System Health &amp; Telemetry">
-          <div className="space-y-2 text-xs text-slate-600">
-            <div className="flex justify-between py-1 border-b border-slate-100">
-              <span className="font-medium">API Gateway Status:</span>
-              <span className="font-bold text-emerald-700">Operational (100% Uptime)</span>
-            </div>
-            <div className="flex justify-between py-1 border-b border-slate-100">
-              <span className="font-medium">Rate Limiting:</span>
-              <span className="font-bold text-slate-900">120 req/min enforced</span>
-            </div>
-            <div className="flex justify-between py-1">
-              <span className="font-medium">Encryption in Transit:</span>
-              <span className="font-bold text-emerald-700">TLS 1.3 / HSTS Enabled</span>
-            </div>
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+          <div>
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Contractors</span>
+            <h3 className="text-2xl font-black text-slate-900 mt-1">{stats?.totalContractors ?? '—'}</h3>
           </div>
-        </Card>
+          <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <Truck size={22} />
+          </div>
+        </div>
+
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+          <div>
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Suppliers</span>
+            <h3 className="text-2xl font-black text-slate-900 mt-1">{stats?.totalSuppliers ?? '—'}</h3>
+          </div>
+          <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+            <Package size={22} />
+          </div>
+        </div>
+
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+          <div>
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Approval Assistants</span>
+            <h3 className="text-2xl font-black text-slate-900 mt-1">{stats?.approvalAssistants ?? '—'}</h3>
+          </div>
+          <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <Landmark size={22} />
+          </div>
+        </div>
+
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+          <div>
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Interior Designers</span>
+            <h3 className="text-2xl font-black text-slate-900 mt-1">{stats?.interiorDesigners ?? '—'}</h3>
+          </div>
+          <div className="w-12 h-12 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center">
+            <Palette size={22} />
+          </div>
+        </div>
+
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+          <div>
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Active Projects</span>
+            <h3 className="text-2xl font-black text-slate-900 mt-1">{stats?.activeProjects ?? '—'}</h3>
+          </div>
+          <div className="w-12 h-12 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center">
+            <FolderKanban size={22} />
+          </div>
+        </div>
+
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+          <div>
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Pending Verifications</span>
+            <h3 className="text-2xl font-black text-slate-900 mt-1">{stats?.pendingVerifications ?? '—'}</h3>
+          </div>
+          <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+            <CheckSquare size={22} />
+          </div>
+        </div>
       </div>
 
-      <Card title="System Audit &amp; Operational Log">
-        <p className="text-xs text-slate-500 mb-4">Chronological record of platform activities, service provider verifications, and project scope approvals.</p>
-        {loading ? (
-          <div className="text-xs text-slate-500 py-4">Loading operational audit logs...</div>
-        ) : auditLogs.length === 0 ? (
-          <div className="text-xs text-slate-500 py-4">No audit log entries recorded yet.</div>
-        ) : (
-          <div className="space-y-2 max-h-96 overflow-y-auto pr-2">
-            {auditLogs.map((log, index) => (
-              <div key={log.id || index} className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <span className="font-bold text-slate-900">{log.action || log.title || 'Platform Activity'}</span>
-                  <p className="text-slate-600 mt-0.5">{log.description || log.message || JSON.stringify(log)}</p>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card title="Recent Platform Registrations">
+          <p className="text-xs text-slate-500 mb-3">Newly registered customers and service providers awaiting or active on platform.</p>
+          {loading ? (
+            <div className="text-xs text-slate-500 py-3">Loading recent registrations...</div>
+          ) : !stats?.recentUsers || stats.recentUsers.length === 0 ? (
+            <div className="text-xs text-slate-500 py-3">No recent registrations found.</div>
+          ) : (
+            <div className="space-y-2">
+              {stats.recentUsers.map((u) => (
+                <div key={u._id || u.email} className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs flex items-center justify-between">
+                  <div>
+                    <span className="font-bold text-slate-900">{u.name}</span>
+                    <span className="text-slate-500 ml-2">({u.email})</span>
+                  </div>
+                  <span className="px-2.5 py-0.5 bg-blue-100 text-blue-800 font-bold text-[10px] rounded uppercase">
+                    {u.role}
+                  </span>
                 </div>
-                <div className="text-right text-[11px] text-slate-500">
-                  <div>{log.timestamp ? new Date(log.timestamp).toLocaleString() : 'Recent'}</div>
-                  <div className="font-mono text-slate-400">Actor: {log.actorId || log.actorRole || 'System'}</div>
+              ))}
+            </div>
+          )}
+        </Card>
+
+        <Card title="Recent Administrative &amp; Project Activity">
+          <p className="text-xs text-slate-500 mb-3">Chronological live feed of project scope approvals, reviews, and operations logs.</p>
+          {loading ? (
+            <div className="text-xs text-slate-500 py-3">Loading activity stream...</div>
+          ) : !stats?.recentActivity || stats.recentActivity.length === 0 ? (
+            <div className="text-xs text-slate-500 py-3">No recent activity recorded yet.</div>
+          ) : (
+            <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+              {stats.recentActivity.map((act, index) => (
+                <div key={index} className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+                  <div className="flex items-center justify-between font-bold text-slate-900">
+                    <span>{act.action || 'System Action'}</span>
+                    <span className="text-[10px] text-slate-400">{act.timestamp ? new Date(act.timestamp).toLocaleString() : 'Recent'}</span>
+                  </div>
+                  <p className="text-slate-600 mt-1">{act.description || 'Activity recorded.'}</p>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
     </div>
   );
 }

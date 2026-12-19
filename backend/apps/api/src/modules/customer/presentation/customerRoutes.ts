@@ -2179,6 +2179,61 @@ customerRouter.post('/projects/:projectId/requirement-documents', ownershipMulti
   } catch (err: unknown) { await Promise.allSettled(storedRefs.map((ref) => deleteOwnershipFile(ref))); res.status(500).json({ error: err instanceof Error ? err.message : 'Supporting document upload failed' }); }
 });
 
+// GET /api/v1/customer/admin-dashboard-stats (M02 Dashboard)
+customerRouter.get('/admin-dashboard-stats', authenticate, requireRole('admin'), async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const [
+      totalCustomers,
+      totalArchitects,
+      totalContractors,
+      totalSuppliers,
+      approvalAssistants,
+      interiorDesigners,
+      activeProjects,
+      pendingVerifications,
+      recentUsers,
+      projectStatusDist,
+      recentActivity,
+    ] = await Promise.all([
+      User.countDocuments({ role: 'client' }),
+      User.countDocuments({ role: 'architect' }),
+      User.countDocuments({ role: 'contractor' }),
+      User.countDocuments({ role: 'supplier' }),
+      User.countDocuments({ role: 'government_assistant' }),
+      User.countDocuments({ role: 'interior_designer' }),
+      CustomerProject.countDocuments({ status: { $in: ['active', 'in_progress'] } }),
+      User.countDocuments({ isVerified: false }),
+      User.find().sort({ createdAt: -1 }).limit(5).select('name email role createdAt'),
+      CustomerProject.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
+      CustomerProject.aggregate([
+        { $unwind: '$activityLog' },
+        { $sort: { 'activityLog.timestamp': -1 } },
+        { $limit: 10 },
+        { $project: { _id: 0, action: '$activityLog.action', description: '$activityLog.description', timestamp: '$activityLog.timestamp', actorId: '$activityLog.actorId' } }
+      ]).catch(() => []),
+    ]);
+
+    res.json({
+      status: 'success',
+      data: {
+        totalCustomers,
+        totalArchitects,
+        totalContractors,
+        totalSuppliers,
+        approvalAssistants,
+        interiorDesigners,
+        activeProjects,
+        pendingVerifications,
+        recentUsers,
+        projectStatusDist,
+        recentActivity,
+      },
+    });
+  } catch (err: unknown) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load admin dashboard stats' });
+  }
+});
+
 // GET /api/v1/customer/audit-trail (S02)
 customerRouter.get('/audit-trail', async (_req: Request, res: Response): Promise<void> => {
   try {

@@ -311,4 +311,8 @@ export const customerService = {
   async getAuditTrail() {
     return request('/audit-trail');
   },
+
+  async getAdminDashboardStats() {
+    return request('/admin-dashboard-stats');
+  },
 };
