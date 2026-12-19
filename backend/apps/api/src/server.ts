@@ -29,7 +29,7 @@ try {
         email: process.env.INTERIOR_DESIGNER_SEED_EMAIL || 'designer@lumarqi.com',
         phone: '+919876543216',
         password: process.env.INTERIOR_DESIGNER_SEED_PASSWORD ? await hashPassword(process.env.INTERIOR_DESIGNER_SEED_PASSWORD) : seedPassword,
-        role: 'architect',
+        role: 'interior_designer',
         status: 'active',
         isVerified: true,
       },
