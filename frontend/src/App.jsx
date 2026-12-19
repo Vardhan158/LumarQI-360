@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ToastProvider } from './context/ToastContext';
 import { Navbar } from './components/Navbar';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
@@ -173,7 +174,9 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <MainContent />
+        <ToastProvider>
+          <MainContent />
+        </ToastProvider>
       </AuthProvider>
     </BrowserRouter>
   );
