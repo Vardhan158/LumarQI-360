@@ -419,4 +419,28 @@ export const selectionService = {
     );
     return parseResponse(response, 'Failed to update architect verification status.');
   },
+
+  async adminListContractors() {
+    const response = await fetch(
+      `${API_BASE_URL}/admin/contractors`,
+      getOptions('GET', { 'Content-Type': 'application/json' })
+    );
+    return parseResponse(response, 'Failed to list contractors.');
+  },
+
+  async adminInviteContractor(payload) {
+    const response = await fetch(
+      `${API_BASE_URL}/admin/contractors/invite`,
+      getOptions('POST', { 'Content-Type': 'application/json' }, payload)
+    );
+    return parseResponse(response, 'Failed to invite contractor.');
+  },
+
+  async adminVerifyContractor(contractorUserId, status) {
+    const response = await fetch(
+      `${API_BASE_URL}/admin/contractors/${contractorUserId}/verify`,
+      getOptions('POST', { 'Content-Type': 'application/json' }, { status })
+    );
+    return parseResponse(response, 'Failed to update contractor verification status.');
+  },
 };

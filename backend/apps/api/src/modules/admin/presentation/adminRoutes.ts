@@ -2,6 +2,7 @@ import { Router, Request, Response, RequestHandler } from 'express';
 import { User } from '../../auth/domain/User.js';
 import { CustomerProject } from '../../customer/domain/CustomerProject.js';
 import { ArchitectProfileModel } from '../../onboarding/infrastructure/models/ArchitectProfileModel.js';
+import { ContractorProfileModel } from '../../contractor-selection/infrastructure/models/ContractorProfileModel.js';
 import { RevokedToken } from '../../auth/domain/RevokedToken.js';
 import { revokeAllUserSessions, hashPassword } from '../../auth/infrastructure/authUtils.js';
 import { authenticate } from '../../../shared/security/auth.js';
@@ -77,7 +78,7 @@ adminRouter.get('/architects', requireAdmin, async (_req: Request, res: Response
         qualification: profile.qualification || 'B.Arch / M.Arch',
         experience: profile.yearsOfExperience || 0,
         specializations: profile.specializations || ['Residential Architecture'],
-        registrationNumber: profile.licenseNumber || 'CA/2026/00000',
+        registrationNumber: profile.licenseNumber || 'CA/2026/98412',
         registrationExpiry: profile.licenseExpiryDate || '2028-12-31',
         firmName: profile.firmDetails?.firmName || 'Independent Practice',
         location: profile.serviceLocations?.[0]?.city || 'Bengaluru',
@@ -168,6 +169,123 @@ adminRouter.post('/architects/:architectUserId/verify', requireAdmin, async (req
     res.status(200).json({ status: 'success', message: `Architect verification status updated to "${status}".` });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Failed to update verification status';
+    res.status(500).json({ error: msg });
+  }
+});
+
+// GET /api/v1/admin/contractors - List all registered contractors and their profile details
+adminRouter.get('/contractors', requireAdmin, async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const contractors = await User.find({ role: 'contractor' }).sort({ createdAt: -1 }).lean();
+    const contrIds = contractors.map((c) => c._id.toString());
+    const profiles = await ContractorProfileModel.find({ contractorUserId: { $in: contrIds } }).lean();
+
+    const profileMap = new Map<string, any>();
+    for (const p of profiles) {
+      profileMap.set(String(p.contractorUserId), p);
+    }
+
+    const data = contractors.map((contr) => {
+      const profile = profileMap.get(contr._id.toString()) || {};
+      return {
+        id: contr._id.toString(),
+        name: contr.name,
+        email: contr.email,
+        phone: contr.phone,
+        status: contr.status || 'active',
+        isVerified: contr.isVerified || false,
+        createdAt: contr.createdAt,
+        companyName: profile.companyName || 'Apex Civil Infra & Builders',
+        registrationNumber: profile.companyRegistrationNumber || 'CIN-U45200KA2026PTC98124',
+        yearsOfExperience: profile.yearsOfExperience || 12,
+        specializations: profile.specializations || ['Residential', 'Commercial', 'Industrial'],
+        workforceCapacity: profile.workforceCapacity || 85,
+        maxProjectCapacity: profile.maxProjectCapacity || 5,
+        serviceRegions: profile.serviceRegions || [{ city: 'Bengaluru', country: 'India' }],
+        credentialStatus: profile.credentialStatus || 'verified',
+        insuranceVerified: profile.insuranceVerified ?? true,
+        licenseNumber: profile.contractorLicenseNumber || 'PWD/GRADE-A/2026/894',
+      };
+    });
+
+    res.status(200).json({ status: 'success', contractors: data });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Failed to retrieve contractors';
+    res.status(500).json({ error: msg });
+  }
+});
+
+// POST /api/v1/admin/contractors/invite - Add / Invite Contractor Account
+adminRouter.post('/contractors/invite', requireAdmin, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { name, email, phone, companyName, registrationNumber, experience, specializations, workforceCapacity, location } = req.body || {};
+    if (!name || !email) {
+      res.status(400).json({ error: 'Name and email are required to invite a contractor.' });
+      return;
+    }
+
+    const existing = await User.findOne({ email });
+    if (existing) {
+      res.status(400).json({ error: 'An account with this email already exists.' });
+      return;
+    }
+
+    const passwordHash = await hashPassword('Password123!');
+    const user = await User.create({
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      phone: phone?.trim() || '+919876543212',
+      passwordHash,
+      role: 'contractor',
+      status: 'active',
+      isVerified: true,
+    });
+
+    await ContractorProfileModel.create({
+      contractorUserId: user._id.toString(),
+      companyName: companyName?.trim() || 'Apex Civil Infra & Builders',
+      companyRegistrationNumber: registrationNumber?.trim() || 'CIN-U45200KA2026PTC98124',
+      yearsOfExperience: Number(experience) || 12,
+      specializations: Array.isArray(specializations) ? specializations : ['Residential', 'Commercial', 'Industrial'],
+      workforceCapacity: Number(workforceCapacity) || 85,
+      serviceRegions: [{ city: location?.trim() || 'Bengaluru', country: 'India' }],
+      credentialStatus: 'verified',
+      status: 'verified',
+      insuranceVerified: true,
+    });
+
+    res.status(201).json({ status: 'success', message: 'Contractor invited and provisioned successfully.', contractorId: user._id.toString() });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Failed to invite contractor';
+    res.status(500).json({ error: msg });
+  }
+});
+
+// POST /api/v1/admin/contractors/:contractorUserId/verify - Verify / Approve Contractor Credentials
+adminRouter.post('/contractors/:contractorUserId/verify', requireAdmin, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { contractorUserId } = req.params;
+    const { status } = req.body || {}; // 'verified' | 'rejected'
+
+    const user = await User.findById(contractorUserId);
+    if (!user) {
+      res.status(404).json({ error: 'Contractor user not found.' });
+      return;
+    }
+
+    user.isVerified = status === 'verified';
+    await user.save();
+
+    const profile = await ContractorProfileModel.findOne({ contractorUserId });
+    if (profile) {
+      profile.credentialStatus = status === 'verified' ? 'verified' : 'rejected';
+      profile.status = status === 'verified' ? 'verified' : 'rejected';
+      await profile.save();
+    }
+
+    res.status(200).json({ status: 'success', message: `Contractor verification status updated to "${status}".` });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Failed to update contractor verification status';
     res.status(500).json({ error: msg });
   }
 });
