@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Card } from '../Card';
 import { Button } from '../Button';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import { customerService } from '../../services/customerService';
 import { CoOwnerAuthorizationPanel } from './CoOwnerAuthorizationPanel';
 import { OWNERSHIP_TYPES_REQUIRING_COOWNERS } from '../../config/projectCategories';
@@ -190,8 +191,8 @@ function RequirementHistorySnapshot({ entry, previousSnapshot }) {
 
 export function RequirementsTab({ project, onApproveScope, onRefreshProject, onSubmitFeasibility, onNavigateDocuments }) {
   const { user } = useAuth();
+  const { addToast } = useToast();
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
   const [conditionText, setConditionText] = useState({});
   const [submissionFieldErrors, setSubmissionFieldErrors] = useState({});
   const [requirementFiles, setRequirementFiles] = useState([]);
@@ -223,10 +224,10 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
   const handleApprove = async () => {
     setLoading(true);
     try {
-      setError('');
       await onApproveScope(project._id);
+      addToast({ type: 'success', message: 'Project scope authorized and approved successfully.' });
     } catch (err) {
-      setError(err.message || 'Scope approval could not be saved.');
+      addToast({ type: 'error', message: err.message || 'Scope approval could not be saved.' });
     } finally {
       setLoading(false);
     }
@@ -312,27 +313,59 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
   const feasibilityDisplayLabel = !propertyEvidenceVerified && hasBeenSubmitted
     ? ownershipVerification.label
     : readableStatus(feasibilityStatus);
-  const submitForReview = async () => { setLoading(true); setError(''); setSubmissionFieldErrors({}); try { await onSubmitFeasibility(project._id); } catch (err) { setError(err.message || 'Project brief could not be submitted.'); setSubmissionFieldErrors(err.fields || {}); } finally { setLoading(false); } };
-  const saveConditionResponse = async (conditionId) => { setLoading(true); setError(''); try { await customerService.submitFeasibilityCondition(project._id, conditionId, conditionText[conditionId] || ''); await onRefreshProject(project._id); setConditionText((current) => ({ ...current, [conditionId]: '' })); } catch (err) { setError(err.message || 'Could not submit the condition response.'); } finally { setLoading(false); } };
-  const uploadRequirementFiles = async () => {
-    if (!supportingUploadConfig || supportingUploadConfigError) {
-      setError('Supporting-document upload requirements are unavailable.');
-      return;
+
+  const submitForReview = async () => {
+    setLoading(true);
+    setSubmissionFieldErrors({});
+    try {
+      await onSubmitFeasibility(project._id);
+      addToast({ type: 'success', message: 'Project brief submitted for feasibility review successfully.' });
+    } catch (err) {
+      addToast({ type: 'error', message: err.message || 'Project brief could not be submitted.' });
+      setSubmissionFieldErrors(err.fields || {});
+    } finally {
+      setLoading(false);
     }
-    if (requirementFiles.length > supportingUploadConfig.maxFilesPerUpload) {
-      setError(`Select no more than ${supportingUploadConfig.maxFilesPerUpload} files per upload.`);
+  };
+
+  const saveConditionResponse = async (conditionId) => {
+    const text = conditionText[conditionId] || '';
+    if (!text.trim()) {
+      addToast({ type: 'error', message: 'Please enter a response for the feasibility condition.' });
       return;
     }
     setLoading(true);
-    setError('');
+    try {
+      await customerService.submitFeasibilityCondition(project._id, conditionId, text);
+      addToast({ type: 'success', message: 'Feasibility condition response submitted successfully.' });
+      await onRefreshProject(project._id);
+      setConditionText((current) => ({ ...current, [conditionId]: '' }));
+    } catch (err) {
+      addToast({ type: 'error', message: err.message || 'Could not submit the condition response.' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const uploadRequirementFiles = async () => {
+    if (!supportingUploadConfig || supportingUploadConfigError) {
+      addToast({ type: 'error', message: 'Supporting-document upload requirements are unavailable.' });
+      return;
+    }
+    if (requirementFiles.length > supportingUploadConfig.maxFilesPerUpload) {
+      addToast({ type: 'error', message: `Select no more than ${supportingUploadConfig.maxFilesPerUpload} files per upload.` });
+      return;
+    }
+    setLoading(true);
     try {
       await customerService.uploadRequirementDocuments(project._id, { files: requirementFiles, category: requirementCategory });
+      addToast({ type: 'success', message: 'Supporting documents uploaded successfully.' });
       setRequirementFiles([]);
       setRequirementCategory('');
       if (requirementFileInputRef.current) requirementFileInputRef.current.value = '';
       await onRefreshProject(project._id);
     } catch (err) {
-      setError(err.message || 'Could not upload supporting documents.');
+      addToast({ type: 'error', message: err.message || 'Could not upload supporting documents.' });
     } finally {
       setLoading(false);
     }
@@ -366,7 +399,6 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
         </div>
       )}
 
-      {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
       {!hasUnsubmittedRequirementsRevision && (project.status === 'draft' || project.submissionStatus === 'changes_requested') && ['draft', 'changes_requested'].includes(project.submissionStatus || 'draft') && <Card title="Project Brief Submission">
         <p className="mb-3 text-sm text-slate-600">Complete the required description and objectives, submit ownership evidence, and add required co-owner records before requesting feasibility review.</p>
         {Object.keys(submissionFieldErrors).length > 0 && <ul className="mb-3 list-disc pl-5 text-sm text-red-700">{Object.entries(submissionFieldErrors).map(([field, message]) => <li key={field}><strong>{field}:</strong> {message}</li>)}</ul>}
@@ -472,6 +504,7 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
               ✓ Scope Version {project.scopeVersion} is locked and baseline approved for engineering.
             </div>
           )}
+
           {!scopeApproved && progressionBlockers.length > 0 && <><ul className="mt-3 list-disc pl-5 text-xs text-amber-800">{progressionBlockers.map((blocker) => <li key={blocker}>{blocker}</li>)}</ul>{progressionBlockers.some((blocker) => blocker.startsWith('Ownership evidence')) && <Button className="mt-3" variant="outline" onClick={onNavigateDocuments}>Open ownership documents</Button>}</>}
         </Card>
       </div>
@@ -543,7 +576,7 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
       {projectRevisions.length > 0 && <Card title="Project Revision Requests"><div className="space-y-3">{[...projectRevisions].sort((a, b) => new Date(b.requestedAt || 0) - new Date(a.requestedAt || 0)).map((revision) => <details key={revision.id} className="rounded border border-slate-200 p-3"><summary className="cursor-pointer text-sm font-semibold">Revision {revision.id || 'ID unavailable'} · {revision.status || 'Status unavailable'} · {revision.requestedAt ? new Date(revision.requestedAt).toLocaleString() : 'Date unavailable'}</summary><p className="mt-2 text-sm">Reason: {revision.reason || 'Not provided'}</p><p className="mt-1 text-sm">Expected impact: {revision.impact || 'Not provided'}</p>{revision.reviewRemarks && <p className="mt-1 text-sm text-amber-800">Reviewer remarks: {revision.reviewRemarks}</p>}<pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap text-xs">{JSON.stringify(revision.changes || {}, null, 2)}</pre></details>)}</div></Card>}
       <Card title="Project Requirement Documents">
         <p className="mb-3 text-sm text-slate-600">Supporting documents are stored privately with the saved project requirements. They do not imply approval or verification.</p>
-        {!Array.isArray(project.projectRequirementDocuments) || project.projectRequirementDocuments.length === 0 ? <p className="mb-3 text-sm text-slate-500">No supporting documents have been saved.</p> : <div className="mb-3 space-y-2">{project.projectRequirementDocuments.map((document) => <div key={document.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 p-3 text-sm"><span>{document.category || 'Not categorized'} · {document.filename || 'Filename unavailable'} · {formatFileSize(document.sizeBytes)} · v{document.version || '—'}</span><Button variant="outline" size="small" onClick={async () => { try { await customerService.downloadRequirementDocument(project._id, document.id, { filename: document.filename }); } catch (err) { setError(err.message || 'Could not download the document.'); } }}>Download</Button></div>)}</div>}
+        {!Array.isArray(project.projectRequirementDocuments) || project.projectRequirementDocuments.length === 0 ? <p className="mb-3 text-sm text-slate-500">No supporting documents have been saved.</p> : <div className="mb-3 space-y-2">{project.projectRequirementDocuments.map((document) => <div key={document.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 p-3 text-sm"><span>{document.category || 'Not categorized'} · {document.filename || 'Filename unavailable'} · {formatFileSize(document.sizeBytes)} · v{document.version || '—'}</span><Button variant="outline" size="small" onClick={async () => { try { await customerService.downloadRequirementDocument(project._id, document.id, { filename: document.filename }); } catch (err) { addToast({ type: 'error', message: err.message || 'Could not download the document.' }); } }}>Download</Button></div>)}</div>}
         {!scopeApproved && <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 sm:p-6">
           <div className="flex flex-wrap items-end gap-4">
             <label className="min-w-44 text-sm font-semibold text-slate-700">Category<select value={requirementCategory} onChange={(event) => setRequirementCategory(event.target.value)} className="mt-2 block h-12 w-full rounded-xl border border-slate-300 bg-white px-4"><option value="">Select category</option>{['Architecture', 'Structural', 'Amenities', 'Timeline', 'Other'].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
@@ -560,7 +593,7 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
       <Card title="Ownership Evidence">
         <p className="mb-3 text-sm">Verification status: <span className={`rounded px-2 py-1 text-xs font-semibold ${ownershipStatusBadgeClass}`}>{ownershipStatus}</span></p>
         <OwnershipEvidenceUploadForm project={project} onRefreshProject={onRefreshProject} compact />
-        {!Array.isArray(project.ownershipDocuments) || project.ownershipDocuments.length === 0 ? <p className="text-sm text-slate-500">No ownership documents submitted.</p> : <div className="space-y-2">{project.ownershipDocuments.map((doc) => <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 p-3 text-sm"><div><span className="font-semibold">{doc.documentType}</span> · {doc.filename} · v{doc.version}<div className="text-xs text-slate-500">{doc.verificationStatus}{doc.reviewerRemarks ? ` · Reviewer: ${doc.reviewerRemarks}` : ''}</div></div><div className="flex gap-2"><Button size="small" variant="outline" onClick={async () => { try { await customerService.downloadOwnershipDocument(project._id, doc.id, { view: true, filename: doc.filename }); } catch (err) { window.alert(err.message || 'Could not view ownership evidence'); } }}>View</Button><Button size="small" variant="outline" onClick={async () => { try { await customerService.downloadOwnershipDocument(project._id, doc.id, { filename: doc.filename }); } catch (err) { window.alert(err.message || 'Could not download ownership evidence'); } }}>Download</Button></div></div>)}</div>}
+        {!Array.isArray(project.ownershipDocuments) || project.ownershipDocuments.length === 0 ? <p className="text-sm text-slate-500">No ownership documents submitted.</p> : <div className="space-y-2">{project.ownershipDocuments.map((doc) => <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 p-3 text-sm"><div><span className="font-semibold">{doc.documentType}</span> · {doc.filename} · v{doc.version}<div className="text-xs text-slate-500">{doc.verificationStatus}{doc.reviewerRemarks ? ` · Reviewer: ${doc.reviewerRemarks}` : ''}</div></div><div className="flex gap-2"><Button size="small" variant="outline" onClick={async () => { try { await customerService.downloadOwnershipDocument(project._id, doc.id, { view: true, filename: doc.filename }); } catch (err) { addToast({ type: 'error', message: err.message || 'Could not view ownership evidence' }); } }}>View</Button><Button size="small" variant="outline" onClick={async () => { try { await customerService.downloadOwnershipDocument(project._id, doc.id, { filename: doc.filename }); } catch (err) { addToast({ type: 'error', message: err.message || 'Could not download ownership evidence' }); } }}>Download</Button></div></div>)}</div>}
         <p className="mt-3 text-xs text-slate-500">Uploading evidence submits it for review; it does not establish legal ownership by itself.</p>
       </Card>
       {feasibilityConditions.length > 0 && <Card title="Feasibility Conditions">
