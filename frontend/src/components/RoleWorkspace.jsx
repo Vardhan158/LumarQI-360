@@ -9,6 +9,7 @@ import { ArchitectProjectRequestsWorkspace } from './ArchitectProjectRequestsWor
 import { ArchitectStudioProjectWorkspace } from './ArchitectStudioProjectWorkspace';
 import { AdminVerificationPanel } from './AdminVerificationPanel';
 import { AdminEngagementGovernancePanel } from './AdminEngagementGovernancePanel';
+import { AdminOperationsPanel } from './AdminOperationsPanel';
 import { FeasibilityReviewPanel } from './customer/FeasibilityReviewPanel';
 import { ContractorExecutionStudio } from './ContractorExecutionStudio';
 import { MaterialSupplierStudio } from './MaterialSupplierStudio';
@@ -175,6 +176,7 @@ const workspaceTabs = {
     ['verification', 'Credential Verification'],
     ['ownership', 'Ownership & Feasibility'],
     ['engagements', 'Engagement Governance'],
+    ['operations', 'Platform Operations'],
   ],
 };
 
@@ -939,6 +941,7 @@ export function RoleWorkspace({ role }) {
         {section === 'verification' && <AdminVerificationPanel />}
         {section === 'ownership' && <FeasibilityReviewPanel role="admin" />}
         {section === 'engagements' && <AdminEngagementGovernancePanel />}
+        {section === 'operations' && <AdminOperationsPanel />}
       </section>
     </div>
   );
