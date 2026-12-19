@@ -4,7 +4,7 @@ import { VerifyOtpForm } from '../components/VerifyOtpForm';
 
 export function VerifyOtpPage({ onBackToLogin, initialEmail = '' }) {
   const location = useLocation();
-  const emailToUse = location.state?.email || initialEmail;
+  const emailToUse = location.state?.email || initialEmail || new URLSearchParams(location.search).get('email') || '';
 
   return (
     <AuthLayout

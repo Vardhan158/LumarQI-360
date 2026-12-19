@@ -88,6 +88,7 @@ function mapDocument(doc: ICredentialDocumentRecord): CredentialDocumentEntity {
     title: doc.title,
     originalFileName: doc.originalFileName,
     storageKey: doc.storageKey,
+    externalUrl: doc.externalUrl,
     mimeType: doc.mimeType,
     sizeBytes: doc.sizeBytes,
     sha256: doc.sha256,

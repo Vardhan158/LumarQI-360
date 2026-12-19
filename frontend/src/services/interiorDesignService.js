@@ -102,6 +102,32 @@ const DEFAULT_HANDOVER = {
 };
 
 export const interiorDesignService = {
+  async adminListDesigners() {
+    const res = await safeFetch(`${API_BASE_URL}/admin/interior-designers`, getOptions('GET'));
+    return parseResponse(res, 'Failed to load interior designer directory.');
+  },
+
+  async adminInviteDesigner(payload) {
+    const res = await safeFetch(`${API_BASE_URL}/admin/interior-designers/invite`, getOptions('POST', { 'Content-Type': 'application/json' }, payload));
+    return parseResponse(res, 'Failed to invite interior designer.');
+  },
+
+  async adminUpdateDesigner(userId, payload) {
+    const res = await safeFetch(`${API_BASE_URL}/admin/interior-designers/${userId}`, getOptions('PUT', { 'Content-Type': 'application/json' }, payload));
+    return parseResponse(res, 'Failed to update interior designer.');
+  },
+
+  async adminVerifyDesigner(userId, status) {
+    const res = await safeFetch(`${API_BASE_URL}/admin/interior-designers/${userId}/verify`, getOptions('POST', { 'Content-Type': 'application/json' }, { status }));
+    return parseResponse(res, 'Failed to verify interior designer.');
+  },
+
+  async adminSetDesignerStatus(userId, status) {
+    const action = status === 'suspended' ? 'suspend' : 'reactivate';
+    const res = await safeFetch(`${API_BASE_URL}/admin/users/${userId}/${action}`, getOptions('POST', { 'Content-Type': 'application/json' }, {}));
+    return parseResponse(res, `Failed to ${action} designer account.`);
+  },
+
   async getDesignerProfile() {
     const res = await safeFetch(`${API_BASE_URL}/customer/interior-design/designer/profile`, getOptions('GET'));
     return parseResponse(res, 'Failed to load interior designer profile.', DEFAULT_DESIGNER_PROFILE);

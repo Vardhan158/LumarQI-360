@@ -42,6 +42,7 @@ export interface SupplierProfileEntity {
   contactPerson: string;
   email: string;
   phone: string;
+  status?: 'pending' | 'active' | 'suspended';
   yearsOfExperience?: number;
   supplierClassification?: 'Manufacturer' | 'Authorized Distributor' | 'Dealer' | 'Trader';
   businessAddress: {

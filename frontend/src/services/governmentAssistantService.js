@@ -78,6 +78,32 @@ const DEFAULT_ANALYTICS = {
 };
 
 export const governmentAssistantService = {
+  async adminListProfiles() {
+    const res = await safeFetch(`${API_BASE_URL}/admin/government-assistants`, getOptions('GET'));
+    return parseResponse(res, 'Failed to load government assistant directory.');
+  },
+
+  async adminInvite(payload) {
+    const res = await safeFetch(`${API_BASE_URL}/admin/government-assistants/invite`, getOptions('POST', { 'Content-Type': 'application/json' }, payload));
+    return parseResponse(res, 'Failed to invite government assistant.');
+  },
+
+  async adminUpdate(userId, payload) {
+    const res = await safeFetch(`${API_BASE_URL}/admin/government-assistants/${userId}`, getOptions('PUT', { 'Content-Type': 'application/json' }, payload));
+    return parseResponse(res, 'Failed to update government assistant.');
+  },
+
+  async adminVerify(userId, status) {
+    const res = await safeFetch(`${API_BASE_URL}/admin/government-assistants/${userId}/verify`, getOptions('POST', { 'Content-Type': 'application/json' }, { status }));
+    return parseResponse(res, 'Failed to verify government assistant.');
+  },
+
+  async adminSetAccountStatus(userId, status) {
+    const action = status === 'suspended' ? 'suspend' : 'reactivate';
+    const res = await safeFetch(`${API_BASE_URL}/admin/users/${userId}/${action}`, getOptions('POST', { 'Content-Type': 'application/json' }, {}));
+    return parseResponse(res, `Failed to ${action} government assistant account.`);
+  },
+
   async getProfile() {
     const res = await safeFetch(`${API_BASE_URL}/customer/government-approvals/assistant/profile`, getOptions('GET'));
     return parseResponse(res, 'Failed to load assistant profile.', DEFAULT_PROFILE);

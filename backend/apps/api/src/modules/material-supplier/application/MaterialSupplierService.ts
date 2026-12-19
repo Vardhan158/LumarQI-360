@@ -111,6 +111,20 @@ export class MaterialSupplierService {
     return this.repo.listProfilesForAdmin();
   }
 
+  async adminUpdateSupplier(userId: string, data: Partial<SupplierProfileEntity>): Promise<SupplierProfileEntity> {
+    const { status, ...profileData } = data;
+    let profile = await this.repo.findProfileByUserId(userId);
+    if (Object.keys(profileData).length) {
+      profile = await this.repo.upsertProfile(userId, profileData);
+    }
+    if (status) {
+      const { User } = await import('../../auth/domain/User.js');
+      await User.findByIdAndUpdate(userId, { status });
+    }
+    if (!profile) throw new MaterialSupplierDomainError('Supplier profile not found');
+    return { ...profile, ...(status ? { status } : {}) };
+  }
+
   // 2. Material Catalogue
   async getCatalogue(supplierUserId: string, category?: string): Promise<CatalogueItemEntity[]> {
     return this.repo.listCatalogueItems(supplierUserId, category);

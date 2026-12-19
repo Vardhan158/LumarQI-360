@@ -44,9 +44,13 @@ const constructionScheduleSchema = new Schema<ConstructionScheduleDocument>(
     delayReason: { type: String },
     correctiveAction: { type: String },
   },
-  { timestamps: false }
+  { timestamps: false },
 );
 
 export const ConstructionScheduleModel =
-  (mongoose.models.ConstructionSchedule as mongoose.Model<ConstructionScheduleDocument>) ||
-  mongoose.model<ConstructionScheduleDocument>('ConstructionSchedule', constructionScheduleSchema);
+  (mongoose.models
+    .ConstructionSchedule as mongoose.Model<ConstructionScheduleDocument>) ||
+  mongoose.model<ConstructionScheduleDocument>(
+    'ConstructionSchedule',
+    constructionScheduleSchema,
+  );

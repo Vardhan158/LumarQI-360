@@ -6,6 +6,7 @@ export interface ContractorCredentialDocumentDocument extends Document {
   title: string;
   originalFileName: string;
   storageKey: string;
+  documentUrl?: string;
   mimeType: string;
   sizeBytes: number;
   issueDate?: Date;
@@ -28,6 +29,7 @@ const contractorCredentialDocumentSchema = new Schema<ContractorCredentialDocume
     title: { type: String, required: true },
     originalFileName: { type: String, required: true },
     storageKey: { type: String, required: true },
+    documentUrl: { type: String, trim: true },
     mimeType: { type: String, required: true },
     sizeBytes: { type: Number, required: true },
     issueDate: { type: Date },

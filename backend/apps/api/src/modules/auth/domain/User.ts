@@ -6,9 +6,21 @@ export interface IUser extends Document {
   pendingPhone?: string;
   password?: string;
   name: string;
-  role: 'client' | 'contractor' | 'architect' | 'admin' | 'quality_inspector' | 'government_assistant' | 'supplier' | 'material_supplier' | 'interior_designer';
+  role:
+    | 'client'
+    | 'contractor'
+    | 'architect'
+    | 'admin'
+    | 'quality_inspector'
+    | 'government_assistant'
+    | 'supplier'
+    | 'material_supplier'
+    | 'interior_designer';
   status: 'pending' | 'active' | 'suspended';
   isVerified: boolean;
+  profilePhotoUrl?: string;
+  twoFactorEnabled?: boolean;
+  requiresPasswordSetup?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -41,6 +53,9 @@ const userSchema = new Schema<IUser>(
       type: Boolean,
       default: false,
     },
+    profilePhotoUrl: { type: String, default: '' },
+    twoFactorEnabled: { type: Boolean, default: false },
+    requiresPasswordSetup: { type: Boolean, default: false },
     password: {
       type: String,
       required: [true, 'Password is required'],
@@ -53,13 +68,25 @@ const userSchema = new Schema<IUser>(
     },
     role: {
       type: String,
-      enum: ['client', 'contractor', 'architect', 'admin', 'quality_inspector', 'government_assistant', 'supplier', 'material_supplier'],
+      enum: [
+        'client',
+        'contractor',
+        'architect',
+        'admin',
+        'quality_inspector',
+        'government_assistant',
+        'supplier',
+        'material_supplier',
+        'interior_designer',
+      ],
       default: 'client',
     },
   },
   {
     timestamps: true,
-  }
+  },
 );
 
-export const User = (mongoose.models.User as mongoose.Model<IUser> | undefined) || mongoose.model<IUser>('User', userSchema);
+export const User =
+  (mongoose.models.User as mongoose.Model<IUser> | undefined) ||
+  mongoose.model<IUser>('User', userSchema);

@@ -1,9 +1,5 @@
 export type ProjectRequestStatus =
-  | 'pending'
-  | 'accepted'
-  | 'declined'
-  | 'withdrawn'
-  | 'expired';
+  'pending' | 'accepted' | 'declined' | 'withdrawn' | 'expired';
 
 export type EngagementOfferStatus =
   | 'pending_customer_review'
@@ -24,9 +20,11 @@ export type ProjectEngagementStatus =
 
 export type ReplacementRequestType = 'replacement' | 'termination';
 
-export type ReplacementRequestStatus = 'pending_admin_review' | 'approved' | 'rejected';
+export type ReplacementRequestStatus =
+  'pending_admin_review' | 'approved' | 'rejected';
 
-export type SelectionFeeStructure = 'fixed' | 'percentage' | 'milestone_based' | 'hourly';
+export type SelectionFeeStructure =
+  'fixed' | 'percentage' | 'milestone_based' | 'hourly';
 
 export interface ProjectRequestAttachment {
   id: string;

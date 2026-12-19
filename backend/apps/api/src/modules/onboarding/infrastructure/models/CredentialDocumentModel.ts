@@ -8,6 +8,7 @@ export interface ICredentialDocumentRecord extends Document {
   title: string;
   originalFileName: string;
   storageKey: string;
+  externalUrl?: string;
   mimeType: string;
   sizeBytes: number;
   sha256: string;
@@ -37,6 +38,7 @@ const credentialDocumentSchema = new Schema<ICredentialDocumentRecord>(
     title: { type: String, required: true, trim: true },
     originalFileName: { type: String, required: true, trim: true },
     storageKey: { type: String, required: true, unique: true },
+    externalUrl: { type: String, trim: true },
     mimeType: { type: String, required: true },
     sizeBytes: { type: Number, required: true, min: 1 },
     sha256: { type: String, required: true },

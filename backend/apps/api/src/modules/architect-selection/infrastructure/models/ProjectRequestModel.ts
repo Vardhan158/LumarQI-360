@@ -47,7 +47,7 @@ const attachmentSchema = new Schema<ProjectRequestAttachment>(
     uploadedBy: { type: String, required: true },
     uploadedAt: { type: Date, required: true },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const projectRequestSchema = new Schema<ProjectRequestDocument>(
@@ -96,7 +96,7 @@ const projectRequestSchema = new Schema<ProjectRequestDocument>(
   {
     strict: 'throw',
     timestamps: true,
-  }
+  },
 );
 
 projectRequestSchema.index({ architectUserId: 1, status: 1, createdAt: -1 });
@@ -105,4 +105,7 @@ projectRequestSchema.index({ tenantId: 1, projectId: 1, architectUserId: 1 });
 
 export const ProjectRequestModel =
   (mongoose.models.ProjectRequest as mongoose.Model<ProjectRequestDocument>) ||
-  mongoose.model<ProjectRequestDocument>('ProjectRequest', projectRequestSchema);
+  mongoose.model<ProjectRequestDocument>(
+    'ProjectRequest',
+    projectRequestSchema,
+  );

@@ -41,7 +41,7 @@ const dailyLogSchema = new Schema<DailyLogDocument>(
     submittedByName: { type: String },
     recordedByUserId: { type: String, required: true },
   },
-  { timestamps: { createdAt: true, updatedAt: false } }
+  { timestamps: { createdAt: true, updatedAt: false } },
 );
 
 export const DailyLogModel =

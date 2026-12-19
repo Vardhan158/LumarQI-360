@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { selectionService } from '../services/selectionService';
 import { Card } from './Card';
+import { confirmAdminAction } from '../utils/adminConfirmation';
 import { Button } from './Button';
 import { InputField } from './InputField';
 import { Compass, Search, ShieldCheck, UserPlus, RefreshCw, CheckCircle2, XCircle } from 'lucide-react';
@@ -20,6 +21,7 @@ export function AdminArchitectManagementPanel() {
     experience: '8',
     specialization: 'Residential & Sustainable Design',
     registrationNumber: 'CA/2026/88412',
+    credentialUrl: '',
     firmName: 'Studio Apex Architects',
     location: 'Bengaluru, India',
   });
@@ -64,6 +66,7 @@ export function AdminArchitectManagementPanel() {
         experience: '8',
         specialization: 'Residential & Sustainable Design',
         registrationNumber: 'CA/2026/88412',
+        credentialUrl: '',
         firmName: 'Studio Apex Architects',
         location: 'Bengaluru, India',
       });
@@ -76,6 +79,7 @@ export function AdminArchitectManagementPanel() {
   };
 
   const handleVerifyArchitect = async (architectId, status) => {
+    if (!confirmAdminAction(status === 'verified' ? 'approve' : 'reject', 'architect credentials')) return;
     setBusyId(architectId);
     setFeedback('');
     setErrorMsg('');
@@ -94,6 +98,7 @@ export function AdminArchitectManagementPanel() {
   };
 
   const handleAccountAction = async (userId, actionType) => {
+    if (!confirmAdminAction(actionType, 'this architect account')) return;
     setBusyId(userId);
     setFeedback('');
     setErrorMsg('');
@@ -219,6 +224,7 @@ export function AdminArchitectManagementPanel() {
                 onChange={(e) => setInviteForm((p) => ({ ...p, registrationNumber: e.target.value }))}
                 required
               />
+              <InputField label="Professional licence credential URL (HTTPS)" type="url" value={inviteForm.credentialUrl} onChange={(e) => setInviteForm((p) => ({ ...p, credentialUrl: e.target.value }))} required helperText="Add a link to the supporting licence document for administrator review before activation." />
               <div className="grid grid-cols-2 gap-3">
                 <InputField
                   label="Firm / Company Name"

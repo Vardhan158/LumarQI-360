@@ -7,7 +7,7 @@ export class SelectionDomainError extends Error {
     message: string,
     statusCode = 400,
     code = 'SELECTION_ERROR',
-    details?: Record<string, unknown>
+    details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'SelectionDomainError';

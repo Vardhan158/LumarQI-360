@@ -150,6 +150,7 @@ export interface CredentialDocumentEntity {
   title: string;
   originalFileName: string;
   storageKey: string;
+  externalUrl?: string;
   mimeType: string;
   sizeBytes: number;
   sha256: string;

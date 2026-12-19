@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { selectionService } from '../services/selectionService';
 import { Card } from './Card';
+import { confirmAdminAction } from '../utils/adminConfirmation';
 import { Button } from './Button';
 import { Users, Search, ShieldCheck, ShieldAlert, FolderKanban, RefreshCw } from 'lucide-react';
 
@@ -32,6 +33,7 @@ export function AdminCustomerManagementPanel() {
   }, [loadCustomers]);
 
   const handleAccountAction = async (userId, actionType) => {
+    if (!confirmAdminAction(actionType, 'this customer account')) return;
     setBusyId(userId);
     setFeedback('');
     setErrorMsg('');

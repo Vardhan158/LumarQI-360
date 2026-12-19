@@ -198,6 +198,31 @@ export const materialSupplierService = {
     return parseResponse(response, 'Failed to update supplier verification status.', { ...DEFAULT_SUPPLIER_PROFILE, verificationStatus: status });
   },
 
+  async adminUpdateSupplier(supplierUserId, payload) {
+    const response = await safeFetch(
+      `${API_BASE_URL}/supplier/admin/profiles/${supplierUserId}`,
+      getOptions('PUT', { 'Content-Type': 'application/json' }, payload)
+    );
+    return parseResponse(response, 'Failed to update material supplier profile.');
+  },
+
+  async adminInviteSupplier(payload) {
+    const response = await safeFetch(
+      `${API_BASE_URL}/admin/material-suppliers/invite`,
+      getOptions('POST', { 'Content-Type': 'application/json' }, payload)
+    );
+    return parseResponse(response, 'Failed to invite material supplier.');
+  },
+
+  async adminSetAccountStatus(userId, status) {
+    const action = status === 'suspended' ? 'suspend' : 'reactivate';
+    const response = await safeFetch(
+      `${API_BASE_URL}/admin/users/${userId}/${action}`,
+      getOptions('POST', { 'Content-Type': 'application/json' }, {})
+    );
+    return parseResponse(response, `Failed to ${action} supplier account.`);
+  },
+
   // 2. Material Catalogue
   async getCatalogue(category) {
     const query = category ? `?category=${encodeURIComponent(category)}` : '';

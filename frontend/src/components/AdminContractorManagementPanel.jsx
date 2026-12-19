@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { selectionService } from '../services/selectionService';
 import { Card } from './Card';
+import { confirmAdminAction } from '../utils/adminConfirmation';
 import { Button } from './Button';
 import { InputField } from './InputField';
 import { Building2, Search, UserPlus, RefreshCw, CheckCircle2, XCircle } from 'lucide-react';
@@ -18,6 +19,8 @@ export function AdminContractorManagementPanel() {
     phone: '',
     companyName: 'Apex Civil Infra & Builders',
     registrationNumber: 'CIN-U45200KA2026PTC98124',
+    licenseDocumentUrl: '',
+    insuranceDocumentUrl: '',
     experience: '12',
     specializations: 'Residential, Commercial, Industrial',
     workforceCapacity: '85',
@@ -64,6 +67,8 @@ export function AdminContractorManagementPanel() {
         phone: '',
         companyName: 'Apex Civil Infra & Builders',
         registrationNumber: 'CIN-U45200KA2026PTC98124',
+        licenseDocumentUrl: '',
+        insuranceDocumentUrl: '',
         experience: '12',
         specializations: 'Residential, Commercial, Industrial',
         workforceCapacity: '85',
@@ -78,6 +83,7 @@ export function AdminContractorManagementPanel() {
   };
 
   const handleVerifyContractor = async (contractorId, status) => {
+    if (!confirmAdminAction(status === 'verified' ? 'approve' : 'reject', 'contractor credentials')) return;
     setBusyId(contractorId);
     setFeedback('');
     setErrorMsg('');
@@ -96,6 +102,7 @@ export function AdminContractorManagementPanel() {
   };
 
   const handleAccountAction = async (userId, actionType) => {
+    if (!confirmAdminAction(actionType, 'this contractor account')) return;
     setBusyId(userId);
     setFeedback('');
     setErrorMsg('');
@@ -241,6 +248,7 @@ export function AdminContractorManagementPanel() {
                 onChange={(e) => setInviteForm((p) => ({ ...p, location: e.target.value }))}
                 required
               />
+              <div className="grid grid-cols-2 gap-3"><InputField label="Contractor licence document URL (HTTPS)" type="url" value={inviteForm.licenseDocumentUrl} onChange={(e) => setInviteForm((p) => ({ ...p, licenseDocumentUrl: e.target.value }))} required/><InputField label="Insurance certificate URL (HTTPS)" type="url" value={inviteForm.insuranceDocumentUrl} onChange={(e) => setInviteForm((p) => ({ ...p, insuranceDocumentUrl: e.target.value }))} required/></div>
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
                 <Button type="button" variant="outline" onClick={() => setShowInviteModal(false)}>Cancel</Button>
                 <Button type="submit" variant="primary" loading={busyId === 'invite'}>Send Invitation &amp; Provision</Button>

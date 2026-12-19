@@ -11,6 +11,8 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '' }) {
   const navigate = useNavigate();
   const [email, setEmail] = useState(initialEmail);
   const [otpCode, setOtpCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [isVerified, setIsVerified] = useState(false);
   const [cooldown, setCooldown] = useState(0);
@@ -36,9 +38,14 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '' }) {
     setIsVerifying(true);
     setVerificationError('');
     try {
-      await verifyAccount(email.trim(), otpCode.trim());
+      if (newPassword && newPassword !== confirmPassword) {
+        setVerificationError('Passwords do not match.');
+        setVerificationErrorType('verify');
+        return;
+      }
+      await verifyAccount(email.trim(), otpCode.trim(), newPassword || undefined);
       setIsVerified(true);
-      setSuccessMsg('Account verified and activated successfully! Redirecting to your dashboard...');
+      setSuccessMsg('Account activated and password set successfully! Redirecting to your dashboard...');
       setTimeout(() => {
         navigate('/dashboard', { replace: true });
       }, 1000);
@@ -99,7 +106,7 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '' }) {
       <AuthErrorBanner message={verificationError} onDismiss={() => { setVerificationError(''); clearError(); }} />
 
       <div className="text-xs text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1">
-        <p>Enter the email address used during registration and the 6-digit OTP code received in your inbox.</p>
+        <p>Enter the invited or registered email address and the 6-digit OTP code received in your inbox.</p>
         <p>The code expires 10 minutes after it is sent. The registered email cannot be changed here; if it is incorrect, contact support for help recovering your account.</p>
       </div>
 
@@ -112,9 +119,33 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '' }) {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         autoComplete="email"
-        readOnly
+        readOnly={Boolean(initialEmail)}
         required
       />
+
+      <InputField
+        id="verify-new-password"
+        name="newPassword"
+        label="Set password (required for invited accounts)"
+        type="password"
+        placeholder="At least 8 characters with upper, lower, number & symbol"
+        value={newPassword}
+        onChange={(e) => setNewPassword(e.target.value)}
+        helperText="For an admin invitation, choose your sign-in password here. Leave blank if you set one during public registration."
+        autoComplete="new-password"
+      />
+      {newPassword && (
+        <InputField
+          id="verify-confirm-password"
+          name="confirmPassword"
+          label="Confirm new password"
+          type="password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          autoComplete="new-password"
+          required
+        />
+      )}
 
       <InputField
         id="verify-otp"

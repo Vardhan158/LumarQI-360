@@ -21,6 +21,7 @@ import { CO_OWNER_AUTHORIZATION_DOCUMENT_TYPE, INTENDED_USES, OWNERSHIP_TYPES, O
 import { ownershipMaxFilesPerUpload, ownershipSupportedFileExtensions, parseOwnershipMultipart, validateOwnershipFile } from '../domain/ownershipDocuments.js';
 import { deleteOwnershipFile, storeOwnershipFile, streamOwnershipFile } from '../infrastructure/ownershipStorage.js';
 import { User } from '../../auth/domain/User.js';
+import { ArchitectProfileModel } from '../../onboarding/infrastructure/models/ArchitectProfileModel.js';
 import { InteriorScopeModel } from '../../interior-design/infrastructure/models/InteriorScopeModel.js';
 import { WorkPackageModel } from '../../construction-execution/infrastructure/models/WorkPackageModel.js';
 
@@ -275,7 +276,9 @@ customerRouter.get('/feasibility-reviews', authenticate, requireRole('admin', 'a
 customerRouter.get('/feasibility-reviewers', authenticate, requireRole('admin'), async (_req: Request, res: Response): Promise<void> => {
   try {
     const reviewers = await User.find({ role: 'architect', status: 'active', isVerified: true }).select('_id name email').sort({ name: 1 });
-    res.json({ status: 'success', data: reviewers.map((reviewer) => ({ id: reviewer._id.toString(), name: reviewer.name, email: reviewer.email })) });
+    const verifiedProfiles = await ArchitectProfileModel.find({ userId: { $in: reviewers.map((reviewer) => reviewer._id.toString()) }, credentialStatus: 'verified' }).select('userId').lean();
+    const eligible = new Set(verifiedProfiles.map((profile) => profile.userId));
+    res.json({ status: 'success', data: reviewers.filter((reviewer) => eligible.has(reviewer._id.toString())).map((reviewer) => ({ id: reviewer._id.toString(), name: reviewer.name, email: reviewer.email })) });
   } catch (err: unknown) { res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load feasibility reviewers' }); }
 });
 
@@ -290,7 +293,9 @@ customerRouter.get('/eligible-architects', authenticate, requireRole('client', '
       ];
     }
     const reviewers = await User.find(query).select('_id name email phone status isVerified createdAt').sort({ name: 1 });
-    res.json({ status: 'success', data: reviewers.map((reviewer) => ({ id: reviewer._id.toString(), name: reviewer.name, email: reviewer.email, phone: reviewer.phone, status: reviewer.status, isVerified: reviewer.isVerified, createdAt: reviewer.createdAt })) });
+    const verifiedProfiles = await ArchitectProfileModel.find({ userId: { $in: reviewers.map((reviewer) => reviewer._id.toString()) }, credentialStatus: 'verified' }).select('userId').lean();
+    const eligible = new Set(verifiedProfiles.map((profile) => profile.userId));
+    res.json({ status: 'success', data: reviewers.filter((reviewer) => eligible.has(reviewer._id.toString())).map((reviewer) => ({ id: reviewer._id.toString(), name: reviewer.name, email: reviewer.email, phone: reviewer.phone, status: reviewer.status, isVerified: reviewer.isVerified, createdAt: reviewer.createdAt })) });
   } catch (err: unknown) { res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load eligible architects' }); }
 });
 

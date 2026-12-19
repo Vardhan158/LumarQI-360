@@ -50,9 +50,11 @@ const otpSchema = new Schema<IOtp>(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 otpSchema.index({ email: 1, purpose: 1, consumed: 1 });
 
-export const Otp = (mongoose.models.Otp as mongoose.Model<IOtp> | undefined) || mongoose.model<IOtp>('Otp', otpSchema);
+export const Otp =
+  (mongoose.models.Otp as mongoose.Model<IOtp> | undefined) ||
+  mongoose.model<IOtp>('Otp', otpSchema);

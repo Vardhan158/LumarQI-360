@@ -151,6 +151,31 @@ export const onboardingService = {
   },
 
   // Admin APIs
+  async adminListCredentialQueue({ provider = '', status = '', search = '' } = {}) {
+    const params = new URLSearchParams();
+    if (provider) params.set('provider', provider);
+    if (status) params.set('status', status);
+    if (search) params.set('search', search);
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    const response = await fetch(`${API_BASE_URL}/admin/credential-verifications${qs}`, getOptions('GET', { 'Content-Type': 'application/json' }));
+    return parseResponse(response, 'Failed to load centralized credential queue.');
+  },
+
+  async adminDecideProviderCredential(provider, userId, payload) {
+    const response = await fetch(`${API_BASE_URL}/admin/credential-verifications/${provider}/${userId}/decision`, getOptions('POST', { 'Content-Type': 'application/json' }, payload));
+    return parseResponse(response, 'Failed to record provider credential decision.');
+  },
+
+  async adminRequestProviderDocuments(provider, userId, message) {
+    const response = await fetch(`${API_BASE_URL}/admin/credential-verifications/${provider}/${userId}/request-documents`, getOptions('POST', { 'Content-Type': 'application/json' }, { message }));
+    return parseResponse(response, 'Failed to request additional credentials.');
+  },
+
+  async adminActivateProvider(provider, userId) {
+    const response = await fetch(`${API_BASE_URL}/admin/credential-verifications/${provider}/${userId}/activate`, getOptions('POST', { 'Content-Type': 'application/json' }, {}));
+    return parseResponse(response, 'Failed to activate provider account.');
+  },
+
   async adminListVerifications({ status = '', search = '' } = {}) {
     const params = new URLSearchParams();
     if (status) params.set('status', status);

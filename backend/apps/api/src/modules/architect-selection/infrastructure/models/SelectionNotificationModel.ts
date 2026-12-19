@@ -25,14 +25,15 @@ const selectionNotificationSchema = new Schema<SelectionNotificationDocument>(
     metadata: { type: Schema.Types.Mixed },
     createdAt: { type: Date, default: () => new Date(), index: true },
   },
-  { strict: 'throw' }
+  { strict: 'throw' },
 );
 
 selectionNotificationSchema.index({ recipientUserId: 1, createdAt: -1 });
 
 export const SelectionNotificationModel =
-  (mongoose.models.SelectionNotification as mongoose.Model<SelectionNotificationDocument>) ||
+  (mongoose.models
+    .SelectionNotification as mongoose.Model<SelectionNotificationDocument>) ||
   mongoose.model<SelectionNotificationDocument>(
     'SelectionNotification',
-    selectionNotificationSchema
+    selectionNotificationSchema,
   );

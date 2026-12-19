@@ -22,7 +22,7 @@ export interface SelectionAccountPort {
 export interface ArchitectEligibilityPort {
   checkArchitectEligibility(
     architectUserId: string,
-    now?: Date
+    now?: Date,
   ): Promise<ArchitectEligibilityCheckSnapshot>;
   listEligibleArchitects(now?: Date): Promise<EligibleArchitectCandidate[]>;
 }
@@ -48,49 +48,55 @@ export interface ProjectMembershipControlPort {
   listProjectMembers(scope: {
     tenantId: string;
     projectId: string;
-  }): Promise<Array<{ subject: string; permissions: string[]; active: boolean }>>;
+  }): Promise<
+    Array<{ subject: string; permissions: string[]; active: boolean }>
+  >;
 }
 
 export interface ProjectRequestRepository {
   create(
-    data: Omit<ProjectRequestEntity, 'id' | 'createdAt' | 'updatedAt'>
+    data: Omit<ProjectRequestEntity, 'id' | 'createdAt' | 'updatedAt'>,
   ): Promise<ProjectRequestEntity>;
   findById(requestId: string): Promise<ProjectRequestEntity | null>;
   findOpenRequestForProjectAndArchitect(
     tenantId: string,
     projectId: string,
-    architectUserId: string
+    architectUserId: string,
   ): Promise<ProjectRequestEntity | null>;
   listByArchitect(
     architectUserId: string,
-    filter?: { status?: ProjectRequestStatus; search?: string }
+    filter?: { status?: ProjectRequestStatus; search?: string },
   ): Promise<ProjectRequestEntity[]>;
   listByCustomer(
     customerUserId: string,
-    filter?: { status?: ProjectRequestStatus; search?: string }
+    filter?: { status?: ProjectRequestStatus; search?: string },
   ): Promise<ProjectRequestEntity[]>;
   countByArchitectAndStatus(
     architectUserId: string,
-    status: ProjectRequestStatus
+    status: ProjectRequestStatus,
   ): Promise<number>;
   updateById(
     requestId: string,
-    patch: Partial<Omit<ProjectRequestEntity, 'id' | 'createdAt' | 'updatedAt'>>
+    patch: Partial<
+      Omit<ProjectRequestEntity, 'id' | 'createdAt' | 'updatedAt'>
+    >,
   ): Promise<ProjectRequestEntity | null>;
   appendAttachment(
     requestId: string,
-    attachment: ProjectRequestAttachment
+    attachment: ProjectRequestAttachment,
   ): Promise<ProjectRequestEntity | null>;
   atomicTransitionStatus(
     requestId: string,
     expectedStatuses: ProjectRequestStatus[],
-    patch: Partial<Omit<ProjectRequestEntity, 'id' | 'createdAt' | 'updatedAt'>>
+    patch: Partial<
+      Omit<ProjectRequestEntity, 'id' | 'createdAt' | 'updatedAt'>
+    >,
   ): Promise<ProjectRequestEntity | null>;
 }
 
 export interface EngagementOfferRepository {
   create(
-    data: Omit<EngagementOfferEntity, 'id' | 'createdAt' | 'updatedAt'>
+    data: Omit<EngagementOfferEntity, 'id' | 'createdAt' | 'updatedAt'>,
   ): Promise<EngagementOfferEntity>;
   findById(offerId: string): Promise<EngagementOfferEntity | null>;
   listByRequestId(requestId: string): Promise<EngagementOfferEntity[]>;
@@ -98,75 +104,103 @@ export interface EngagementOfferRepository {
   atomicTransitionStatus(
     offerId: string,
     expectedStatuses: EngagementOfferStatus[],
-    patch: Partial<Omit<EngagementOfferEntity, 'id' | 'createdAt' | 'updatedAt'>>
+    patch: Partial<
+      Omit<EngagementOfferEntity, 'id' | 'createdAt' | 'updatedAt'>
+    >,
   ): Promise<EngagementOfferEntity | null>;
   updateById(
     offerId: string,
-    patch: Partial<Omit<EngagementOfferEntity, 'id' | 'createdAt' | 'updatedAt'>>
+    patch: Partial<
+      Omit<EngagementOfferEntity, 'id' | 'createdAt' | 'updatedAt'>
+    >,
   ): Promise<EngagementOfferEntity | null>;
 }
 
 export interface ProjectEngagementRepository {
   create(
-    data: Omit<ProjectEngagementEntity, 'id' | 'createdAt' | 'updatedAt'>
+    data: Omit<ProjectEngagementEntity, 'id' | 'createdAt' | 'updatedAt'>,
   ): Promise<ProjectEngagementEntity>;
   findById(engagementId: string): Promise<ProjectEngagementEntity | null>;
   findActiveByProject(
     tenantId: string,
-    projectId: string
+    projectId: string,
   ): Promise<ProjectEngagementEntity | null>;
   listByArchitect(
     architectUserId: string,
-    filter?: { status?: ProjectEngagementStatus }
+    filter?: { status?: ProjectEngagementStatus },
   ): Promise<ProjectEngagementEntity[]>;
   listByCustomer(
     customerUserId: string,
-    filter?: { status?: ProjectEngagementStatus }
+    filter?: { status?: ProjectEngagementStatus },
   ): Promise<ProjectEngagementEntity[]>;
-  listAll(filter?: { status?: ProjectEngagementStatus }): Promise<ProjectEngagementEntity[]>;
+  listAll(filter?: {
+    status?: ProjectEngagementStatus;
+  }): Promise<ProjectEngagementEntity[]>;
   countActiveByArchitect(architectUserId: string): Promise<number>;
   atomicTransitionStatus(
     engagementId: string,
     expectedStatuses: ProjectEngagementStatus[],
-    patch: Partial<Omit<ProjectEngagementEntity, 'id' | 'createdAt' | 'updatedAt'>>
+    patch: Partial<
+      Omit<ProjectEngagementEntity, 'id' | 'createdAt' | 'updatedAt'>
+    >,
   ): Promise<ProjectEngagementEntity | null>;
   updateById(
     engagementId: string,
-    patch: Partial<Omit<ProjectEngagementEntity, 'id' | 'createdAt' | 'updatedAt'>>
+    patch: Partial<
+      Omit<ProjectEngagementEntity, 'id' | 'createdAt' | 'updatedAt'>
+    >,
   ): Promise<ProjectEngagementEntity | null>;
   deleteById(engagementId: string): Promise<boolean>;
 }
 
 export interface ReplacementRequestRepository {
   create(
-    data: Omit<ReplacementRequestEntity, 'id' | 'createdAt' | 'updatedAt'>
+    data: Omit<ReplacementRequestEntity, 'id' | 'createdAt' | 'updatedAt'>,
   ): Promise<ReplacementRequestEntity>;
-  findById(replacementRequestId: string): Promise<ReplacementRequestEntity | null>;
-  findPendingByEngagementId(engagementId: string): Promise<ReplacementRequestEntity | null>;
+  findById(
+    replacementRequestId: string,
+  ): Promise<ReplacementRequestEntity | null>;
+  findPendingByEngagementId(
+    engagementId: string,
+  ): Promise<ReplacementRequestEntity | null>;
   listByEngagementId(engagementId: string): Promise<ReplacementRequestEntity[]>;
-  list(filter?: { status?: ReplacementRequestStatus }): Promise<ReplacementRequestEntity[]>;
+  list(filter?: {
+    status?: ReplacementRequestStatus;
+  }): Promise<ReplacementRequestEntity[]>;
   atomicTransitionDecision(
     replacementRequestId: string,
     expectedStatus: ReplacementRequestStatus,
-    patch: Partial<Omit<ReplacementRequestEntity, 'id' | 'createdAt' | 'updatedAt'>>
+    patch: Partial<
+      Omit<ReplacementRequestEntity, 'id' | 'createdAt' | 'updatedAt'>
+    >,
   ): Promise<ReplacementRequestEntity | null>;
 }
 
 export interface SelectionAuditRepository {
-  record(entry: Omit<SelectionAuditEntity, 'id'>): Promise<SelectionAuditEntity>;
+  record(
+    entry: Omit<SelectionAuditEntity, 'id'>,
+  ): Promise<SelectionAuditEntity>;
   listByRequestId(requestId: string): Promise<SelectionAuditEntity[]>;
   listByEngagementId(engagementId: string): Promise<SelectionAuditEntity[]>;
-  listByProject(tenantId: string, projectId: string): Promise<SelectionAuditEntity[]>;
+  listByProject(
+    tenantId: string,
+    projectId: string,
+  ): Promise<SelectionAuditEntity[]>;
 }
 
 export interface SelectionNotificationRepository {
   create(
-    notification: Omit<SelectionNotificationEntity, 'id' | 'isRead' | 'createdAt'>
+    notification: Omit<
+      SelectionNotificationEntity,
+      'id' | 'isRead' | 'createdAt'
+    >,
   ): Promise<SelectionNotificationEntity>;
-  listByRecipient(recipientUserId: string): Promise<SelectionNotificationEntity[]>;
+  listByRecipient(
+    recipientUserId: string,
+  ): Promise<SelectionNotificationEntity[]>;
   markAsRead(
     notificationId: string,
-    recipientUserId: string
+    recipientUserId: string,
   ): Promise<SelectionNotificationEntity | null>;
 }
 

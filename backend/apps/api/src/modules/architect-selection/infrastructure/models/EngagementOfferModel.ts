@@ -1,5 +1,8 @@
 import mongoose, { Schema, type Document } from 'mongoose';
-import type { EngagementOfferStatus, ProfessionalFeeProposal } from '../../domain/types.js';
+import type {
+  EngagementOfferStatus,
+  ProfessionalFeeProposal,
+} from '../../domain/types.js';
 
 export interface EngagementOfferDocument extends Document {
   requestId: string;
@@ -72,11 +75,18 @@ const engagementOfferSchema = new Schema<EngagementOfferDocument>(
   {
     strict: 'throw',
     timestamps: true,
-  }
+  },
 );
 
-engagementOfferSchema.index({ requestId: 1, versionNumber: -1 }, { unique: true });
+engagementOfferSchema.index(
+  { requestId: 1, versionNumber: -1 },
+  { unique: true },
+);
 
 export const EngagementOfferModel =
-  (mongoose.models.EngagementOffer as mongoose.Model<EngagementOfferDocument>) ||
-  mongoose.model<EngagementOfferDocument>('EngagementOffer', engagementOfferSchema);
+  (mongoose.models
+    .EngagementOffer as mongoose.Model<EngagementOfferDocument>) ||
+  mongoose.model<EngagementOfferDocument>(
+    'EngagementOffer',
+    engagementOfferSchema,
+  );

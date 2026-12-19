@@ -2,7 +2,10 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { SelectionDomainError } from '../domain/errors.js';
-import type { RequestDocumentStorage, StoredRequestFileMetadata } from '../domain/ports.js';
+import type {
+  RequestDocumentStorage,
+  StoredRequestFileMetadata,
+} from '../domain/ports.js';
 
 interface DetectedFileType {
   mimeType: string;
@@ -17,7 +20,10 @@ const ALLOWED_MIME_TYPES = new Set([
 ]);
 
 function detectFileTypeByMagicBytes(buffer: Buffer): DetectedFileType | null {
-  if (buffer.length >= 5 && buffer.subarray(0, 5).toString('ascii') === '%PDF-') {
+  if (
+    buffer.length >= 5 &&
+    buffer.subarray(0, 5).toString('ascii') === '%PDF-'
+  ) {
     return { mimeType: 'application/pdf', extension: '.pdf' };
   }
   if (
@@ -65,7 +71,11 @@ export class LocalRequestDocumentStorage implements RequestDocumentStorage {
     const resolved = path.resolve(this.rootDir, normalized);
     const relative = path.relative(this.rootDir, resolved);
     if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) {
-      throw new SelectionDomainError('Invalid document storage path', 400, 'INVALID_STORAGE_KEY');
+      throw new SelectionDomainError(
+        'Invalid document storage path',
+        400,
+        'INVALID_STORAGE_KEY',
+      );
     }
     return resolved;
   }
@@ -77,13 +87,17 @@ export class LocalRequestDocumentStorage implements RequestDocumentStorage {
     buffer: Buffer;
   }): Promise<StoredRequestFileMetadata> {
     if (!input.buffer || input.buffer.length === 0) {
-      throw new SelectionDomainError('Uploaded file is empty', 400, 'EMPTY_FILE');
+      throw new SelectionDomainError(
+        'Uploaded file is empty',
+        400,
+        'EMPTY_FILE',
+      );
     }
     if (input.buffer.length > this.maxBytes) {
       throw new SelectionDomainError(
         `File exceeds maximum allowed size of ${Math.round(this.maxBytes / (1024 * 1024))} MB`,
         413,
-        'FILE_TOO_LARGE'
+        'FILE_TOO_LARGE',
       );
     }
 
@@ -92,7 +106,7 @@ export class LocalRequestDocumentStorage implements RequestDocumentStorage {
       throw new SelectionDomainError(
         'Unsupported or invalid file content. Only PDF, PNG, JPEG, and WEBP documents are accepted.',
         400,
-        'INVALID_FILE_TYPE'
+        'INVALID_FILE_TYPE',
       );
     }
 
@@ -101,19 +115,24 @@ export class LocalRequestDocumentStorage implements RequestDocumentStorage {
       normalizedDeclared === '' ||
       normalizedDeclared === 'application/octet-stream' ||
       normalizedDeclared === detected.mimeType ||
-      (normalizedDeclared === 'image/jpg' && detected.mimeType === 'image/jpeg');
+      (normalizedDeclared === 'image/jpg' &&
+        detected.mimeType === 'image/jpeg');
 
     if (!compatibleMime || !ALLOWED_MIME_TYPES.has(detected.mimeType)) {
       throw new SelectionDomainError(
         'Declared file MIME type does not match actual file signature.',
         400,
-        'MIME_MISMATCH'
+        'MIME_MISMATCH',
       );
     }
 
     const safeOwnerFolder = input.ownerUserId.replace(/[^a-zA-Z0-9_-]/g, '');
     if (!safeOwnerFolder) {
-      throw new SelectionDomainError('Invalid owner identifier', 400, 'VALIDATION_ERROR');
+      throw new SelectionDomainError(
+        'Invalid owner identifier',
+        400,
+        'VALIDATION_ERROR',
+      );
     }
 
     const storageKey = `${safeOwnerFolder}/${crypto.randomUUID()}${detected.extension}`;
@@ -122,7 +141,10 @@ export class LocalRequestDocumentStorage implements RequestDocumentStorage {
     await fs.mkdir(path.dirname(targetPath), { recursive: true });
     await fs.writeFile(targetPath, input.buffer, { mode: 0o600 });
 
-    const sha256 = crypto.createHash('sha256').update(input.buffer).digest('hex');
+    const sha256 = crypto
+      .createHash('sha256')
+      .update(input.buffer)
+      .digest('hex');
 
     return {
       storageKey,
@@ -140,7 +162,7 @@ export class LocalRequestDocumentStorage implements RequestDocumentStorage {
       throw new SelectionDomainError(
         'Stored project request document could not be retrieved',
         404,
-        'DOCUMENT_FILE_MISSING'
+        'DOCUMENT_FILE_MISSING',
       );
     }
   }

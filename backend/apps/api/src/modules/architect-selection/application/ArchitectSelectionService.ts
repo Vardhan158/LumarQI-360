@@ -101,30 +101,34 @@ export class ArchitectSelectionService {
     private readonly replacements: ReplacementRequestRepository,
     private readonly audits: SelectionAuditRepository,
     private readonly notifications: SelectionNotificationRepository,
-    private readonly storage: RequestDocumentStorage
+    private readonly storage: RequestDocumentStorage,
   ) {}
 
   // ---- Discovery & Dashboard Integration ----
 
-  async listEligibleArchitects(now: Date = new Date()): Promise<EligibleArchitectCandidate[]> {
+  async listEligibleArchitects(
+    now: Date = new Date(),
+  ): Promise<EligibleArchitectCandidate[]> {
     return this.eligibilityPort.listEligibleArchitects(now);
   }
 
   async getDashboardSummaryForArchitect(
     architectUserId: string,
-    now: Date = new Date()
+    now: Date = new Date(),
   ): Promise<{
     pendingProjectRequestsCount: number;
     assignedActiveProjectsCount: number;
   }> {
-    const architectRequests = await this.requests.listByArchitect(architectUserId);
+    const architectRequests =
+      await this.requests.listByArchitect(architectUserId);
     for (const req of architectRequests) {
       await this.syncRequestExpiry(req, now);
     }
-    const [pendingProjectRequestsCount, assignedActiveProjectsCount] = await Promise.all([
-      this.requests.countByArchitectAndStatus(architectUserId, 'pending'),
-      this.engagements.countActiveByArchitect(architectUserId),
-    ]);
+    const [pendingProjectRequestsCount, assignedActiveProjectsCount] =
+      await Promise.all([
+        this.requests.countByArchitectAndStatus(architectUserId, 'pending'),
+        this.engagements.countActiveByArchitect(architectUserId),
+      ]);
     return {
       pendingProjectRequestsCount,
       assignedActiveProjectsCount,
@@ -136,14 +140,14 @@ export class ArchitectSelectionService {
   async createProjectRequest(
     customerUserId: string,
     input: CreateProjectRequestInput,
-    now: Date = new Date()
+    now: Date = new Date(),
   ): Promise<ProjectRequestDetailView> {
     const customer = await this.requireActiveCustomer(customerUserId);
     if (input.architectUserId === customerUserId) {
       throw new SelectionDomainError(
         'Cannot send a project request to your own account.',
         400,
-        'INVALID_ARCHITECT_TARGET'
+        'INVALID_ARCHITECT_TARGET',
       );
     }
 
@@ -151,7 +155,7 @@ export class ArchitectSelectionService {
       input.architectUserId,
       undefined,
       undefined,
-      now
+      now,
     );
 
     const tenantId = input.tenantId?.trim() || crypto.randomUUID();
@@ -159,26 +163,27 @@ export class ArchitectSelectionService {
 
     const existingActiveEngagement = await this.engagements.findActiveByProject(
       tenantId,
-      projectId
+      projectId,
     );
     if (existingActiveEngagement) {
       throw new SelectionDomainError(
         'This project already has an active confirmed architect engagement.',
         409,
-        'DUPLICATE_ACTIVE_ENGAGEMENT'
+        'DUPLICATE_ACTIVE_ENGAGEMENT',
       );
     }
 
-    const existingOpen = await this.requests.findOpenRequestForProjectAndArchitect(
-      tenantId,
-      projectId,
-      input.architectUserId
-    );
+    const existingOpen =
+      await this.requests.findOpenRequestForProjectAndArchitect(
+        tenantId,
+        projectId,
+        input.architectUserId,
+      );
     if (existingOpen) {
       throw new SelectionDomainError(
         'An open project request for this project and architect already exists.',
         409,
-        'DUPLICATE_OPEN_REQUEST'
+        'DUPLICATE_OPEN_REQUEST',
       );
     }
 
@@ -189,13 +194,15 @@ export class ArchitectSelectionService {
         throw new SelectionDomainError(
           'Request expiration date must be a valid future date.',
           400,
-          'INVALID_EXPIRY_DATE'
+          'INVALID_EXPIRY_DATE',
         );
       }
       expiresAt = parsed;
     }
 
-    const discloseContact = Boolean(input.customerDisclosure?.discloseContactDetails);
+    const discloseContact = Boolean(
+      input.customerDisclosure?.discloseContactDetails,
+    );
     const created = await this.requests.create({
       referenceCode: buildReferenceCode('PRJ-REQ'),
       tenantId,
@@ -215,13 +222,16 @@ export class ArchitectSelectionService {
       },
       expectedTimeline: input.expectedTimeline.trim(),
       customerDisclosure: {
-        displayName: input.customerDisclosure?.displayName?.trim() || customer.name,
-        companyOrHousehold: input.customerDisclosure?.companyOrHousehold?.trim() || undefined,
+        displayName:
+          input.customerDisclosure?.displayName?.trim() || customer.name,
+        companyOrHousehold:
+          input.customerDisclosure?.companyOrHousehold?.trim() || undefined,
         contactEmail: discloseContact
           ? input.customerDisclosure?.contactEmail?.trim() || customer.email
           : undefined,
         contactPhone: discloseContact
-          ? input.customerDisclosure?.contactPhone?.trim() || customer.mobileNumber
+          ? input.customerDisclosure?.contactPhone?.trim() ||
+            customer.mobileNumber
           : undefined,
         discloseContactDetails: discloseContact,
       },
@@ -267,7 +277,7 @@ export class ArchitectSelectionService {
       declaredMimeType: string;
       buffer: Buffer;
     },
-    now: Date = new Date()
+    now: Date = new Date(),
   ): Promise<ProjectRequestDetailView> {
     const customer = await this.requireActiveCustomer(customerUserId);
     const req = await this.requireRequest(requestId);
@@ -275,15 +285,19 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         'Forbidden: only the owning customer can attach documents to this project request.',
         403,
-        'FORBIDDEN_REQUEST_ACCESS'
+        'FORBIDDEN_REQUEST_ACCESS',
       );
     }
     const synced = await this.syncRequestExpiry(req, now);
-    if (synced.status === 'declined' || synced.status === 'withdrawn' || synced.status === 'expired') {
+    if (
+      synced.status === 'declined' ||
+      synced.status === 'withdrawn' ||
+      synced.status === 'expired'
+    ) {
       throw new SelectionDomainError(
         `Cannot upload documents to a ${synced.status} project request.`,
         409,
-        'INVALID_REQUEST_STATE'
+        'INVALID_REQUEST_STATE',
       );
     }
 
@@ -306,7 +320,8 @@ export class ArchitectSelectionService {
       uploadedAt: now,
     };
 
-    const updated = (await this.requests.appendAttachment(requestId, attachment)) ?? synced;
+    const updated =
+      (await this.requests.appendAttachment(requestId, attachment)) ?? synced;
 
     await this.audits.record({
       tenantId: updated.tenantId,
@@ -330,7 +345,7 @@ export class ArchitectSelectionService {
     requesterId: string,
     requesterRole: string,
     requestId: string,
-    attachmentId: string
+    attachmentId: string,
   ): Promise<{
     attachment: ProjectRequestEntity['attachments'][number];
     buffer: Buffer;
@@ -344,13 +359,17 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         'Forbidden: you do not have access to this project request document.',
         403,
-        'FORBIDDEN_REQUEST_ACCESS'
+        'FORBIDDEN_REQUEST_ACCESS',
       );
     }
 
     const attachment = req.attachments.find((a) => a.id === attachmentId);
     if (!attachment) {
-      throw new SelectionDomainError('Attachment not found.', 404, 'ATTACHMENT_NOT_FOUND');
+      throw new SelectionDomainError(
+        'Attachment not found.',
+        404,
+        'ATTACHMENT_NOT_FOUND',
+      );
     }
 
     const buffer = await this.storage.readFile(attachment.storageKey);
@@ -360,7 +379,7 @@ export class ArchitectSelectionService {
   async listCustomerProjectRequests(
     customerUserId: string,
     filter?: { status?: ProjectRequestStatus; search?: string },
-    now: Date = new Date()
+    now: Date = new Date(),
   ): Promise<ProjectRequestDetailView[]> {
     await this.requireActiveCustomer(customerUserId);
     const rawList = await this.requests.listByCustomer(customerUserId, {
@@ -370,7 +389,9 @@ export class ArchitectSelectionService {
     for (const req of rawList) {
       const synced = await this.syncRequestExpiry(req, now);
       if (filter?.status && synced.status !== filter.status) continue;
-      views.push(await this.buildRequestDetailView(synced, customerUserId, 'client'));
+      views.push(
+        await this.buildRequestDetailView(synced, customerUserId, 'client'),
+      );
     }
     return views;
   }
@@ -378,15 +399,15 @@ export class ArchitectSelectionService {
   async getCustomerProjectRequestDetail(
     customerUserId: string,
     requestId: string,
-    now: Date = new Date()
+    now: Date = new Date(),
   ): Promise<ProjectRequestDetailView> {
     await this.requireActiveCustomer(customerUserId);
     const req = await this.requireRequest(requestId);
     if (req.customerUserId !== customerUserId) {
       throw new SelectionDomainError(
-        'Forbidden: cannot access another customer\'s project request.',
+        "Forbidden: cannot access another customer's project request.",
         403,
-        'FORBIDDEN_REQUEST_ACCESS'
+        'FORBIDDEN_REQUEST_ACCESS',
       );
     }
     const synced = await this.syncRequestExpiry(req, now);
@@ -397,7 +418,7 @@ export class ArchitectSelectionService {
     customerUserId: string,
     requestId: string,
     reason?: string,
-    now: Date = new Date()
+    now: Date = new Date(),
   ): Promise<ProjectRequestDetailView> {
     const customer = await this.requireActiveCustomer(customerUserId);
     const req = await this.requireRequest(requestId);
@@ -405,7 +426,7 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         'Forbidden: only the owning customer can withdraw this project request.',
         403,
-        'FORBIDDEN_REQUEST_ACCESS'
+        'FORBIDDEN_REQUEST_ACCESS',
       );
     }
     const synced = await this.syncRequestExpiry(req, now);
@@ -413,7 +434,7 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         'Cannot withdraw a project request after an engagement has been confirmed.',
         409,
-        'ENGAGEMENT_ALREADY_CONFIRMED'
+        'ENGAGEMENT_ALREADY_CONFIRMED',
       );
     }
     const transitioned = await this.requests.atomicTransitionStatus(
@@ -423,13 +444,13 @@ export class ArchitectSelectionService {
         status: 'withdrawn',
         withdrawnReason: reason?.trim() || 'Withdrawn by customer',
         withdrawnAt: now,
-      }
+      },
     );
     if (!transitioned) {
       throw new SelectionDomainError(
         `Project request cannot be withdrawn from status "${synced.status}".`,
         409,
-        'INVALID_REQUEST_STATE'
+        'INVALID_REQUEST_STATE',
       );
     }
 
@@ -452,7 +473,10 @@ export class ArchitectSelectionService {
       type: 'PROJECT_REQUEST_WITHDRAWN',
       title: `Project request withdrawn: ${transitioned.projectName}`,
       message: `Customer withdrew request ${transitioned.referenceCode}. Reason: ${transitioned.withdrawnReason}`,
-      metadata: { requestId: transitioned.id, referenceCode: transitioned.referenceCode },
+      metadata: {
+        requestId: transitioned.id,
+        referenceCode: transitioned.referenceCode,
+      },
     });
 
     return this.buildRequestDetailView(transitioned, customerUserId, 'client');
@@ -463,7 +487,7 @@ export class ArchitectSelectionService {
   async listArchitectProjectRequests(
     architectUserId: string,
     filter?: { status?: ProjectRequestStatus; search?: string },
-    now: Date = new Date()
+    now: Date = new Date(),
   ): Promise<ProjectRequestDetailView[]> {
     await this.requireArchitectAccount(architectUserId);
     const rawList = await this.requests.listByArchitect(architectUserId, {
@@ -473,7 +497,9 @@ export class ArchitectSelectionService {
     for (const req of rawList) {
       const synced = await this.syncRequestExpiry(req, now);
       if (filter?.status && synced.status !== filter.status) continue;
-      views.push(await this.buildRequestDetailView(synced, architectUserId, 'architect'));
+      views.push(
+        await this.buildRequestDetailView(synced, architectUserId, 'architect'),
+      );
     }
     return views;
   }
@@ -481,7 +507,7 @@ export class ArchitectSelectionService {
   async getArchitectProjectRequestDetail(
     architectUserId: string,
     requestId: string,
-    now: Date = new Date()
+    now: Date = new Date(),
   ): Promise<ProjectRequestDetailView> {
     await this.requireArchitectAccount(architectUserId);
     const req = await this.requireRequest(requestId);
@@ -489,7 +515,7 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         'Forbidden: you cannot access project requests assigned to another architect.',
         403,
-        'FORBIDDEN_REQUEST_ACCESS'
+        'FORBIDDEN_REQUEST_ACCESS',
       );
     }
     const synced = await this.syncRequestExpiry(req, now);
@@ -500,14 +526,14 @@ export class ArchitectSelectionService {
     architectUserId: string,
     requestId: string,
     note?: string,
-    now: Date = new Date()
+    now: Date = new Date(),
   ): Promise<ProjectRequestDetailView> {
     const req = await this.requireRequest(requestId);
     if (req.architectUserId !== architectUserId) {
       throw new SelectionDomainError(
-        'Forbidden: you cannot accept another architect\'s project request.',
+        "Forbidden: you cannot accept another architect's project request.",
         403,
-        'FORBIDDEN_REQUEST_ACCESS'
+        'FORBIDDEN_REQUEST_ACCESS',
       );
     }
     const synced = await this.syncRequestExpiry(req, now);
@@ -515,7 +541,7 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         `Project request cannot be accepted from status "${synced.status}".`,
         409,
-        'INVALID_REQUEST_STATE'
+        'INVALID_REQUEST_STATE',
       );
     }
 
@@ -523,19 +549,23 @@ export class ArchitectSelectionService {
       architectUserId,
       synced.tenantId,
       synced.projectId,
-      now
+      now,
     );
 
-    const transitioned = await this.requests.atomicTransitionStatus(requestId, ['pending'], {
-      status: 'accepted',
-      architectResponseNote: note?.trim() || undefined,
-      respondedAt: now,
-    });
+    const transitioned = await this.requests.atomicTransitionStatus(
+      requestId,
+      ['pending'],
+      {
+        status: 'accepted',
+        architectResponseNote: note?.trim() || undefined,
+        respondedAt: now,
+      },
+    );
     if (!transitioned) {
       throw new SelectionDomainError(
         'Project request status changed concurrently; please refresh.',
         409,
-        'CONCURRENT_REQUEST_CONFLICT'
+        'CONCURRENT_REQUEST_CONFLICT',
       );
     }
 
@@ -546,7 +576,9 @@ export class ArchitectSelectionService {
       action: 'request_accepted',
       actorUserId: architectUserId,
       actorRole: 'architect',
-      notes: note?.trim() || 'Architect accepted project request and may now submit an engagement offer.',
+      notes:
+        note?.trim() ||
+        'Architect accepted project request and may now submit an engagement offer.',
       occurredAt: now,
     });
 
@@ -562,22 +594,26 @@ export class ArchitectSelectionService {
       },
     });
 
-    return this.buildRequestDetailView(transitioned, architectUserId, 'architect');
+    return this.buildRequestDetailView(
+      transitioned,
+      architectUserId,
+      'architect',
+    );
   }
 
   async declineProjectRequest(
     architectUserId: string,
     requestId: string,
     reason: string,
-    now: Date = new Date()
+    now: Date = new Date(),
   ): Promise<ProjectRequestDetailView> {
     await this.requireArchitectAccount(architectUserId);
     const req = await this.requireRequest(requestId);
     if (req.architectUserId !== architectUserId) {
       throw new SelectionDomainError(
-        'Forbidden: you cannot decline another architect\'s project request.',
+        "Forbidden: you cannot decline another architect's project request.",
         403,
-        'FORBIDDEN_REQUEST_ACCESS'
+        'FORBIDDEN_REQUEST_ACCESS',
       );
     }
     const trimmedReason = reason?.trim();
@@ -585,21 +621,25 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         'A mandatory reason of at least 5 characters is required when declining a project request.',
         400,
-        'DECLINE_REASON_REQUIRED'
+        'DECLINE_REASON_REQUIRED',
       );
     }
 
     const synced = await this.syncRequestExpiry(req, now);
-    const transitioned = await this.requests.atomicTransitionStatus(requestId, ['pending'], {
-      status: 'declined',
-      declineReason: trimmedReason,
-      respondedAt: now,
-    });
+    const transitioned = await this.requests.atomicTransitionStatus(
+      requestId,
+      ['pending'],
+      {
+        status: 'declined',
+        declineReason: trimmedReason,
+        respondedAt: now,
+      },
+    );
     if (!transitioned) {
       throw new SelectionDomainError(
         `Project request cannot be declined from status "${synced.status}".`,
         409,
-        'INVALID_REQUEST_STATE'
+        'INVALID_REQUEST_STATE',
       );
     }
 
@@ -627,21 +667,28 @@ export class ArchitectSelectionService {
       },
     });
 
-    return this.buildRequestDetailView(transitioned, architectUserId, 'architect');
+    return this.buildRequestDetailView(
+      transitioned,
+      architectUserId,
+      'architect',
+    );
   }
 
   async submitEngagementOffer(
     architectUserId: string,
     requestId: string,
     input: SubmitEngagementOfferInput,
-    now: Date = new Date()
-  ): Promise<{ offer: EngagementOfferEntity; detail: ProjectRequestDetailView }> {
+    now: Date = new Date(),
+  ): Promise<{
+    offer: EngagementOfferEntity;
+    detail: ProjectRequestDetailView;
+  }> {
     const req = await this.requireRequest(requestId);
     if (req.architectUserId !== architectUserId) {
       throw new SelectionDomainError(
-        'Forbidden: you cannot submit an engagement offer for another architect\'s request.',
+        "Forbidden: you cannot submit an engagement offer for another architect's request.",
         403,
-        'FORBIDDEN_REQUEST_ACCESS'
+        'FORBIDDEN_REQUEST_ACCESS',
       );
     }
     const synced = await this.syncRequestExpiry(req, now);
@@ -649,14 +696,14 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         'An engagement is already confirmed for this project request.',
         409,
-        'ENGAGEMENT_ALREADY_CONFIRMED'
+        'ENGAGEMENT_ALREADY_CONFIRMED',
       );
     }
     if (synced.status !== 'accepted') {
       throw new SelectionDomainError(
         `Architect must accept the project request before submitting an engagement offer (current status: "${synced.status}").`,
         409,
-        'INVALID_REQUEST_STATE'
+        'INVALID_REQUEST_STATE',
       );
     }
 
@@ -664,24 +711,29 @@ export class ArchitectSelectionService {
       architectUserId,
       synced.tenantId,
       synced.projectId,
-      now
+      now,
     );
 
     const validUntil = new Date(input.validUntil);
-    if (Number.isNaN(validUntil.getTime()) || validUntil.getTime() <= now.getTime()) {
+    if (
+      Number.isNaN(validUntil.getTime()) ||
+      validUntil.getTime() <= now.getTime()
+    ) {
       throw new SelectionDomainError(
         'Offer validity date must be a valid future date.',
         400,
-        'INVALID_OFFER_VALIDITY'
+        'INVALID_OFFER_VALIDITY',
       );
     }
 
-    const deliverables = input.deliverables.map((d) => d.trim()).filter(Boolean);
+    const deliverables = input.deliverables
+      .map((d) => d.trim())
+      .filter(Boolean);
     if (deliverables.length === 0) {
       throw new SelectionDomainError(
         'At least one deliverable must be specified in the engagement offer.',
         400,
-        'VALIDATION_ERROR'
+        'VALIDATION_ERROR',
       );
     }
 
@@ -700,7 +752,9 @@ export class ArchitectSelectionService {
       proposedServiceScope: input.proposedServiceScope.trim(),
       professionalFee: {
         applicable: Boolean(input.professionalFee.applicable),
-        amount: input.professionalFee.applicable ? input.professionalFee.amount : undefined,
+        amount: input.professionalFee.applicable
+          ? input.professionalFee.amount
+          : undefined,
         currency: input.professionalFee.applicable
           ? (input.professionalFee.currency || 'INR').trim().toUpperCase()
           : undefined,
@@ -752,7 +806,11 @@ export class ArchitectSelectionService {
       },
     });
 
-    const detail = await this.buildRequestDetailView(updatedReq, architectUserId, 'architect');
+    const detail = await this.buildRequestDetailView(
+      updatedReq,
+      architectUserId,
+      'architect',
+    );
     return { offer, detail };
   }
 
@@ -761,15 +819,15 @@ export class ArchitectSelectionService {
     requestId: string,
     offerId: string,
     reason?: string,
-    now: Date = new Date()
+    now: Date = new Date(),
   ): Promise<ProjectRequestDetailView> {
     await this.requireArchitectAccount(architectUserId);
     const req = await this.requireRequest(requestId);
     if (req.architectUserId !== architectUserId) {
       throw new SelectionDomainError(
-        'Forbidden: you cannot withdraw another architect\'s offer.',
+        "Forbidden: you cannot withdraw another architect's offer.",
         403,
-        'FORBIDDEN_REQUEST_ACCESS'
+        'FORBIDDEN_REQUEST_ACCESS',
       );
     }
     const offer = await this.requireOffer(offerId, requestId);
@@ -779,13 +837,13 @@ export class ArchitectSelectionService {
       {
         status: 'withdrawn',
         withdrawnAt: now,
-      }
+      },
     );
     if (!transitioned) {
       throw new SelectionDomainError(
         `Offer v${offer.versionNumber} cannot be withdrawn from status "${offer.status}".`,
         409,
-        'INVALID_OFFER_STATE'
+        'INVALID_OFFER_STATE',
       );
     }
 
@@ -807,7 +865,11 @@ export class ArchitectSelectionService {
       type: 'ENGAGEMENT_OFFER_WITHDRAWN',
       title: `Engagement offer v${offer.versionNumber} withdrawn`,
       message: `Architect withdrew offer v${offer.versionNumber} for ${req.referenceCode}.`,
-      metadata: { requestId: req.id, offerId: offer.id, versionNumber: offer.versionNumber },
+      metadata: {
+        requestId: req.id,
+        offerId: offer.id,
+        versionNumber: offer.versionNumber,
+      },
     });
 
     return this.buildRequestDetailView(req, architectUserId, 'architect');
@@ -820,7 +882,7 @@ export class ArchitectSelectionService {
     requestId: string,
     offerId: string,
     feedback: string,
-    now: Date = new Date()
+    now: Date = new Date(),
   ): Promise<ProjectRequestDetailView> {
     const customer = await this.requireActiveCustomer(customerUserId);
     const req = await this.requireRequest(requestId);
@@ -828,7 +890,7 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         'Forbidden: only the owning customer can respond to this engagement offer.',
         403,
-        'FORBIDDEN_CUSTOMER_ACTION'
+        'FORBIDDEN_CUSTOMER_ACTION',
       );
     }
     const trimmed = feedback?.trim();
@@ -836,7 +898,7 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         'Please provide a reason or feedback of at least 5 characters.',
         400,
-        'FEEDBACK_REQUIRED'
+        'FEEDBACK_REQUIRED',
       );
     }
     const offer = await this.requireOffer(offerId, requestId);
@@ -847,13 +909,13 @@ export class ArchitectSelectionService {
         status: 'rejected',
         customerFeedback: trimmed,
         respondedAt: now,
-      }
+      },
     );
     if (!transitioned) {
       throw new SelectionDomainError(
         `Offer v${offer.versionNumber} cannot be rejected from status "${offer.status}".`,
         409,
-        'INVALID_OFFER_STATE'
+        'INVALID_OFFER_STATE',
       );
     }
 
@@ -886,7 +948,7 @@ export class ArchitectSelectionService {
     requestId: string,
     offerId: string,
     feedback: string,
-    now: Date = new Date()
+    now: Date = new Date(),
   ): Promise<ProjectRequestDetailView> {
     const customer = await this.requireActiveCustomer(customerUserId);
     const req = await this.requireRequest(requestId);
@@ -894,7 +956,7 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         'Forbidden: only the owning customer can request offer revisions.',
         403,
-        'FORBIDDEN_CUSTOMER_ACTION'
+        'FORBIDDEN_CUSTOMER_ACTION',
       );
     }
     const trimmed = feedback?.trim();
@@ -902,7 +964,7 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         'Please provide revision feedback of at least 5 characters.',
         400,
-        'FEEDBACK_REQUIRED'
+        'FEEDBACK_REQUIRED',
       );
     }
     const offer = await this.requireOffer(offerId, requestId);
@@ -913,13 +975,13 @@ export class ArchitectSelectionService {
         status: 'revision_requested',
         customerFeedback: trimmed,
         respondedAt: now,
-      }
+      },
     );
     if (!transitioned) {
       throw new SelectionDomainError(
         `Offer v${offer.versionNumber} cannot receive a revision request from status "${offer.status}".`,
         409,
-        'INVALID_OFFER_STATE'
+        'INVALID_OFFER_STATE',
       );
     }
 
@@ -951,8 +1013,11 @@ export class ArchitectSelectionService {
     customerUserId: string,
     requestId: string,
     offerId: string,
-    now: Date = new Date()
-  ): Promise<{ engagement: ProjectEngagementEntity; detail: ProjectRequestDetailView }> {
+    now: Date = new Date(),
+  ): Promise<{
+    engagement: ProjectEngagementEntity;
+    detail: ProjectRequestDetailView;
+  }> {
     const customer = await this.requireActiveCustomer(customerUserId);
     const req = await this.requireRequest(requestId);
 
@@ -960,7 +1025,7 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         'Forbidden: only the owning customer can accept an engagement offer.',
         403,
-        'FORBIDDEN_CUSTOMER_ACTION'
+        'FORBIDDEN_CUSTOMER_ACTION',
       );
     }
 
@@ -969,34 +1034,44 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         `Cannot confirm engagement when project request status is "${syncedReq.status}".`,
         409,
-        'INVALID_REQUEST_STATE'
+        'INVALID_REQUEST_STATE',
       );
     }
     if (syncedReq.engagementId) {
       throw new SelectionDomainError(
         'An active engagement has already been confirmed for this project request.',
         409,
-        'DUPLICATE_ACTIVE_ENGAGEMENT'
+        'DUPLICATE_ACTIVE_ENGAGEMENT',
       );
     }
 
     const offer = await this.requireOffer(offerId, requestId);
 
     // Reject superseded / non-current versions explicitly
-    if (offer.status === 'superseded' || offer.versionNumber !== syncedReq.latestOfferVersion) {
+    if (
+      offer.status === 'superseded' ||
+      offer.versionNumber !== syncedReq.latestOfferVersion
+    ) {
       throw new SelectionDomainError(
         `Offer v${offer.versionNumber} has been superseded and cannot be accepted.`,
         409,
-        'OFFER_SUPERSEDED'
+        'OFFER_SUPERSEDED',
       );
     }
 
     // Check offer expiry before transitioning
-    if (offer.status === 'expired' || offer.validUntil.getTime() < now.getTime()) {
+    if (
+      offer.status === 'expired' ||
+      offer.validUntil.getTime() < now.getTime()
+    ) {
       if (offer.status === 'pending_customer_review') {
-        await this.offers.atomicTransitionStatus(offer.id, ['pending_customer_review'], {
-          status: 'expired',
-        });
+        await this.offers.atomicTransitionStatus(
+          offer.id,
+          ['pending_customer_review'],
+          {
+            status: 'expired',
+          },
+        );
         await this.audits.record({
           tenantId: syncedReq.tenantId,
           projectId: syncedReq.projectId,
@@ -1012,7 +1087,7 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         `Offer v${offer.versionNumber} has expired and cannot be accepted.`,
         409,
-        'OFFER_EXPIRED'
+        'OFFER_EXPIRED',
       );
     }
 
@@ -1021,7 +1096,7 @@ export class ArchitectSelectionService {
       syncedReq.architectUserId,
       syncedReq.tenantId,
       syncedReq.projectId,
-      now
+      now,
     );
 
     // Atomic conditional transition on offer to prevent concurrent duplicate acceptance
@@ -1031,27 +1106,28 @@ export class ArchitectSelectionService {
       {
         status: 'accepted',
         respondedAt: now,
-      }
+      },
     );
     if (!acceptedOffer) {
       throw new SelectionDomainError(
         'This engagement offer is no longer pending review or was already processed concurrently.',
         409,
-        'CONCURRENT_ACCEPTANCE_CONFLICT'
+        'CONCURRENT_ACCEPTANCE_CONFLICT',
       );
     }
 
     let createdEngagement: ProjectEngagementEntity | null = null;
     try {
-      const existingProjectEngagement = await this.engagements.findActiveByProject(
-        syncedReq.tenantId,
-        syncedReq.projectId
-      );
+      const existingProjectEngagement =
+        await this.engagements.findActiveByProject(
+          syncedReq.tenantId,
+          syncedReq.projectId,
+        );
       if (existingProjectEngagement) {
         throw new SelectionDomainError(
           'Project already has an active architect engagement.',
           409,
-          'DUPLICATE_ACTIVE_ENGAGEMENT'
+          'DUPLICATE_ACTIVE_ENGAGEMENT',
         );
       }
 
@@ -1090,7 +1166,8 @@ export class ArchitectSelectionService {
       });
 
       try {
-        const { CustomerProject } = await import('../../customer/domain/CustomerProject.js');
+        const { CustomerProject } =
+          await import('../../customer/domain/CustomerProject.js');
         await CustomerProject.findByIdAndUpdate(syncedReq.projectId, {
           $set: {
             selectedArchitectId: syncedReq.architectUserId,
@@ -1174,7 +1251,11 @@ export class ArchitectSelectionService {
         }),
       ]);
 
-      const detail = await this.buildRequestDetailView(updatedReq, customerUserId, 'client');
+      const detail = await this.buildRequestDetailView(
+        updatedReq,
+        customerUserId,
+        'client',
+      );
       return { engagement: createdEngagement, detail };
     } catch (err) {
       // Safe compensating rollback if engagement creation or membership grant failed
@@ -1186,10 +1267,15 @@ export class ArchitectSelectionService {
             subject: syncedReq.architectUserId,
           })
           .catch(() => undefined);
-        await this.engagements.deleteById(createdEngagement.id).catch(() => undefined);
+        await this.engagements
+          .deleteById(createdEngagement.id)
+          .catch(() => undefined);
       }
       await this.offers
-        .updateById(acceptedOffer.id, { status: 'pending_customer_review', respondedAt: undefined })
+        .updateById(acceptedOffer.id, {
+          status: 'pending_customer_review',
+          respondedAt: undefined,
+        })
         .catch(() => undefined);
       throw err;
     }
@@ -1199,30 +1285,40 @@ export class ArchitectSelectionService {
 
   async listArchitectEngagements(
     architectUserId: string,
-    status?: ProjectEngagementStatus
+    status?: ProjectEngagementStatus,
   ): Promise<ProjectEngagementEntity[]> {
     await this.requireArchitectAccount(architectUserId);
-    return this.engagements.listByArchitect(architectUserId, status ? { status } : undefined);
+    return this.engagements.listByArchitect(
+      architectUserId,
+      status ? { status } : undefined,
+    );
   }
 
   async getArchitectEngagementDetail(
     architectUserId: string,
-    engagementId: string
+    engagementId: string,
   ): Promise<ProjectEngagementDetailView> {
     await this.requireArchitectAccount(architectUserId);
     const engagement = await this.engagements.findById(engagementId);
     if (!engagement) {
-      throw new SelectionDomainError('Engagement not found.', 404, 'ENGAGEMENT_NOT_FOUND');
+      throw new SelectionDomainError(
+        'Engagement not found.',
+        404,
+        'ENGAGEMENT_NOT_FOUND',
+      );
     }
     if (engagement.architectUserId !== architectUserId) {
       throw new SelectionDomainError(
         'Forbidden: you are not assigned to this project engagement.',
         403,
-        'FORBIDDEN_PROJECT_ACCESS'
+        'FORBIDDEN_PROJECT_ACCESS',
       );
     }
 
-    if (engagement.status === 'active' || engagement.status === 'replacement_pending') {
+    if (
+      engagement.status === 'active' ||
+      engagement.status === 'replacement_pending'
+    ) {
       const hasAccess = await this.membershipControl.hasActivePermission({
         tenantId: engagement.tenantId,
         projectId: engagement.projectId,
@@ -1233,7 +1329,7 @@ export class ArchitectSelectionService {
         throw new SelectionDomainError(
           'Project access has been revoked or is no longer active for this engagement.',
           403,
-          'PROJECT_ACCESS_REVOKED'
+          'PROJECT_ACCESS_REVOKED',
         );
       }
     }
@@ -1243,26 +1339,33 @@ export class ArchitectSelectionService {
 
   async listCustomerEngagements(
     customerUserId: string,
-    status?: ProjectEngagementStatus
+    status?: ProjectEngagementStatus,
   ): Promise<ProjectEngagementEntity[]> {
     await this.requireActiveCustomer(customerUserId);
-    return this.engagements.listByCustomer(customerUserId, status ? { status } : undefined);
+    return this.engagements.listByCustomer(
+      customerUserId,
+      status ? { status } : undefined,
+    );
   }
 
   async getCustomerEngagementDetail(
     customerUserId: string,
-    engagementId: string
+    engagementId: string,
   ): Promise<ProjectEngagementDetailView> {
     await this.requireActiveCustomer(customerUserId);
     const engagement = await this.engagements.findById(engagementId);
     if (!engagement) {
-      throw new SelectionDomainError('Engagement not found.', 404, 'ENGAGEMENT_NOT_FOUND');
+      throw new SelectionDomainError(
+        'Engagement not found.',
+        404,
+        'ENGAGEMENT_NOT_FOUND',
+      );
     }
     if (engagement.customerUserId !== customerUserId) {
       throw new SelectionDomainError(
-        'Forbidden: cannot access another customer\'s engagement.',
+        "Forbidden: cannot access another customer's engagement.",
         403,
-        'FORBIDDEN_PROJECT_ACCESS'
+        'FORBIDDEN_PROJECT_ACCESS',
       );
     }
     return this.buildEngagementDetailView(engagement);
@@ -1270,7 +1373,7 @@ export class ArchitectSelectionService {
 
   async adminListEngagements(
     adminRole: string,
-    status?: ProjectEngagementStatus
+    status?: ProjectEngagementStatus,
   ): Promise<ProjectEngagementEntity[]> {
     this.assertAdmin(adminRole);
     return this.engagements.listAll(status ? { status } : undefined);
@@ -1283,23 +1386,28 @@ export class ArchitectSelectionService {
     actorRole: string,
     engagementId: string,
     input: CreateReplacementRequestInput,
-    now: Date = new Date()
+    now: Date = new Date(),
   ): Promise<{
     replacementRequest: ReplacementRequestEntity;
     engagement: ProjectEngagementEntity;
   }> {
     const engagement = await this.engagements.findById(engagementId);
     if (!engagement) {
-      throw new SelectionDomainError('Project engagement not found.', 404, 'ENGAGEMENT_NOT_FOUND');
+      throw new SelectionDomainError(
+        'Project engagement not found.',
+        404,
+        'ENGAGEMENT_NOT_FOUND',
+      );
     }
 
-    const isOwningCustomer = actorRole === 'client' && engagement.customerUserId === actorUserId;
+    const isOwningCustomer =
+      actorRole === 'client' && engagement.customerUserId === actorUserId;
     const isAdmin = actorRole === 'admin';
     if (!isOwningCustomer && !isAdmin) {
       throw new SelectionDomainError(
         'Forbidden: only the project customer or an authorized administrator can initiate architect replacement or termination.',
         403,
-        'FORBIDDEN_REPLACEMENT_ACTION'
+        'FORBIDDEN_REPLACEMENT_ACTION',
       );
     }
 
@@ -1308,45 +1416,52 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         'A detailed reason of at least 10 characters is required for replacement or termination.',
         400,
-        'REASON_REQUIRED'
+        'REASON_REQUIRED',
       );
     }
 
-    const existingPending = await this.replacements.findPendingByEngagementId(engagement.id);
+    const existingPending = await this.replacements.findPendingByEngagementId(
+      engagement.id,
+    );
     if (existingPending) {
       throw new SelectionDomainError(
         'A replacement or termination request is already pending administrator review.',
         409,
-        'REPLACEMENT_ALREADY_PENDING'
+        'REPLACEMENT_ALREADY_PENDING',
       );
     }
 
-    if (input.requestType === 'replacement' && input.proposedReplacementArchitectUserId) {
-      if (input.proposedReplacementArchitectUserId === engagement.architectUserId) {
+    if (
+      input.requestType === 'replacement' &&
+      input.proposedReplacementArchitectUserId
+    ) {
+      if (
+        input.proposedReplacementArchitectUserId === engagement.architectUserId
+      ) {
         throw new SelectionDomainError(
           'Replacement architect must differ from the currently assigned architect.',
           400,
-          'INVALID_REPLACEMENT_ARCHITECT'
+          'INVALID_REPLACEMENT_ARCHITECT',
         );
       }
       await this.validateArchitectReadyForEngagement(
         input.proposedReplacementArchitectUserId,
         undefined,
         undefined,
-        now
+        now,
       );
     }
 
     const updatedEngagement = await this.engagements.atomicTransitionStatus(
       engagement.id,
       ['active'],
-      { status: 'replacement_pending' }
+      { status: 'replacement_pending' },
     );
     if (!updatedEngagement) {
       throw new SelectionDomainError(
         `Cannot initiate replacement when engagement status is "${engagement.status}".`,
         409,
-        'INVALID_ENGAGEMENT_STATE'
+        'INVALID_ENGAGEMENT_STATE',
       );
     }
 
@@ -1378,7 +1493,8 @@ export class ArchitectSelectionService {
       reason: trimmedReason,
       metadata: {
         requestType: input.requestType,
-        proposedReplacementArchitectUserId: replacementRequest.proposedReplacementArchitectUserId,
+        proposedReplacementArchitectUserId:
+          replacementRequest.proposedReplacementArchitectUserId,
       },
       occurredAt: now,
     });
@@ -1400,7 +1516,7 @@ export class ArchitectSelectionService {
 
   async adminListReplacementRequests(
     adminRole: string,
-    status?: 'pending_admin_review' | 'approved' | 'rejected'
+    status?: 'pending_admin_review' | 'approved' | 'rejected',
   ): Promise<ReplacementRequestEntity[]> {
     this.assertAdmin(adminRole);
     return this.replacements.list(status ? { status } : undefined);
@@ -1411,7 +1527,7 @@ export class ArchitectSelectionService {
     adminRole: string,
     replacementRequestId: string,
     input: DecideReplacementRequestInput,
-    now: Date = new Date()
+    now: Date = new Date(),
   ): Promise<{
     replacementRequest: ReplacementRequestEntity;
     supersededEngagement: ProjectEngagementEntity;
@@ -1424,13 +1540,17 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         'Replacement request not found.',
         404,
-        'REPLACEMENT_REQUEST_NOT_FOUND'
+        'REPLACEMENT_REQUEST_NOT_FOUND',
       );
     }
 
     const engagement = await this.engagements.findById(repReq.engagementId);
     if (!engagement) {
-      throw new SelectionDomainError('Engagement not found.', 404, 'ENGAGEMENT_NOT_FOUND');
+      throw new SelectionDomainError(
+        'Engagement not found.',
+        404,
+        'ENGAGEMENT_NOT_FOUND',
+      );
     }
 
     if (input.decision === 'rejected') {
@@ -1441,15 +1561,17 @@ export class ArchitectSelectionService {
           status: 'rejected',
           reviewedByUserId: adminUserId,
           reviewerName: adminAccount?.name ?? 'Administrator',
-          reviewNotes: input.notes?.trim() || 'Replacement request declined by administrator.',
+          reviewNotes:
+            input.notes?.trim() ||
+            'Replacement request declined by administrator.',
           reviewedAt: now,
-        }
+        },
       );
       if (!rejectedReq) {
         throw new SelectionDomainError(
           'Replacement request was already decided.',
           409,
-          'INVALID_REPLACEMENT_STATE'
+          'INVALID_REPLACEMENT_STATE',
         );
       }
 
@@ -1457,7 +1579,7 @@ export class ArchitectSelectionService {
         (await this.engagements.atomicTransitionStatus(
           engagement.id,
           ['replacement_pending'],
-          { status: 'active' }
+          { status: 'active' },
         )) ?? engagement;
 
       await this.audits.record({
@@ -1478,7 +1600,10 @@ export class ArchitectSelectionService {
         type: 'REPLACEMENT_REJECTED',
         title: `Engagement ${repReq.requestType} request declined`,
         message: `Administrator declined the ${repReq.requestType} request for ${engagement.engagementCode}.`,
-        metadata: { engagementId: engagement.id, replacementRequestId: repReq.id },
+        metadata: {
+          engagementId: engagement.id,
+          replacementRequestId: repReq.id,
+        },
       });
 
       return {
@@ -1489,12 +1614,15 @@ export class ArchitectSelectionService {
     }
 
     // Approval path: validate replacement architect BEFORE mutating state if specified
-    if (repReq.requestType === 'replacement' && repReq.proposedReplacementArchitectUserId) {
+    if (
+      repReq.requestType === 'replacement' &&
+      repReq.proposedReplacementArchitectUserId
+    ) {
       await this.validateArchitectReadyForEngagement(
         repReq.proposedReplacementArchitectUserId,
         undefined,
         undefined,
-        now
+        now,
       );
     }
 
@@ -1505,15 +1633,16 @@ export class ArchitectSelectionService {
         status: 'approved',
         reviewedByUserId: adminUserId,
         reviewerName: adminAccount?.name ?? 'Administrator',
-        reviewNotes: input.notes?.trim() || 'Approved under platform governance policy.',
+        reviewNotes:
+          input.notes?.trim() || 'Approved under platform governance policy.',
         reviewedAt: now,
-      }
+      },
     );
     if (!approvedReq) {
       throw new SelectionDomainError(
         'Replacement request was already decided.',
         409,
-        'INVALID_REPLACEMENT_STATE'
+        'INVALID_REPLACEMENT_STATE',
       );
     }
 
@@ -1536,11 +1665,14 @@ export class ArchitectSelectionService {
           supersededAt: now,
           terminationOrReplacementReason: repReq.reason,
           closedBy: adminUserId,
-        }
+        },
       )) ?? engagement;
 
     let newEngagement: ProjectEngagementEntity | null = null;
-    if (repReq.requestType === 'replacement' && repReq.proposedReplacementArchitectUserId) {
+    if (
+      repReq.requestType === 'replacement' &&
+      repReq.proposedReplacementArchitectUserId
+    ) {
       newEngagement = await this.engagements.create({
         engagementCode: buildReferenceCode('ENG'),
         requestId: engagement.requestId,
@@ -1572,7 +1704,7 @@ export class ArchitectSelectionService {
       await this.engagements.atomicTransitionStatus(
         supersededEngagement.id,
         [targetStatus],
-        { replacedByEngagementId: newEngagement.id }
+        { replacedByEngagementId: newEngagement.id },
       );
     }
 
@@ -1650,17 +1782,23 @@ export class ArchitectSelectionService {
 
   // ---- Notifications ----
 
-  async listNotifications(userId: string): Promise<SelectionNotificationEntity[]> {
+  async listNotifications(
+    userId: string,
+  ): Promise<SelectionNotificationEntity[]> {
     return this.notifications.listByRecipient(userId);
   }
 
   async markNotificationRead(
     userId: string,
-    notificationId: string
+    notificationId: string,
   ): Promise<SelectionNotificationEntity> {
     const updated = await this.notifications.markAsRead(notificationId, userId);
     if (!updated) {
-      throw new SelectionDomainError('Notification not found.', 404, 'NOTIFICATION_NOT_FOUND');
+      throw new SelectionDomainError(
+        'Notification not found.',
+        404,
+        'NOTIFICATION_NOT_FOUND',
+      );
     }
     return updated;
   }
@@ -1670,11 +1808,15 @@ export class ArchitectSelectionService {
   async verifyEngagementClosureReadiness(
     userId: string,
     userRole: string,
-    engagementId: string
+    engagementId: string,
   ): Promise<ClosureReadinessResult> {
     const engagement = await this.engagements.findById(engagementId);
     if (!engagement) {
-      throw new SelectionDomainError('Engagement not found.', 404, 'ENGAGEMENT_NOT_FOUND');
+      throw new SelectionDomainError(
+        'Engagement not found.',
+        404,
+        'ENGAGEMENT_NOT_FOUND',
+      );
     }
 
     if (
@@ -1685,47 +1827,52 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         'Forbidden: unauthorized access to engagement closure readiness.',
         403,
-        'FORBIDDEN_ENGAGEMENT_ACCESS'
+        'FORBIDDEN_ENGAGEMENT_ACCESS',
       );
     }
 
     const deliverablesCompleted = Boolean(
-      engagement.serviceCompletion || (engagement.agreedDeliverables && engagement.agreedDeliverables.length > 0)
+      engagement.serviceCompletion ||
+      (engagement.agreedDeliverables &&
+        engagement.agreedDeliverables.length > 0),
     );
 
-    const feeMilestones = engagement.feeMilestones && engagement.feeMilestones.length > 0
-      ? engagement.feeMilestones
-      : [
-          {
-            id: 'm1',
-            milestoneName: 'Concept Design & Blueprint Approval',
-            percentage: 30,
-            amount: Math.round((engagement.agreedFee.amount || 100000) * 0.3),
-            status: 'paid' as const,
-            authorizedAt: engagement.confirmedAt,
-            paidAt: engagement.confirmedAt,
-          },
-          {
-            id: 'm2',
-            milestoneName: 'Detailed Design & Statutory Approval',
-            percentage: 40,
-            amount: Math.round((engagement.agreedFee.amount || 100000) * 0.4),
-            status: 'paid' as const,
-            authorizedAt: engagement.confirmedAt,
-            paidAt: engagement.confirmedAt,
-          },
-          {
-            id: 'm3',
-            milestoneName: 'Good for Construction (GFC) & Project Handover',
-            percentage: 30,
-            amount: Math.round((engagement.agreedFee.amount || 100000) * 0.3),
-            status: 'authorized' as const,
-            authorizedAt: new Date(),
-          },
-        ];
+    const feeMilestones =
+      engagement.feeMilestones && engagement.feeMilestones.length > 0
+        ? engagement.feeMilestones
+        : [
+            {
+              id: 'm1',
+              milestoneName: 'Concept Design & Blueprint Approval',
+              percentage: 30,
+              amount: Math.round((engagement.agreedFee.amount || 100000) * 0.3),
+              status: 'paid' as const,
+              authorizedAt: engagement.confirmedAt,
+              paidAt: engagement.confirmedAt,
+            },
+            {
+              id: 'm2',
+              milestoneName: 'Detailed Design & Statutory Approval',
+              percentage: 40,
+              amount: Math.round((engagement.agreedFee.amount || 100000) * 0.4),
+              status: 'paid' as const,
+              authorizedAt: engagement.confirmedAt,
+              paidAt: engagement.confirmedAt,
+            },
+            {
+              id: 'm3',
+              milestoneName: 'Good for Construction (GFC) & Project Handover',
+              percentage: 30,
+              amount: Math.round((engagement.agreedFee.amount || 100000) * 0.3),
+              status: 'authorized' as const,
+              authorizedAt: new Date(),
+            },
+          ];
 
     const allPaid = feeMilestones.every((m) => m.status === 'paid');
-    const isReady = deliverablesCompleted && (engagement.status === 'active' || engagement.status === 'completed');
+    const isReady =
+      deliverablesCompleted &&
+      (engagement.status === 'active' || engagement.status === 'completed');
 
     return {
       isReady,
@@ -1748,18 +1895,22 @@ export class ArchitectSelectionService {
       completionReport: string;
       deliverablesSummary: string[];
       warrantyPeriodMonths?: number;
-    }
+    },
   ): Promise<ProjectEngagementEntity> {
     const engagement = await this.engagements.findById(engagementId);
     if (!engagement) {
-      throw new SelectionDomainError('Engagement not found.', 404, 'ENGAGEMENT_NOT_FOUND');
+      throw new SelectionDomainError(
+        'Engagement not found.',
+        404,
+        'ENGAGEMENT_NOT_FOUND',
+      );
     }
 
     if (engagement.architectUserId !== architectUserId) {
       throw new SelectionDomainError(
         'Forbidden: only the assigned architect can submit service completion.',
         403,
-        'ARCHITECT_ROLE_REQUIRED'
+        'ARCHITECT_ROLE_REQUIRED',
       );
     }
 
@@ -1767,7 +1918,7 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         `Cannot submit service completion when engagement status is "${engagement.status}".`,
         400,
-        'WORKFLOW_BYPASS_ATTEMPT'
+        'WORKFLOW_BYPASS_ATTEMPT',
       );
     }
 
@@ -1776,7 +1927,7 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         'Completion report must be at least 10 characters long.',
         400,
-        'INVALID_COMPLETION_REPORT'
+        'INVALID_COMPLETION_REPORT',
       );
     }
 
@@ -1784,8 +1935,12 @@ export class ArchitectSelectionService {
     const serviceCompletion: ServiceCompletionInfo = {
       submittedAt: now,
       completionReport: reportTrimmed,
-      deliverablesSummary: input.deliverablesSummary || engagement.agreedDeliverables || [],
-      warrantyPeriodMonths: input.warrantyPeriodMonths && input.warrantyPeriodMonths > 0 ? input.warrantyPeriodMonths : 12,
+      deliverablesSummary:
+        input.deliverablesSummary || engagement.agreedDeliverables || [],
+      warrantyPeriodMonths:
+        input.warrantyPeriodMonths && input.warrantyPeriodMonths > 0
+          ? input.warrantyPeriodMonths
+          : 12,
     };
 
     const updated = await this.engagements.updateById(engagement.id, {
@@ -1793,7 +1948,11 @@ export class ArchitectSelectionService {
     });
 
     if (!updated) {
-      throw new SelectionDomainError('Failed to update engagement completion state.', 500, 'UPDATE_FAILED');
+      throw new SelectionDomainError(
+        'Failed to update engagement completion state.',
+        500,
+        'UPDATE_FAILED',
+      );
     }
 
     await this.audits.record({
@@ -1826,18 +1985,22 @@ export class ArchitectSelectionService {
       feedback: string;
       rating: number;
       confirmArchive?: boolean;
-    }
+    },
   ): Promise<ProjectEngagementEntity> {
     const engagement = await this.engagements.findById(engagementId);
     if (!engagement) {
-      throw new SelectionDomainError('Engagement not found.', 404, 'ENGAGEMENT_NOT_FOUND');
+      throw new SelectionDomainError(
+        'Engagement not found.',
+        404,
+        'ENGAGEMENT_NOT_FOUND',
+      );
     }
 
     if (engagement.customerUserId !== customerUserId) {
       throw new SelectionDomainError(
         'Forbidden: only the owning customer can confirm engagement closure.',
         403,
-        'FORBIDDEN_ENGAGEMENT_ACCESS'
+        'FORBIDDEN_ENGAGEMENT_ACCESS',
       );
     }
 
@@ -1845,7 +2008,7 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         'Cannot confirm closure before architect submits professional service completion.',
         400,
-        'WORKFLOW_BYPASS_ATTEMPT'
+        'WORKFLOW_BYPASS_ATTEMPT',
       );
     }
 
@@ -1853,7 +2016,7 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         'Customer rating must be an integer between 1 and 5.',
         400,
-        'INVALID_RATING'
+        'INVALID_RATING',
       );
     }
 
@@ -1862,12 +2025,14 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         'Closure feedback must be at least 5 characters long.',
         400,
-        'FEEDBACK_REQUIRED'
+        'FEEDBACK_REQUIRED',
       );
     }
 
     const now = new Date();
-    const targetStatus: ProjectEngagementStatus = input.confirmArchive ? 'archived' : 'completed';
+    const targetStatus: ProjectEngagementStatus = input.confirmArchive
+      ? 'archived'
+      : 'completed';
 
     const closureConfirmation: ClosureConfirmationInfo = {
       confirmedAt: now,
@@ -1884,7 +2049,11 @@ export class ArchitectSelectionService {
     });
 
     if (!updated) {
-      throw new SelectionDomainError('Failed to transition engagement to closed state.', 500, 'UPDATE_FAILED');
+      throw new SelectionDomainError(
+        'Failed to transition engagement to closed state.',
+        500,
+        'UPDATE_FAILED',
+      );
     }
 
     await this.audits.record({
@@ -1930,50 +2099,55 @@ export class ArchitectSelectionService {
     input: {
       milestoneId: string;
       status: 'pending' | 'authorized' | 'paid';
-    }
+    },
   ): Promise<ProjectEngagementEntity> {
     const engagement = await this.engagements.findById(engagementId);
     if (!engagement) {
-      throw new SelectionDomainError('Engagement not found.', 404, 'ENGAGEMENT_NOT_FOUND');
+      throw new SelectionDomainError(
+        'Engagement not found.',
+        404,
+        'ENGAGEMENT_NOT_FOUND',
+      );
     }
 
     if (userRole !== 'admin' && engagement.customerUserId !== userId) {
       throw new SelectionDomainError(
         'Forbidden: only customer or administrator can update fee milestones.',
         403,
-        'FORBIDDEN_ENGAGEMENT_ACCESS'
+        'FORBIDDEN_ENGAGEMENT_ACCESS',
       );
     }
 
-    const currentMilestones = engagement.feeMilestones && engagement.feeMilestones.length > 0
-      ? engagement.feeMilestones
-      : [
-          {
-            id: 'm1',
-            milestoneName: 'Concept Design & Blueprint Approval',
-            percentage: 30,
-            amount: Math.round((engagement.agreedFee.amount || 100000) * 0.3),
-            status: 'paid' as const,
-            authorizedAt: engagement.confirmedAt,
-            paidAt: engagement.confirmedAt,
-          },
-          {
-            id: 'm2',
-            milestoneName: 'Detailed Design & Statutory Approval',
-            percentage: 40,
-            amount: Math.round((engagement.agreedFee.amount || 100000) * 0.4),
-            status: 'paid' as const,
-            authorizedAt: engagement.confirmedAt,
-            paidAt: engagement.confirmedAt,
-          },
-          {
-            id: 'm3',
-            milestoneName: 'Good for Construction (GFC) & Project Handover',
-            percentage: 30,
-            amount: Math.round((engagement.agreedFee.amount || 100000) * 0.3),
-            status: 'pending' as const,
-          },
-        ];
+    const currentMilestones =
+      engagement.feeMilestones && engagement.feeMilestones.length > 0
+        ? engagement.feeMilestones
+        : [
+            {
+              id: 'm1',
+              milestoneName: 'Concept Design & Blueprint Approval',
+              percentage: 30,
+              amount: Math.round((engagement.agreedFee.amount || 100000) * 0.3),
+              status: 'paid' as const,
+              authorizedAt: engagement.confirmedAt,
+              paidAt: engagement.confirmedAt,
+            },
+            {
+              id: 'm2',
+              milestoneName: 'Detailed Design & Statutory Approval',
+              percentage: 40,
+              amount: Math.round((engagement.agreedFee.amount || 100000) * 0.4),
+              status: 'paid' as const,
+              authorizedAt: engagement.confirmedAt,
+              paidAt: engagement.confirmedAt,
+            },
+            {
+              id: 'm3',
+              milestoneName: 'Good for Construction (GFC) & Project Handover',
+              percentage: 30,
+              amount: Math.round((engagement.agreedFee.amount || 100000) * 0.3),
+              status: 'pending' as const,
+            },
+          ];
 
     const now = new Date();
     const updatedMilestones = currentMilestones.map((m) => {
@@ -1981,7 +2155,10 @@ export class ArchitectSelectionService {
         return {
           ...m,
           status: input.status,
-          authorizedAt: input.status === 'authorized' || input.status === 'paid' ? m.authorizedAt || now : undefined,
+          authorizedAt:
+            input.status === 'authorized' || input.status === 'paid'
+              ? m.authorizedAt || now
+              : undefined,
           paidAt: input.status === 'paid' ? m.paidAt || now : undefined,
         };
       }
@@ -1993,7 +2170,11 @@ export class ArchitectSelectionService {
     });
 
     if (!updated) {
-      throw new SelectionDomainError('Failed to update fee milestones.', 500, 'UPDATE_FAILED');
+      throw new SelectionDomainError(
+        'Failed to update fee milestones.',
+        500,
+        'UPDATE_FAILED',
+      );
     }
 
     await this.audits.record({
@@ -2017,28 +2198,40 @@ export class ArchitectSelectionService {
       subject: string;
       description: string;
       priority?: 'low' | 'medium' | 'high' | 'critical';
-    }
+    },
   ): Promise<WarrantyQueryItem> {
     const engagement = await this.engagements.findById(engagementId);
     if (!engagement) {
-      throw new SelectionDomainError('Engagement not found.', 404, 'ENGAGEMENT_NOT_FOUND');
+      throw new SelectionDomainError(
+        'Engagement not found.',
+        404,
+        'ENGAGEMENT_NOT_FOUND',
+      );
     }
 
     if (engagement.customerUserId !== customerUserId) {
       throw new SelectionDomainError(
         'Forbidden: only customer can submit warranty queries for this engagement.',
         403,
-        'FORBIDDEN_ENGAGEMENT_ACCESS'
+        'FORBIDDEN_ENGAGEMENT_ACCESS',
       );
     }
 
     const subjectTrimmed = input.subject?.trim();
     const descTrimmed = input.description?.trim();
     if (!subjectTrimmed || subjectTrimmed.length < 3) {
-      throw new SelectionDomainError('Subject must be at least 3 characters long.', 400, 'INVALID_WARRANTY_SUBJECT');
+      throw new SelectionDomainError(
+        'Subject must be at least 3 characters long.',
+        400,
+        'INVALID_WARRANTY_SUBJECT',
+      );
     }
     if (!descTrimmed || descTrimmed.length < 5) {
-      throw new SelectionDomainError('Description must be at least 5 characters long.', 400, 'INVALID_WARRANTY_DESC');
+      throw new SelectionDomainError(
+        'Description must be at least 5 characters long.',
+        400,
+        'INVALID_WARRANTY_DESC',
+      );
     }
 
     const now = new Date();
@@ -2059,7 +2252,11 @@ export class ArchitectSelectionService {
     });
 
     if (!updated) {
-      throw new SelectionDomainError('Failed to record warranty query.', 500, 'UPDATE_FAILED');
+      throw new SelectionDomainError(
+        'Failed to record warranty query.',
+        500,
+        'UPDATE_FAILED',
+      );
     }
 
     await this.audits.record({
@@ -2092,30 +2289,42 @@ export class ArchitectSelectionService {
     input: {
       response: string;
       status?: 'in_progress' | 'resolved' | 'closed';
-    }
+    },
   ): Promise<WarrantyQueryItem> {
     const engagement = await this.engagements.findById(engagementId);
     if (!engagement) {
-      throw new SelectionDomainError('Engagement not found.', 404, 'ENGAGEMENT_NOT_FOUND');
+      throw new SelectionDomainError(
+        'Engagement not found.',
+        404,
+        'ENGAGEMENT_NOT_FOUND',
+      );
     }
 
     if (engagement.architectUserId !== architectUserId) {
       throw new SelectionDomainError(
         'Forbidden: only assigned architect can respond to warranty queries.',
         403,
-        'ARCHITECT_ROLE_REQUIRED'
+        'ARCHITECT_ROLE_REQUIRED',
       );
     }
 
     const responseTrimmed = input.response?.trim();
     if (!responseTrimmed || responseTrimmed.length < 5) {
-      throw new SelectionDomainError('Response must be at least 5 characters long.', 400, 'INVALID_WARRANTY_RESPONSE');
+      throw new SelectionDomainError(
+        'Response must be at least 5 characters long.',
+        400,
+        'INVALID_WARRANTY_RESPONSE',
+      );
     }
 
     const existingQueries = engagement.warrantyQueries || [];
     const queryIndex = existingQueries.findIndex((q) => q.id === queryId);
     if (queryIndex === -1) {
-      throw new SelectionDomainError('Warranty query not found.', 404, 'WARRANTY_QUERY_NOT_FOUND');
+      throw new SelectionDomainError(
+        'Warranty query not found.',
+        404,
+        'WARRANTY_QUERY_NOT_FOUND',
+      );
     }
 
     const now = new Date();
@@ -2136,7 +2345,11 @@ export class ArchitectSelectionService {
     });
 
     if (!updated) {
-      throw new SelectionDomainError('Failed to update warranty query response.', 500, 'UPDATE_FAILED');
+      throw new SelectionDomainError(
+        'Failed to update warranty query response.',
+        500,
+        'UPDATE_FAILED',
+      );
     }
 
     await this.audits.record({
@@ -2164,11 +2377,15 @@ export class ArchitectSelectionService {
 
   async listWarrantyQueries(
     userId: string,
-    engagementId: string
+    engagementId: string,
   ): Promise<WarrantyQueryItem[]> {
     const engagement = await this.engagements.findById(engagementId);
     if (!engagement) {
-      throw new SelectionDomainError('Engagement not found.', 404, 'ENGAGEMENT_NOT_FOUND');
+      throw new SelectionDomainError(
+        'Engagement not found.',
+        404,
+        'ENGAGEMENT_NOT_FOUND',
+      );
     }
 
     if (
@@ -2178,7 +2395,7 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         'Forbidden: unauthorized access to warranty queries.',
         403,
-        'FORBIDDEN_ENGAGEMENT_ACCESS'
+        'FORBIDDEN_ENGAGEMENT_ACCESS',
       );
     }
 
@@ -2187,7 +2404,7 @@ export class ArchitectSelectionService {
 
   async getArchivedProjectRecords(
     userId: string,
-    engagementId: string
+    engagementId: string,
   ): Promise<{
     engagement: ProjectEngagementEntity;
     auditHistory: SelectionAuditEntity[];
@@ -2196,7 +2413,11 @@ export class ArchitectSelectionService {
   }> {
     const engagement = await this.engagements.findById(engagementId);
     if (!engagement) {
-      throw new SelectionDomainError('Engagement not found.', 404, 'ENGAGEMENT_NOT_FOUND');
+      throw new SelectionDomainError(
+        'Engagement not found.',
+        404,
+        'ENGAGEMENT_NOT_FOUND',
+      );
     }
 
     if (
@@ -2206,16 +2427,20 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         'Forbidden: unauthorized access to archived project records.',
         403,
-        'FORBIDDEN_ENGAGEMENT_ACCESS'
+        'FORBIDDEN_ENGAGEMENT_ACCESS',
       );
     }
 
-    const auditHistory = await this.audits.listByProject(engagement.tenantId, engagement.projectId);
+    const auditHistory = await this.audits.listByProject(
+      engagement.tenantId,
+      engagement.projectId,
+    );
 
     return {
       engagement,
       auditHistory,
-      archivedAt: engagement.archivedAt || engagement.closureConfirmation?.confirmedAt,
+      archivedAt:
+        engagement.archivedAt || engagement.closureConfirmation?.confirmedAt,
       isReadonly: true,
     };
   }
@@ -2227,7 +2452,7 @@ export class ArchitectSelectionService {
       throw new SelectionDomainError(
         'Forbidden: administrator privileges required.',
         403,
-        'ADMIN_REQUIRED'
+        'ADMIN_REQUIRED',
       );
     }
   }
@@ -2235,20 +2460,24 @@ export class ArchitectSelectionService {
   private async requireActiveCustomer(customerUserId: string) {
     const account = await this.accounts.getAccountById(customerUserId);
     if (!account) {
-      throw new SelectionDomainError('Customer account not found.', 404, 'ACCOUNT_NOT_FOUND');
+      throw new SelectionDomainError(
+        'Customer account not found.',
+        404,
+        'ACCOUNT_NOT_FOUND',
+      );
     }
     if (account.role !== 'client') {
       throw new SelectionDomainError(
         'Only customer (client) accounts can perform this action.',
         403,
-        'CLIENT_ROLE_REQUIRED'
+        'CLIENT_ROLE_REQUIRED',
       );
     }
     if (account.status !== 'active') {
       throw new SelectionDomainError(
         `Customer account status is "${account.status}" and must be active.`,
         403,
-        'ACCOUNT_NOT_ACTIVE'
+        'ACCOUNT_NOT_ACTIVE',
       );
     }
     return account;
@@ -2257,7 +2486,11 @@ export class ArchitectSelectionService {
   private async requireArchitectAccount(architectUserId: string) {
     const account = await this.accounts.getAccountById(architectUserId);
     if (!account || account.role !== 'architect') {
-      throw new SelectionDomainError('Architect account not found.', 403, 'ARCHITECT_ROLE_REQUIRED');
+      throw new SelectionDomainError(
+        'Architect account not found.',
+        403,
+        'ARCHITECT_ROLE_REQUIRED',
+      );
     }
     return account;
   }
@@ -2266,29 +2499,38 @@ export class ArchitectSelectionService {
     architectUserId: string,
     tenantId?: string,
     projectId?: string,
-    now: Date = new Date()
+    now: Date = new Date(),
   ): Promise<ArchitectEligibilityCheckSnapshot> {
     let check: ArchitectEligibilityCheckSnapshot;
     try {
-      check = await this.eligibilityPort.checkArchitectEligibility(architectUserId, now);
+      check = await this.eligibilityPort.checkArchitectEligibility(
+        architectUserId,
+        now,
+      );
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Architect eligibility check failed.';
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Architect eligibility check failed.';
       throw new SelectionDomainError(msg, 403, 'ARCHITECT_NOT_ELIGIBLE');
     }
 
     const reasons = [...check.eligibility.reasons];
     if (check.availability.status === 'unavailable') {
-      reasons.push('Architect availability is currently marked as unavailable.');
+      reasons.push(
+        'Architect availability is currently marked as unavailable.',
+      );
     }
 
-    const activeCount = await this.engagements.countActiveByArchitect(architectUserId);
+    const activeCount =
+      await this.engagements.countActiveByArchitect(architectUserId);
     if (
       check.availability.maxConcurrentProjects !== undefined &&
       check.availability.maxConcurrentProjects >= 0 &&
       activeCount >= check.availability.maxConcurrentProjects
     ) {
       reasons.push(
-        `Architect has reached maximum concurrent project capacity (${check.availability.maxConcurrentProjects}).`
+        `Architect has reached maximum concurrent project capacity (${check.availability.maxConcurrentProjects}).`,
       );
     }
 
@@ -2297,12 +2539,15 @@ export class ArchitectSelectionService {
         `Architect is not eligible for project engagement: ${reasons.join(' ')}`,
         403,
         'ARCHITECT_NOT_ELIGIBLE',
-        { reasons }
+        { reasons },
       );
     }
 
     if (tenantId && projectId) {
-      const conflict = await this.engagements.findActiveByProject(tenantId, projectId);
+      const conflict = await this.engagements.findActiveByProject(
+        tenantId,
+        projectId,
+      );
       if (conflict) {
         await this.audits.record({
           tenantId,
@@ -2311,13 +2556,14 @@ export class ArchitectSelectionService {
           action: 'engagement_conflict_blocked',
           actorUserId: architectUserId,
           actorRole: 'architect',
-          reason: 'Conflicting active engagement already exists for this project.',
+          reason:
+            'Conflicting active engagement already exists for this project.',
           occurredAt: now,
         });
         throw new SelectionDomainError(
           'A conflicting active architect engagement already exists for this project.',
           409,
-          'DUPLICATE_ACTIVE_ENGAGEMENT'
+          'DUPLICATE_ACTIVE_ENGAGEMENT',
         );
       }
     }
@@ -2325,30 +2571,51 @@ export class ArchitectSelectionService {
     return check;
   }
 
-  private async requireRequest(requestId: string): Promise<ProjectRequestEntity> {
+  private async requireRequest(
+    requestId: string,
+  ): Promise<ProjectRequestEntity> {
     const req = await this.requests.findById(requestId);
     if (!req) {
-      throw new SelectionDomainError('Project request not found.', 404, 'REQUEST_NOT_FOUND');
+      throw new SelectionDomainError(
+        'Project request not found.',
+        404,
+        'REQUEST_NOT_FOUND',
+      );
     }
     return req;
   }
 
-  private async requireOffer(offerId: string, requestId: string): Promise<EngagementOfferEntity> {
+  private async requireOffer(
+    offerId: string,
+    requestId: string,
+  ): Promise<EngagementOfferEntity> {
     const offer = await this.offers.findById(offerId);
     if (!offer || offer.requestId !== requestId) {
-      throw new SelectionDomainError('Engagement offer not found.', 404, 'OFFER_NOT_FOUND');
+      throw new SelectionDomainError(
+        'Engagement offer not found.',
+        404,
+        'OFFER_NOT_FOUND',
+      );
     }
     return offer;
   }
 
   private async syncRequestExpiry(
     req: ProjectRequestEntity,
-    now: Date
+    now: Date,
   ): Promise<ProjectRequestEntity> {
-    if (req.status === 'pending' && req.expiresAt && req.expiresAt.getTime() < now.getTime()) {
-      const expired = await this.requests.atomicTransitionStatus(req.id, ['pending'], {
-        status: 'expired',
-      });
+    if (
+      req.status === 'pending' &&
+      req.expiresAt &&
+      req.expiresAt.getTime() < now.getTime()
+    ) {
+      const expired = await this.requests.atomicTransitionStatus(
+        req.id,
+        ['pending'],
+        {
+          status: 'expired',
+        },
+      );
       if (expired) {
         await this.audits.record({
           tenantId: expired.tenantId,
@@ -2379,11 +2646,13 @@ export class ArchitectSelectionService {
   private async buildRequestDetailView(
     req: ProjectRequestEntity,
     viewerId: string,
-    viewerRole: 'client' | 'architect' | 'admin'
+    viewerRole: 'client' | 'architect' | 'admin',
   ): Promise<ProjectRequestDetailView> {
     const [offers, engagement, auditHistory, archAccount] = await Promise.all([
       this.offers.listByRequestId(req.id),
-      req.engagementId ? this.engagements.findById(req.engagementId) : Promise.resolve(null),
+      req.engagementId
+        ? this.engagements.findById(req.engagementId)
+        : Promise.resolve(null),
       this.audits.listByRequestId(req.id),
       this.accounts.getAccountById(req.architectUserId),
     ]);
@@ -2399,8 +2668,12 @@ export class ArchitectSelectionService {
       id: req.customerUserId,
       displayName: req.customerDisclosure.displayName,
       companyOrHousehold: req.customerDisclosure.companyOrHousehold,
-      contactEmail: allowContactDetails ? req.customerDisclosure.contactEmail : undefined,
-      contactPhone: allowContactDetails ? req.customerDisclosure.contactPhone : undefined,
+      contactEmail: allowContactDetails
+        ? req.customerDisclosure.contactEmail
+        : undefined,
+      contactPhone: allowContactDetails
+        ? req.customerDisclosure.contactPhone
+        : undefined,
     };
 
     const sanitizedReq: ProjectRequestEntity = allowContactDetails
@@ -2425,7 +2698,10 @@ export class ArchitectSelectionService {
         ? {
             id: archAccount.id,
             name: archAccount.name,
-            email: viewerRole === 'admin' || engagement ? archAccount.email : undefined,
+            email:
+              viewerRole === 'admin' || engagement
+                ? archAccount.email
+                : undefined,
           }
         : undefined,
       customerSummary,
@@ -2433,9 +2709,15 @@ export class ArchitectSelectionService {
   }
 
   private async buildEngagementDetailView(
-    engagement: ProjectEngagementEntity
+    engagement: ProjectEngagementEntity,
   ): Promise<ProjectEngagementDetailView> {
-    const [request, offers, replacementRequests, auditHistory, authorizedMembers] = await Promise.all([
+    const [
+      request,
+      offers,
+      replacementRequests,
+      auditHistory,
+      authorizedMembers,
+    ] = await Promise.all([
       this.requests.findById(engagement.requestId),
       this.offers.listByRequestId(engagement.requestId),
       this.replacements.listByEngagementId(engagement.id),

@@ -10,8 +10,17 @@ import { ArchitectStudioProjectWorkspace } from './ArchitectStudioProjectWorkspa
 import { AdminVerificationPanel } from './AdminVerificationPanel';
 import { AdminEngagementGovernancePanel } from './AdminEngagementGovernancePanel';
 import { AdminOperationsPanel } from './AdminOperationsPanel';
+import { AdminOperationsSection } from './AdminPlatformManagement';
 import { AdminCustomerManagementPanel } from './AdminCustomerManagementPanel';
 import { AdminArchitectManagementPanel } from './AdminArchitectManagementPanel';
+import { AdminContractorManagementPanel } from './AdminContractorManagementPanel';
+import { AdminMaterialSupplierManagementPanel } from './AdminMaterialSupplierManagementPanel';
+import { AdminGovernmentAssistantManagementPanel } from './AdminGovernmentAssistantManagementPanel';
+import { AdminInteriorDesignerManagementPanel } from './AdminInteriorDesignerManagementPanel';
+import { AdminProjectManagementPanel } from './AdminProjectManagementPanel';
+import { AdminApprovalsCompliancePanel } from './AdminApprovalsCompliancePanel';
+import { AdminPaymentsTransactionsPanel } from './AdminPaymentsTransactionsPanel';
+import { AdminSupportDisputePanel } from './AdminSupportDisputePanel';
 import { FeasibilityReviewPanel } from './customer/FeasibilityReviewPanel';
 import { ContractorExecutionStudio } from './ContractorExecutionStudio';
 import { MaterialSupplierStudio } from './MaterialSupplierStudio';
@@ -47,6 +56,8 @@ import {
   LogOut,
   Menu,
   X,
+  ChevronLeft,
+  ChevronRight,
   Layers,
   HardHat,
   Wrench,
@@ -176,6 +187,7 @@ const INTERIOR_DESIGNER_SIDEBAR_ITEMS = [
 
 const ADMIN_SIDEBAR_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, category: 'OVERVIEW' },
+  { id: 'account-provisioning', label: 'Account Provisioning', icon: UserCheck, category: 'USER MANAGEMENT' },
   { id: 'customers', label: 'Customers', icon: Users, category: 'USER MANAGEMENT' },
   { id: 'architects', label: 'Architects', icon: Compass, category: 'USER MANAGEMENT' },
   { id: 'contractors', label: 'Contractors', icon: Building2, category: 'USER MANAGEMENT' },
@@ -183,7 +195,8 @@ const ADMIN_SIDEBAR_ITEMS = [
   { id: 'gov-assistants', label: 'Government Approval Assistants', icon: Landmark, category: 'USER MANAGEMENT' },
   { id: 'interior-designers', label: 'Interior Designers', icon: Palette, category: 'USER MANAGEMENT' },
   { id: 'verification', label: 'Credential Verification', icon: CheckSquare, category: 'PLATFORM OPERATIONS' },
-  { id: 'projects', label: 'Projects', icon: FolderKanban, category: 'PLATFORM OPERATIONS' },
+  { id: 'projects', label: 'Project Monitoring', icon: FolderKanban, category: 'PLATFORM OPERATIONS' },
+  { id: 'ownership', label: 'Ownership & Feasibility', icon: FileText, category: 'PLATFORM OPERATIONS' },
   { id: 'engagements', label: 'Engagements', icon: Handshake, category: 'PLATFORM OPERATIONS' },
   { id: 'approvals-compliance', label: 'Approvals & Compliance', icon: ShieldCheck, category: 'PLATFORM OPERATIONS' },
   { id: 'payments-transactions', label: 'Payments & Transactions', icon: BadgeIndianRupee, category: 'PLATFORM OPERATIONS' },
@@ -300,6 +313,7 @@ export function RoleWorkspace({ role }) {
   const [studioInitialTab, setStudioInitialTab] = useState('overview');
   const [profileTab, setProfileTab] = useState('profile');
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [adminSidebarCollapsed, setAdminSidebarCollapsed] = useState(false);
 
   if (role === 'interior_designer') {
     const designerTabMap = {
@@ -911,17 +925,17 @@ export function RoleWorkspace({ role }) {
 
   // Admin Workspace Shell
   return (
-    <div className="w-full h-full flex flex-col bg-slate-950 overflow-hidden text-left font-sans">
+    <div className="admin-workspace w-full h-full flex flex-col bg-slate-50 overflow-hidden text-left font-sans">
       {/* Mobile Header Bar */}
-      <div className="md:hidden p-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
+      <div className="md:hidden p-4 bg-white text-slate-900 flex items-center justify-between border-b border-slate-200">
         <div>
-          <span className="text-[10px] font-black uppercase tracking-widest text-blue-400 block">LumarQI Build360</span>
-          <span className="text-sm font-extrabold text-white">ADMIN WORKSPACE</span>
+          <span className="text-[10px] font-black uppercase tracking-widest text-blue-700 block">LumarQI Build360</span>
+          <span className="text-sm font-extrabold text-slate-900">ADMIN WORKSPACE</span>
         </div>
         <button
           type="button"
           onClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
-          className="p-2 text-slate-300 hover:text-white"
+          className="p-2 text-slate-500 hover:text-blue-700"
         >
           {mobileSidebarOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
@@ -932,23 +946,28 @@ export function RoleWorkspace({ role }) {
         <aside
           className={`${
             mobileSidebarOpen ? 'block' : 'hidden'
-          } md:block w-full md:w-72 bg-slate-900 text-slate-300 shrink-0 border-r border-slate-800 flex flex-col justify-between`}
+          } md:block w-full ${adminSidebarCollapsed ? 'md:w-[76px]' : 'md:w-72'} bg-white text-slate-600 shrink-0 border-r border-slate-200 flex flex-col justify-between`}
         >
           <div>
             {/* Sidebar Brand Header */}
-            <div className="p-5 border-b border-slate-800 hidden md:block">
+            <div className={`p-4 border-b border-slate-200 hidden md:flex items-center ${adminSidebarCollapsed ? 'justify-center' : 'justify-between'}`}>
+              {!adminSidebarCollapsed && <div>
               <span className="text-[10px] font-black uppercase tracking-widest text-blue-400 block">LumarQI Build360</span>
-              <h2 className="text-base font-black text-white tracking-tight mt-0.5">ADMIN WORKSPACE</h2>
+              <h2 className="text-base font-black text-slate-900 tracking-tight mt-0.5">ADMIN WORKSPACE</h2>
+              </div>}
+              <button type="button" title={adminSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-label={adminSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => setAdminSidebarCollapsed((collapsed) => !collapsed)} className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 hover:text-blue-700">
+                {adminSidebarCollapsed ? <ChevronRight size={16}/> : <ChevronLeft size={16}/>}
+              </button>
             </div>
 
             {/* Categorized Navigation Items */}
-            <nav className="p-3 space-y-4 overflow-y-auto max-h-[calc(100vh-160px)]">
+            <nav className={`p-3 space-y-4 overflow-y-auto max-h-[calc(100vh-160px)] ${adminSidebarCollapsed ? 'md:px-2' : ''}`}>
               {['OVERVIEW', 'USER MANAGEMENT', 'PLATFORM OPERATIONS', 'ADMINISTRATION'].map((cat) => {
                 const items = ADMIN_SIDEBAR_ITEMS.filter((i) => i.category === cat);
                 if (!items.length) return null;
                 return (
                   <div key={cat} className="space-y-1">
-                    <div className="px-3 text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
+                    <div className={`px-3 text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1 ${adminSidebarCollapsed ? 'md:hidden' : ''}`}>
                       {cat}
                     </div>
                     {items.map((item) => {
@@ -959,14 +978,15 @@ export function RoleWorkspace({ role }) {
                           key={item.id}
                           type="button"
                           onClick={() => { setSection(item.id); setMobileSidebarOpen(false); }}
-                          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
+                          title={adminSidebarCollapsed ? item.label : undefined}
+                          className={`w-full flex items-center ${adminSidebarCollapsed ? 'justify-center px-2' : 'gap-3 px-3'} py-2.5 rounded-xl font-semibold text-xs cursor-pointer ${
                             isActive
-                              ? 'bg-blue-700 text-white shadow-xs'
-                              : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                              ? 'bg-blue-50 text-blue-700'
+                              : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
                           }`}
                         >
-                          <IconComp size={16} className={isActive ? 'text-white' : 'text-slate-400'} />
-                          <span>{item.label}</span>
+                          <IconComp size={16} className={isActive ? 'text-blue-700' : 'text-slate-400'} />
+                          <span className={adminSidebarCollapsed ? 'md:hidden' : ''}>{item.label}</span>
                         </button>
                       );
                     })}
@@ -977,21 +997,21 @@ export function RoleWorkspace({ role }) {
           </div>
 
           {/* User Profile Footer */}
-          <div className="p-4 border-t border-slate-800 flex items-center justify-between bg-slate-950/50">
-            <div className="flex items-center gap-2.5 overflow-hidden">
-              <div className="w-8 h-8 rounded-full bg-blue-600 text-white font-extrabold flex items-center justify-center text-xs shrink-0">
+          <div className={`p-4 border-t border-slate-200 flex items-center ${adminSidebarCollapsed ? 'justify-center' : 'justify-between'} bg-slate-50`}>
+            {!adminSidebarCollapsed && <div className="flex items-center gap-2.5 overflow-hidden">
+              <div className="w-8 h-8 rounded-full bg-blue-700 text-white font-extrabold flex items-center justify-center text-xs shrink-0">
                 {user?.name?.[0] || 'A'}
               </div>
               <div className="overflow-hidden text-xs">
-                <span className="font-extrabold text-white block truncate">{user?.name || 'Build360 System Administrator'}</span>
-                <span className="text-[10px] text-slate-400 block truncate">{user?.email || 'admin@lumarqi.com'}</span>
+                <span className="font-extrabold text-slate-900 block truncate">{user?.name || 'Build360 System Administrator'}</span>
+                <span className="text-[10px] text-slate-500 block truncate">{user?.email || 'admin@lumarqi.com'}</span>
               </div>
-            </div>
+            </div>}
             <button
               type="button"
               onClick={logout}
               title="Sign Out"
-              className="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg transition-colors cursor-pointer"
+              className="p-1.5 text-slate-500 hover:text-rose-600 rounded-lg cursor-pointer"
             >
               <LogOut size={16} />
             </button>
@@ -999,23 +1019,26 @@ export function RoleWorkspace({ role }) {
         </aside>
 
         {/* Main Content Viewport */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto space-y-6 bg-[#F6F7F9] text-left">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto space-y-6 bg-slate-50 text-left">
           {section === 'customers' && <AdminCustomerManagementPanel />}
           {section === 'architects' && <AdminArchitectManagementPanel />}
-          {['dashboard', 'contractors', 'material-suppliers', 'gov-assistants', 'interior-designers', 'reports-analytics', 'audit-logs', 'settings', 'operations'].includes(section) && (
+          {section === 'contractors' && <AdminContractorManagementPanel />}
+          {section === 'material-suppliers' && <AdminMaterialSupplierManagementPanel />}
+          {section === 'gov-assistants' && <AdminGovernmentAssistantManagementPanel />}
+          {section === 'interior-designers' && <AdminInteriorDesignerManagementPanel />}
+          {['dashboard', 'operations'].includes(section) && (
             <AdminOperationsPanel />
           )}
-          {section === 'verification' && <AdminVerificationPanel />}
-          {['projects', 'ownership', 'approvals-compliance'].includes(section) && <FeasibilityReviewPanel role="admin" />}
-          {['engagements', 'payments-transactions', 'support-disputes'].includes(section) && <AdminEngagementGovernancePanel />}
-          {['notifications', 'profile'].includes(section) && (
-            <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-4">
-              <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                <Bell size={20} className="text-blue-700" /> Admin Notifications &amp; System Settings
-              </h2>
-              <p className="text-xs text-slate-500">Platform security alerts, verification submissions, and governance queues are active.</p>
-            </div>
+          {['account-provisioning', 'notifications', 'reports-analytics', 'audit-logs', 'settings', 'profile'].includes(section) && (
+            <AdminOperationsSection section={section} />
           )}
+          {section === 'verification' && <AdminVerificationPanel />}
+          {section === 'projects' && <AdminProjectManagementPanel />}
+          {section === 'ownership' && <FeasibilityReviewPanel role="admin" />}
+          {section === 'approvals-compliance' && <AdminApprovalsCompliancePanel />}
+          {section === 'engagements' && <AdminEngagementGovernancePanel />}
+          {section === 'payments-transactions' && <AdminPaymentsTransactionsPanel />}
+          {section === 'support-disputes' && <AdminSupportDisputePanel />}
         </main>
       </div>
     </div>

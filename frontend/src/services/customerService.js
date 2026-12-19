@@ -62,6 +62,60 @@ async function request(endpoint, options = {}) {
 }
 
 export const customerService = {
+  async adminApi(path, options = {}) {
+    const token = getToken();
+    const csrfToken = getCsrfTokenFromCookie();
+    const response = await fetch(`${API_BASE_URL}/admin${path}`, { credentials: 'include', ...options, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(options.method && options.method !== 'GET' && csrfToken ? { 'x-csrf-token': csrfToken } : {}), ...(options.headers || {}) } });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'Admin request failed.');
+    return data;
+  },
+  async adminListNotifications() { return customerService.adminApi('/notifications'); },
+  async adminInviteAccount(payload) { return customerService.adminApi('/accounts/invite', { method: 'POST', body: JSON.stringify(payload) }); },
+  async adminCreateAnnouncement(payload) { return customerService.adminApi('/notifications/announcements', { method: 'POST', body: JSON.stringify(payload) }); },
+  async adminGetReports(from, to) { const params = new URLSearchParams({ from, to }); return customerService.adminApi(`/reports?${params}`); },
+  async adminGetAuditLogs(from, to) { const params = new URLSearchParams(); if (from) params.set('from', from); if (to) params.set('to', to); return customerService.adminApi(`/audit-logs${params.size ? `?${params}` : ''}`); },
+  async adminGetSettings() { return customerService.adminApi('/settings'); },
+  async adminUpdateSettings(payload) { return customerService.adminApi('/settings', { method: 'PUT', body: JSON.stringify(payload) }); },
+  async adminGetProfile() { return customerService.adminApi('/profile'); },
+  async adminUpdateProfile(payload) { return customerService.adminApi('/profile', { method: 'PATCH', body: JSON.stringify(payload) }); },
+  async adminChangePassword(payload) { return customerService.adminApi('/profile/change-password', { method: 'POST', body: JSON.stringify(payload) }); },
+  async adminListPaymentsTransactions() {
+    const response = await fetch(`${API_BASE_URL}/admin/payments-transactions`, { credentials: 'include', headers: { 'Content-Type': 'application/json', ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}) } });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'Failed to load payments and transactions.');
+    return data;
+  },
+  async adminListSupportDisputes() {
+    const response = await fetch(`${API_BASE_URL}/admin/support-disputes`, { credentials: 'include', headers: { 'Content-Type': 'application/json', ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}) } });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'Failed to load support and dispute records.');
+    return data;
+  },
+  async adminListEngagementMonitor() {
+    const response = await fetch(`${API_BASE_URL}/admin/engagement-monitor`, { credentials: 'include', headers: { 'Content-Type': 'application/json', ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}) } });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'Failed to load engagement monitoring data.');
+    return data;
+  },
+  async adminListApprovalsCompliance() {
+    const response = await fetch(`${API_BASE_URL}/admin/approvals-compliance`, { credentials: 'include', headers: { 'Content-Type': 'application/json', ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}) } });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'Failed to load approvals and compliance status.');
+    return data;
+  },
+  async adminListProjects(search = '') {
+    const params = new URLSearchParams();
+    if (search) params.set('search', search);
+    const query = params.toString() ? `?${params.toString()}` : '';
+    const response = await fetch(`${API_BASE_URL}/admin/projects${query}`, {
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}) },
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'Failed to load project monitoring data.');
+    return data;
+  },
   async getProjectConfig() { return request('/project-config'); },
   async getOwnershipDocumentConfig() { return request('/ownership-document-config'); },
   async getOwnershipDocuments(projectId) { return request(`/projects/${projectId}/ownership-documents`); },

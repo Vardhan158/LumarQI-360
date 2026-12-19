@@ -5,7 +5,8 @@ import { rateLimit } from 'express-rate-limit';
 import { pinoHttp } from 'pino-http';
 import mongoose from 'mongoose';
 import { config, webOrigins } from './config.js';
-import { authenticate } from './shared/security/auth.js';
+import { authenticate, requireRole } from './shared/security/auth.js';
+import { auditAdminRequest } from './modules/admin/infrastructure/adminAuditMiddleware.js';
 import { moduleNames } from './modules/index.js';
 import { authorize } from './shared/security/access.js';
 import { membershipStore } from './shared/persistence/membership.js';
@@ -40,6 +41,7 @@ app.use('/api/v1/auth', authRouter);
 
 // Admin routes (Item 008 Account Suspension & Session Revocation)
 import { adminRouter } from './modules/admin/presentation/adminRoutes.js';
+app.use('/api/v1/admin', authenticate, requireRole('admin'), auditAdminRequest);
 app.use('/api/v1/admin', adminRouter);
 
 // Onboarding and Architect Selection routes (R02 Checkpoint 4)

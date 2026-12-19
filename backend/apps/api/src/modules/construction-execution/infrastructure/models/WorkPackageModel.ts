@@ -19,7 +19,12 @@ export interface WorkPackageDocument extends Document {
 
 const workPackageSchema = new Schema<WorkPackageDocument>(
   {
-    tenantId: { type: String, required: true, default: 'default-tenant', index: true },
+    tenantId: {
+      type: String,
+      required: true,
+      default: 'default-tenant',
+      index: true,
+    },
     projectId: { type: String, required: true, index: true },
     packageVersion: { type: Number, required: true, default: 1, min: 1 },
     recordRevision: { type: Number, required: true, default: 0, min: 0 },
@@ -48,7 +53,7 @@ const workPackageSchema = new Schema<WorkPackageDocument>(
       index: true,
     },
   },
-  { timestamps: false }
+  { timestamps: false },
 );
 
 export const WorkPackageModel =

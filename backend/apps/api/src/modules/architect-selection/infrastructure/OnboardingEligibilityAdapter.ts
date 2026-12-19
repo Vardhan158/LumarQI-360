@@ -10,12 +10,17 @@ export class OnboardingEligibilityAdapter implements ArchitectEligibilityPort {
 
   async checkArchitectEligibility(
     architectUserId: string,
-    now: Date = new Date()
+    now: Date = new Date(),
   ): Promise<ArchitectEligibilityCheckSnapshot> {
-    return this.onboardingService.checkArchitectSelectionEligibility(architectUserId, now);
+    return this.onboardingService.checkArchitectSelectionEligibility(
+      architectUserId,
+      now,
+    );
   }
 
-  async listEligibleArchitects(now: Date = new Date()): Promise<EligibleArchitectCandidate[]> {
+  async listEligibleArchitects(
+    now: Date = new Date(),
+  ): Promise<EligibleArchitectCandidate[]> {
     return this.onboardingService.listArchitectCandidatesForSelection(now);
   }
 }

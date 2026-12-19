@@ -19,7 +19,9 @@ export const constructionExecutionService = new ConstructionExecutionService(
   wpRepo,
   milestoneRepo,
   dailyLogRepo,
-  evidenceRepo
+  evidenceRepo,
 );
 
-export const constructionExecutionRouter = createConstructionExecutionRouter(constructionExecutionService);
+export const constructionExecutionRouter = createConstructionExecutionRouter(
+  constructionExecutionService,
+);

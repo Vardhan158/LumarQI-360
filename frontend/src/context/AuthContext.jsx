@@ -88,12 +88,12 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  const verifyAccount = useCallback(async (email, otpCode) => {
+  const verifyAccount = useCallback(async (email, otpCode, newPassword) => {
     setIsLoading(true);
     setError(null);
     setErrorSource(null);
     try {
-      const data = await authService.verifyAccount(email, otpCode);
+      const data = await authService.verifyAccount(email, otpCode, newPassword);
       if (data.user) {
         setUser(data.user);
       }

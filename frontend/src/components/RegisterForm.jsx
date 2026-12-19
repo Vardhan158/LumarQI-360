@@ -9,22 +9,11 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
   const { register, verifyAccount, resendOtp, isLoading, clearError } = useAuth();
   const location = useLocation();
 
-  const mapParamToRole = (param) => {
-    if (!param) return 'client';
-    const lower = param.toLowerCase();
-    if (['architect'].includes(lower)) return 'architect';
-    if (['contractor'].includes(lower)) return 'contractor';
-    if (['inspector', 'quality_inspector', 'qualityinspector'].includes(lower)) return 'quality_inspector';
-    if (['supplier', 'material_supplier'].includes(lower)) return 'supplier';
-    if (['government_assistant', 'gov_assistant', 'government'].includes(lower)) return 'government_assistant';
-    return 'client';
-  };
-
   const queryParams = new URLSearchParams(location.search);
   const initialRoleParam = queryParams.get('role');
+  const providerInterest = initialRoleParam && initialRoleParam !== 'client';
 
   const [step, setStep] = useState('register');
-  const [selectedRole, setSelectedRole] = useState(() => mapParamToRole(initialRoleParam));
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -118,7 +107,7 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
         formData.email,
         formData.phone,
         formData.password,
-        selectedRole
+        'client'
       );
       if (data?.requireVerification) {
         setStep('verification');
@@ -250,35 +239,13 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
     <form onSubmit={handleRegisterSubmit} className="flex flex-col gap-5" noValidate>
       <AuthErrorBanner message={registrationError} onDismiss={() => { setRegistrationError(''); clearError(); }} />
 
-      <div>
-        <label htmlFor="account-role-select" className="block text-xs font-semibold text-slate-700 mb-1">
-          Account Role
-        </label>
-        <select
-          id="account-role-select"
-          name="role"
-          value={selectedRole}
-          onChange={(e) => setSelectedRole(e.target.value)}
-          className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs font-bold text-slate-900 bg-white focus:border-blue-600 focus:outline-none cursor-pointer"
-        >
-          <option value="client">🏡 Customer / Property Owner</option>
-          <option value="architect">📐 Licensed Architect</option>
-          <option value="interior_designer">🎨 Interior Designer / Studio</option>
-          <option value="contractor">🏗️ General Contractor</option>
-          <option value="supplier">📦 Material Supplier / Vendor</option>
-          <option value="quality_inspector">🔍 Quality Inspector (QA/QC)</option>
-          <option value="government_assistant">🏛️ Government Approval Assistant</option>
-        </select>
-        <p className="text-[11px] text-slate-500 mt-1.5">
-          {selectedRole === 'client' && 'Project definition, BOQ approvals, and milestone tracking.'}
-          {selectedRole === 'architect' && 'Site surveys, 3D CAD blueprint uploads & structural sign-offs.'}
-          {selectedRole === 'interior_designer' && 'Room-by-room space planning, 3D renders, mood boards, itemized BOQs & turnkey interior execution.'}
-          {selectedRole === 'contractor' && 'Rate bidding proposals, daily site progress logs & milestone billing.'}
-          {selectedRole === 'supplier' && 'Material catalogue, RFQ rate bidding, purchase orders & delivery dispatch.'}
-          {selectedRole === 'quality_inspector' && 'QA/QC site inspection checklists & concrete strength tests.'}
-          {selectedRole === 'government_assistant' && 'Statutory permits, building plan sanctions, municipal clearances, and Occupancy Certificates (OC).'}
-        </p>
-      </div>
+      {providerInterest ? (
+        <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900" role="status">
+          Professional accounts are provisioned by an authorized LumarQI administrator. This public form creates customer accounts only.
+        </div>
+      ) : (
+        <p className="text-xs text-slate-600">Create a Customer / Property Owner account to manage your construction project.</p>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-4 gap-y-5">
         <InputField

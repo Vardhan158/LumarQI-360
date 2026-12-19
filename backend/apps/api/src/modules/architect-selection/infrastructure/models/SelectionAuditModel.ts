@@ -35,11 +35,14 @@ const selectionAuditSchema = new Schema<SelectionAuditDocument>(
     metadata: { type: Schema.Types.Mixed },
     occurredAt: { type: Date, required: true, index: true },
   },
-  { strict: 'throw' }
+  { strict: 'throw' },
 );
 
 selectionAuditSchema.index({ tenantId: 1, projectId: 1, occurredAt: -1 });
 
 export const SelectionAuditModel =
   (mongoose.models.SelectionAudit as mongoose.Model<SelectionAuditDocument>) ||
-  mongoose.model<SelectionAuditDocument>('SelectionAudit', selectionAuditSchema);
+  mongoose.model<SelectionAuditDocument>(
+    'SelectionAudit',
+    selectionAuditSchema,
+  );

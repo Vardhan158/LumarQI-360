@@ -96,7 +96,8 @@ export const authService = {
 
   async register(name, email, phone, password, role = 'client') {
     const csrfToken = getCsrfTokenFromCookie();
-    const registrationPath = role === 'client' ? '/auth/register/customer' : '/auth/register';
+    if (role !== 'client') throw new Error('Professional accounts are created by an authorized administrator.');
+    const registrationPath = '/auth/register/customer';
     let response;
     try {
       response = await fetch(`${API_BASE_URL}${registrationPath}`, {
@@ -124,7 +125,7 @@ export const authService = {
     return data;
   },
 
-  async verifyAccount(email, otpCode) {
+  async verifyAccount(email, otpCode, newPassword) {
     const csrfToken = getCsrfTokenFromCookie();
     let response;
     try {
@@ -135,7 +136,7 @@ export const authService = {
           'Content-Type': 'application/json',
           ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
         },
-        body: JSON.stringify({ email, otpCode }),
+        body: JSON.stringify({ email, otpCode, ...(newPassword ? { newPassword } : {}) }),
       });
     } catch (err) {
       if (err.name === 'TypeError' || err.message === 'Failed to fetch') {

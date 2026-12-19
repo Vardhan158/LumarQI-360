@@ -3,6 +3,7 @@ import { onboardingService } from '../services/onboardingService';
 import { materialSupplierService } from '../services/materialSupplierService';
 import { Button } from './Button';
 import { Card } from './Card';
+import { confirmAdminAction } from '../utils/adminConfirmation';
 import { DocumentPreviewModal } from './DocumentPreviewModal';
 import { InputField } from './InputField';
 
@@ -14,6 +15,11 @@ const STATUS_FILTERS = [
   { value: 'rejected', label: 'Rejected' },
   { value: 'expired', label: 'Expired' },
   { value: 'draft', label: 'Draft' },
+];
+const PROVIDER_FILTERS = [
+  { value: '', label: 'All providers' }, { value: 'architect', label: 'Architects' },
+  { value: 'contractor', label: 'Contractors' }, { value: 'material_supplier', label: 'Material suppliers' },
+  { value: 'government_assistant', label: 'Government assistants' }, { value: 'interior_designer', label: 'Interior designers' },
 ];
 
 const DOCUMENT_CATEGORIES = [
@@ -46,6 +52,7 @@ export function AdminVerificationPanel() {
   const [items, setItems] = useState([]);
   const [disclaimer, setDisclaimer] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [providerFilter, setProviderFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [selectedDetail, setSelectedDetail] = useState(null);
@@ -54,6 +61,9 @@ export function AdminVerificationPanel() {
 
   const [rejectionReason, setRejectionReason] = useState('');
   const [reviewNotes, setReviewNotes] = useState('');
+  const [documentRequest, setDocumentRequest] = useState('');
+  const [centralQueue, setCentralQueue] = useState([]);
+  const [activationBusy, setActivationBusy] = useState(false);
   const [previewDoc, setPreviewDoc] = useState(null);
 
   const [policyForm, setPolicyForm] = useState(null);
@@ -62,6 +72,7 @@ export function AdminVerificationPanel() {
   const [feedback, setFeedback] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [supplierProfiles, setSupplierProfiles] = useState([]);
+  const [supplierReviewTarget, setSupplierReviewTarget] = useState(null);
 
   const loadSupplierProfiles = useCallback(async () => {
     try {
@@ -85,10 +96,15 @@ export function AdminVerificationPanel() {
   const loadQueue = useCallback(async () => {
     setErrorMsg('');
     try {
-      const res = await onboardingService.adminListVerifications({
+      const [central, res] = await Promise.all([onboardingService.adminListCredentialQueue({
+        provider: providerFilter,
         status: statusFilter,
         search: searchQuery,
-      });
+      }), onboardingService.adminListVerifications({
+        status: statusFilter,
+        search: searchQuery,
+      })]);
+      setCentralQueue(central.items || []);
       setItems(res.items || []);
       setDisclaimer(res.statutoryDisclaimer || '');
     } catch (err) {
@@ -96,17 +112,14 @@ export function AdminVerificationPanel() {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, searchQuery]);
+  }, [statusFilter, searchQuery, providerFilter]);
 
   useEffect(() => {
     let active = true;
-    onboardingService
-      .adminListVerifications({
-        status: statusFilter,
-        search: searchQuery,
-      })
-      .then((res) => {
+    Promise.all([onboardingService.adminListCredentialQueue({ provider: providerFilter, status: statusFilter, search: searchQuery }), onboardingService.adminListVerifications({ status: statusFilter, search: searchQuery })])
+      .then(([central, res]) => {
         if (!active) return;
+        setCentralQueue(central.items || []);
         setItems(res.items || []);
         setDisclaimer(res.statutoryDisclaimer || '');
       })
@@ -121,7 +134,7 @@ export function AdminVerificationPanel() {
     return () => {
       active = false;
     };
-  }, [statusFilter, searchQuery]);
+  }, [statusFilter, searchQuery, providerFilter]);
 
   useEffect(() => {
     if (subTab !== 'policy' || policyForm) return undefined;
@@ -179,6 +192,7 @@ export function AdminVerificationPanel() {
 
   const handleDecision = async (decision) => {
     if (!selectedDetail) return;
+    if (!confirmAdminAction(decision === 'approved' ? 'approve' : 'reject', 'architect credentials')) return;
     if (decision === 'rejected' && rejectionReason.trim().length < 5) {
       setErrorMsg('Please enter a rejection reason (at least 5 characters).');
       return;
@@ -207,6 +221,45 @@ export function AdminVerificationPanel() {
     } finally {
       setActionBusy(false);
     }
+  };
+
+  const decideCentralCredential = async (decision) => {
+    if (!selectedDetail || !selectedDetail.providerType || selectedDetail.providerType === 'architect') return;
+    if (decision !== 'needs_documents' && !confirmAdminAction(decision === 'approved' ? 'approve' : 'reject', 'provider credentials')) return;
+    if (decision !== 'approved' && documentRequest.trim().length < 5) {
+      setErrorMsg(decision === 'rejected' ? 'Enter a rejection reason of at least 5 characters.' : 'Describe the additional documents required.');
+      return;
+    }
+    setActionBusy(true); setErrorMsg(''); setFeedback('');
+    try {
+      if (decision === 'needs_documents') {
+        await onboardingService.adminRequestProviderDocuments(selectedDetail.providerType, selectedDetail.userId, documentRequest.trim());
+        setFeedback('Additional documents requested.');
+      } else {
+        await onboardingService.adminDecideProviderCredential(selectedDetail.providerType, selectedDetail.userId, { decision, reason: documentRequest.trim() || undefined });
+        setFeedback(decision === 'approved' ? 'Credentials approved and account activation invitation sent.' : 'Credentials rejected with reason.');
+      }
+      setDocumentRequest(''); setSelectedDetail(null); await loadQueue();
+    } catch (err) { setErrorMsg(err.message || 'Could not record credential review.'); }
+    finally { setActionBusy(false); }
+  };
+
+  const openCentralDetail = (item) => {
+    if (item.providerType === 'architect') { openDetail(item.userId); return; }
+    setSelectedDetail(item); setDocumentRequest(''); setFeedback(''); setErrorMsg('');
+  };
+
+  const sendActivationInvitation = async (item) => {
+    setActivationBusy(true); setErrorMsg(''); setFeedback('');
+    try {
+      const provider = item.providerType || 'architect';
+      const userId = item.userId || item.account?.id;
+      const name = item.name || item.account?.name || 'Provider';
+      const result = await onboardingService.adminActivateProvider(provider, userId);
+      setFeedback(result.invitationSent ? `Account activation invitation sent to ${name}. The provider must verify the code before signing in.` : result.message || `Account is already activated for ${name}.`);
+      await loadQueue();
+    } catch (err) { setErrorMsg(err.message || 'Could not activate provider account.'); }
+    finally { setActivationBusy(false); }
   };
 
   const handlePreviewDoc = async (doc) => {
@@ -306,7 +359,7 @@ export function AdminVerificationPanel() {
           className={`workspace-tab ${subTab === 'queue' ? 'active' : ''}`}
           onClick={() => setSubTab('queue')}
         >
-          Credential Verification Queue ({items.length})
+          Credential Verification Queue ({centralQueue.length})
         </button>
         <button
           type="button"
@@ -324,6 +377,15 @@ export function AdminVerificationPanel() {
         </button>
       </div>
 
+      {subTab === 'queue' && <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[
+          ['Provider Created', centralQueue.length],
+          ['Documents Submitted', centralQueue.filter((item) => (item.documents?.length || 0) > 0).length],
+          ['Pending Verification', centralQueue.filter((item) => ['pending', 'pending_verification', 'under_review', 'expired'].includes(item.verificationStatus)).length],
+          ['Expired Credentials', centralQueue.filter((item) => item.verificationStatus === 'expired').length],
+        ].map(([label, value]) => <div key={label} className="rounded-xl border border-slate-200 bg-white p-4"><div className="text-2xl font-black text-slate-900">{value}</div><div className="text-xs text-slate-500">{label}</div></div>)}
+      </div>}
+
       {subTab === 'queue' && (
         <>
           {disclaimer && (
@@ -334,8 +396,11 @@ export function AdminVerificationPanel() {
             </div>
           )}
 
-          <Card className="dashboard-card" title="Architect Verification Requests">
+          <Card className="dashboard-card" title="Centralized Service Provider Credential Queue">
             <div className="filter-bar">
+              <select aria-label="Filter by provider type" className="input-control select-control" value={providerFilter} onChange={(e) => setProviderFilter(e.target.value)}>
+                {PROVIDER_FILTERS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </select>
               <select
                 aria-label="Filter by credential status"
                 className="input-control select-control"
@@ -352,7 +417,7 @@ export function AdminVerificationPanel() {
                 type="text"
                 aria-label="Search architect requests"
                 className="input-control"
-                placeholder="Search by architect name, email, license, or firm..."
+                placeholder="Search provider, name, email, or document..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
@@ -366,32 +431,31 @@ export function AdminVerificationPanel() {
                 <div className="loader-spinner small"></div>
                 <span>Loading verification queue...</span>
               </div>
-            ) : items.length === 0 ? (
+            ) : centralQueue.length === 0 ? (
               <div className="empty-state">
-                <p>No architect verification requests match the current filter.</p>
+                <p>No provider credential submissions match this filter.</p>
               </div>
             ) : (
               <div className="admin-users-list">
-                {items.map((item) => (
-                  <div key={item.architectUserId} className="admin-user-row">
+                {centralQueue.map((item) => (
+                  <div key={`${item.providerType}-${item.userId}`} className="admin-user-row">
                     <div className="doc-title-row">
                       <div>
-                        <strong>{item.name}</strong> ({item.email})
+                        <strong>{item.name}</strong> ({item.email}) <span className="status-pill pill-blue">{item.providerType.replaceAll('_', ' ')}</span>
                         <div className="admin-user-meta">
-                          License: {item.licenseApplicable ? item.licenseNumber || 'Pending' : 'N/A'} ·
-                          Firm: {item.firmName || 'N/A'} · Completion: {item.completionPercentage}% ·
-                          Docs: {item.documentCount} · Rev #{item.submittedRevisionNumber}
+                          Account: {item.accountStatus || 'pending'} · Documents: {item.documents?.length || 0} ·
+                          Expiry: {item.expiryDate ? new Date(item.expiryDate).toLocaleDateString() : 'Not specified'}
                         </div>
                       </div>
                       <div className="doc-actions">
                         <span className={`status-pill ${statusPillClass(item.credentialStatus)}`}>
-                          {item.credentialStatus}
+                          {item.verificationStatus}
                         </span>
                         <Button
                           type="button"
                           size="small"
                           variant="primary"
-                          onClick={() => openDetail(item.architectUserId)}
+                          onClick={() => openCentralDetail(item)}
                         >
                           Inspect &amp; Review
                         </Button>
@@ -413,6 +477,17 @@ export function AdminVerificationPanel() {
           )}
 
           {selectedDetail && !detailLoading && (
+            selectedDetail.providerType && selectedDetail.providerType !== 'architect' ? (
+              <Card className="dashboard-card" title={`Review ${selectedDetail.providerType.replaceAll('_', ' ')} credentials: ${selectedDetail.name}`} subtitle={`Account status: ${selectedDetail.accountStatus} · Verification: ${selectedDetail.verificationStatus}`}>
+                <div className="review-detail-grid">
+                  <div><strong>Provider contact</strong><p>{selectedDetail.name} · {selectedDetail.email} · {selectedDetail.phone || 'No mobile recorded'}</p></div>
+                  <div><strong>Credential expiry</strong><p>{selectedDetail.expiryDate ? new Date(selectedDetail.expiryDate).toLocaleDateString() : 'No expiry date supplied'}{selectedDetail.verificationStatus === 'expired' ? ' · Reverification required' : ''}</p></div>
+                </div>
+                <h4 className="subsection-heading">Submitted Documents</h4>
+                {selectedDetail.documents?.length ? <div className="doc-list">{selectedDetail.documents.map((doc) => <div key={doc.id} className="doc-row"><div className="doc-meta"><strong>{doc.title}</strong><div className="admin-user-meta">{doc.category || 'Credential'}{doc.fileName ? ` · ${doc.fileName}` : ''}{doc.expiryDate ? ` · Expires ${new Date(doc.expiryDate).toLocaleDateString()}` : ''}{doc.uploadedAt ? ` · Submitted ${new Date(doc.uploadedAt).toLocaleDateString()}` : ''}</div></div>{doc.url && <a href={doc.url} target="_blank" rel="noreferrer" className="text-xs font-bold text-blue-700 underline">Open</a>}</div>)}</div> : <p className="empty-inline">No document files are attached. Review the provider profile credentials and request supporting documents if needed.</p>}
+                <div className="decision-box"><h4 className="subsection-heading">Admin Review</h4><div className="input-group"><label className="input-label" htmlFor="provider-review-reason">Rejection reason or additional documents requested</label><textarea id="provider-review-reason" rows={3} className="input-control" value={documentRequest} onChange={(e) => setDocumentRequest(e.target.value)} placeholder="Explain the rejection or list documents / corrections required…"/></div><div className="doc-actions"><Button type="button" variant="primary" disabled={actionBusy} loading={actionBusy} onClick={() => decideCentralCredential('approved')}>Approve credentials</Button><Button type="button" variant="outline" disabled={actionBusy} onClick={() => decideCentralCredential('needs_documents')}>Request documents</Button><Button type="button" variant="outline" disabled={actionBusy} onClick={() => decideCentralCredential('rejected')}>Reject with reason</Button></div>{selectedDetail.verificationStatus === 'verified' && !selectedDetail.accountStatus?.match(/^active$/i) && <div className="mt-4 border-t border-slate-200 pt-3"><p className="mb-2 text-xs text-slate-500">Credentials are approved. Resend an activation code if the provider did not receive the invitation.</p><Button type="button" variant="primary" size="small" loading={activationBusy} onClick={() => sendActivationInvitation(selectedDetail)}>Resend activation invitation</Button></div>}</div>
+              </Card>
+            ) : (
             <Card
               className="dashboard-card"
               title={`Review Submission: ${selectedDetail.account.name}`}
@@ -488,22 +563,7 @@ export function AdminVerificationPanel() {
                         </div>
                       </div>
                       <div className="doc-actions">
-                        <Button
-                          type="button"
-                          size="small"
-                          variant="outline"
-                          onClick={() => handlePreviewDoc(doc)}
-                        >
-                          Preview
-                        </Button>
-                        <Button
-                          type="button"
-                          size="small"
-                          variant="outline"
-                          onClick={() => handleDownloadDoc(doc)}
-                        >
-                          Download
-                        </Button>
+                        {doc.externalUrl ? <a href={doc.externalUrl} target="_blank" rel="noreferrer" className="text-xs font-bold text-blue-700 underline">Open submitted credential</a> : <><Button type="button" size="small" variant="outline" onClick={() => handlePreviewDoc(doc)}>Preview</Button><Button type="button" size="small" variant="outline" onClick={() => handleDownloadDoc(doc)}>Download</Button></>}
                       </div>
                     </div>
                   ))}
@@ -574,6 +634,9 @@ export function AdminVerificationPanel() {
                   </div>
                 </div>
               )}
+              {selectedDetail.profile.credentialStatus === 'verified' && !selectedDetail.account?.isVerified && (
+                <div className="decision-box mt-4"><p className="mb-2 text-xs text-slate-600">Credentials are approved. Resend an activation code if the architect did not receive the invitation.</p><Button type="button" variant="primary" size="small" loading={activationBusy} onClick={() => sendActivationInvitation(selectedDetail)}>Resend activation invitation</Button></div>
+              )}
 
               <h4 className="subsection-heading" style={{ marginTop: '18px' }}>
                 Verification Audit History
@@ -596,6 +659,7 @@ export function AdminVerificationPanel() {
                 ))}
               </div>
             </Card>
+            )
           )}
         </>
       )}
@@ -761,16 +825,7 @@ export function AdminVerificationPanel() {
                         </span>
                       </td>
                       <td className="p-3 text-right space-x-2">
-                        {sup.verificationStatus !== 'verified' && (
-                          <Button size="small" onClick={() => handleVerifySupplier(sup.userId, 'verified')}>
-                            Approve KYC
-                          </Button>
-                        )}
-                        {sup.verificationStatus !== 'rejected' && (
-                          <Button size="small" variant="outline" onClick={() => handleVerifySupplier(sup.userId, 'rejected')}>
-                            Reject
-                          </Button>
-                        )}
+                        <Button size="small" variant="outline" onClick={() => setSupplierReviewTarget(sup)}>Review documents</Button>
                       </td>
                     </tr>
                   ))
@@ -778,6 +833,12 @@ export function AdminVerificationPanel() {
               </tbody>
             </table>
           </div>
+          {supplierReviewTarget && <div className="mt-5 rounded-xl border border-blue-200 bg-blue-50/50 p-4">
+            <div className="mb-3 flex items-center justify-between"><div><strong className="text-sm text-slate-900">Review {supplierReviewTarget.companyName}</strong><div className="text-xs text-slate-500">{supplierReviewTarget.contactPerson} · {supplierReviewTarget.email}</div></div><Button size="small" variant="outline" onClick={() => setSupplierReviewTarget(null)}>Close</Button></div>
+            <div className="mb-3 space-y-1 text-xs text-slate-700"><div><b>GSTIN:</b> {supplierReviewTarget.gstin || 'Not supplied'} · <b>Trade licence:</b> {supplierReviewTarget.tradeLicenseNumber || 'Not supplied'}</div><div><b>Credentials:</b> {supplierReviewTarget.verificationDocuments?.map((doc) => `${doc.documentType}${doc.documentUrl ? ` (${doc.documentUrl})` : ''}`).join(', ') || 'No supporting documents attached.'}</div><div><b>Expiry:</b> {supplierReviewTarget.credentialExpiryDate ? new Date(supplierReviewTarget.credentialExpiryDate).toLocaleDateString() : 'Not specified'}</div></div>
+            <div className="input-group"><label className="input-label" htmlFor="supplier-review-reason">Rejection reason or document request</label><textarea id="supplier-review-reason" rows={2} className="input-control" value={documentRequest} onChange={(e) => setDocumentRequest(e.target.value)} placeholder="List corrections or additional documents required…"/></div>
+            <div className="doc-actions"><Button size="small" onClick={async () => { await handleVerifySupplier(supplierReviewTarget.userId, 'verified'); setSupplierReviewTarget(null); }}>Approve credentials</Button><Button size="small" variant="outline" onClick={async () => { if (documentRequest.trim().length < 5) { setErrorMsg('Describe the additional documents required.'); return; } await onboardingService.adminRequestProviderDocuments('material_supplier', supplierReviewTarget.userId, documentRequest.trim()); setFeedback('Additional documents requested from supplier.'); setSupplierReviewTarget(null); loadSupplierProfiles(); }}>Request documents</Button><Button size="small" variant="outline" onClick={async () => { if (documentRequest.trim().length < 5) { setErrorMsg('Enter a rejection reason of at least 5 characters.'); return; } await onboardingService.adminDecideProviderCredential('material_supplier', supplierReviewTarget.userId, { decision: 'rejected', reason: documentRequest.trim() }); setFeedback('Supplier credentials rejected with reason.'); setSupplierReviewTarget(null); loadSupplierProfiles(); }}>Reject with reason</Button></div>
+          </div>}
         </Card>
       )}
 

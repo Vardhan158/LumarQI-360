@@ -4,6 +4,7 @@ import { SupplierRfqModel, ISupplierRfqDocument } from '../models/SupplierRfqMod
 import { SupplierQuotationModel, ISupplierQuotationDocument } from '../models/SupplierQuotationModel.js';
 import { SupplierInvoiceModel, ISupplierInvoiceDocument } from '../models/SupplierInvoiceModel.js';
 import { SupplierPerformanceModel, ISupplierPerformanceDocument } from '../models/SupplierPerformanceModel.js';
+import { User } from '../../../auth/domain/User.js';
 import {
   SupplierProfileEntity,
   CatalogueItemEntity,
@@ -28,6 +29,7 @@ export function mapProfileDocToEntity(doc: ISupplierProfileDocument): SupplierPr
     contactPerson: doc.contactPerson,
     email: doc.email,
     phone: doc.phone,
+    status: (doc as any).status || 'active',
     yearsOfExperience: doc.yearsOfExperience,
     supplierClassification: doc.supplierClassification,
     businessAddress: doc.businessAddress,
@@ -235,8 +237,11 @@ export class MongooseSupplierRepositories {
   }
 
   async listProfilesForAdmin(): Promise<SupplierProfileEntity[]> {
-    const docs = await SupplierProfileModel.find().sort({ updatedAt: -1 });
-    return docs.map(mapProfileDocToEntity);
+    const docs = await SupplierProfileModel.find().sort({ updatedAt: -1 }).lean();
+    const { User } = await import('../../../auth/domain/User.js');
+    const users = await User.find({ _id: { $in: docs.map((doc) => doc.userId) } }).select('status').lean();
+    const statusByUserId = new Map(users.map((user) => [String(user._id), user.status]));
+    return docs.map((doc) => ({ ...mapProfileDocToEntity(doc as any), status: statusByUserId.get(doc.userId) || 'active' }));
   }
 
   async updateVerificationStatus(
@@ -261,7 +266,11 @@ export class MongooseSupplierRepositories {
   }
 
   async listPublicCatalogue(category?: string): Promise<CatalogueItemEntity[]> {
-    const query: Record<string, any> = { isActive: true };
+    const approvedProfiles = await SupplierProfileModel.find({ verificationStatus: 'verified' }).select('userId').lean();
+    if (!approvedProfiles.length) return [];
+    const activeProviders = await User.find({ _id: { $in: approvedProfiles.map((profile) => profile.userId) }, status: 'active', isVerified: true }).select('_id').lean();
+    if (!activeProviders.length) return [];
+    const query: Record<string, any> = { isActive: true, supplierUserId: { $in: activeProviders.map((provider) => String(provider._id)) } };
     if (category) query.category = category;
     const docs = await SupplierCatalogueModel.find(query).sort({ materialName: 1 });
     return docs.map(mapCatalogueDocToEntity);

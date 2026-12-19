@@ -20,7 +20,7 @@ import { SiteEvidenceModel } from '../models/SiteEvidenceModel.js';
 
 function toScheduleEntity(doc: any): ConstructionScheduleEntity {
   const obj = doc.toObject ? doc.toObject() : doc;
-  const idStr = obj._id ? obj._id.toString() : (obj.id || 'sch-id');
+  const idStr = obj._id ? obj._id.toString() : obj.id || 'sch-id';
   return {
     id: idStr,
     projectId: obj.projectId,
@@ -28,8 +28,12 @@ function toScheduleEntity(doc: any): ConstructionScheduleEntity {
     activityName: obj.activityName || 'Activity',
     plannedStartDate: new Date(obj.plannedStartDate || Date.now()),
     plannedEndDate: new Date(obj.plannedEndDate || Date.now()),
-    revisedStartDate: obj.revisedStartDate ? new Date(obj.revisedStartDate) : undefined,
-    revisedEndDate: obj.revisedEndDate ? new Date(obj.revisedEndDate) : undefined,
+    revisedStartDate: obj.revisedStartDate
+      ? new Date(obj.revisedStartDate)
+      : undefined,
+    revisedEndDate: obj.revisedEndDate
+      ? new Date(obj.revisedEndDate)
+      : undefined,
     dependencies: obj.dependencies || [],
     status: obj.status || 'not_started',
     delayReason: obj.delayReason,
@@ -39,14 +43,16 @@ function toScheduleEntity(doc: any): ConstructionScheduleEntity {
 
 function toWorkPackageEntity(doc: any): WorkPackageEntity {
   const obj = doc.toObject ? doc.toObject() : doc;
-  const idStr = obj._id ? obj._id.toString() : (obj.id || 'wp-id');
+  const idStr = obj._id ? obj._id.toString() : obj.id || 'wp-id';
   return {
     id: idStr,
     projectId: obj.projectId,
     tenantId: obj.tenantId,
     packageVersion: obj.packageVersion,
     completionEvidenceKeys: obj.completionEvidenceKeys || [],
-    actualCompletionDate: obj.actualCompletionDate ? new Date(obj.actualCompletionDate) : undefined,
+    actualCompletionDate: obj.actualCompletionDate
+      ? new Date(obj.actualCompletionDate)
+      : undefined,
     safetyHold: !!obj.safetyHold,
     packageName: obj.packageName || 'Work Package',
     scope: obj.scope || 'Standard Scope',
@@ -59,7 +65,7 @@ function toWorkPackageEntity(doc: any): WorkPackageEntity {
 
 function toMilestoneEntity(doc: any): ConstructionMilestoneEntity {
   const obj = doc.toObject ? doc.toObject() : doc;
-  const idStr = obj._id ? obj._id.toString() : (obj.id || 'ms-id');
+  const idStr = obj._id ? obj._id.toString() : obj.id || 'ms-id';
   return {
     id: idStr,
     projectId: obj.projectId,
@@ -76,7 +82,7 @@ function toMilestoneEntity(doc: any): ConstructionMilestoneEntity {
 
 function toDailyLogEntity(doc: any): DailyLogEntity {
   const obj = doc.toObject ? doc.toObject() : doc;
-  const idStr = obj._id ? obj._id.toString() : (obj.id || 'log-id');
+  const idStr = obj._id ? obj._id.toString() : obj.id || 'log-id';
   return {
     id: idStr,
     projectId: obj.projectId,
@@ -93,7 +99,7 @@ function toDailyLogEntity(doc: any): DailyLogEntity {
 
 function toEvidenceEntity(doc: any): SiteEvidenceEntity {
   const obj = doc.toObject ? doc.toObject() : doc;
-  const idStr = obj._id ? obj._id.toString() : (obj.id || 'ev-id');
+  const idStr = obj._id ? obj._id.toString() : obj.id || 'ev-id';
   return {
     id: idStr,
     projectId: obj.projectId,
@@ -107,24 +113,37 @@ function toEvidenceEntity(doc: any): SiteEvidenceEntity {
 }
 
 export class MongooseConstructionScheduleRepository implements ConstructionScheduleRepositoryPort {
-  async createMany(items: Array<Omit<ConstructionScheduleEntity, 'id'>>): Promise<ConstructionScheduleEntity[]> {
+  async createMany(
+    items: Array<Omit<ConstructionScheduleEntity, 'id'>>,
+  ): Promise<ConstructionScheduleEntity[]> {
     const created = await ConstructionScheduleModel.insertMany(items);
     return created.map(toScheduleEntity);
   }
 
-  async listByProject(projectId: string): Promise<ConstructionScheduleEntity[]> {
+  async listByProject(
+    projectId: string,
+  ): Promise<ConstructionScheduleEntity[]> {
     const docs = await ConstructionScheduleModel.find({ projectId });
     return docs.map(toScheduleEntity);
   }
 
-  async updateById(id: string, updates: Partial<ConstructionScheduleEntity>): Promise<ConstructionScheduleEntity | null> {
-    const updated = await ConstructionScheduleModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+  async updateById(
+    id: string,
+    updates: Partial<ConstructionScheduleEntity>,
+  ): Promise<ConstructionScheduleEntity | null> {
+    const updated = await ConstructionScheduleModel.findByIdAndUpdate(
+      id,
+      { $set: updates },
+      { new: true },
+    );
     return updated ? toScheduleEntity(updated) : null;
   }
 }
 
 export class MongooseWorkPackageRepository implements WorkPackageRepositoryPort {
-  async create(entity: Omit<WorkPackageEntity, 'id'>): Promise<WorkPackageEntity> {
+  async create(
+    entity: Omit<WorkPackageEntity, 'id'>,
+  ): Promise<WorkPackageEntity> {
     const created = await WorkPackageModel.create(entity);
     return toWorkPackageEntity(created);
   }
@@ -134,31 +153,51 @@ export class MongooseWorkPackageRepository implements WorkPackageRepositoryPort 
     return docs.map(toWorkPackageEntity);
   }
 
-  async updateById(id: string, updates: Partial<WorkPackageEntity>): Promise<WorkPackageEntity | null> {
-    const updated = await WorkPackageModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+  async updateById(
+    id: string,
+    updates: Partial<WorkPackageEntity>,
+  ): Promise<WorkPackageEntity | null> {
+    const updated = await WorkPackageModel.findByIdAndUpdate(
+      id,
+      { $set: updates },
+      { new: true },
+    );
     return updated ? toWorkPackageEntity(updated) : null;
   }
 }
 
 export class MongooseConstructionMilestoneRepository implements ConstructionMilestoneRepositoryPort {
-  async create(entity: Omit<ConstructionMilestoneEntity, 'id'>): Promise<ConstructionMilestoneEntity> {
+  async create(
+    entity: Omit<ConstructionMilestoneEntity, 'id'>,
+  ): Promise<ConstructionMilestoneEntity> {
     const created = await ConstructionMilestoneModel.create(entity);
     return toMilestoneEntity(created);
   }
 
-  async listByProject(projectId: string): Promise<ConstructionMilestoneEntity[]> {
+  async listByProject(
+    projectId: string,
+  ): Promise<ConstructionMilestoneEntity[]> {
     const docs = await ConstructionMilestoneModel.find({ projectId });
     return docs.map(toMilestoneEntity);
   }
 
-  async updateById(id: string, updates: Partial<ConstructionMilestoneEntity>): Promise<ConstructionMilestoneEntity | null> {
-    const updated = await ConstructionMilestoneModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+  async updateById(
+    id: string,
+    updates: Partial<ConstructionMilestoneEntity>,
+  ): Promise<ConstructionMilestoneEntity | null> {
+    const updated = await ConstructionMilestoneModel.findByIdAndUpdate(
+      id,
+      { $set: updates },
+      { new: true },
+    );
     return updated ? toMilestoneEntity(updated) : null;
   }
 }
 
 export class MongooseDailyLogRepository implements DailyLogRepositoryPort {
-  async create(entity: Omit<DailyLogEntity, 'id' | 'createdAt'>): Promise<DailyLogEntity> {
+  async create(
+    entity: Omit<DailyLogEntity, 'id' | 'createdAt'>,
+  ): Promise<DailyLogEntity> {
     const created = await DailyLogModel.create(entity);
     return toDailyLogEntity(created);
   }
@@ -170,13 +209,17 @@ export class MongooseDailyLogRepository implements DailyLogRepositoryPort {
 }
 
 export class MongooseSiteEvidenceRepository implements SiteEvidenceRepositoryPort {
-  async create(entity: Omit<SiteEvidenceEntity, 'id' | 'uploadedAt'>): Promise<SiteEvidenceEntity> {
+  async create(
+    entity: Omit<SiteEvidenceEntity, 'id' | 'uploadedAt'>,
+  ): Promise<SiteEvidenceEntity> {
     const created = await SiteEvidenceModel.create(entity);
     return toEvidenceEntity(created);
   }
 
   async listByProject(projectId: string): Promise<SiteEvidenceEntity[]> {
-    const docs = await SiteEvidenceModel.find({ projectId }).sort({ uploadedAt: -1 });
+    const docs = await SiteEvidenceModel.find({ projectId }).sort({
+      uploadedAt: -1,
+    });
     return docs.map(toEvidenceEntity);
   }
 }

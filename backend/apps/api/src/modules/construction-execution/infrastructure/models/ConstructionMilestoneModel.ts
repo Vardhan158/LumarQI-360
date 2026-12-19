@@ -40,9 +40,13 @@ const constructionMilestoneSchema = new Schema<ConstructionMilestoneDocument>(
     certifiedCompleted: { type: Boolean, default: false },
     certificationId: { type: String },
   },
-  { timestamps: false }
+  { timestamps: false },
 );
 
 export const ConstructionMilestoneModel =
-  (mongoose.models.ConstructionMilestone as mongoose.Model<ConstructionMilestoneDocument>) ||
-  mongoose.model<ConstructionMilestoneDocument>('ConstructionMilestone', constructionMilestoneSchema);
+  (mongoose.models
+    .ConstructionMilestone as mongoose.Model<ConstructionMilestoneDocument>) ||
+  mongoose.model<ConstructionMilestoneDocument>(
+    'ConstructionMilestone',
+    constructionMilestoneSchema,
+  );

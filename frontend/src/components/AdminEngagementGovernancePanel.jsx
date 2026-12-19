@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { selectionService } from '../services/selectionService';
 import { Button } from './Button';
 import { Card } from './Card';
+import { confirmAdminAction } from '../utils/adminConfirmation';
+import { customerService } from '../services/customerService';
 
 function statusPillClass(status) {
   switch (status) {
@@ -30,16 +32,20 @@ export function AdminEngagementGovernancePanel() {
   const [busyId, setBusyId] = useState(null);
   const [feedback, setFeedback] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [activeTab, setActiveTab] = useState('monitor');
+  const [lifecycleRows, setLifecycleRows] = useState([]);
 
   const loadGovernance = useCallback(async () => {
     setErrorMsg('');
     try {
-      const [repRes, engRes] = await Promise.all([
+      const [repRes, engRes, lifecycle] = await Promise.all([
         selectionService.adminListReplacements(),
         selectionService.adminListEngagements(),
+        customerService.adminListEngagementMonitor(),
       ]);
       setReplacements(repRes.items || []);
       setEngagements(engRes.engagements || []);
+      setLifecycleRows(lifecycle.requests || []);
     } catch (err) {
       setErrorMsg(err.message || 'Failed to load engagement governance data.');
     } finally {
@@ -52,11 +58,13 @@ export function AdminEngagementGovernancePanel() {
     Promise.all([
       selectionService.adminListReplacements(),
       selectionService.adminListEngagements(),
+      customerService.adminListEngagementMonitor(),
     ])
-      .then(([repRes, engRes]) => {
+      .then(([repRes, engRes, lifecycle]) => {
         if (!active) return;
         setReplacements(repRes.items || []);
         setEngagements(engRes.engagements || []);
+        setLifecycleRows(lifecycle.requests || []);
       })
       .catch((err) => {
         if (active) setErrorMsg(err.message || 'Failed to load engagement governance data.');
@@ -70,6 +78,7 @@ export function AdminEngagementGovernancePanel() {
   }, []);
 
   const handleDecision = async (replacementRequestId, decision) => {
+    if (!confirmAdminAction(decision === 'approved' ? 'approve' : 'reject', 'this provider replacement request')) return;
     setBusyId(replacementRequestId);
     setFeedback('');
     setErrorMsg('');
@@ -108,6 +117,21 @@ export function AdminEngagementGovernancePanel() {
         </div>
       )}
 
+      <div className="workspace-tabs">
+        <button type="button" className={`workspace-tab ${activeTab === 'monitor' ? 'active' : ''}`} onClick={() => setActiveTab('monitor')}>Engagement Lifecycle ({lifecycleRows.length})</button>
+        <button type="button" className={`workspace-tab ${activeTab === 'governance' ? 'active' : ''}`} onClick={() => setActiveTab('governance')}>Replacement Governance ({replacements.length})</button>
+      </div>
+
+      {activeTab === 'monitor' && <>
+        <Card className="dashboard-card" title={`Customer & Provider Engagements (${lifecycleRows.length})`} subtitle="Monitor requests, proposals, accepted offers, confirmed engagements, replacements, cancellations, and disputes. This view does not change engagement decisions.">
+          {loading ? <div className="loading-inline"><div className="loader-spinner small"/><span>Loading engagement lifecycle…</span></div> : lifecycleRows.length === 0 ? <div className="empty-state">No engagement requests are recorded.</div> : <div className="admin-users-list">{lifecycleRows.map((row) => <div key={row.id} className="admin-user-row"><div className="doc-title-row"><div><strong>{row.projectName || 'Project request'}</strong> <code>{row.requestCode}</code><div className="admin-user-meta">Customer: {row.customer?.name || row.customerUserId} · Provider: {row.provider?.name || row.providerUserId} · {row.provider?.role || 'service provider'} · {row.projectId}</div></div><span className={`status-pill ${statusPillClass(row.latestEngagement?.status || row.latestOffer?.status || row.requestStatus)}`}>{row.latestEngagement?.status || row.latestOffer?.status || row.requestStatus}</span></div><div className="mt-3 grid gap-2 text-xs text-slate-600 md:grid-cols-3"><div><b>Request:</b> {row.requestStatus} · {row.createdAt ? new Date(row.createdAt).toLocaleDateString() : '—'}</div><div><b>Latest proposal:</b> {row.latestOffer ? `v${row.latestOffer.versionNumber} · ${row.latestOffer.status}` : 'None'}</div><div><b>Confirmed engagement:</b> {row.latestEngagement ? `${row.latestEngagement.engagementCode} · ${row.latestEngagement.status}` : 'Not confirmed'}</div></div>{row.replacements?.length > 0 && <div className="mt-2 text-xs text-amber-700">{row.replacements.length} replacement / cancellation request(s): {row.replacements.map((item) => `${item.requestType} (${item.status})`).join(', ')}</div>}{row.disputes?.length > 0 && <div className="mt-2 text-xs text-rose-700">{row.disputes.length} dispute / warranty issue(s): {row.disputes.map((item) => item.description || item.subject || item.status || 'Open issue').join(' · ')}</div>}</div>)}</div>}
+        </Card>
+        <Card className="dashboard-card" title={`Confirmed Engagement Records (${engagements.length})`}>
+          {engagements.length === 0 ? <div className="empty-state">No confirmed engagement records yet.</div> : <div className="admin-users-list">{engagements.map((eng) => <div key={eng.id} className="admin-user-row"><div className="doc-title-row"><div><strong>{eng.projectName}</strong> ({eng.engagementCode})<div className="admin-user-meta">Architect: {eng.architectUserId} · Customer: {eng.customerUserId} · Offer v{eng.offerVersion}</div></div><span className={`status-pill ${statusPillClass(eng.status)}`}>{eng.status}</span></div></div>)}</div>}
+        </Card>
+      </>}
+
+      {activeTab === 'governance' && <>
       <Card
         className="dashboard-card"
         title={`Architect Replacement & Termination Queue (${replacements.length})`}
@@ -224,6 +248,7 @@ export function AdminEngagementGovernancePanel() {
           </div>
         )}
       </Card>
+      </>}
     </div>
   );
 }

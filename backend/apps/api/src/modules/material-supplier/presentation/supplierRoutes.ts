@@ -2,6 +2,9 @@ import { Router, Request, Response } from 'express';
 import { authenticate, requireRole } from '../../../shared/security/auth.js';
 import { MaterialSupplierService } from '../application/MaterialSupplierService.js';
 import { MaterialSupplierDomainError } from '../domain/errors.js';
+import { User } from '../../auth/domain/User.js';
+import { sendAccountActivationInvitation } from '../../auth/infrastructure/accountActivation.js';
+import { SupplierProfileModel } from '../infrastructure/models/SupplierProfileModel.js';
 
 export const supplierRouter = Router();
 const service = new MaterialSupplierService();
@@ -75,7 +78,29 @@ supplierRouter.post(
   requireRole('admin'),
   asyncHandler(async (req: Request, res: Response) => {
     const { supplierUserId, status, reason } = req.body;
+    if (status === 'verified') {
+      const profile = await SupplierProfileModel.findOne({ userId: supplierUserId }).select('verificationDocuments').lean();
+      if (!(profile?.verificationDocuments || []).some((doc) => /^https:\/\//i.test(doc.documentUrl))) {
+        res.status(409).json({ error: 'Submit at least one HTTPS business credential before approval.' }); return;
+      }
+    }
     const updated = await service.adminVerifySupplier(supplierUserId, status, reason);
+    const user = status === 'verified' ? await User.findById(supplierUserId) : null;
+    let activationInvitationSent = false;
+    if (user && !user.isVerified) {
+      await sendAccountActivationInvitation({ email: user.email, phone: user.phone, name: user.name });
+      activationInvitationSent = true;
+    }
+    res.json({ ...updated, activationInvitationSent });
+  })
+);
+
+supplierRouter.put(
+  '/admin/profiles/:supplierUserId',
+  authenticate,
+  requireRole('admin'),
+  asyncHandler(async (req: Request, res: Response) => {
+    const updated = await service.adminUpdateSupplier(req.params.supplierUserId as string, req.body);
     res.json(updated);
   })
 );

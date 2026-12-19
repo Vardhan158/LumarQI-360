@@ -35,7 +35,9 @@ export class SharedProjectMembershipControlAdapter implements ProjectMembershipC
   async listProjectMembers(scope: {
     tenantId: string;
     projectId: string;
-  }): Promise<Array<{ subject: string; permissions: string[]; active: boolean }>> {
+  }): Promise<
+    Array<{ subject: string; permissions: string[]; active: boolean }>
+  > {
     return membershipStore.listProjectMembers(scope);
   }
 }
