@@ -193,6 +193,7 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
   const { user } = useAuth();
   const { addToast } = useToast();
   const [loading, setLoading] = useState(false);
+  const [submittingConditionId, setSubmittingConditionId] = useState(null);
   const [conditionText, setConditionText] = useState({});
   const [submissionFieldErrors, setSubmissionFieldErrors] = useState({});
   const [requirementFiles, setRequirementFiles] = useState([]);
@@ -334,7 +335,7 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
       addToast({ type: 'error', message: 'Please enter a response for the feasibility condition.' });
       return;
     }
-    setLoading(true);
+    setSubmittingConditionId(conditionId);
     try {
       await customerService.submitFeasibilityCondition(project._id, conditionId, text);
       addToast({ type: 'success', message: 'Feasibility condition response submitted successfully.' });
@@ -343,7 +344,7 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
     } catch (err) {
       addToast({ type: 'error', message: err.message || 'Could not submit the condition response.' });
     } finally {
-      setLoading(false);
+      setSubmittingConditionId(null);
     }
   };
 
@@ -601,7 +602,7 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
           <p className="font-semibold text-slate-900">{condition.text || 'Condition'} <span className="ml-2 text-xs font-medium text-slate-500">{condition.status || 'open'}</span></p>
           {condition.response && <p className="mt-1 text-sm text-slate-600">Submitted response: {condition.response}</p>}
           {condition.remarks && <p className="mt-1 text-sm text-amber-800">Reviewer remarks: {condition.remarks}</p>}
-          {['open', 'rejected'].includes(condition.status) && <div className="mt-2 flex flex-wrap gap-2"><textarea aria-label="Condition response" value={conditionText[condition.id] || ''} onChange={(event) => setConditionText((current) => ({ ...current, [condition.id]: event.target.value }))} className="min-w-0 flex-1 rounded border border-slate-300 p-2 text-sm" placeholder="Describe the response or evidence" /><Button variant="outline" loading={loading} onClick={() => saveConditionResponse(condition.id)}>Submit Response</Button></div>}
+          {['open', 'rejected'].includes(condition.status) && <div className="mt-2 flex flex-wrap gap-2"><textarea aria-label="Condition response" value={conditionText[condition.id] || ''} onChange={(event) => setConditionText((current) => ({ ...current, [condition.id]: event.target.value }))} className="min-w-0 flex-1 rounded border border-slate-300 p-2 text-sm" placeholder="Describe the response or evidence" /><Button variant="outline" loading={submittingConditionId === condition.id} onClick={() => saveConditionResponse(condition.id)}>Submit Response</Button></div>}
         </div>)}</div>
       </Card>}
       {progressionHolds.length > 0 && <Card title="Project Readiness History"><div className="space-y-3">{[...progressionHolds].sort((a, b) => new Date(b.placedAt || 0) - new Date(a.placedAt || 0)).map((hold) => <div key={hold.id} className="rounded-lg border border-slate-200 p-4 text-sm"><div className="flex flex-wrap items-start gap-x-3 gap-y-2"><span className={`inline-flex shrink-0 rounded-md px-2.5 py-1 text-xs font-semibold ${hold.status === 'active' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>{readableStatus(hold.status || 'Status unavailable')}</span><span className="min-w-0 flex-1 leading-6 text-slate-800">{hold.reason || 'Readiness details unavailable'}</span></div><div className="mt-2 text-xs text-slate-500">{hold.status === 'active' ? `Placed ${hold.placedAt ? new Date(hold.placedAt).toLocaleString() : 'at an unavailable time'}` : `Released ${hold.releasedAt ? new Date(hold.releasedAt).toLocaleString() : 'at an unavailable time'}`}</div></div>)}</div></Card>}
