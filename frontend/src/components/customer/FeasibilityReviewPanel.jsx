@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { customerService } from '../../services/customerService';
+import { useAuth } from '../../context/AuthContext';
 import { getReadableWorkflowStatus } from '../../utils/projectWorkflowStatus';
 import { Button } from '../Button';
 import { Card } from '../Card';
@@ -14,6 +15,7 @@ const reviewOutcomes = [
 ];
 
 export function FeasibilityReviewPanel({ role = 'architect' }) {
+  const { user } = useAuth();
   const [projects, setProjects] = useState([]);
   const [reviewers, setReviewers] = useState([]);
   const [revisions, setRevisions] = useState([]);
@@ -38,6 +40,14 @@ export function FeasibilityReviewPanel({ role = 'architect' }) {
   }, [role]);
 
   useEffect(() => { refresh(); }, [refresh]);
+
+  const getReviewerDisplayName = (reviewerId) => {
+    if (!reviewerId) return 'Build360 Administrator';
+    if (user && (user.id === reviewerId || user._id === reviewerId)) return user.name || user.email || 'Administrator';
+    const found = reviewers.find((r) => r.id === reviewerId || r._id === reviewerId);
+    if (found) return found.name || found.email || reviewerId;
+    return 'System Administrator';
+  };
 
   const updateDraft = (id, update) => setDrafts((current) => ({ ...current, [id]: { outcome: 'feasible', remarks: '', conditions: '', ...current[id], ...update } }));
   const assignReviewer = async (projectId, architectId) => {
@@ -185,7 +195,7 @@ export function FeasibilityReviewPanel({ role = 'architect' }) {
 
                       {doc.reviewedAt && (
                         <div className="text-[11px] text-slate-500 pt-1 border-t border-slate-100">
-                          Reviewed by <span className="font-semibold text-slate-700">{doc.reviewedBy || 'Admin'}</span> on {new Date(doc.reviewedAt).toLocaleString()}
+                          Reviewed by <span className="font-semibold text-slate-700">{getReviewerDisplayName(doc.reviewedBy)}</span> on {new Date(doc.reviewedAt).toLocaleString()}
                           {doc.reviewerRemarks && <p className="mt-0.5 text-slate-700 italic">Remarks: "{doc.reviewerRemarks}"</p>}
                         </div>
                       )}
@@ -196,7 +206,7 @@ export function FeasibilityReviewPanel({ role = 'architect' }) {
                           <ul className="mt-1 space-y-1 pl-3 border-l-2 border-blue-200">
                             {doc.verificationHistory.map((hist, idx) => (
                               <li key={idx}>
-                                <strong className={hist.status === 'Verified' ? 'text-emerald-700' : 'text-rose-700'}>{hist.status}</strong> on {new Date(hist.timestamp).toLocaleString()} {hist.remarks ? `— "${hist.remarks}"` : ''}
+                                <strong className={hist.status === 'Verified' ? 'text-emerald-700' : 'text-rose-700'}>{hist.status}</strong> by <span className="font-semibold text-slate-700">{getReviewerDisplayName(hist.actorId)}</span> on {new Date(hist.timestamp).toLocaleString()} {hist.remarks ? `— "${hist.remarks}"` : ''}
                               </li>
                             ))}
                           </ul>
