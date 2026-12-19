@@ -374,5 +374,26 @@ export function createProposedApiRouter(
     res.redirect(307, '/api/v1/customer/government-approvals/projects/607f1f77bcf86cd799439008/operational-reports');
   });
 
+  // 31. Proposed Interior Designer API Contract Endpoints (PRD R06 Section 12)
+  router.get('/interior-designer/profile', authenticate, async (_req: Request, res: Response): Promise<void> => {
+    res.redirect(307, '/api/v1/customer/interior-design/designer/profile');
+  });
+
+  router.get('/interior-designer/dashboard', authenticate, async (_req: Request, res: Response): Promise<void> => {
+    res.redirect(307, '/api/v1/customer/interior-design/designer/analytics');
+  });
+
+  router.get('/interior-designer/project-requests', authenticate, async (_req: Request, res: Response): Promise<void> => {
+    res.redirect(307, '/api/v1/customer/interior-design/designer/engagements');
+  });
+
+  router.get('/interior-designer/projects', authenticate, async (_req: Request, res: Response): Promise<void> => {
+    res.redirect(307, '/api/v1/customer/interior-design/designer/engagements');
+  });
+
+  router.get('/interior-designer/reports', authenticate, async (_req: Request, res: Response): Promise<void> => {
+    res.redirect(307, '/api/v1/customer/interior-design/projects/607f1f77bcf86cd799439008/operational-reports');
+  });
+
   return router;
 }

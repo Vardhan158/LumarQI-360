@@ -6,7 +6,7 @@ export interface IUser extends Document {
   pendingPhone?: string;
   password?: string;
   name: string;
-  role: 'client' | 'contractor' | 'architect' | 'admin' | 'quality_inspector' | 'government_assistant' | 'supplier' | 'material_supplier';
+  role: 'client' | 'contractor' | 'architect' | 'admin' | 'quality_inspector' | 'government_assistant' | 'supplier' | 'material_supplier' | 'interior_designer';
   status: 'pending' | 'active' | 'suspended';
   isVerified: boolean;
   createdAt: Date;

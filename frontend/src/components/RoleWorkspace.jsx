@@ -47,7 +47,9 @@ import {
   HardHat,
   Wrench,
   Truck,
-  Package
+  Package,
+  Palette,
+  FolderCheck
 } from 'lucide-react';
 
 const ARCHITECT_SIDEBAR_ITEMS = [
@@ -384,6 +386,7 @@ export function RoleWorkspace({ role }) {
       </div>
     );
   }
+  if (role === 'government_assistant') {
     const govTabMap = {
       overview: 'applications',
       'project-requests': 'applications',
