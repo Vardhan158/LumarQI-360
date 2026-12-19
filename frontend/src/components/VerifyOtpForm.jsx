@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { InputField } from './InputField';
 import { Button } from './Button';
 import { AuthErrorBanner } from './AuthErrorBanner';
+import { CheckCircle2, ArrowRight, Info, ArrowLeft } from 'lucide-react';
 
 export function VerifyOtpForm({ onBackToLogin, initialEmail = '' }) {
   const { verifyAccount, resendOtp, isLoading, clearError } = useAuth();
@@ -70,13 +71,18 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '' }) {
   if (isVerified) {
     return (
       <div className="space-y-4 text-center">
-        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold rounded-xl space-y-2">
-          <div className="text-2xl">âœ…</div>
+        <div className="p-5 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold rounded-xl space-y-3">
+          <CheckCircle2 size={36} className="mx-auto text-emerald-600" />
           <p>{successMsg}</p>
         </div>
-        <Button variant="primary" onClick={() => window.location.href = '/dashboard'} fullWidth size="large">
-          Proceed to Dashboard â†’
-        </Button>
+        <button
+          type="button"
+          onClick={() => { window.location.href = '/dashboard'; }}
+          className="w-full py-3.5 px-4 bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-sm rounded-xl shadow-md transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span>Proceed to Dashboard</span>
+          <ArrowRight size={18} />
+        </button>
       </div>
     );
   }
@@ -84,8 +90,9 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '' }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-5" noValidate>
       {successMsg && (
-        <div className="p-3 bg-blue-50 border border-blue-200 text-blue-800 text-xs rounded-lg font-medium">
-          â„¹ï¸ {successMsg}
+        <div className="p-3 bg-blue-50 border border-blue-200 text-blue-800 text-xs rounded-lg font-medium flex items-center gap-2">
+          <Info size={16} className="shrink-0 text-blue-600" />
+          <span>{successMsg}</span>
         </div>
       )}
       <AuthErrorBanner message={verificationError} onDismiss={() => { setVerificationError(''); clearError(); }} />
@@ -132,10 +139,11 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '' }) {
       <div className="flex justify-between items-center text-xs">
         <button
           type="button"
-          className="text-slate-500 hover:text-slate-800 cursor-pointer"
+          className="text-slate-500 hover:text-slate-800 cursor-pointer inline-flex items-center gap-1"
           onClick={onBackToLogin}
         >
-          â† Back to Sign In
+          <ArrowLeft size={14} />
+          <span>Back to Sign In</span>
         </button>
 
         <button
@@ -146,7 +154,7 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '' }) {
           }`}
           onClick={handleResend}
         >
-          {cooldown > 0 ? `Resend OTP in ${cooldown}s` : isResending ? 'Sending OTPâ€¦' : 'Resend OTP'}
+          {cooldown > 0 ? `Resend OTP in ${cooldown}s` : isResending ? 'Sending OTP...' : 'Resend OTP'}
         </button>
       </div>
     </form>
