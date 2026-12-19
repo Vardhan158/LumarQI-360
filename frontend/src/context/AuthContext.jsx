@@ -94,6 +94,9 @@ export function AuthProvider({ children }) {
     setErrorSource(null);
     try {
       const data = await authService.verifyAccount(email, otpCode);
+      if (data.user) {
+        setUser(data.user);
+      }
       setIsLoading(false);
       return data;
     } catch (err) {

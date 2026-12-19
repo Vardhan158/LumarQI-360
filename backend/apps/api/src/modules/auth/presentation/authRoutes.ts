@@ -417,9 +417,47 @@ authRouter.post('/verify-account', async (req: Request, res: Response): Promise<
     user.status = 'active';
     await user.save();
 
+    const token = await generateToken({
+      id: user._id.toString(),
+      email: user.email,
+      name: user.name,
+      role: user.role,
+    });
+
+    const isSecure = process.env.NODE_ENV === 'production' || req.secure || req.headers['x-forwarded-proto'] === 'https';
+    const csrfToken = generateCsrfToken();
+
+    res.cookie('auth_token', token, {
+      httpOnly: true,
+      secure: isSecure,
+      sameSite: 'lax',
+      maxAge: 24 * 60 * 60 * 1000,
+      path: '/',
+    });
+
+    res.cookie('XSRF-TOKEN', csrfToken, {
+      httpOnly: false,
+      secure: isSecure,
+      sameSite: 'lax',
+      maxAge: 24 * 60 * 60 * 1000,
+      path: '/',
+    });
+
     res.status(200).json({
       status: 'success',
-      message: 'Account verified successfully. You may now sign in.',
+      message: 'Account verified successfully and signed in.',
+      token,
+      csrfToken,
+      user: {
+        id: user._id.toString(),
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        status: user.status || 'active',
+        isVerified: user.isVerified,
+        createdAt: user.createdAt,
+      },
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Verification failed';
