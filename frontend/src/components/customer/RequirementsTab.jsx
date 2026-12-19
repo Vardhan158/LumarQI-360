@@ -598,8 +598,21 @@ export function RequirementsTab({ project, onApproveScope, onRefreshProject, onS
         <p className="mt-3 text-xs text-slate-500">Uploading evidence submits it for review; it does not establish legal ownership by itself.</p>
       </Card>
       {feasibilityConditions.length > 0 && <Card title="Feasibility Conditions">
-        <div className="space-y-3">{feasibilityConditions.map((condition) => <div key={condition.id} className="rounded-lg border border-slate-200 p-3">
-          <p className="font-semibold text-slate-900">{condition.text || 'Condition'} <span className="ml-2 text-xs font-medium text-slate-500">{condition.status || 'open'}</span></p>
+        <div className="space-y-3">{feasibilityConditions.map((condition) => <div key={condition.id} className="rounded-lg border border-slate-200 p-3.5 space-y-2">
+          <p className="font-semibold text-slate-900 flex flex-wrap items-center gap-2">
+            <span>{condition.text || 'Condition'}</span>
+            <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${
+              (condition.status || '').toLowerCase() === 'pending_verification'
+                ? 'bg-amber-100 text-amber-800'
+                : (condition.status || '').toLowerCase() === 'open'
+                ? 'bg-blue-100 text-blue-800'
+                : (condition.status || '').toLowerCase() === 'satisfied'
+                ? 'bg-emerald-100 text-emerald-800'
+                : 'bg-slate-100 text-slate-700'
+            }`}>
+              {(condition.status || '').replaceAll('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase()) || 'Open'}
+            </span>
+          </p>
           {condition.response && <p className="mt-1 text-sm text-slate-600">Submitted response: {condition.response}</p>}
           {condition.remarks && <p className="mt-1 text-sm text-amber-800">Reviewer remarks: {condition.remarks}</p>}
           {['open', 'rejected'].includes(condition.status) && <div className="mt-2 flex flex-wrap gap-2"><textarea aria-label="Condition response" value={conditionText[condition.id] || ''} onChange={(event) => setConditionText((current) => ({ ...current, [condition.id]: event.target.value }))} className="min-w-0 flex-1 rounded border border-slate-300 p-2 text-sm" placeholder="Describe the response or evidence" /><Button variant="outline" loading={submittingConditionId === condition.id} onClick={() => saveConditionResponse(condition.id)}>Submit Response</Button></div>}
