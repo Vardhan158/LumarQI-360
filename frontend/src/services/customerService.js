@@ -160,6 +160,7 @@ export const customerService = {
     if (coOwnerId) formData.append('coOwnerId', coOwnerId);
     if (replaceDocumentId) formData.append('replaceDocumentId', replaceDocumentId);
 
+    const keyToUse = idempotencyKey || `ownership-upload-${Date.now()}-${Math.random().toString(36).substring(2, 15)}`;
     const csrfToken = getCsrfTokenFromCookie();
     const token = getToken();
     const response = await fetch(`${API_BASE_URL}/customer/projects/${projectId}/ownership-documents`, {
@@ -168,7 +169,7 @@ export const customerService = {
       headers: {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-        ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
+        'Idempotency-Key': keyToUse,
       },
       body: formData,
     });
