@@ -6,10 +6,17 @@ function getCsrfTokenFromCookie() {
   return match ? decodeURIComponent(match[1]) : '';
 }
 
+function getToken() {
+  if (typeof window === 'undefined') return '';
+  return window.localStorage.getItem('auth_token') || '';
+}
+
 function getOptions(method = 'GET', customHeaders = {}, body = null) {
   const isMutation = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method.toUpperCase());
   const csrfToken = getCsrfTokenFromCookie();
+  const token = getToken();
   const headers = {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...customHeaders,
     ...(isMutation && csrfToken ? { 'x-csrf-token': csrfToken } : {}),
   };
@@ -26,8 +33,9 @@ async function safeFetch(url, options) {
     const res = await fetch(url, options);
     if (res.ok) return res;
 
-    // If remote returns 404 or fails, attempt local backend server
-    if (url.includes('lumarqi-360.onrender.com')) {
+    // Try the local API for missing routes during development. A 401 is an
+    // authentication failure and should not trigger a second request.
+    if (res.status === 404 && url.includes('lumarqi-360.onrender.com')) {
       const localUrl = url.replace('https://lumarqi-360.onrender.com/api/v1', 'http://localhost:4000/api/v1');
       const localRes = await fetch(localUrl, options).catch(() => null);
       if (localRes && localRes.ok) return localRes;
