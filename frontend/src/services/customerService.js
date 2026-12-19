@@ -201,7 +201,7 @@ export const customerService = {
 
   async reviewOwnershipDocument(projectId, documentId, decision, remarks) {
     return request(`/projects/${projectId}/ownership-documents/${documentId}/review`, {
-      method: 'POST',
+      method: 'PATCH',
       body: JSON.stringify({ decision, remarks }),
     });
   },
