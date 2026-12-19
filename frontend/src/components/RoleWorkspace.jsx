@@ -886,7 +886,7 @@ export function RoleWorkspace({ role }) {
       <header className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div>
           <span className="text-xs font-bold uppercase tracking-wider text-blue-700 block mb-1">
-            Enterprise Administration
+            Build360 System Administrator
           </span>
           <h1 className="text-2xl font-black text-slate-900 leading-tight">
             {user?.name || 'Administrator'}
@@ -896,6 +896,21 @@ export function RoleWorkspace({ role }) {
           Sign Out
         </Button>
       </header>
+
+      {/* Actionable Priority Review Scroll */}
+      <div className="bg-gradient-to-r from-amber-50 to-blue-50 rounded-2xl border border-amber-200/80 p-4 shadow-xs overflow-x-auto whitespace-nowrap flex items-center gap-4 text-xs font-bold text-slate-800">
+        <span className="px-2.5 py-1 bg-amber-600 text-white rounded-lg uppercase tracking-wider text-[10px] shrink-0 font-black">
+          Priority Review Queue
+        </span>
+        <div className="flex items-center gap-3 overflow-x-auto no-scrollbar py-1">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white rounded-xl border border-amber-300 shadow-xs cursor-pointer hover:bg-amber-50 transition-colors">
+            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+            <span className="font-extrabold text-slate-900">Modern Horizon Villa</span>
+            <span className="text-slate-400">·</span>
+            <span className="text-amber-800 font-bold">Pending Review</span>
+          </div>
+        </div>
+      </div>
 
       <nav className="flex items-center gap-2 border-b border-slate-200 pb-3 overflow-x-auto text-xs font-semibold" aria-label="Admin workspace sections">
         {adminTabs.map(([id, label]) => (
