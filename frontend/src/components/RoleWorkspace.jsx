@@ -882,7 +882,7 @@ export function RoleWorkspace({ role }) {
   const adminTabs = workspaceTabs.admin;
 
   return (
-    <div className="w-full min-h-screen bg-[#F6F7F9] p-4 sm:p-6 lg:p-8 space-y-6 text-left">
+    <div className="w-full h-full overflow-y-auto bg-[#F6F7F9] p-4 sm:p-6 lg:p-8 space-y-6 text-left">
       <header className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div>
           <span className="text-xs font-bold uppercase tracking-wider text-blue-700 block mb-1">
@@ -930,7 +930,7 @@ export function RoleWorkspace({ role }) {
         ))}
       </nav>
 
-      <section className="w-full">
+      <section className="w-full pb-16">
         {section === 'verification' && <AdminVerificationPanel />}
         {section === 'ownership' && <FeasibilityReviewPanel role="admin" />}
         {section === 'engagements' && <AdminEngagementGovernancePanel />}
@@ -938,4 +938,3 @@ export function RoleWorkspace({ role }) {
     </div>
   );
 }
-
