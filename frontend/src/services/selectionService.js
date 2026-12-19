@@ -387,4 +387,12 @@ export const selectionService = {
     );
     return parseResponse(response, 'Failed to verify backup recovery status.');
   },
+
+  async adminListCustomers() {
+    const response = await fetch(
+      `${API_BASE_URL}/admin/customers`,
+      getOptions('GET', { 'Content-Type': 'application/json' })
+    );
+    return parseResponse(response, 'Failed to list registered customers.');
+  },
 };

@@ -1,5 +1,6 @@
 import { Router, Request, Response, RequestHandler } from 'express';
 import { User } from '../../auth/domain/User.js';
+import { CustomerProject } from '../../customer/domain/CustomerProject.js';
 import { RevokedToken } from '../../auth/domain/RevokedToken.js';
 import { revokeAllUserSessions } from '../../auth/infrastructure/authUtils.js';
 import { authenticate } from '../../../shared/security/auth.js';
@@ -17,6 +18,38 @@ export const requireAdmin: RequestHandler = (req, res, next) => {
   }
   next();
 };
+
+// GET /api/v1/admin/customers - List all registered customers with associated projects
+adminRouter.get('/customers', requireAdmin, async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const customers = await User.find({ role: 'client' }).sort({ createdAt: -1 }).lean();
+    const customerIds = customers.map((c) => c._id.toString());
+    const projects = await CustomerProject.find({ ownerId: { $in: customerIds } }).lean();
+
+    const projectsByOwner = new Map<string, any[]>();
+    for (const proj of projects) {
+      const ownerId = String(proj.ownerId);
+      if (!projectsByOwner.has(ownerId)) projectsByOwner.set(ownerId, []);
+      projectsByOwner.get(ownerId)!.push(proj);
+    }
+
+    const data = customers.map((cust) => ({
+      id: cust._id.toString(),
+      name: cust.name,
+      email: cust.email,
+      phone: cust.phone,
+      status: cust.status || 'active',
+      isVerified: cust.isVerified || false,
+      createdAt: cust.createdAt,
+      projects: projectsByOwner.get(cust._id.toString()) || [],
+    }));
+
+    res.status(200).json({ status: 'success', customers: data });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Failed to retrieve customers';
+    res.status(500).json({ error: msg });
+  }
+});
 
 // POST /api/v1/admin/users/:userId/suspend - Suspend Customer Account & Revoke Sessions Immediately
 adminRouter.post('/users/:userId/suspend', requireAdmin, async (req: Request, res: Response): Promise<void> => {

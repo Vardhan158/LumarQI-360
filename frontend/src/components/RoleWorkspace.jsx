@@ -10,6 +10,7 @@ import { ArchitectStudioProjectWorkspace } from './ArchitectStudioProjectWorkspa
 import { AdminVerificationPanel } from './AdminVerificationPanel';
 import { AdminEngagementGovernancePanel } from './AdminEngagementGovernancePanel';
 import { AdminOperationsPanel } from './AdminOperationsPanel';
+import { AdminCustomerManagementPanel } from './AdminCustomerManagementPanel';
 import { FeasibilityReviewPanel } from './customer/FeasibilityReviewPanel';
 import { ContractorExecutionStudio } from './ContractorExecutionStudio';
 import { MaterialSupplierStudio } from './MaterialSupplierStudio';
@@ -998,7 +999,8 @@ export function RoleWorkspace({ role }) {
 
         {/* Main Content Viewport */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto space-y-6 bg-[#F6F7F9] text-left">
-          {['dashboard', 'customers', 'architects', 'contractors', 'material-suppliers', 'gov-assistants', 'interior-designers', 'reports-analytics', 'audit-logs', 'settings', 'operations'].includes(section) && (
+          {section === 'customers' && <AdminCustomerManagementPanel />}
+          {['dashboard', 'architects', 'contractors', 'material-suppliers', 'gov-assistants', 'interior-designers', 'reports-analytics', 'audit-logs', 'settings', 'operations'].includes(section) && (
             <AdminOperationsPanel />
           )}
           {section === 'verification' && <AdminVerificationPanel />}
