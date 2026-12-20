@@ -629,8 +629,8 @@ adminRouter.post('/contractors/invite', requireAdmin, async (req, res) => {
             phone: phone?.trim() || '+919876543212',
             password: hashedPassword,
             role: 'contractor',
-            status: 'active',
-            isVerified: true,
+            status: 'pending',
+            isVerified: false,
         });
         if (!user) {
             res.status(500).json({ error: 'Failed to create contractor user.' });
@@ -638,17 +638,31 @@ adminRouter.post('/contractors/invite', requireAdmin, async (req, res) => {
         }
         await ContractorProfileModel.create({
             contractorUserId: user._id.toString(),
-            companyName: companyName?.trim() || 'Apex Civil Infra & Builders',
-            companyRegistrationNumber: registrationNumber?.trim() || 'CIN-U45200KA2026PTC98124',
-            yearsOfExperience: Number(experience) || 12,
-            specializations: Array.isArray(specializations) ? specializations : ['Residential', 'Commercial', 'Industrial'],
-            workforceCapacity: Number(workforceCapacity) || 85,
-            serviceRegions: [{ city: location?.trim() || 'Bengaluru', country: 'India' }],
-            credentialStatus: 'verified',
-            status: 'verified',
-            insuranceVerified: true,
+            companyName: companyName?.trim() || '',
+            companyRegistrationNumber: registrationNumber?.trim() || '',
+            yearsOfExperience: Number(experience) || 0,
+            specializations: Array.isArray(specializations) ? specializations : [],
+            workforceCapacity: Number(workforceCapacity) || 0,
+            serviceRegions: location?.trim() ? [{ city: location.trim(), country: 'India' }] : [],
+            credentialStatus: 'pending_verification',
+            status: 'pending',
+            insuranceVerified: false,
         });
-        res.status(201).json({ status: 'success', message: 'Contractor invited and provisioned successfully.', contractorId: user._id.toString() });
+        let invitationSent = true;
+        try {
+            await sendAccountActivationInvitation({ email: user.email, phone: user.phone, name: user.name });
+        }
+        catch {
+            invitationSent = false;
+        }
+        res.status(201).json({
+            status: 'success',
+            invitationSent,
+            message: invitationSent
+                ? 'Contractor account provisioned and activation invitation sent successfully.'
+                : 'Contractor account provisioned successfully. Activation invitation delivery queued.',
+            contractorId: user._id.toString(),
+        });
     }
     catch (err) {
         const msg = err instanceof Error ? err.message : 'Failed to invite contractor';
