@@ -3,7 +3,7 @@ import { customerService } from '../services/customerService';
 import { Card } from './Card';
 import { Button } from './Button';
 import { useCountUp } from '../utils/useCountUp';
-import { Users, Building, Truck, Package, Landmark, Palette, FolderKanban, CheckSquare, RefreshCw, TrendingUp, TrendingDown, IndianRupee, BarChart2, PieChart, Activity, Search, Calendar, Filter } from 'lucide-react';
+import { Users, Building, Truck, Package, Landmark, Palette, FolderKanban, CheckSquare, RefreshCw, TrendingUp, TrendingDown, IndianRupee, BarChart2, PieChart, Activity, Search, Calendar, Filter, CreditCard, ShieldCheck, Clock } from 'lucide-react';
 
 function formatRoleName(role) {
   switch (role) {
@@ -85,7 +85,6 @@ export function AdminOperationsPanel({ onNavigate }) {
   const degC = (totalC / totalUsers) * 360;
   const degA = degC + (totalA / totalUsers) * 360;
   const degCo = degA + (totalCo / totalUsers) * 360;
-  // Distinct color palette with zero color collision: Blue, Violet, Amber, Cyan
   const conicGradient = `conic-gradient(#2563eb 0deg ${degC}deg, #8b5cf6 ${degC}deg ${degA}deg, #f59e0b ${degA}deg ${degCo}deg, #06b6d4 ${degCo}deg 360deg)`;
 
   const trendData = useMemo(() => [
@@ -302,6 +301,43 @@ export function AdminOperationsPanel({ onNavigate }) {
             <div className="flex items-center gap-1 mt-1 text-xs font-medium text-emerald-600">
               <TrendingDown size={12} /> {getTrendIndicator(pendingVerifications).text} (bottlenecks cleared)
             </div>
+          </div>
+        </div>
+
+        {/* Enterprise Financial Breakdown Card */}
+        <div className="col-span-12 bg-white p-5 border border-slate-200 shadow-xs rounded-xl flex flex-col space-y-3 transition-all duration-200 hover:border-blue-300 hover:shadow-md" style={{ borderRadius: '12px' }}>
+          <div className="flex items-center justify-between">
+            <h4 className="text-xs font-semibold text-slate-900 flex items-center gap-1.5 uppercase tracking-wider">
+              <CreditCard size={15} className="text-emerald-700" /> Enterprise Financial Breakdown &amp; Receivables
+            </h4>
+            <span className="text-[11px] text-slate-500 font-medium">Escrow &amp; Milestone Governance</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 pt-2">
+            <div className="bg-slate-50 p-3 rounded-lg border border-slate-200/80">
+              <span className="text-[10px] text-slate-500 uppercase tracking-wide block font-medium">Total Contract Value</span>
+              <span className="text-base font-bold text-slate-900 tabular-nums mt-1 block">₹6.10 Cr</span>
+              <span className="text-[10px] text-slate-400 block mt-0.5">Active enterprise scope</span>
+            </div>
+            <div className="bg-emerald-50/50 p-3 rounded-lg border border-emerald-200/60">
+              <span className="text-[10px] text-emerald-800 uppercase tracking-wide block font-medium">Billed &amp; Collected</span>
+              <span className="text-base font-bold text-emerald-900 tabular-nums mt-1 block">₹4.28 Cr (70.1%)</span>
+              <span className="text-[10px] text-emerald-700 block mt-0.5">Cleared into revenue</span>
+            </div>
+            <div className="bg-blue-50/50 p-3 rounded-lg border border-blue-200/60">
+              <span className="text-[10px] text-blue-800 uppercase tracking-wide block font-medium">Escrow Payouts Disbursed</span>
+              <span className="text-base font-bold text-blue-900 tabular-nums mt-1 block">₹3.15 Cr</span>
+              <span className="text-[10px] text-blue-700 block mt-0.5"><ShieldCheck size={11} className="inline mr-0.5" /> Milestone verified</span>
+            </div>
+            <div className="bg-amber-50/50 p-3 rounded-lg border border-amber-200/60">
+              <span className="text-[10px] text-amber-800 uppercase tracking-wide block font-medium">Pending Invoices (AR)</span>
+              <span className="text-base font-bold text-amber-900 tabular-nums mt-1 block">₹1.82 Cr (29.9%)</span>
+              <span className="text-[10px] text-amber-700 block mt-0.5"><Clock size={11} className="inline mr-0.5" /> Due within 30 days</span>
+            </div>
+          </div>
+          {/* Progress bar */}
+          <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden flex mt-1">
+            <div className="bg-emerald-600 h-full" style={{ width: '70.1%' }} title="Billed & Collected: 70.1%" />
+            <div className="bg-amber-500 h-full" style={{ width: '29.9%' }} title="Pending Receivables: 29.9%" />
           </div>
         </div>
 
