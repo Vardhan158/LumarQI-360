@@ -8,6 +8,31 @@ export function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const isAuthRoute = ['/login', '/register', '/verify', '/forgot-password'].includes(location.pathname);
+
+  if (isAuthRoute) {
+    return (
+      <header className="app-navbar fixed inset-x-0 top-0 z-50 w-full bg-white border-b border-[#E2E8F0] shadow-xs flex flex-col justify-center px-4 sm:px-6 lg:px-8" style={{ height: '64px' }}>
+        <div className="max-w-[1440px] w-full mx-auto flex items-center justify-between h-full">
+          <Link to="/" className="flex items-center gap-3 cursor-pointer group shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-700 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-blue-600/20">
+              <Building2 size={18} />
+            </div>
+            <span className="font-black text-base sm:text-lg text-[#0F172A]">
+              <span>LumarQ<span className="tracking-normal">I</span></span>
+              <span className="text-[#1D4ED8] font-black">Build360</span>
+            </span>
+          </Link>
+          <div className="flex items-center gap-4 text-xs font-semibold">
+            <Link to="/" className="text-blue-600 font-semibold hover:underline flex items-center gap-1">
+              ← Back to Website
+            </Link>
+          </div>
+        </div>
+      </header>
+    );
+  }
+
   const getRoleBadgeStyle = (role) => {
     switch (role) {
       case 'admin': return 'bg-purple-50 text-purple-700 border-purple-200';
