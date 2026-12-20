@@ -19,7 +19,7 @@ function formatRoleName(role) {
   }
 }
 
-export function AdminOperationsPanel() {
+export function AdminOperationsPanel({ onNavigate }) {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
@@ -211,13 +211,13 @@ export function AdminOperationsPanel() {
                 ))}
               </div>
               <div className="pt-2">
-                <a
-                  href="#audit-logs"
-                  onClick={(e) => { e.preventDefault(); }}
-                  className="text-blue-600 font-medium hover:underline text-xs inline-flex items-center gap-1"
+                <button
+                  type="button"
+                  onClick={() => onNavigate?.('audit-logs')}
+                  className="text-blue-600 font-medium hover:underline text-xs inline-flex items-center gap-1 cursor-pointer bg-transparent border-0 p-0"
                 >
                   View all activity →
-                </a>
+                </button>
               </div>
             </div>
           )}
