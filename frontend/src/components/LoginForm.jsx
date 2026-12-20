@@ -103,16 +103,6 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword, onVerifyOtp })
         <Button type="submit" variant="primary" loading={isLoading} loadingText="Signing In…" fullWidth size="large">
           Sign In
         </Button>
-        {onVerifyOtp && (
-          <button
-            type="button"
-            onClick={onVerifyOtp}
-            className="w-full flex items-center justify-center gap-2 py-2 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs rounded-xl transition-colors cursor-pointer border border-slate-300"
-          >
-            <Phone size={15} strokeWidth={1.75} aria-hidden="true" />
-            Or sign in with Mobile OTP
-          </button>
-        )}
       </div>
 
       {/* Enterprise SSO Options (Google Workspace & Microsoft Entra ID) */}
@@ -140,6 +130,16 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword, onVerifyOtp })
           <svg className="w-4 h-4 shrink-0" viewBox="0 0 23 23"><path fill="#f3f3f3" d="M0 0h23v23H0z"/><path fill="#f35325" d="M1 1h10v10H1z"/><path fill="#81bc06" d="M12 1h10v10H12z"/><path fill="#05a6f0" d="M1 12h10v10H1z"/><path fill="#ffba08" d="M12 12h10v10H12z"/></svg>
           Sign in with Microsoft Entra ID
         </button>
+        {onVerifyOtp && (
+          <button
+            type="button"
+            onClick={onVerifyOtp}
+            className="w-full flex items-center justify-center gap-2 py-2 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs rounded-xl transition-colors cursor-pointer border border-slate-300"
+          >
+            <Phone size={15} strokeWidth={1.75} aria-hidden="true" />
+            Sign in with Mobile OTP
+          </button>
+        )}
       </div>
 
       <div className="text-center text-xs text-slate-500 pt-1">
