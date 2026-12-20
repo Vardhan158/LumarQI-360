@@ -21,28 +21,22 @@ export function AuthLayout({ title, subtitle, children, headerAction, cardClassN
               LumarQI <span className="text-blue-500">Build360</span>
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 font-normal leading-relaxed">
-              Manage project details, work with your project team, and follow key milestones in one place.
+              Plan your build, coordinate professionals, review decisions, and follow construction progress from one workspace.
             </p>
-          </div>
-
-          {/* Enterprise Platform Governance Card */}
-          <div className="relative z-10 p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/80 backdrop-blur-sm text-left space-y-1">
-            <p className="text-[11px] font-bold text-blue-400 tracking-wide uppercase">Your Project Workspace</p>
-            <p className="text-xs text-slate-300 leading-relaxed">Keep project information and documents together as you move through each stage.</p>
           </div>
 
           <div className="relative z-10 space-y-2 pt-3 border-t border-slate-800 text-xs text-slate-300 font-medium">
             <div className="flex items-center gap-2.5">
-              <span className="text-blue-400 font-bold">✓</span> Manage project details and requirements
+              <span className="text-blue-400 font-bold">✓</span> Define project scope, budget, and requirements
             </div>
             <div className="flex items-center gap-2.5">
-              <span className="text-blue-400 font-bold">✓</span> Submit ownership documents for review
+              <span className="text-blue-400 font-bold">✓</span> Compare and appoint architects and contractors
             </div>
             <div className="flex items-center gap-2.5">
-              <span className="text-blue-400 font-bold">✓</span> Review project plans and approvals
+              <span className="text-blue-400 font-bold">✓</span> Review documents, quotations, and approvals
             </div>
             <div className="flex items-center gap-2.5">
-              <span className="text-blue-400 font-bold">✓</span> Track milestones and project updates
+              <span className="text-blue-400 font-bold">✓</span> Follow site milestones, quality checks, and payments
             </div>
           </div>
         </div>
