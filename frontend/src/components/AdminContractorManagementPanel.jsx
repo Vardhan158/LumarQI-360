@@ -397,8 +397,8 @@ export function AdminContractorManagementPanel() {
                     <div className="text-slate-500 text-[11px]">{contr.email || '—'}</div>
                   </td>
                   <td className="px-4 py-3 font-mono text-xs">{contr.registrationNumber || 'Not provided'}</td>
-                  <td className="px-4 py-3 tabular-nums">{contr.yearsOfExperience || 0} yrs</td>
-                  <td className="px-4 py-3 tabular-nums font-semibold">{contr.workforceCapacity || 0} personnel</td>
+                  <td className="px-4 py-3 tabular-nums">{contr.yearsOfExperience ? `${contr.yearsOfExperience} yrs` : 'Not provided'}</td>
+                  <td className="px-4 py-3 tabular-nums font-semibold">{contr.workforceCapacity ? `${contr.workforceCapacity} personnel` : 'Not provided'}</td>
                   <td className="px-4 py-3"><StatusBadge tone={contr.credentialStatus === 'verified' ? 'positive' : contr.credentialStatus === 'rejected' ? 'negative' : 'warning'}>{contr.credentialStatus || 'pending'}</StatusBadge></td>
                   <td className="px-4 py-3"><StatusBadge tone={contr.status === 'suspended' ? 'negative' : 'positive'}>{contr.status || 'active'}</StatusBadge></td>
                   <td className="px-4 py-3"><button type="button" className="text-xs font-medium text-emerald-800 underline-offset-2 hover:underline" onClick={(event) => { event.stopPropagation(); openContractor(contr); }}>View</button></td>
@@ -485,9 +485,9 @@ export function AdminContractorManagementPanel() {
                     <div><dt className="text-xs text-slate-500">Mobile</dt><dd className="mt-1 text-sm text-slate-800">{selectedContractor.phone || 'Not provided'}</dd></div>
                     <div><dt className="text-xs text-slate-500">Business Registration No.</dt><dd className="mt-1 font-mono text-xs text-slate-800">{selectedContractor.registrationNumber || 'Not provided'}</dd></div>
                     <div><dt className="text-xs text-slate-500">Contractor License No.</dt><dd className="mt-1 font-mono text-xs text-slate-800">{selectedContractor.licenseNumber || 'Not provided'}</dd></div>
-                    <div><dt className="text-xs text-slate-500">Years Experience</dt><dd className="mt-1 text-sm text-slate-800">{selectedContractor.yearsOfExperience || 0} Years</dd></div>
-                    <div><dt className="text-xs text-slate-500">Workforce Capacity</dt><dd className="mt-1 text-sm font-semibold text-blue-700">{selectedContractor.workforceCapacity || 0} Personnel</dd></div>
-                    <div><dt className="text-xs text-slate-500">Max Concurrent Capacity</dt><dd className="mt-1 text-sm font-semibold text-blue-700">{selectedContractor.maxProjectCapacity || 5} Projects</dd></div>
+                    <div><dt className="text-xs text-slate-500">Years Experience</dt><dd className="mt-1 text-sm text-slate-800">{selectedContractor.yearsOfExperience ? `${selectedContractor.yearsOfExperience} Years` : 'Not provided'}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Workforce Capacity</dt><dd className="mt-1 text-sm font-semibold text-blue-700">{selectedContractor.workforceCapacity ? `${selectedContractor.workforceCapacity} Personnel` : 'Not provided'}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Max Concurrent Capacity</dt><dd className="mt-1 text-sm font-semibold text-blue-700">{selectedContractor.maxProjectCapacity ? `${selectedContractor.maxProjectCapacity} Projects` : 'Not provided'}</dd></div>
                     <div><dt className="text-xs text-slate-500">Specializations</dt><dd className="mt-1 text-sm text-slate-800">{Array.isArray(selectedContractor.specializations) && selectedContractor.specializations.length > 0 ? selectedContractor.specializations.join(', ') : 'Not provided'}</dd></div>
                     <div><dt className="text-xs text-slate-500">Primary Location</dt><dd className="mt-1 text-sm text-slate-800">{selectedContractor.location || 'Not provided'}</dd></div>
                     <div><dt className="text-xs text-slate-500">Service Coverage Regions</dt><dd className="mt-1 text-sm text-slate-800">{Array.isArray(selectedContractor.serviceRegions) && selectedContractor.serviceRegions.length > 0 ? selectedContractor.serviceRegions.map(s => s.city).join(', ') : 'Not provided'}</dd></div>
@@ -538,7 +538,7 @@ export function AdminContractorManagementPanel() {
                         variant="primary"
                         size="small"
                         loading={busyId === selectedContractor.id}
-                        disabled={selectedContractor.credentialStatus === 'verified'}
+                        disabled={selectedContractor.credentialStatus === 'verified' || selectedContractor.isIncomplete || (selectedContractor.documents || []).length === 0}
                         onClick={() => handleVerifyContractor(selectedContractor.id, 'verified')}
                         style={{ borderRadius: '6px' }}
                         className="flex-1"
