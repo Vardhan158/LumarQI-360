@@ -1,10 +1,10 @@
 export function AuthLayout({ title, subtitle, children, headerAction }) {
   return (
     <div className="w-full flex items-center justify-center font-sans mx-auto my-auto py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-[1100px] w-full grid grid-cols-1 md:grid-cols-12 bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden mx-auto">
+      <div className="max-w-[1100px] w-full grid grid-cols-1 md:grid-cols-12 bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden mx-auto items-stretch">
 
         {/* Left Construction-Specific Branding Panel */}
-        <div className="hidden md:flex md:col-span-5 bg-slate-900 text-white flex-col justify-center relative overflow-hidden h-full" style={{ padding: '32px', gap: '24px' }}>
+        <div className="hidden md:flex md:col-span-5 bg-slate-900 text-white flex-col justify-center relative overflow-hidden h-full min-h-[620px]" style={{ padding: '32px', gap: '24px' }}>
           <div className="absolute inset-0 bg-gradient-to-br from-blue-950 via-slate-900 to-slate-950 z-0"></div>
           <div className="absolute -bottom-20 -right-20 w-80 h-80 bg-blue-600/20 rounded-full blur-3xl"></div>
 
@@ -46,7 +46,7 @@ export function AuthLayout({ title, subtitle, children, headerAction }) {
         </div>
 
         {/* Right Form Panel */}
-        <div className="md:col-span-7 flex flex-col justify-between bg-white h-full" style={{ padding: '32px' }}>
+        <div className="md:col-span-7 flex flex-col justify-between bg-white h-full min-h-[620px]" style={{ padding: '32px' }}>
           <div>
             <div className="mb-6 flex items-center justify-between gap-4">
               <div>
