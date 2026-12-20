@@ -84,10 +84,9 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword }) {
       />
 
       <div className="flex justify-between items-center text-xs">
-        <label className="flex items-center gap-2 cursor-pointer text-slate-600 font-medium select-none">
-          <input type="checkbox" defaultChecked className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 w-4 h-4" />
-          Remember this device
-        </label>
+        <a href="mailto:support@lumarqi.com" className="text-blue-600 font-semibold hover:underline">
+          Need assistance?
+        </a>
         <button
           type="button"
           className="text-blue-600 font-semibold hover:underline cursor-pointer"
