@@ -100,7 +100,7 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword }) {
         </Button>
       </div>
 
-      {/* Subtle Collapsible Developer / Demo Access Drawer (Only in DEV) */}
+      {/* Subtle Collapsible Developer / Demo Access Drawer (Only in DEV) with Consistent Role Naming */}
       {import.meta.env.DEV && (
         <details className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs text-left group">
           <summary className="font-semibold text-slate-700 cursor-pointer select-none flex items-center justify-between">
@@ -172,7 +172,7 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword }) {
               }}
               className="px-2.5 py-1 bg-white hover:bg-indigo-100 text-indigo-800 font-bold rounded-lg border border-indigo-300 text-[11px] cursor-pointer transition-colors shadow-xs"
             >
-              🏛️ Government Assistant
+              🏛️ Government Approval Assistant
             </button>
             <button
               type="button"
@@ -183,7 +183,7 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword }) {
               }}
               className="px-2.5 py-1 bg-white hover:bg-rose-100 text-rose-800 font-bold rounded-lg border border-rose-300 text-[11px] cursor-pointer transition-colors shadow-xs"
             >
-              🔑 Platform Admin
+              🔑 Administrator
             </button>
             <button
               type="button"
@@ -194,7 +194,7 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword }) {
               }}
               className="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-800 font-bold rounded-lg border border-slate-300 text-[11px] cursor-pointer transition-colors shadow-xs"
             >
-              🏡 Property Owner
+              🏡 Customer
             </button>
           </div>
         </details>
