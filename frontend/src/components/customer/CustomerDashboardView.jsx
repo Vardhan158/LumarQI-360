@@ -1,8 +1,8 @@
 import { Card } from '../Card';
 import { Button } from '../Button';
 import { getOwnershipVerificationState } from '../../utils/projectWorkflowStatus';
-import { getProjectMilestoneProgress, getUpcomingProjectActivities } from '../../utils/milestoneProgress';
-import { MapPin, Folder, CircleCheck, Layers3, ClipboardCheck, Wallet, BadgeDollarSign, CircleDollarSign, CreditCard, ChartNoAxesCombined, ArrowRight, Building2, Handshake, AlertTriangle, CheckCircle2, Clock, ShieldAlert, UserCheck } from 'lucide-react';
+import { getUpcomingProjectActivities } from '../../utils/milestoneProgress';
+import { MapPin, Folder, ClipboardCheck, CreditCard, ArrowRight, Building2, Handshake, AlertTriangle, CheckCircle2, Clock, ShieldAlert, UserCheck } from 'lucide-react';
 
 function KpiLabel({ children, icon: Icon, colorClass = 'bg-slate-100 text-slate-600' }) {
   return (
@@ -56,7 +56,6 @@ export function CustomerDashboardView({
   onNavigateNav,
   onOpenProjectAction,
 }) {
-  const totalProjectsCount = projectsLoaded ? projects.length : null;
   const isProjectCompleted = (project) =>
     Boolean(project && ((project.completionVerified === true && project.handoverAccepted === true) || String(project.status || '').toLowerCase() === 'completed'));
 
@@ -82,12 +81,7 @@ export function CustomerDashboardView({
     return true;
   };
 
-  const isProjectDraft = (project) =>
-    Boolean(project && (String(project.status || '').toLowerCase() === 'draft' || String(project.submissionStatus || '').toLowerCase() === 'draft' || String(project.currentPhase || '').toLowerCase() === 'onboarding' || !project.scopeApproved));
-
-  const completedProjectsCount = projectsLoaded ? projects.filter(isProjectCompleted).length : null;
   const activeProjectsCount = projectsLoaded ? projects.filter(isProjectActive).length : null;
-  const draftProjectsCount = projectsLoaded ? projects.filter(isProjectDraft).length : null;
 
   const pendingApprovalsCount = approvalsLoaded ? pendingApprovals.length : null;
 
@@ -305,10 +299,6 @@ export function CustomerDashboardView({
     return project?.location || 'Location unavailable';
   };
 
-  const addCurrencyAmount = (totals, currency, amount) => {
-    const code = currency || null;
-    totals.set(code, (totals.get(code) || 0) + amount);
-  };
   const formatCurrency = (amount, currency) => {
     if (amount === null || amount === undefined || !Number.isFinite(Number(amount))) {
       return 'Amount unavailable';
@@ -337,41 +327,7 @@ export function CustomerDashboardView({
       : emptyLabel;
   };
 
-  const estimatedBudgetByCurrency = new Map();
-  const approvedCostByCurrency = new Map();
-  for (const project of projects.filter(Boolean)) {
-    const currency = project.currency || null;
-    const hasEstimate = project.totalBudget !== null && project.totalBudget !== undefined && project.totalBudget !== '';
-    const estimate = Number(project.totalBudget);
-    if (hasEstimate && Number.isFinite(estimate)) addCurrencyAmount(estimatedBudgetByCurrency, currency, estimate);
-
-    if (!project.contractSigned) continue;
-    const selectedQuote = (Array.isArray(project.contractors) ? project.contractors : []).find((contractor) => contractor?.id === project.selectedContractorId)?.amount;
-    const rawBaseCost = project.approvedBaseCost ?? selectedQuote;
-    if (rawBaseCost === null || rawBaseCost === undefined || rawBaseCost === '') continue;
-    const baseCost = Number(rawBaseCost);
-    if (!Number.isFinite(baseCost)) continue;
-
-    const countedChanges = new Set();
-    const approvedChanges = (Array.isArray(project.variationOrders) ? project.variationOrders : []).reduce((sum, change) => {
-      if (!change) return sum;
-      if (change.status !== 'approved' || (change.id && countedChanges.has(change.id))) return sum;
-      if (change.id) countedChanges.add(change.id);
-      if (change.amount === null || change.amount === undefined || change.amount === '') return sum;
-      const amount = Number(change.amount);
-      return sum + (Number.isFinite(amount) ? amount : 0);
-    }, 0);
-    addCurrencyAmount(approvedCostByCurrency, currency, baseCost + approvedChanges);
-  }
-
-  const overallProgress = projectsLoaded ? getProjectMilestoneProgress(activeProject) : null;
   const upcomingActivities = projectsLoaded ? getUpcomingProjectActivities(projects) : [];
-  const projectDataUnavailable = !projectsLoaded;
-  const financialPaid = financialSummaryLoading && !financialSummaryLoaded
-    ? 'Loading...'
-    : financialSummaryLoaded && Array.isArray(financialSummary?.paidByCurrency)
-      ? formatTotals(financialSummary.paidByCurrency, `${String.fromCharCode(8377)}0`)
-      : 'Unavailable';
   const financialOutstanding = financialSummaryLoading && !financialSummaryLoaded
     ? 'Loading...'
     : financialSummaryLoaded && Array.isArray(financialSummary?.outstandingByCurrency)
@@ -379,10 +335,7 @@ export function CustomerDashboardView({
       : 'Unavailable';
   const hasFinancialAmount = (entries) => Array.isArray(entries)
     && entries.some((entry) => entry?.amount !== null && entry?.amount !== undefined && entry.amount !== '' && Number.isFinite(Number(entry.amount)));
-  const hasPaidAmount = financialSummaryLoaded && hasFinancialAmount(financialSummary?.paidByCurrency);
   const hasOutstandingAmount = financialSummaryLoaded && hasFinancialAmount(financialSummary?.outstandingByCurrency);
-  const hasEstimatedBudget = projectsLoaded && estimatedBudgetByCurrency.size > 0;
-  const hasApprovedCost = projectsLoaded && approvedCostByCurrency.size > 0;
 
   if (projectsLoaded && Array.isArray(projects) && projects.length === 0) {
     const firstName = userName.trim().split(/\s+/)[0];
@@ -491,15 +444,15 @@ export function CustomerDashboardView({
         </div>
       )}
 
-      <div className="dashboard-section-grid grid grid-cols-1 gap-5 xl:grid-cols-3 items-start">
+      <div className="dashboard-section-grid grid grid-cols-1 gap-5 xl:grid-cols-3 items-stretch">
         {/* My Projects Section */}
-        <div className="xl:col-span-2">
-          <Card title="My Projects">
+        <div className="xl:col-span-2 h-full">
+          <Card title="My Projects" className="h-full">
             {projectsError && <RetryState error={projectsError} stale={projectsLoaded} loading={projectsLoading} onRetry={onRetryProjects} />}
             {!projectsLoaded && projectsLoading ? (
               <div className="flex items-center justify-center p-6 text-sm text-slate-500">Loading projects...</div>
             ) : !projectsLoaded ? null : projects.length === 0 ? (
-              <div className="flex flex-col items-center justify-center p-6 text-center text-slate-500 space-y-1 bg-slate-50/60 rounded-xl border border-slate-200/80 border-dashed">
+              <div className="flex flex-col items-center justify-center p-6 text-center text-slate-500 space-y-1">
                 <p className="font-semibold text-slate-700 text-sm">No projects created yet</p>
                 <p className="text-xs text-slate-600 max-w-sm">Create a project to start defining your property requirements.</p>
                 <Button size="small" variant="primary" className="mt-3" onClick={onOpenCreateModal}>
@@ -602,13 +555,13 @@ export function CustomerDashboardView({
         </div>
 
         {/* Pending Actions & Decision Hub Section */}
-        <div>
-          <Card title="Pending Actions & Decision Hub">
+        <div className="h-full">
+          <Card title="Pending Actions & Decision Hub" className="h-full">
             {approvalsError && <RetryState error={approvalsError} stale={approvalsLoaded} loading={approvalsLoading} onRetry={onRetryApprovals} />}
             {approvalsLoading && !approvalsLoaded ? (
               <div className="flex items-center justify-center p-4 text-slate-500 text-xs font-medium">Loading actions...</div>
             ) : !approvalsLoaded ? null : allPendingActionItems.length === 0 ? (
-              <div className="flex flex-col items-center justify-center p-4 text-center text-xs text-slate-500 bg-slate-50/60 rounded-lg border border-slate-200/80 border-dashed py-6">
+              <div className="flex flex-col items-center justify-center p-4 text-center text-xs text-slate-500 py-6">
                 <span className="font-semibold text-slate-700">No pending actions</span>
                 <span className="text-[11px] text-slate-400 mt-0.5">All customer and team tasks are up to date</span>
               </div>
@@ -666,37 +619,19 @@ export function CustomerDashboardView({
       {/* Metric Headers Container */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm" style={{ padding: '24px' }}>
         <div className="mb-6">
-          <h3 className="text-base font-bold text-slate-900">Project Metrics & Financial Overview</h3>
+          <h3 className="text-base font-bold text-slate-900">Project overview</h3>
           <p className="text-sm text-slate-500 mt-1">
-            Real-time summary of your construction projects, finances, and active milestones.
+            Active work and items that need your attention.
           </p>
         </div>
         {projectsError && projectsLoaded && <p className="mb-4 text-xs text-amber-800">Project summary data may be outdated until it refreshes successfully.</p>}
 
         <div className="dashboard-kpi-panels flex flex-col gap-5">
-        <div className="dashboard-kpi-grid dashboard-kpi-grid--overview grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <div className="dashboard-kpi-grid dashboard-kpi-grid--overview grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
           <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
             <KpiLabel icon={Folder} colorClass="bg-slate-100 text-slate-700">Active Projects</KpiLabel>
             <div className="dashboard-kpi__value text-2xl font-semibold tracking-tight text-slate-900 mt-1 mb-2">{activeProjectsCount ?? 'Unavailable'}</div>
             <span className="text-xs text-slate-500 font-medium mt-auto">Projects currently in progress</span>
-          </div>
-
-          <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
-            <KpiLabel icon={CircleCheck} colorClass="bg-slate-100 text-slate-700">Completed Projects</KpiLabel>
-            <div className="dashboard-kpi__value text-2xl font-semibold tracking-tight text-slate-900 mt-1 mb-2">{completedProjectsCount ?? 'Unavailable'}</div>
-            <span className="text-xs text-slate-500 font-medium mt-auto">Projects through handover</span>
-          </div>
-
-          <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
-            <KpiLabel icon={Building2} colorClass="bg-slate-100 text-slate-700">Draft Projects</KpiLabel>
-            <div className="dashboard-kpi__value text-2xl font-semibold tracking-tight text-amber-700 mt-1 mb-2">{draftProjectsCount ?? 'Unavailable'}</div>
-            <span className="text-xs text-slate-500 font-medium mt-auto">Projects pending brief submission</span>
-          </div>
-
-          <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
-            <KpiLabel icon={Layers3} colorClass="bg-slate-100 text-slate-700">Total Projects</KpiLabel>
-            <div className="dashboard-kpi__value text-2xl font-semibold tracking-tight text-slate-900 mt-1 mb-2">{totalProjectsCount ?? 'Unavailable'}</div>
-            <span className="text-xs text-slate-500 font-medium mt-auto">All your projects</span>
           </div>
 
           <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
@@ -706,68 +641,22 @@ export function CustomerDashboardView({
           </div>
 
           <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
-            <KpiLabel icon={AlertTriangle} colorClass={activeBlockers.length > 0 ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-700'}>Open Issues & Holds</KpiLabel>
+            <KpiLabel icon={AlertTriangle} colorClass={activeBlockers.length > 0 ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-700'}>Open issues</KpiLabel>
             <div className={`dashboard-kpi__value text-2xl font-semibold tracking-tight mt-1 mb-2 ${activeBlockers.length > 0 ? 'text-red-700' : 'text-slate-900'}`}>{projectsLoaded ? activeBlockers.length : 'Unavailable'}</div>
             <span className={`text-xs font-medium mt-auto ${activeBlockers.length > 0 ? 'text-red-700 font-bold' : 'text-slate-500'}`}>{!projectsLoaded ? 'Status unavailable' : activeBlockers.length === 0 ? 'No active progression holds' : `${activeBlockers.length} active hold(s) requiring action`}</span>
           </div>
 
-          <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs md:col-span-2 xl:col-span-3" style={{ padding: '24px' }}>
-            <KpiLabel icon={ChartNoAxesCombined} colorClass={overallProgress != null ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-700'}>
-              {activeProject ? `${activeProject.name || 'Project name'} Milestone Progress` : 'Milestone Progress'}
-            </KpiLabel>
-            {overallProgress == null ? (
-              <div className="text-sm font-semibold text-slate-500 mt-1 mb-1">
-                {projectDataUnavailable ? 'Unavailable' : !activeProject ? 'No project selected' : !Array.isArray(activeProject.milestones) ? 'Milestone data unavailable' : activeProject.milestones.length ? 'Milestone progress unavailable' : 'No milestone records yet'}
-              </div>
-            ) : (
-              <div className="mt-1 mb-1">
-                <div className="dashboard-kpi__value text-2xl font-semibold tracking-tight text-emerald-600">{overallProgress}%</div>
-                <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden mt-3">
-                  <div className="bg-emerald-500 h-full rounded-full transition-all duration-500 ease-out" style={{ width: `${overallProgress}%` }}></div>
-                </div>
-              </div>
-            )}
-            <span className="text-xs text-slate-500 font-medium mt-auto">Overall progress across all project milestones</span>
-          </div>
-        </div>
-        <section className="dashboard-financial-group" aria-labelledby="dashboard-financial-heading">
-          <h3 id="dashboard-financial-heading" className="mb-3 text-[13px] font-semibold text-slate-700">Financial Summary</h3>
-          <div className="dashboard-kpi-grid dashboard-kpi-grid--financial grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
           <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
-            <KpiLabel icon={Wallet} colorClass="bg-slate-100 text-slate-700">Initial Estimated Budget</KpiLabel>
-            <div className={`dashboard-kpi__value whitespace-nowrap text-xl font-semibold tracking-tight mt-1 mb-2 ${hasEstimatedBudget ? 'text-slate-900' : 'text-slate-500'}`}>{projectDataUnavailable ? 'Unavailable' : formatTotals(estimatedBudgetByCurrency, String.fromCharCode(0x2014))}</div>
-            <span className="text-xs text-slate-500 font-medium mt-auto">{hasEstimatedBudget ? 'Estimated project budget' : 'No estimate added yet'}</span>
-          </div>
-
-          <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
-            <KpiLabel icon={BadgeDollarSign} colorClass="bg-slate-100 text-slate-700">Approved Project Cost</KpiLabel>
-            <div className={`dashboard-kpi__value whitespace-nowrap text-xl font-semibold tracking-tight mt-1 mb-2 ${hasApprovedCost ? 'text-slate-900' : 'text-slate-500'}`}>{projectDataUnavailable ? 'Unavailable' : formatTotals(approvedCostByCurrency, String.fromCharCode(0x2014))}</div>
-            <span className="text-xs text-slate-500 font-medium mt-auto">{hasApprovedCost ? 'Approved contractor cost' : 'No approved cost yet'}</span>
-          </div>
-
-          <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
-            <KpiLabel icon={CircleDollarSign} colorClass="bg-slate-100 text-slate-700">Total Paid</KpiLabel>
-            <div className={`dashboard-kpi__value whitespace-nowrap text-xl font-semibold tracking-tight mt-1 mb-2 ${hasPaidAmount ? 'text-emerald-600' : 'text-slate-500'}`}>
-              {financialPaid}
-            </div>
-            <span className={`text-xs font-medium mt-auto ${hasPaidAmount ? 'text-emerald-700' : 'text-slate-500'}`}>Total payments completed to date</span>
-            {financialSummaryError && <RetryState error={financialSummaryError} stale={financialSummaryLoaded} loading={financialSummaryLoading} onRetry={onRetryFinancialSummary} />}
-          </div>
-
-          <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
-            <KpiLabel icon={CreditCard} colorClass="bg-slate-100 text-slate-700">Outstanding Amount</KpiLabel>
-            <div className={`dashboard-kpi__value whitespace-nowrap text-xl font-semibold tracking-tight mt-1 mb-2 ${hasOutstandingAmount ? 'text-amber-700' : 'text-slate-500'}`}>
-              {financialOutstanding}
-            </div>
+            <KpiLabel icon={CreditCard} colorClass={hasOutstandingAmount ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-700'}>Outstanding Amount</KpiLabel>
+            <div className={`dashboard-kpi__value whitespace-nowrap text-xl font-semibold tracking-tight mt-1 mb-2 ${hasOutstandingAmount ? 'text-amber-700' : 'text-slate-900'}`}>{financialOutstanding}</div>
             <span className={`text-xs font-medium mt-auto ${hasOutstandingAmount ? 'text-amber-700' : 'text-slate-500'}`}>Remaining amount due for approval or payment</span>
             {financialSummaryError && <RetryState error={financialSummaryError} stale={financialSummaryLoaded} loading={financialSummaryLoading} onRetry={onRetryFinancialSummary} />}
           </div>
-          </div>
-        </section>
+        </div>
         </div>
       </div>
 
-      <div className="dashboard-section-grid grid grid-cols-1 gap-5 xl:grid-cols-2 items-start">
+      <div className="dashboard-section-grid grid grid-cols-1 gap-5 xl:grid-cols-2 items-stretch">
         <Card title="Upcoming Activities & Delays">
           {projectsError && <RetryState error={projectsError} stale={projectsLoaded} loading={projectsLoading} onRetry={onRetryProjects} />}
           {projectsLoaded && projects.some((project) => !Array.isArray(project?.milestones)) && (
@@ -776,7 +665,7 @@ export function CustomerDashboardView({
           {!projectsLoaded && projectsLoading ? (
             <div className="flex items-center justify-center p-6 text-sm text-slate-500">Loading scheduled activities...</div>
           ) : !projectsLoaded ? null : upcomingActivities.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-4 text-center text-xs text-slate-500 bg-slate-50/60 rounded-lg border border-slate-200/80 border-dashed py-6">
+            <div className="flex flex-col items-center justify-center p-4 text-center text-xs text-slate-500 py-6">
               <span className="font-semibold text-slate-700">No scheduled activities</span>
               <span className="text-[11px] text-slate-400 mt-0.5">
                 {projects.some((project) => !Array.isArray(project?.milestones)) ? 'Some milestone schedule data is unavailable.' : 'Upcoming milestones will appear here'}
@@ -815,7 +704,7 @@ export function CustomerDashboardView({
           {recentActivitiesLoading && !recentActivitiesLoaded ? (
             <div className="flex items-center justify-center p-6 text-sm text-slate-500">Loading recent activity...</div>
           ) : !recentActivitiesLoaded ? null : recentActivities.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-4 text-center text-xs text-slate-500 bg-slate-50/60 rounded-lg border border-slate-200/80 border-dashed py-6">
+            <div className="flex flex-col items-center justify-center p-4 text-center text-xs text-slate-500 py-6">
               <span className="font-semibold text-slate-700">No recent activity</span>
               <span className="text-[11px] text-slate-600 mt-0.5">Project updates will be logged here</span>
             </div>
