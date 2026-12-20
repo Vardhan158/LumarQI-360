@@ -60,7 +60,7 @@ export function AdminOperationsPanel() {
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Customers</span>
             <h3 className="text-2xl font-black text-slate-900 mt-1">{stats?.totalCustomers ?? '—'}</h3>
           </div>
-          <div className="w-12 h-12 bg-blue-50 text-blue-600 flex items-center justify-center" style={{ borderRadius: '6px' }}>
+          <div className="w-12 h-12 bg-slate-100 text-slate-700 flex items-center justify-center" style={{ borderRadius: '6px' }}>
             <Users size={22} />
           </div>
         </div>
@@ -70,7 +70,7 @@ export function AdminOperationsPanel() {
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Architects</span>
             <h3 className="text-2xl font-black text-slate-900 mt-1">{stats?.totalArchitects ?? '—'}</h3>
           </div>
-          <div className="w-12 h-12 bg-emerald-50 text-emerald-600 flex items-center justify-center" style={{ borderRadius: '6px' }}>
+          <div className="w-12 h-12 bg-slate-100 text-slate-700 flex items-center justify-center" style={{ borderRadius: '6px' }}>
             <Building size={22} />
           </div>
         </div>
@@ -80,7 +80,7 @@ export function AdminOperationsPanel() {
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Contractors</span>
             <h3 className="text-2xl font-black text-slate-900 mt-1">{stats?.totalContractors ?? '—'}</h3>
           </div>
-          <div className="w-12 h-12 bg-amber-50 text-amber-600 flex items-center justify-center" style={{ borderRadius: '6px' }}>
+          <div className="w-12 h-12 bg-slate-100 text-slate-700 flex items-center justify-center" style={{ borderRadius: '6px' }}>
             <Truck size={22} />
           </div>
         </div>
@@ -90,7 +90,7 @@ export function AdminOperationsPanel() {
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Suppliers</span>
             <h3 className="text-2xl font-black text-slate-900 mt-1">{stats?.totalSuppliers ?? '—'}</h3>
           </div>
-          <div className="w-12 h-12 bg-purple-50 text-purple-600 flex items-center justify-center" style={{ borderRadius: '6px' }}>
+          <div className="w-12 h-12 bg-slate-100 text-slate-700 flex items-center justify-center" style={{ borderRadius: '6px' }}>
             <Package size={22} />
           </div>
         </div>
@@ -100,7 +100,7 @@ export function AdminOperationsPanel() {
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Approval Assistants</span>
             <h3 className="text-2xl font-black text-slate-900 mt-1">{stats?.approvalAssistants ?? '—'}</h3>
           </div>
-          <div className="w-12 h-12 bg-indigo-50 text-indigo-600 flex items-center justify-center" style={{ borderRadius: '6px' }}>
+          <div className="w-12 h-12 bg-slate-100 text-slate-700 flex items-center justify-center" style={{ borderRadius: '6px' }}>
             <Landmark size={22} />
           </div>
         </div>
@@ -110,7 +110,7 @@ export function AdminOperationsPanel() {
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Interior Designers</span>
             <h3 className="text-2xl font-black text-slate-900 mt-1">{stats?.interiorDesigners ?? '—'}</h3>
           </div>
-          <div className="w-12 h-12 bg-pink-50 text-pink-600 flex items-center justify-center" style={{ borderRadius: '6px' }}>
+          <div className="w-12 h-12 bg-slate-100 text-slate-700 flex items-center justify-center" style={{ borderRadius: '6px' }}>
             <Palette size={22} />
           </div>
         </div>
@@ -120,7 +120,7 @@ export function AdminOperationsPanel() {
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Active Projects</span>
             <h3 className="text-2xl font-black text-slate-900 mt-1">{stats?.activeProjects ?? '—'}</h3>
           </div>
-          <div className="w-12 h-12 bg-cyan-50 text-cyan-600 flex items-center justify-center" style={{ borderRadius: '6px' }}>
+          <div className="w-12 h-12 bg-slate-100 text-slate-700 flex items-center justify-center" style={{ borderRadius: '6px' }}>
             <FolderKanban size={22} />
           </div>
         </div>
@@ -130,7 +130,7 @@ export function AdminOperationsPanel() {
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Pending Verifications</span>
             <h3 className="text-2xl font-black text-slate-900 mt-1">{stats?.pendingVerifications ?? '—'}</h3>
           </div>
-          <div className="w-12 h-12 bg-rose-50 text-rose-600 flex items-center justify-center" style={{ borderRadius: '6px' }}>
+          <div className="w-12 h-12 bg-slate-100 text-slate-700 flex items-center justify-center" style={{ borderRadius: '6px' }}>
             <CheckSquare size={22} />
           </div>
         </div>
