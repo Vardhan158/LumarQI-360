@@ -930,29 +930,14 @@ export function RoleWorkspace({ role }) {
         <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto space-y-6">
           <ContractorExecutionStudio initialTab={
             section === 'dashboard' ? 'overview' :
-            section === 'tenders' ? 'tenders' :
-            section === 'my-bids' ? 'tenders' :
-            section === 'contracts' ? 'contracts' :
-            section === 'my-projects' ? 'contracts' :
-            section === 'construction-planning' ? 'wbs' :
-            section === 'site-execution' ? 'sitelogs' :
-            section === 'labour-management' ? 'labour' :
-            section === 'subcontractors' ? 'labour' :
-            section === 'equipment-management' ? 'labour' :
-            section === 'materials-inventory' ? 'materials' :
-            section === 'drawings-rfis' ? 'drawings' :
-            section === 'daily-reports' ? 'sitelogs' :
-            section === 'quality-management' ? 'quality' :
-            section === 'safety-management' ? 'quality' :
-            section === 'change-orders' ? 'billing' :
-            section === 'billing-payments' ? 'billing' :
-            section === 'testing-handover' ? 'handover' :
-            section === 'warranty-defects' ? 'handover' :
-            section === 'documents' ? 'drawings' :
-            section === 'reports-analytics' ? 'overview' :
-            section === 'notifications' ? 'overview' :
-            section === 'support' ? 'overview' :
-            section === 'profile' ? 'overview' :
+            ['tenders', 'my-bids'].includes(section) ? 'tenders' :
+            ['contracts', 'my-projects'].includes(section) ? 'contracts' :
+            ['schedule-milestones', 'tasks-wbs'].includes(section) ? 'wbs' :
+            ['labour-management', 'equipment-management'].includes(section) ? 'labour' :
+            ['material-requirements', 'procurement-orders', 'site-inventory'].includes(section) ? 'materials' :
+            ['quality-inspections', 'site-safety'].includes(section) ? 'quality' :
+            ['change-orders', 'cost-tracking', 'milestone-billing', 'payments'].includes(section) ? 'billing' :
+            ['snag-management', 'project-handover', 'documents', 'reports-analytics'].includes(section) ? 'handover' :
             'overview'
           } />
         </main>
