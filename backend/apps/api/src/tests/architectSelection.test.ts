@@ -2,6 +2,7 @@ import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
 import { CustomerProject } from '../modules/customer/domain/CustomerProject.js';
 import { User } from '../modules/auth/domain/User.js';
+import { ArchitectProfileModel } from '../modules/onboarding/infrastructure/models/ArchitectProfileModel.js';
 import { ProjectEngagementModel } from '../modules/architect-selection/infrastructure/models/ProjectEngagementModel.js';
 import { SelectionNotificationModel } from '../modules/architect-selection/infrastructure/models/SelectionNotificationModel.js';
 import { SelectionAuditModel } from '../modules/architect-selection/infrastructure/models/SelectionAuditModel.js';
@@ -48,6 +49,12 @@ describe('Checkpoint 4: Architect Selection & Verification Tests', () => {
     vi.spyOn(User, 'find').mockReturnValue({
       select: vi.fn().mockReturnValue({
         sort: vi.fn().mockResolvedValue(mockArchitects),
+      }),
+    } as any);
+
+    vi.spyOn(ArchitectProfileModel, 'find').mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        lean: vi.fn().mockResolvedValue([{ userId: '507f1f77bcf86cd799439099' }]),
       }),
     } as any);
 

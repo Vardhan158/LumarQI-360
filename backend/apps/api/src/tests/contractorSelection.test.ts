@@ -44,7 +44,9 @@ describe('Checkpoint 5: Contractor Selection & Verification Tests', () => {
       sort: vi.fn().mockResolvedValue(mockContractorUsers),
     } as any);
 
-    vi.spyOn(ContractorProfileModel, 'find').mockResolvedValue([] as any);
+    vi.spyOn(ContractorProfileModel, 'find').mockResolvedValue([
+      { contractorUserId: '507f1f77bcf86cd799439088', companyName: 'Contractor Beta', specializations: ['Residential'], yearsOfExperience: 5, credentialStatus: 'verified', status: 'verified', serviceRegions: [{ city: 'Bengaluru', country: 'India' }] },
+    ] as any);
     vi.spyOn(ContractorCredentialDocumentModel, 'find').mockResolvedValue([
       { contractorUserId: '507f1f77bcf86cd799439088', category: 'license', verified: true },
       { contractorUserId: '507f1f77bcf86cd799439088', category: 'insurance', verified: true },
