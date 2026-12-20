@@ -98,8 +98,8 @@ export function AdminOperationsPanel({ onNavigate }) {
 
   const pathD = useMemo(() => {
     return trendData.reduce((acc, item, idx) => {
-      const x = (idx / (trendData.length - 1)) * 260 + 10;
-      const y = 85 - (item.pct * 0.75);
+      const x = (idx / (trendData.length - 1)) * 240 + 20;
+      const y = 80 - (item.pct * 0.7);
       return idx === 0 ? `M ${x},${y}` : `${acc} L ${x},${y}`;
     }, '');
   }, [trendData]);
@@ -304,7 +304,7 @@ export function AdminOperationsPanel({ onNavigate }) {
           </div>
         </div>
 
-        {/* Interactive Data Visualizations with Connected Line Passing Directly Through Data Points */}
+        {/* Interactive Data Visualizations with Y-Axis Labels, Gridlines, and Exact Values */}
         <div
           className="col-span-12 lg:col-span-4 bg-white p-5 border border-slate-200 shadow-xs rounded-xl flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-blue-300 hover:ring-2 hover:ring-blue-100/50 hover:shadow-md relative"
           style={{ borderRadius: '12px' }}
@@ -315,32 +315,42 @@ export function AdminOperationsPanel({ onNavigate }) {
         >
           <div className="flex items-center justify-between mb-3">
             <h4 className="text-xs font-semibold text-slate-900 flex items-center gap-1.5"><Activity size={15} className="text-blue-600" /> Revenue &amp; Growth Trend</h4>
-            <span className="text-[11px] text-slate-400 font-medium">Last 6 Months</span>
+            <span className="text-[11px] text-slate-400 font-medium">Last 6 Months (₹ Cr)</span>
           </div>
-          <div className="relative h-32 w-full flex items-end justify-between px-3 pt-6 pb-2">
-            <svg className="absolute inset-x-3 inset-y-6 w-[calc(100%-1.5rem)] h-20 overflow-visible">
+          <div className="relative h-36 w-full flex items-end justify-between pl-8 pr-2 pt-6 pb-4">
+            {/* Y-Axis Gridlines & Labels */}
+            <div className="absolute inset-y-6 left-8 right-2 flex flex-col justify-between pointer-events-none">
+              <div className="border-b border-slate-100 w-full flex items-center"><span className="absolute -left-8 text-[9px] text-slate-400">₹4.5Cr</span></div>
+              <div className="border-b border-slate-100 w-full flex items-center"><span className="absolute -left-8 text-[9px] text-slate-400">₹3.0Cr</span></div>
+              <div className="border-b border-slate-100 w-full flex items-center"><span className="absolute -left-8 text-[9px] text-slate-400">₹1.5Cr</span></div>
+              <div className="border-b border-slate-100 w-full flex items-center"><span className="absolute -left-8 text-[9px] text-slate-400">₹0Cr</span></div>
+            </div>
+
+            <svg className="absolute inset-x-8 inset-y-6 w-[calc(100%-2.5rem)] h-24 overflow-visible">
               <path d={pathD} fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="animate-draw-line" />
             </svg>
             {trendData.map((item, idx) => (
               <div
                 key={item.month}
-                className="relative flex flex-col items-center cursor-pointer group"
+                className="relative flex flex-col items-center cursor-pointer group z-10"
                 onMouseEnter={() => setActiveTooltip(`line-${idx}`)}
                 onMouseLeave={() => setActiveTooltip(null)}
               >
                 {activeTooltip === `line-${idx}` && (
                   <div
                     className="absolute bg-slate-900 text-white text-[11px] px-2.5 py-1 rounded shadow-lg whitespace-nowrap z-30 pointer-events-none transition-all duration-75"
-                    style={{ left: `${Math.min(100, Math.max(-20, cursorPos.x - 30))}px`, top: '-48px' }}
+                    style={{ left: `${Math.min(80, Math.max(-20, cursorPos.x - 30))}px`, top: '-52px' }}
                   >
                     {item.month}: {item.val}
                   </div>
                 )}
+                {/* Exact Value Badge on Point */}
+                <span className="absolute -top-6 text-[9px] font-bold text-blue-700 bg-blue-50 px-1 rounded">{item.val}</span>
                 <div
                   className="w-2.5 h-2.5 rounded-full bg-blue-600 ring-4 ring-blue-50 group-hover:scale-125 transition-transform relative z-10"
-                  style={{ bottom: `${(item.pct - 30) * 0.9}px` }}
+                  style={{ bottom: `${(item.pct - 30) * 0.75}px` }}
                 />
-                <span className="text-xs text-slate-400 absolute -bottom-5">{item.month}</span>
+                <span className="text-xs text-slate-400 absolute -bottom-6">{item.month}</span>
               </div>
             ))}
           </div>
@@ -356,9 +366,17 @@ export function AdminOperationsPanel({ onNavigate }) {
         >
           <div className="flex items-center justify-between mb-3">
             <h4 className="text-xs font-semibold text-slate-900 flex items-center gap-1.5"><BarChart2 size={15} className="text-emerald-600" /> Project Phase Breakdown</h4>
-            <span className="text-[11px] text-slate-400 font-medium">Active</span>
+            <span className="text-[11px] text-slate-400 font-medium">Count</span>
           </div>
-          <div className="h-32 w-full flex items-end justify-around gap-2.5 px-1 pt-4">
+          <div className="relative h-36 w-full flex items-end justify-around gap-2 pl-7 pr-1 pt-6 pb-4">
+            {/* Y-Axis Gridlines & Labels */}
+            <div className="absolute inset-y-6 left-7 right-1 flex flex-col justify-between pointer-events-none">
+              <div className="border-b border-slate-100 w-full flex items-center"><span className="absolute -left-7 text-[9px] text-slate-400">75</span></div>
+              <div className="border-b border-slate-100 w-full flex items-center"><span className="absolute -left-7 text-[9px] text-slate-400">50</span></div>
+              <div className="border-b border-slate-100 w-full flex items-center"><span className="absolute -left-7 text-[9px] text-slate-400">25</span></div>
+              <div className="border-b border-slate-100 w-full flex items-center"><span className="absolute -left-7 text-[9px] text-slate-400">0</span></div>
+            </div>
+
             {[
               { phase: 'Onboard', height: '60%', count: 42 },
               { phase: 'Design', height: '85%', count: 68 },
@@ -368,23 +386,25 @@ export function AdminOperationsPanel({ onNavigate }) {
             ].map((bar, idx) => (
               <div
                 key={bar.phase}
-                className="relative flex-1 flex flex-col items-center h-full justify-end group cursor-pointer"
+                className="relative flex-1 flex flex-col items-center h-full justify-end group cursor-pointer z-10"
                 onMouseEnter={() => setActiveTooltip(`bar-${idx}`)}
                 onMouseLeave={() => setActiveTooltip(null)}
               >
                 {activeTooltip === `bar-${idx}` && (
                   <div
                     className="absolute bg-slate-900 text-white text-[11px] px-2.5 py-1 rounded shadow-lg whitespace-nowrap z-30 pointer-events-none transition-all duration-75"
-                    style={{ left: `${Math.min(100, Math.max(-20, cursorPos.x - 30))}px`, top: '-42px' }}
+                    style={{ left: `${Math.min(80, Math.max(-20, cursorPos.x - 25))}px`, top: '-48px' }}
                   >
                     {bar.phase}: {bar.count} projects
                   </div>
                 )}
+                {/* Exact Value Badge on top of Bar */}
+                <span className="absolute -top-5 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1 rounded">{bar.count}</span>
                 <div
                   className="w-full bg-emerald-600 rounded-t animate-grow-bar group-hover:bg-emerald-500 transition-colors"
                   style={{ height: bar.height }}
                 />
-                <span className="text-[11px] text-slate-500 mt-1.5 truncate w-full text-center">{bar.phase}</span>
+                <span className="text-[10px] text-slate-500 mt-1.5 truncate w-full text-center">{bar.phase}</span>
               </div>
             ))}
           </div>
