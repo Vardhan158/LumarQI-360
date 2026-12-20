@@ -19,6 +19,12 @@ function StatusBadge({ children, tone = 'neutral' }) {
   return <span className={`inline-flex rounded-md px-2 py-0.5 text-[11px] font-medium ${tones[tone]}`}>{children}</span>;
 }
 
+const isValidWholeInt = (val, { min = 0 } = {}) => {
+  if (val === undefined || val === null || String(val).trim() === '') return false;
+  const num = Number(val);
+  return !isNaN(num) && Number.isInteger(num) && num >= min;
+};
+
 export function AdminContractorManagementPanel() {
   const [contractors, setContractors] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -92,7 +98,10 @@ export function AdminContractorManagementPanel() {
       inviteForm.phone.trim().length >= 8 &&
       inviteForm.companyName.trim().length > 0 &&
       inviteForm.registrationNumber.trim().length > 0 &&
-      inviteForm.location.trim().length > 0
+      inviteForm.location.trim().length > 0 &&
+      isValidWholeInt(inviteForm.experience, { min: 0 }) &&
+      isValidWholeInt(inviteForm.workforceCapacity, { min: 1 }) &&
+      isValidWholeInt(inviteForm.maxCapacity, { min: 1 })
     );
   }, [inviteForm]);
 
@@ -101,14 +110,17 @@ export function AdminContractorManagementPanel() {
       editForm.name.trim().length >= 2 &&
       editForm.companyName.trim().length > 0 &&
       editForm.registrationNumber.trim().length > 0 &&
-      editForm.location.trim().length > 0
+      editForm.location.trim().length > 0 &&
+      isValidWholeInt(editForm.experience, { min: 0 }) &&
+      isValidWholeInt(editForm.workforceCapacity, { min: 1 }) &&
+      isValidWholeInt(editForm.maxCapacity, { min: 1 })
     );
   }, [editForm]);
 
   const handleInviteContractor = async (e) => {
     e.preventDefault();
     if (!isFormValid) {
-      setErrorMsg('Please complete all mandatory fields.');
+      setErrorMsg('Please complete all mandatory fields with valid non-negative whole numbers.');
       return;
     }
     setBusyId('invite');
@@ -124,9 +136,9 @@ export function AdminContractorManagementPanel() {
 
       await selectionService.adminInviteContractor({
         ...inviteForm,
-        experience: Number(inviteForm.experience) || 0,
-        workforceCapacity: Number(inviteForm.workforceCapacity) || 0,
-        maxCapacity: Number(inviteForm.maxCapacity) || 5,
+        experience: Number(inviteForm.experience),
+        workforceCapacity: Number(inviteForm.workforceCapacity),
+        maxCapacity: Number(inviteForm.maxCapacity),
         serviceRegions: serviceRegionsList,
         specializations: specializationsList,
       });
@@ -175,7 +187,10 @@ export function AdminContractorManagementPanel() {
 
   const handleUpdateContractor = async (e) => {
     e.preventDefault();
-    if (!selectedContractor || !isEditFormValid) return;
+    if (!selectedContractor || !isEditFormValid) {
+      setErrorMsg('Years of experience must be a whole non-negative integer, and capacities must be positive integers.');
+      return;
+    }
     setBusyId('update');
     setFeedback('');
     setErrorMsg('');
@@ -189,6 +204,9 @@ export function AdminContractorManagementPanel() {
 
       const res = await selectionService.adminUpdateContractor(selectedContractor.id, {
         ...editForm,
+        experience: Number(editForm.experience),
+        workforceCapacity: Number(editForm.workforceCapacity),
+        maxCapacity: Number(editForm.maxCapacity),
         serviceRegions: serviceRegionsList,
         specializations: specializationsList,
       });
@@ -245,9 +263,9 @@ export function AdminContractorManagementPanel() {
       phone: contr.phone || '',
       companyName: contr.companyName || '',
       registrationNumber: contr.registrationNumber || '',
-      experience: contr.yearsOfExperience || 0,
-      workforceCapacity: contr.workforceCapacity || 0,
-      maxCapacity: contr.maxProjectCapacity || 5,
+      experience: contr.yearsOfExperience !== undefined ? contr.yearsOfExperience : 0,
+      workforceCapacity: contr.workforceCapacity !== undefined ? contr.workforceCapacity : 0,
+      maxCapacity: contr.maxProjectCapacity !== undefined ? contr.maxProjectCapacity : 5,
       specializations: Array.isArray(contr.specializations) ? contr.specializations.join(', ') : '',
       location: contr.location || '',
       serviceRegions: Array.isArray(contr.serviceRegions) ? contr.serviceRegions.map((s) => s.city).join(', ') : '',
@@ -298,12 +316,42 @@ export function AdminContractorManagementPanel() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <InputField label="Years Experience" type="number" placeholder="e.g., 12" value={inviteForm.experience} onChange={(e) => setInviteForm((p) => ({ ...p, experience: e.target.value }))} inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
-                <InputField label="Workforce Capacity (Personnel)" type="number" placeholder="e.g., 85" value={inviteForm.workforceCapacity} onChange={(e) => setInviteForm((p) => ({ ...p, workforceCapacity: e.target.value }))} inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
+                <InputField
+                  label="Years Experience"
+                  type="number"
+                  placeholder="e.g., 12"
+                  value={inviteForm.experience}
+                  onChange={(e) => setInviteForm((p) => ({ ...p, experience: e.target.value }))}
+                  required
+                  error={!isValidWholeInt(inviteForm.experience, { min: 0 }) && inviteForm.experience !== '' ? 'Must be a non-negative whole integer.' : ''}
+                  inputClassName="h-[42px]"
+                  style={{ borderRadius: '6px' }}
+                />
+                <InputField
+                  label="Workforce Capacity (Personnel)"
+                  type="number"
+                  placeholder="e.g., 85"
+                  value={inviteForm.workforceCapacity}
+                  onChange={(e) => setInviteForm((p) => ({ ...p, workforceCapacity: e.target.value }))}
+                  required
+                  error={!isValidWholeInt(inviteForm.workforceCapacity, { min: 1 }) && inviteForm.workforceCapacity !== '' ? 'Must be a positive whole integer.' : ''}
+                  inputClassName="h-[42px]"
+                  style={{ borderRadius: '6px' }}
+                />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <InputField label="Max Concurrent Project Capacity" type="number" placeholder="e.g., 5" value={inviteForm.maxCapacity} onChange={(e) => setInviteForm((p) => ({ ...p, maxCapacity: e.target.value }))} inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
+                <InputField
+                  label="Max Concurrent Project Capacity"
+                  type="number"
+                  placeholder="e.g., 5"
+                  value={inviteForm.maxCapacity}
+                  onChange={(e) => setInviteForm((p) => ({ ...p, maxCapacity: e.target.value }))}
+                  required
+                  error={!isValidWholeInt(inviteForm.maxCapacity, { min: 1 }) && inviteForm.maxCapacity !== '' ? 'Must be a positive whole integer.' : ''}
+                  inputClassName="h-[42px]"
+                  style={{ borderRadius: '6px' }}
+                />
                 <InputField label="Specializations (Comma-separated)" placeholder="e.g., Residential, Commercial" value={inviteForm.specializations} onChange={(e) => setInviteForm((p) => ({ ...p, specializations: e.target.value }))} inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
               </div>
 
@@ -456,12 +504,39 @@ export function AdminContractorManagementPanel() {
                     <InputField label="Business Registration No." value={editForm.registrationNumber} onChange={(e) => setEditForm((p) => ({ ...p, registrationNumber: e.target.value }))} required inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <InputField label="Experience (Yrs)" type="number" value={editForm.experience} onChange={(e) => setEditForm((p) => ({ ...p, experience: e.target.value }))} inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
-                    <InputField label="Workforce Capacity" type="number" value={editForm.workforceCapacity} onChange={(e) => setEditForm((p) => ({ ...p, workforceCapacity: e.target.value }))} inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
+                    <InputField
+                      label="Experience (Yrs)"
+                      type="number"
+                      value={editForm.experience}
+                      onChange={(e) => setEditForm((p) => ({ ...p, experience: e.target.value }))}
+                      required
+                      error={!isValidWholeInt(editForm.experience, { min: 0 }) && editForm.experience !== '' ? 'Must be a non-negative whole integer.' : ''}
+                      inputClassName="h-[38px]"
+                      style={{ borderRadius: '6px' }}
+                    />
+                    <InputField
+                      label="Workforce Capacity"
+                      type="number"
+                      value={editForm.workforceCapacity}
+                      onChange={(e) => setEditForm((p) => ({ ...p, workforceCapacity: e.target.value }))}
+                      required
+                      error={!isValidWholeInt(editForm.workforceCapacity, { min: 1 }) && editForm.workforceCapacity !== '' ? 'Must be a positive whole integer.' : ''}
+                      inputClassName="h-[38px]"
+                      style={{ borderRadius: '6px' }}
+                    />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <InputField label="Contractor License No." value={editForm.licenseNumber} onChange={(e) => setEditForm((p) => ({ ...p, licenseNumber: e.target.value }))} inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
-                    <InputField label="Max Capacity (Projects)" type="number" value={editForm.maxCapacity} onChange={(e) => setEditForm((p) => ({ ...p, maxCapacity: e.target.value }))} inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
+                    <InputField
+                      label="Max Capacity (Projects)"
+                      type="number"
+                      value={editForm.maxCapacity}
+                      onChange={(e) => setEditForm((p) => ({ ...p, maxCapacity: e.target.value }))}
+                      required
+                      error={!isValidWholeInt(editForm.maxCapacity, { min: 1 }) && editForm.maxCapacity !== '' ? 'Must be a positive whole integer.' : ''}
+                      inputClassName="h-[38px]"
+                      style={{ borderRadius: '6px' }}
+                    />
                   </div>
                   <InputField label="Specializations (Comma-separated)" value={editForm.specializations} onChange={(e) => setEditForm((p) => ({ ...p, specializations: e.target.value }))} inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

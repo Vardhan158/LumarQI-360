@@ -13,7 +13,15 @@ const contractorProfileSchema = new Schema({
     registeredOfficeAddress: { type: String },
     authorizedRepresentativeName: { type: String },
     specializations: { type: [String], default: [] },
-    yearsOfExperience: { type: Number, default: 0 },
+    yearsOfExperience: {
+        type: Number,
+        default: 0,
+        min: [0, 'Years of experience must be a non-negative integer.'],
+        validate: {
+            validator: Number.isInteger,
+            message: 'Years of experience must be a whole integer number.',
+        },
+    },
     serviceRegions: {
         type: [
             {
@@ -38,9 +46,25 @@ const contractorProfileSchema = new Schema({
         ],
         default: [],
     },
-    workforceCapacity: { type: Number, default: 50 },
+    workforceCapacity: {
+        type: Number,
+        default: 1,
+        min: [1, 'Workforce capacity must be a positive integer.'],
+        validate: {
+            validator: Number.isInteger,
+            message: 'Workforce capacity must be a whole integer number.',
+        },
+    },
     equipmentCapacitySummary: { type: String, default: 'Ready-Mix Concrete Pump, 15-Ton Crane, Scaffolding' },
-    maxProjectCapacity: { type: Number, default: 5 },
+    maxProjectCapacity: {
+        type: Number,
+        default: 1,
+        min: [1, 'Maximum project capacity must be a positive integer.'],
+        validate: {
+            validator: Number.isInteger,
+            message: 'Maximum project capacity must be a whole integer number.',
+        },
+    },
     currentProjectCount: { type: Number, default: 0 },
     insuranceVerified: { type: Boolean, default: true },
     insuranceExpiryDate: { type: Date },

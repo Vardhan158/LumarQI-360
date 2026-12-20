@@ -653,6 +653,23 @@ adminRouter.post('/contractors/invite', requireAdmin, async (req: Request, res: 
       return;
     }
 
+    const expNum = Number(experience);
+    const wfNum = Number(workforceCapacity);
+    const maxCapNum = Number(maxCapacity);
+
+    if (experience === undefined || experience === '' || !Number.isInteger(expNum) || expNum < 0) {
+      res.status(400).json({ error: 'Years of experience must be a non-negative whole integer.' });
+      return;
+    }
+    if (workforceCapacity === undefined || workforceCapacity === '' || !Number.isInteger(wfNum) || wfNum <= 0) {
+      res.status(400).json({ error: 'Workforce capacity must be a positive whole integer.' });
+      return;
+    }
+    if (maxCapacity !== undefined && maxCapacity !== '' && (!Number.isInteger(maxCapNum) || maxCapNum <= 0)) {
+      res.status(400).json({ error: 'Maximum project capacity must be a positive whole integer.' });
+      return;
+    }
+
     const trimmedEmail = email.trim().toLowerCase();
     const existing = await User.findOne({ email: trimmedEmail });
     if (existing) {
@@ -770,6 +787,28 @@ adminRouter.put('/contractors/:contractorUserId', requireAdmin, async (req: Requ
 
     if (name) user.name = String(name).trim();
     if (phone) user.phone = String(phone).trim();
+
+    if (experience !== undefined && experience !== '') {
+      const expNum = Number(experience);
+      if (!Number.isInteger(expNum) || expNum < 0) {
+        res.status(400).json({ error: 'Years of experience must be a non-negative whole integer.' });
+        return;
+      }
+    }
+    if (workforceCapacity !== undefined && workforceCapacity !== '') {
+      const wfNum = Number(workforceCapacity);
+      if (!Number.isInteger(wfNum) || wfNum <= 0) {
+        res.status(400).json({ error: 'Workforce capacity must be a positive whole integer.' });
+        return;
+      }
+    }
+    if (maxCapacity !== undefined && maxCapacity !== '') {
+      const maxCapNum = Number(maxCapacity);
+      if (!Number.isInteger(maxCapNum) || maxCapNum <= 0) {
+        res.status(400).json({ error: 'Maximum project capacity must be a positive whole integer.' });
+        return;
+      }
+    }
 
     let requiresReverification = false;
 
