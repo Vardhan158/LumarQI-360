@@ -31,7 +31,10 @@ import {
   FileStack,
   BarChart3,
   Calendar,
-  Eye
+  Eye,
+  Bell,
+  LifeBuoy,
+  User
 } from 'lucide-react';
 
 export function MaterialSupplierStudio({ activeTab = 'overview' }) {
@@ -81,6 +84,22 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
   const [reportType, setReportType] = useState('revenue');
   const [reportDateFrom, setReportDateFrom] = useState('2026-01-01');
   const [reportDateTo, setReportDateTo] = useState('2026-12-31');
+
+  // M15 Notifications State
+  const [notificationsList, setNotificationsList] = useState([
+    { id: 'notif-1', title: 'New RFQ Received (RFQ-2026-001)', message: 'Apex Civil Infra submitted a new material request for 500 Bags OPC Cement.', timestamp: '10 mins ago', unread: true },
+    { id: 'notif-2', title: 'Purchase Order Issued (PO-101)', message: 'Contractor accepted quotation and issued Purchase Order PO-101.', timestamp: '2 hours ago', unread: true },
+    { id: 'notif-3', title: 'Invoice Payment Settled', message: 'Payment of ₹75,520 for invoice INV-2026-002 has been credited.', timestamp: '1 day ago', unread: false },
+    { id: 'notif-4', title: 'Credential Expiry Notice', message: 'Your trade license is due for annual renewal within 30 days.', timestamp: '3 days ago', unread: false },
+  ]);
+
+  // M16 Support & Disputes State
+  const [supportTickets, setSupportTickets] = useState([
+    { id: 'tkt-101', subject: 'Payment delay on Invoice INV-2026-001', category: 'Payment Delay', status: 'In Progress', lastUpdated: '2026-02-18', responses: 2 },
+    { id: 'tkt-102', subject: 'Dispute regarding material rejection on PO-102', category: 'Material Rejection', status: 'Resolved', lastUpdated: '2026-02-10', responses: 4 },
+  ]);
+  const [showNewTicketModal, setShowNewTicketModal] = useState(false);
+  const [ticketForm, setTicketForm] = useState({ subject: '', category: 'Order Dispute', description: '' });
 
   // M04 Inventory & Stock State
   const [inventoryList, setInventoryList] = useState([
@@ -447,6 +466,28 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
     setDocUploadForm({ name: '', type: 'Business Documents', file: null });
   };
 
+  // M16 Support Ticket Creation
+  const handleCreateSupportTicket = (e) => {
+    e.preventDefault();
+    if (!ticketForm.subject) {
+      setErrorMsg('Please enter ticket subject.');
+      return;
+    }
+    const newTkt = {
+      id: `tkt-${Date.now()}`,
+      subject: ticketForm.subject,
+      category: ticketForm.category,
+      status: 'Open',
+      lastUpdated: new Date().toISOString().split('T')[0],
+      responses: 1,
+    };
+    setSupportTickets((prev) => [newTkt, ...prev]);
+    setSuccessMsg('Support ticket raised successfully. Our support desk will respond shortly.');
+    setShowNewTicketModal(false);
+    setTicketForm({ subject: '', category: 'Order Dispute', description: '' });
+  };
+
+  // M17 Profile Save with Admin Reverification Note
   const handleSaveKyc = async (e) => {
     e.preventDefault();
     setErrorMsg('');
@@ -474,7 +515,7 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
         },
         creditTermsDays: Number(kycForm.creditTermsDays) || 30,
       });
-      setSuccessMsg('Supplier profile and KYC details updated successfully.');
+      setSuccessMsg('Supplier profile and KYC details updated successfully. Note: Changes to verified credentials require Admin reverification.');
     } catch (err) {
       setErrorMsg(err.message || 'Failed to save supplier profile.');
     }
@@ -777,7 +818,6 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
               </div>
             </Card>
 
-            {/* Add / Edit Catalogue Modal */}
             {showAddCatalogueModal && (
               <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
                 <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl border border-slate-200">
@@ -962,104 +1002,132 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
           </div>
         )}
 
-        {/* 11. M13 DOCUMENT MANAGEMENT TAB */}
-        {currentTab === 'documents' && (
+        {/* 13. M15 NOTIFICATIONS TAB */}
+        {currentTab === 'notifications' && (
           <div className="space-y-6">
             <div className="flex justify-between items-center bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
               <div>
                 <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                  <FileStack className="w-5 h-5 text-blue-600" /> Centralized Document Vault (M13)
+                  <Bell className="w-5 h-5 text-amber-600" /> Supplier Notifications Center (M15)
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">Manage business registration, material certificates, PO contracts, delivery challans, and financial invoices.</p>
+                <p className="text-xs text-slate-500 mt-0.5">Real-time alerts for RFQs, quotation decisions, purchase orders, upcoming deliveries, returns, and payments.</p>
               </div>
-              <Button onClick={() => setShowUploadDocModal(true)}>
-                <Upload className="w-4 h-4 mr-1" /> Upload Document
+              <Button variant="outline" size="small" onClick={() => setNotificationsList((prev) => prev.map(n => ({ ...n, unread: false })))}>
+                Mark All as Read
               </Button>
             </div>
 
             <Card className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs text-slate-700">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-900 font-extrabold">
-                    <tr>
-                      <th className="p-3.5">Document Title</th>
-                      <th className="p-3.5">Category / Type</th>
-                      <th className="p-3.5">Uploaded Date</th>
-                      <th className="p-3.5">Size / Format</th>
-                      <th className="p-3.5 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {documentsList.map((doc) => (
-                      <tr key={doc.id} className="hover:bg-slate-50 transition">
-                        <td className="p-3.5 font-bold text-slate-900">{doc.name}</td>
-                        <td className="p-3.5">
-                          <span className="px-2 py-0.5 bg-blue-50 text-blue-700 font-bold rounded text-[10px]">
-                            {doc.type}
-                          </span>
-                        </td>
-                        <td className="p-3.5 text-slate-600">{doc.uploadedAt}</td>
-                        <td className="p-3.5 text-slate-500">{doc.size} • {doc.format}</td>
-                        <td className="p-3.5 text-right space-x-2">
-                          <button onClick={() => alert(`Previewing document: ${doc.name}`)} className="text-blue-600 hover:underline font-bold text-xs cursor-pointer inline-flex items-center gap-1">
-                            <Eye size={13} /> Preview
-                          </button>
-                          <button onClick={() => alert(`Downloading document: ${doc.name}`)} className="text-slate-700 hover:underline font-bold text-xs cursor-pointer inline-flex items-center gap-1">
-                            <Download size={13} /> Download
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="divide-y divide-slate-100">
+                {notificationsList.map((notif) => (
+                  <div key={notif.id} className={`p-4 flex items-start justify-between gap-4 ${notif.unread ? 'bg-amber-50/40' : 'hover:bg-slate-50'}`}>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-xs text-slate-900">{notif.title}</span>
+                        {notif.unread && <span className="w-2 h-2 rounded-full bg-amber-600" />}
+                      </div>
+                      <p className="text-xs text-slate-600">{notif.message}</p>
+                      <span className="text-[10px] text-slate-400 block">{notif.timestamp}</span>
+                    </div>
+                    {notif.unread && (
+                      <Button size="small" variant="outline" onClick={() => setNotificationsList((prev) => prev.map(n => n.id === notif.id ? { ...n, unread: false } : n))}>
+                        Mark Read
+                      </Button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </div>
+        )}
+
+        {/* 14. M16 SUPPORT & DISPUTES TAB */}
+        {currentTab === 'support' && (
+          <div className="space-y-6">
+            <div className="flex justify-between items-center bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                  <LifeBuoy className="w-5 h-5 text-blue-600" /> Support Desk &amp; Dispute Resolution (M16)
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">Raise support tickets for order disputes, material rejections, delivery issues, payment delays, and technical problems.</p>
+              </div>
+              <Button onClick={() => setShowNewTicketModal(true)}>
+                <Plus className="w-4 h-4 mr-1" /> Raise Support Ticket
+              </Button>
+            </div>
+
+            <Card className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+              <div className="divide-y divide-slate-100">
+                {supportTickets.map((tkt) => (
+                  <div key={tkt.id} className="p-4 hover:bg-slate-50 flex items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-extrabold text-xs text-slate-900">{tkt.id}</span>
+                        <span className={`text-[11px] px-2 py-0.5 font-bold rounded ${tkt.status === 'Resolved' ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'}`}>
+                          {tkt.status}
+                        </span>
+                      </div>
+                      <h4 className="text-xs font-bold text-slate-800">{tkt.subject}</h4>
+                      <p className="text-[11px] text-slate-500">Category: {tkt.category} • Last Updated: {tkt.lastUpdated} • Responses: {tkt.responses}</p>
+                    </div>
+
+                    <Button size="small" variant="outline" onClick={() => alert(`Opening ticket thread: ${tkt.subject}`)}>
+                      View Ticket Thread
+                    </Button>
+                  </div>
+                ))}
               </div>
             </Card>
 
-            {showUploadDocModal && (
+            {showNewTicketModal && (
               <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-                <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl border border-slate-200">
+                <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl border border-slate-200">
                   <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-                    <h3 className="text-sm font-extrabold text-slate-900">Upload Supplier Document</h3>
-                    <button onClick={() => setShowUploadDocModal(false)} className="text-slate-400 hover:text-slate-600">
+                    <h3 className="text-sm font-extrabold text-slate-900">Raise Support Ticket</h3>
+                    <button onClick={() => setShowNewTicketModal(false)} className="text-slate-400 hover:text-slate-600">
                       <X className="w-5 h-5" />
                     </button>
                   </div>
 
-                  <form onSubmit={handleUploadDocument} className="space-y-4">
+                  <form onSubmit={handleCreateSupportTicket} className="space-y-4">
                     <InputField
-                      label="Document Title"
-                      value={docUploadForm.name}
-                      onChange={(e) => setDocUploadForm({ ...docUploadForm, name: e.target.value })}
-                      placeholder="e.g. ISO 9001 Quality Certificate"
+                      label="Subject"
+                      value={ticketForm.subject}
+                      onChange={(e) => setTicketForm({ ...ticketForm, subject: e.target.value })}
+                      placeholder="e.g. Payment delay on PO-101"
                       required
                     />
 
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">Document Category</label>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Dispute / Support Category</label>
                       <select
-                        value={docUploadForm.type}
-                        onChange={(e) => setDocUploadForm({ ...docUploadForm, type: e.target.value })}
+                        value={ticketForm.category}
+                        onChange={(e) => setTicketForm({ ...ticketForm, category: e.target.value })}
                         className="w-full border border-slate-300 rounded-xl p-2.5 text-xs font-medium focus:outline-none focus:border-blue-600 bg-white"
                       >
-                        <option value="Business Documents">Business Documents (Registration, GST)</option>
-                        <option value="Material Certificates">Material Certificates (MTC, Quality)</option>
-                        <option value="Procurement Documents">Procurement Documents (Quotations, POs)</option>
-                        <option value="Delivery Documents">Delivery Documents (Challans, POD)</option>
-                        <option value="Financial Documents">Financial Documents (Invoices, Receipts)</option>
+                        <option value="Order Dispute">Order Dispute</option>
+                        <option value="Material Rejection">Material Rejection Dispute</option>
+                        <option value="Delivery Issue">Delivery / Logistics Issue</option>
+                        <option value="Payment Delay">Payment Delay / Invoice Inquiry</option>
+                        <option value="Technical Problem">Technical Portal Problem</option>
                       </select>
                     </div>
 
-                    <div className="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center">
-                      <Upload className="w-6 h-6 mx-auto text-slate-400 mb-1" />
-                      <span className="text-xs text-slate-600 font-medium">Click to browse or drag PDF file here</span>
-                    </div>
+                    <InputField
+                      label="Description &amp; Details"
+                      type="textarea"
+                      value={ticketForm.description}
+                      onChange={(e) => setTicketForm({ ...ticketForm, description: e.target.value })}
+                      placeholder="Provide all relevant PO numbers, invoice numbers, and evidence details..."
+                      required
+                    />
 
                     <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-                      <Button variant="outline" type="button" onClick={() => setShowUploadDocModal(false)}>
+                      <Button variant="outline" type="button" onClick={() => setShowNewTicketModal(false)}>
                         Cancel
                       </Button>
                       <Button type="submit" variant="primary">
-                        Upload Document
+                        Submit Ticket
                       </Button>
                     </div>
                   </form>
@@ -1069,97 +1137,134 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
           </div>
         )}
 
-        {/* 12. M14 REPORTS & ANALYTICS TAB */}
-        {currentTab === 'performance' && (
-          <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        {/* 15. M17 MY PROFILE & KYC TAB */}
+        {currentTab === 'profile' && (
+          <Card className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-6">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div>
-                <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                  <BarChart3 className="w-5 h-5 text-indigo-600" /> Enterprise Reports &amp; Analytics (M14)
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">Generate material sales, inventory, quotation, PO fulfilment, delivery performance, and revenue reports.</p>
+                <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                  <User className="w-5 h-5 text-blue-600" /> Supplier Profile &amp; Enterprise Settings (M17)
+                </h2>
+                <p className="text-xs text-slate-500 mt-1">
+                  Manage company details, contact information, warehouse address, service areas, material categories, bank details, and password settings.
+                </p>
               </div>
-
-              <div className="flex items-center gap-2">
-                <Button variant="outline" size="small" onClick={() => alert('Exporting report as PDF...')}>
-                  <Download className="w-3.5 h-3.5 mr-1" /> Export PDF
-                </Button>
-                <Button size="small" onClick={() => alert('Exporting report as Excel...')}>
-                  <Download className="w-3.5 h-3.5 mr-1" /> Export Excel
-                </Button>
-              </div>
+              <span className="px-3 py-1 bg-amber-50 text-amber-800 text-[11px] font-bold rounded-full border border-amber-200">
+                ⚠️ Changes to verified credentials require Admin reverification
+              </span>
             </div>
 
-            {/* Filter Bar */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white p-4 rounded-2xl border border-slate-200">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Select Report Type</label>
-                <select
-                  value={reportType}
-                  onChange={(e) => setReportType(e.target.value)}
-                  className="w-full border border-slate-300 rounded-xl p-2.5 text-xs font-medium focus:outline-none focus:border-blue-600 bg-white"
-                >
-                  <option value="revenue">Supplier Earnings &amp; Revenue Report</option>
-                  <option value="sales">Material Sales Report</option>
-                  <option value="inventory">Inventory &amp; Stock Report</option>
-                  <option value="quotation">Quotation Acceptance Report</option>
-                  <option value="po">Purchase Order Fulfilment Report</option>
-                  <option value="delivery">Delivery Performance &amp; SLA Report</option>
-                  <option value="quality">Quality Inspection &amp; Returns Report</option>
-                  <option value="receivables">Outstanding Payment / AR Report</option>
-                </select>
+            <form onSubmit={handleSaveKyc} className="space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <InputField
+                  label="Company / Enterprise Name"
+                  value={kycForm.companyName}
+                  onChange={(e) => setKycForm({ ...kycForm, companyName: e.target.value })}
+                  placeholder="e.g. Apex Material Supplies Pvt Ltd"
+                  required
+                />
+                <InputField
+                  label="Business Registration Type"
+                  value={kycForm.businessRegistrationType}
+                  onChange={(e) => setKycForm({ ...kycForm, businessRegistrationType: e.target.value })}
+                  placeholder="Private Limited, Partnership, LLP"
+                />
+                <InputField
+                  label="PAN Number"
+                  value={kycForm.panNumber}
+                  onChange={(e) => setKycForm({ ...kycForm, panNumber: e.target.value })}
+                  placeholder="ABCDE1234F"
+                />
+                <InputField
+                  label="GSTIN Number"
+                  value={kycForm.gstin}
+                  onChange={(e) => setKycForm({ ...kycForm, gstin: e.target.value })}
+                  placeholder="29AAAAA0000A1Z5"
+                />
+                <InputField
+                  label="Trade License No."
+                  value={kycForm.tradeLicenseNumber}
+                  onChange={(e) => setKycForm({ ...kycForm, tradeLicenseNumber: e.target.value })}
+                  placeholder="TL-2026-998"
+                />
+                <InputField
+                  label="Contact Person"
+                  value={kycForm.contactPerson}
+                  onChange={(e) => setKycForm({ ...kycForm, contactPerson: e.target.value })}
+                  placeholder="Authorized Contact Name"
+                />
+                <InputField
+                  label="Business Email"
+                  type="email"
+                  value={kycForm.email}
+                  onChange={(e) => setKycForm({ ...kycForm, email: e.target.value })}
+                  placeholder="supplier@lumarqi.com"
+                />
+                <InputField
+                  label="Business Phone"
+                  value={kycForm.phone}
+                  onChange={(e) => setKycForm({ ...kycForm, phone: e.target.value })}
+                  placeholder="+919876543214"
+                />
+                <InputField
+                  label="Years of Experience"
+                  type="number"
+                  value={kycForm.yearsOfExperience}
+                  onChange={(e) => setKycForm({ ...kycForm, yearsOfExperience: e.target.value })}
+                  placeholder="5"
+                />
               </div>
 
-              <InputField
-                label="Date From"
-                type="date"
-                value={reportDateFrom}
-                onChange={(e) => setReportDateFrom(e.target.value)}
-              />
-
-              <InputField
-                label="Date To"
-                type="date"
-                value={reportDateTo}
-                onChange={(e) => setReportDateTo(e.target.value)}
-              />
-            </div>
-
-            {/* Report Preview Card */}
-            <Card className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
-              <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-                <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Report Preview</h4>
-                  <h3 className="text-sm font-extrabold text-slate-900 mt-0.5">
-                    {reportType === 'revenue' && 'Supplier Earnings & Revenue Report'}
-                    {reportType === 'sales' && 'Material Sales Report'}
-                    {reportType === 'inventory' && 'Inventory & Stock Report'}
-                    {reportType === 'quotation' && 'Quotation Acceptance Report'}
-                    {reportType === 'po' && 'Purchase Order Fulfilment Report'}
-                    {reportType === 'delivery' && 'Delivery Performance & SLA Report'}
-                    {reportType === 'quality' && 'Quality Inspection & Returns Report'}
-                    {reportType === 'receivables' && 'Outstanding Payment / AR Report'}
-                  </h3>
-                </div>
-                <span className="text-xs text-slate-500">Period: {reportDateFrom} to {reportDateTo}</span>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
-                  <span className="text-xs text-slate-500 block">Total Metric Value</span>
-                  <span className="text-xl font-black text-slate-900 mt-1 block">₹4,355,520</span>
-                </div>
-                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
-                  <span className="text-xs text-slate-500 block">Fulfilment Success Rate</span>
-                  <span className="text-xl font-black text-emerald-700 mt-1 block">99.1%</span>
-                </div>
-                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
-                  <span className="text-xs text-slate-500 block">Audit Status</span>
-                  <span className="text-xl font-black text-blue-700 mt-1 block">Verified &amp; Cleared</span>
+              <div className="pt-3 border-t border-slate-100">
+                <h3 className="text-sm font-bold text-slate-900 mb-3">Bank Account &amp; Payout Details</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <InputField
+                    label="Account Holder Name"
+                    value={kycForm.bankAccountHolder}
+                    onChange={(e) => setKycForm({ ...kycForm, bankAccountHolder: e.target.value })}
+                    placeholder="Apex Material Supplies Pvt Ltd"
+                  />
+                  <InputField
+                    label="Account Number"
+                    value={kycForm.bankAccountNumber}
+                    onChange={(e) => setKycForm({ ...kycForm, bankAccountNumber: e.target.value })}
+                    placeholder="123456789012"
+                  />
+                  <InputField
+                    label="IFSC Code"
+                    value={kycForm.ifscCode}
+                    onChange={(e) => setKycForm({ ...kycForm, ifscCode: e.target.value })}
+                    placeholder="HDFC0001234"
+                  />
+                  <InputField
+                    label="Bank Name"
+                    value={kycForm.bankName}
+                    onChange={(e) => setKycForm({ ...kycForm, bankName: e.target.value })}
+                    placeholder="HDFC Bank"
+                  />
+                  <InputField
+                    label="Branch Name"
+                    value={kycForm.branchName}
+                    onChange={(e) => setKycForm({ ...kycForm, branchName: e.target.value })}
+                    placeholder="MG Road Branch"
+                  />
+                  <InputField
+                    label="Credit Terms (Days)"
+                    type="number"
+                    value={kycForm.creditTermsDays}
+                    onChange={(e) => setKycForm({ ...kycForm, creditTermsDays: e.target.value })}
+                    placeholder="30"
+                  />
                 </div>
               </div>
-            </Card>
-          </div>
+
+              <div className="flex justify-end pt-3">
+                <Button type="submit" variant="primary">
+                  Save Profile &amp; Submit for Admin Reverification
+                </Button>
+              </div>
+            </form>
+          </Card>
         )}
       </main>
     </div>
