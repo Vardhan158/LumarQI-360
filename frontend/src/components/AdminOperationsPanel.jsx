@@ -3,7 +3,7 @@ import { customerService } from '../services/customerService';
 import { Card } from './Card';
 import { Button } from './Button';
 import { useCountUp } from '../utils/useCountUp';
-import { Users, Building, Truck, Package, Landmark, Palette, FolderKanban, CheckSquare, RefreshCw, TrendingUp, TrendingDown, IndianRupee, BarChart2, PieChart, Activity, Search, Calendar, Filter, CreditCard, ShieldCheck, Clock, AlertTriangle, ShieldAlert } from 'lucide-react';
+import { Users, Building, Truck, Package, Landmark, Palette, FolderKanban, CheckSquare, RefreshCw, TrendingUp, TrendingDown, IndianRupee, BarChart2, PieChart, Activity, Search, Calendar, Filter, CreditCard, ShieldCheck, Clock, AlertTriangle, ShieldAlert, CheckCircle2, ArrowRight } from 'lucide-react';
 
 function formatRoleName(role) {
   switch (role) {
@@ -520,6 +520,75 @@ export function AdminOperationsPanel({ onNavigate }) {
               {activeTooltip === 'role-other' && `Others: ${totalS + totalD} suppliers and designers.`}
             </div>
           )}
+        </div>
+      </div>
+
+      {/* Live Actionable Operations Queue & Project Health Table */}
+      <div className="col-span-12 bg-white p-5 border border-slate-200 shadow-xs rounded-xl space-y-3 transition-all duration-200 hover:border-blue-300 hover:shadow-md" style={{ borderRadius: '12px' }}>
+        <div className="flex items-center justify-between">
+          <h4 className="text-xs font-semibold text-slate-900 flex items-center gap-1.5 uppercase tracking-wider">
+            <CheckSquare size={15} className="text-blue-700" /> Live Actionable Operations Queue &amp; Project Health Status
+          </h4>
+          <span className="text-[11px] text-slate-500 font-medium">Pending Verifications &amp; Milestone Sign-offs</span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr className="border-b border-slate-200 text-slate-400 font-medium">
+                <th className="pb-2 font-medium">Item / Subject</th>
+                <th className="pb-2 font-medium">Category</th>
+                <th className="pb-2 font-medium">Health Status</th>
+                <th className="pb-2 font-medium">Action Required</th>
+                <th className="pb-2 font-medium text-right">Quick Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              <tr className="hover:bg-slate-50/50 transition-colors">
+                <td className="py-2.5 font-medium text-slate-900">Ar. Ananya Rao - Professional License</td>
+                <td className="py-2.5"><span className="px-2 py-0.5 bg-blue-50 text-blue-700 font-medium text-[10px]" style={{ borderRadius: '4px' }}>Credential Verification</span></td>
+                <td className="py-2.5"><span className="inline-flex rounded px-2 py-0.5 text-[11px] font-medium bg-amber-50 text-amber-800">Pending Review</span></td>
+                <td className="py-2.5 text-slate-600">Review Council of Architecture license &amp; expiry date</td>
+                <td className="py-2.5 text-right">
+                  <button type="button" onClick={() => onNavigate?.('architects')} className="text-xs font-semibold text-blue-600 hover:underline inline-flex items-center gap-1 bg-transparent border-0 p-0 cursor-pointer">
+                    Verify Credential <ArrowRight size={12} />
+                  </button>
+                </td>
+              </tr>
+              <tr className="hover:bg-slate-50/50 transition-colors">
+                <td className="py-2.5 font-medium text-slate-900">Villa Harmony Project #104 - Foundation Payout</td>
+                <td className="py-2.5"><span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 font-medium text-[10px]" style={{ borderRadius: '4px' }}>Milestone Approval</span></td>
+                <td className="py-2.5"><span className="inline-flex rounded px-2 py-0.5 text-[11px] font-medium bg-emerald-50 text-emerald-700">On Track</span></td>
+                <td className="py-2.5 text-slate-600">Approve escrow milestone release for stage 1 completion</td>
+                <td className="py-2.5 text-right">
+                  <button type="button" onClick={() => onNavigate?.('project-monitoring')} className="text-xs font-semibold text-emerald-700 hover:underline inline-flex items-center gap-1 bg-transparent border-0 p-0 cursor-pointer">
+                    Approve Payout <ArrowRight size={12} />
+                  </button>
+                </td>
+              </tr>
+              <tr className="hover:bg-slate-50/50 transition-colors">
+                <td className="py-2.5 font-medium text-slate-900">Apex Construction Corp - RERA Safety Audit</td>
+                <td className="py-2.5"><span className="px-2 py-0.5 bg-amber-50 text-amber-800 font-medium text-[10px]" style={{ borderRadius: '4px' }}>Compliance Audit</span></td>
+                <td className="py-2.5"><span className="inline-flex rounded px-2 py-0.5 text-[11px] font-medium bg-amber-50 text-amber-800">At Risk</span></td>
+                <td className="py-2.5 text-slate-600">Inspect worker safety compliance checklist before site continuation</td>
+                <td className="py-2.5 text-right">
+                  <button type="button" onClick={() => onNavigate?.('contractors')} className="text-xs font-semibold text-amber-800 hover:underline inline-flex items-center gap-1 bg-transparent border-0 p-0 cursor-pointer">
+                    Inspect Compliance <ArrowRight size={12} />
+                  </button>
+                </td>
+              </tr>
+              <tr className="hover:bg-slate-50/50 transition-colors">
+                <td className="py-2.5 font-medium text-slate-900">Metro Commercial Plaza - Municipal Plan Sanction</td>
+                <td className="py-2.5"><span className="px-2 py-0.5 bg-rose-50 text-rose-700 font-medium text-[10px]" style={{ borderRadius: '4px' }}>Government Approval</span></td>
+                <td className="py-2.5"><span className="inline-flex rounded px-2 py-0.5 text-[11px] font-medium bg-rose-50 text-rose-700">Delayed</span></td>
+                <td className="py-2.5 text-slate-600">Expedite zoning clearance with municipal approval assistant</td>
+                <td className="py-2.5 text-right">
+                  <button type="button" onClick={() => onNavigate?.('government-approval-assistants')} className="text-xs font-semibold text-rose-700 hover:underline inline-flex items-center gap-1 bg-transparent border-0 p-0 cursor-pointer">
+                    Expedite Clearance <ArrowRight size={12} />
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
 
