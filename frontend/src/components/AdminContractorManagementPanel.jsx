@@ -382,7 +382,7 @@ export function AdminContractorManagementPanel() {
                   aria-label={`View ${contr.companyName || contr.name}'s profile`}
                 >
                   <td className="px-4 py-3 font-medium text-slate-900">
-                    <div>{contr.companyName || 'Not provided'}</div>
+                    <div>{contr.companyName || contr.name || 'Not provided'}</div>
                     <div className="text-slate-500 text-[11px]">{contr.location || 'Not provided'}</div>
                     {contr.isIncomplete && (
                       <div className="mt-1">
