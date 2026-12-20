@@ -1,4 +1,4 @@
-import { Building2 } from 'lucide-react';
+import { Building2, ShieldCheck, FileCheck2, ClipboardCheck } from 'lucide-react';
 
 export function AuthLayout({ title, subtitle, children, headerAction, cardClassName = '', typographyClassName = '' }) {
   return (
@@ -8,11 +8,6 @@ export function AuthLayout({ title, subtitle, children, headerAction, cardClassN
         {/* Left Construction-Specific Branding Panel */}
         <div className="hidden md:flex md:col-span-5 bg-slate-900 text-white flex flex-col justify-center relative overflow-hidden h-full min-h-[580px] p-6 md:p-8" style={{ gap: '20px' }}>
           <div className="absolute inset-0 bg-gradient-to-br from-blue-950 via-slate-900 to-slate-950 z-0"></div>
-          <div className="absolute -bottom-20 -right-20 w-80 h-80 bg-blue-600/20 rounded-full blur-3xl"></div>
-
-          {/* Blueprint Grid Overlay Pattern */}
-          <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#3b82f6_1px,transparent_1px)] [background-size:16px_16px] z-0"></div>
-
           <div className="relative z-10 space-y-3">
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-blue-500/10 border border-blue-400/20 rounded-full text-blue-400 text-xs font-semibold tracking-wide">
               <span className="inline-flex items-center gap-1.5"><Building2 size={14} strokeWidth={1.75} aria-hidden="true" />Enterprise Construction Platform</span>
@@ -25,18 +20,21 @@ export function AuthLayout({ title, subtitle, children, headerAction, cardClassN
             </p>
           </div>
 
-          <div className="relative z-10 space-y-2 pt-3 border-t border-slate-800 text-xs text-slate-300 font-medium">
-            <div className="flex items-center gap-2.5">
-              <span className="text-blue-400 font-bold">✓</span> Define project scope, budget, and requirements
-            </div>
-            <div className="flex items-center gap-2.5">
-              <span className="text-blue-400 font-bold">✓</span> Compare and appoint architects and contractors
-            </div>
-            <div className="flex items-center gap-2.5">
-              <span className="text-blue-400 font-bold">✓</span> Review documents, quotations, and approvals
-            </div>
-            <div className="flex items-center gap-2.5">
-              <span className="text-blue-400 font-bold">✓</span> Follow site milestones, quality checks, and payments
+          <div className="relative z-10 border-t border-slate-700/80 pt-5">
+            <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-blue-300">Accountability built into the workflow</p>
+            <div className="space-y-3 text-xs text-slate-200">
+              <div className="flex items-start gap-3">
+                <ShieldCheck size={17} strokeWidth={1.75} className="mt-0.5 shrink-0 text-blue-300" aria-hidden="true" />
+                <span><strong className="font-semibold text-white">Professional credential review</strong><br />Provider profiles move through documented verification.</span>
+              </div>
+              <div className="flex items-start gap-3">
+                <FileCheck2 size={17} strokeWidth={1.75} className="mt-0.5 shrink-0 text-blue-300" aria-hidden="true" />
+                <span><strong className="font-semibold text-white">Project document review</strong><br />Ownership evidence and project submissions have clear review states.</span>
+              </div>
+              <div className="flex items-start gap-3">
+                <ClipboardCheck size={17} strokeWidth={1.75} className="mt-0.5 shrink-0 text-blue-300" aria-hidden="true" />
+                <span><strong className="font-semibold text-white">Visible approvals and progress</strong><br />Teams can follow decisions, milestones, and quality checks.</span>
+              </div>
             </div>
           </div>
         </div>
