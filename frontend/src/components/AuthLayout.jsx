@@ -1,7 +1,7 @@
 import { Building2, ShieldCheck, FileCheck2, ClipboardCheck, Clock3 } from 'lucide-react';
 import './AuthTheme.css';
 
-export function AuthLayout({ title, subtitle, children, headerAction, cardClassName = '', typographyClassName = '' }) {
+export function AuthLayout({ title, subtitle, children, headerAction, cardClassName = '', typographyClassName = '', registerMode = false }) {
   return (
     <div className={`w-full flex flex-col items-center justify-center font-sans mx-auto my-auto py-4 px-3 sm:px-6 lg:px-8 ${typographyClassName}`}>
       <div className={`max-w-[1050px] w-full grid grid-cols-1 md:grid-cols-12 bg-white rounded-3xl shadow-xl shadow-slate-900/10 border border-slate-200/90 overflow-hidden mx-auto items-stretch ${cardClassName}`}>
@@ -19,7 +19,9 @@ export function AuthLayout({ title, subtitle, children, headerAction, cardClassN
               </h1>
             </div>
             <p className="text-xs sm:text-sm text-slate-300 font-normal leading-relaxed">
-              Plan your build, coordinate professionals, review decisions, and follow construction progress from one workspace.
+              {registerMode
+                ? 'Set up your first project in minutes. Bring your plans, team, and construction updates into one workspace.'
+                : 'Plan your build, coordinate professionals, review decisions, and follow construction progress from one workspace.'}
             </p>
           </div>
 

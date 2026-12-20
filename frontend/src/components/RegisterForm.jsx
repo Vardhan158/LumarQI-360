@@ -260,7 +260,7 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
           id="register-name"
           name="name"
           label="Full name"
-          placeholder="Enter your name"
+          placeholder="Ravi Kumar"
           value={formData.name}
           onChange={handleChange}
           error={formErrors.name}
@@ -274,7 +274,7 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
           name="email"
           label="Email address"
           type="email"
-          placeholder="Enter your email"
+          placeholder="name@company.com"
           value={formData.email}
           onChange={handleChange}
           error={formErrors.email}
@@ -357,7 +357,7 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
           </span>
         </label>
         {formErrors.termsConsent && (
-          <span className="mt-1 block text-xs text-red-600" role="alert">
+          <span className="mt-1 block text-xs font-medium text-red-600" role="alert">
             {formErrors.termsConsent}
           </span>
         )}

@@ -7,6 +7,7 @@ export function RegisterPage({ onSwitchToLogin, onRegistrationSuccess }) {
       title="Create account"
       subtitle="Create a property owner account to manage your construction project."
       typographyClassName="auth-page-type"
+      registerMode
     >
       <RegisterForm
         onSwitchToLogin={onSwitchToLogin}
