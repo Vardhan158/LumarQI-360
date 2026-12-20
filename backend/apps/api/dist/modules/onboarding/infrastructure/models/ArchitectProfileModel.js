@@ -73,6 +73,7 @@ const architectProfileSchema = new Schema({
     licensingAuthority: { type: String, trim: true },
     licenseIssueDate: { type: String, trim: true },
     licenseExpiryDate: { type: String, trim: true },
+    qualification: { type: String, trim: true },
     headline: { type: String, trim: true },
     bio: { type: String, trim: true },
     yearsOfExperience: { type: Number, min: 0, max: 80 },

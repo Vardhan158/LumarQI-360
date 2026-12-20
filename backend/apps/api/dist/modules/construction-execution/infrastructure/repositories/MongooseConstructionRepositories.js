@@ -5,7 +5,7 @@ import { DailyLogModel } from '../models/DailyLogModel.js';
 import { SiteEvidenceModel } from '../models/SiteEvidenceModel.js';
 function toScheduleEntity(doc) {
     const obj = doc.toObject ? doc.toObject() : doc;
-    const idStr = obj._id ? obj._id.toString() : (obj.id || 'sch-id');
+    const idStr = obj._id ? obj._id.toString() : obj.id || 'sch-id';
     return {
         id: idStr,
         projectId: obj.projectId,
@@ -13,8 +13,12 @@ function toScheduleEntity(doc) {
         activityName: obj.activityName || 'Activity',
         plannedStartDate: new Date(obj.plannedStartDate || Date.now()),
         plannedEndDate: new Date(obj.plannedEndDate || Date.now()),
-        revisedStartDate: obj.revisedStartDate ? new Date(obj.revisedStartDate) : undefined,
-        revisedEndDate: obj.revisedEndDate ? new Date(obj.revisedEndDate) : undefined,
+        revisedStartDate: obj.revisedStartDate
+            ? new Date(obj.revisedStartDate)
+            : undefined,
+        revisedEndDate: obj.revisedEndDate
+            ? new Date(obj.revisedEndDate)
+            : undefined,
         dependencies: obj.dependencies || [],
         status: obj.status || 'not_started',
         delayReason: obj.delayReason,
@@ -23,14 +27,16 @@ function toScheduleEntity(doc) {
 }
 function toWorkPackageEntity(doc) {
     const obj = doc.toObject ? doc.toObject() : doc;
-    const idStr = obj._id ? obj._id.toString() : (obj.id || 'wp-id');
+    const idStr = obj._id ? obj._id.toString() : obj.id || 'wp-id';
     return {
         id: idStr,
         projectId: obj.projectId,
         tenantId: obj.tenantId,
         packageVersion: obj.packageVersion,
         completionEvidenceKeys: obj.completionEvidenceKeys || [],
-        actualCompletionDate: obj.actualCompletionDate ? new Date(obj.actualCompletionDate) : undefined,
+        actualCompletionDate: obj.actualCompletionDate
+            ? new Date(obj.actualCompletionDate)
+            : undefined,
         safetyHold: !!obj.safetyHold,
         packageName: obj.packageName || 'Work Package',
         scope: obj.scope || 'Standard Scope',
@@ -42,7 +48,7 @@ function toWorkPackageEntity(doc) {
 }
 function toMilestoneEntity(doc) {
     const obj = doc.toObject ? doc.toObject() : doc;
-    const idStr = obj._id ? obj._id.toString() : (obj.id || 'ms-id');
+    const idStr = obj._id ? obj._id.toString() : obj.id || 'ms-id';
     return {
         id: idStr,
         projectId: obj.projectId,
@@ -58,7 +64,7 @@ function toMilestoneEntity(doc) {
 }
 function toDailyLogEntity(doc) {
     const obj = doc.toObject ? doc.toObject() : doc;
-    const idStr = obj._id ? obj._id.toString() : (obj.id || 'log-id');
+    const idStr = obj._id ? obj._id.toString() : obj.id || 'log-id';
     return {
         id: idStr,
         projectId: obj.projectId,
@@ -74,7 +80,7 @@ function toDailyLogEntity(doc) {
 }
 function toEvidenceEntity(doc) {
     const obj = doc.toObject ? doc.toObject() : doc;
-    const idStr = obj._id ? obj._id.toString() : (obj.id || 'ev-id');
+    const idStr = obj._id ? obj._id.toString() : obj.id || 'ev-id';
     return {
         id: idStr,
         projectId: obj.projectId,
@@ -96,7 +102,7 @@ export class MongooseConstructionScheduleRepository {
         return docs.map(toScheduleEntity);
     }
     async updateById(id, updates) {
-        const updated = await ConstructionScheduleModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await ConstructionScheduleModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toScheduleEntity(updated) : null;
     }
 }
@@ -110,7 +116,7 @@ export class MongooseWorkPackageRepository {
         return docs.map(toWorkPackageEntity);
     }
     async updateById(id, updates) {
-        const updated = await WorkPackageModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await WorkPackageModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toWorkPackageEntity(updated) : null;
     }
 }
@@ -124,7 +130,7 @@ export class MongooseConstructionMilestoneRepository {
         return docs.map(toMilestoneEntity);
     }
     async updateById(id, updates) {
-        const updated = await ConstructionMilestoneModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await ConstructionMilestoneModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toMilestoneEntity(updated) : null;
     }
 }
@@ -144,7 +150,9 @@ export class MongooseSiteEvidenceRepository {
         return toEvidenceEntity(created);
     }
     async listByProject(projectId) {
-        const docs = await SiteEvidenceModel.find({ projectId }).sort({ uploadedAt: -1 });
+        const docs = await SiteEvidenceModel.find({ projectId }).sort({
+            uploadedAt: -1,
+        });
         return docs.map(toEvidenceEntity);
     }
 }

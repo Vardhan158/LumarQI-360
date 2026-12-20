@@ -58,6 +58,14 @@ export class ContractorSelectionService {
         if (acc.role !== 'contractor') {
             throw new ContractorSelectionDomainError('Only registered contractor accounts can respond to project requests or submit engagement offers.', 403, 'INVALID_CONTRACTOR_ROLE');
         }
+        if (acc.status !== 'active') {
+            throw new ContractorSelectionDomainError('Contractor account must be activated before engaging with customer projects.', 403, 'CONTRACTOR_ACCOUNT_NOT_ACTIVE');
+        }
+        const { ContractorProfileModel } = await import('../infrastructure/models/ContractorProfileModel.js');
+        const profile = await ContractorProfileModel.findOne({ contractorUserId: userId }).select('credentialStatus').lean();
+        if (profile?.credentialStatus !== 'verified') {
+            throw new ContractorSelectionDomainError('Contractor credentials must be approved before engaging with customer projects.', 403, 'CONTRACTOR_CREDENTIALS_NOT_APPROVED');
+        }
         return acc;
     }
     async requireRequest(requestId) {

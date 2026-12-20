@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, RefreshCw, Search, X, Download, ArrowUpDown 
 import { selectionService } from '../services/selectionService';
 import { confirmAdminAction } from '../utils/adminConfirmation';
 import { Button } from './Button';
+import { TableSkeleton } from './Skeleton';
 
 const PAGE_SIZE = 10;
 const dateLabel = (value) => value ? new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
@@ -204,7 +205,7 @@ export function AdminCustomerManagementPanel() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
-                <tr><td colSpan="8" className="px-4 py-10 text-center text-sm text-slate-500">Loading customers…</td></tr>
+                <TableSkeleton rows={5} cols={8} />
               ) : visibleCustomers.length === 0 ? (
                 <tr><td colSpan="8" className="px-4 py-10 text-center text-sm text-slate-500">No customers match these filters.</td></tr>
               ) : visibleCustomers.map((customer) => (

@@ -26,6 +26,11 @@ const userSchema = new Schema({
         type: Boolean,
         default: false,
     },
+    profilePhotoUrl: { type: String, default: '' },
+    twoFactorEnabled: { type: Boolean, default: false },
+    requiresPasswordSetup: { type: Boolean, default: false },
+    activationTokenHash: { type: String, select: false },
+    activationExpiresAt: { type: Date },
     password: {
         type: String,
         required: [true, 'Password is required'],
@@ -38,10 +43,24 @@ const userSchema = new Schema({
     },
     role: {
         type: String,
-        enum: ['client', 'contractor', 'architect', 'admin', 'quality_inspector', 'government_assistant'],
+        enum: [
+            'client',
+            'contractor',
+            'architect',
+            'admin',
+            'quality_inspector',
+            'government_assistant',
+            'supplier',
+            'material_supplier',
+            'interior_designer',
+        ],
         default: 'client',
     },
 }, {
     timestamps: true,
 });
-export const User = mongoose.models.User || mongoose.model('User', userSchema);
+userSchema.index({ role: 1 });
+userSchema.index({ isVerified: 1 });
+userSchema.index({ createdAt: -1 });
+export const User = mongoose.models.User ||
+    mongoose.model('User', userSchema);

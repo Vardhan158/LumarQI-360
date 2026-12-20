@@ -46,5 +46,6 @@ const engagementOfferSchema = new Schema({
     timestamps: true,
 });
 engagementOfferSchema.index({ requestId: 1, versionNumber: -1 }, { unique: true });
-export const EngagementOfferModel = mongoose.models.EngagementOffer ||
+export const EngagementOfferModel = mongoose.models
+    .EngagementOffer ||
     mongoose.model('EngagementOffer', engagementOfferSchema);

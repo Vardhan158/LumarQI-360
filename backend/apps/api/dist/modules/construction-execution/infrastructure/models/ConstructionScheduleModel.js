@@ -27,5 +27,6 @@ const constructionScheduleSchema = new Schema({
     delayReason: { type: String },
     correctiveAction: { type: String },
 }, { timestamps: false });
-export const ConstructionScheduleModel = mongoose.models.ConstructionSchedule ||
+export const ConstructionScheduleModel = mongoose.models
+    .ConstructionSchedule ||
     mongoose.model('ConstructionSchedule', constructionScheduleSchema);

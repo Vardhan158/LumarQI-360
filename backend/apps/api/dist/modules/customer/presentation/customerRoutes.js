@@ -9,6 +9,7 @@ import { CO_OWNER_AUTHORIZATION_DOCUMENT_TYPE, INTENDED_USES, OWNERSHIP_TYPES, O
 import { ownershipMaxFilesPerUpload, ownershipSupportedFileExtensions, parseOwnershipMultipart, validateOwnershipFile } from '../domain/ownershipDocuments.js';
 import { deleteOwnershipFile, storeOwnershipFile, streamOwnershipFile } from '../infrastructure/ownershipStorage.js';
 import { User } from '../../auth/domain/User.js';
+import { ArchitectProfileModel } from '../../onboarding/infrastructure/models/ArchitectProfileModel.js';
 import { InteriorScopeModel } from '../../interior-design/infrastructure/models/InteriorScopeModel.js';
 import { WorkPackageModel } from '../../construction-execution/infrastructure/models/WorkPackageModel.js';
 export const customerRouter = Router();
@@ -292,7 +293,9 @@ customerRouter.get('/feasibility-reviews', authenticate, requireRole('admin', 'a
 customerRouter.get('/feasibility-reviewers', authenticate, requireRole('admin'), async (_req, res) => {
     try {
         const reviewers = await User.find({ role: 'architect', status: 'active', isVerified: true }).select('_id name email').sort({ name: 1 });
-        res.json({ status: 'success', data: reviewers.map((reviewer) => ({ id: reviewer._id.toString(), name: reviewer.name, email: reviewer.email })) });
+        const verifiedProfiles = await ArchitectProfileModel.find({ userId: { $in: reviewers.map((reviewer) => reviewer._id.toString()) }, credentialStatus: 'verified' }).select('userId').lean();
+        const eligible = new Set(verifiedProfiles.map((profile) => profile.userId));
+        res.json({ status: 'success', data: reviewers.filter((reviewer) => eligible.has(reviewer._id.toString())).map((reviewer) => ({ id: reviewer._id.toString(), name: reviewer.name, email: reviewer.email })) });
     }
     catch (err) {
         res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load feasibility reviewers' });
@@ -309,7 +312,9 @@ customerRouter.get('/eligible-architects', authenticate, requireRole('client', '
             ];
         }
         const reviewers = await User.find(query).select('_id name email phone status isVerified createdAt').sort({ name: 1 });
-        res.json({ status: 'success', data: reviewers.map((reviewer) => ({ id: reviewer._id.toString(), name: reviewer.name, email: reviewer.email, phone: reviewer.phone, status: reviewer.status, isVerified: reviewer.isVerified, createdAt: reviewer.createdAt })) });
+        const verifiedProfiles = await ArchitectProfileModel.find({ userId: { $in: reviewers.map((reviewer) => reviewer._id.toString()) }, credentialStatus: 'verified' }).select('userId').lean();
+        const eligible = new Set(verifiedProfiles.map((profile) => profile.userId));
+        res.json({ status: 'success', data: reviewers.filter((reviewer) => eligible.has(reviewer._id.toString())).map((reviewer) => ({ id: reviewer._id.toString(), name: reviewer.name, email: reviewer.email, phone: reviewer.phone, status: reviewer.status, isVerified: reviewer.isVerified, createdAt: reviewer.createdAt })) });
     }
     catch (err) {
         res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load eligible architects' });
@@ -1761,11 +1766,11 @@ customerRouter.post('/projects/:id/scope-approve', async (req, res) => {
                     if (mappedPackages.length !== mappedPackageIds.length || interiorScope.mandatoryInstallationRequirements.some((item) => [...item.predecessorWorkPackageIds, ...item.installationWorkPackageIds].some((id) => !Number.isSafeInteger(item.workPackageVersions?.[id]) || mappedPackages.find((wp) => wp._id.toString() === id)?.packageVersion !== item.workPackageVersions[id]))) {
                         throw new Error('A mandatory predecessor is missing or changed since the interior scope was authored. Update and resubmit the scope.');
                     }
-                    const scopeUpdated = await InteriorScopeModel.findOneAndUpdate({ _id: interiorScope._id, tenantId: 'default-tenant', projectId: project._id.toString(), scopeVersion: req.body.scopeVersion, status: 'draft' }, { $set: { status: 'approved', approvedByUserId: userId, approvedAt }, $push: { approvalHistory: { scopeVersion: req.body.scopeVersion, actorId: userId, approvedAt, requirements: interiorScope.mandatoryInstallationRequirements } } }, { new: true, session, runValidators: true });
+                    const scopeUpdated = await InteriorScopeModel.findOneAndUpdate({ _id: interiorScope._id, tenantId: 'default-tenant', projectId: project._id.toString(), scopeVersion: req.body.scopeVersion, status: 'draft' }, { $set: { status: 'approved', approvedByUserId: userId, approvedAt }, $push: { approvalHistory: { scopeVersion: req.body.scopeVersion, actorId: userId, approvedAt, requirements: interiorScope.mandatoryInstallationRequirements } } }, { returnDocument: 'after', session, runValidators: true });
                     if (!scopeUpdated)
                         throw new Error('Interior scope changed during project scope approval. Refresh and retry.');
                 }
-                updated = await CustomerProject.findOneAndUpdate({ _id: project._id, ownerId: userId, scopeVersion: req.body.scopeVersion, ...interiorAcceptanceRevisionCondition(project.interiorAcceptanceRevision), scopeApproved: { $ne: true } }, { $set: { scopeApproved: true, scopeApprovalStatus: 'approved', currentPhase: 'design' }, $inc: { interiorAcceptanceRevision: 1 }, $push: { scopeVersions: snapshot, activityLog: activity, notifications: { id: randomUUID(), type: 'scope_approved', message: `Scope ${project.scopeVersion} was approved by the customer.`, ...(project.selectedArchitectId || project.feasibilityReviewerId ? { recipientId: project.selectedArchitectId || project.feasibilityReviewerId } : { recipientRole: 'admin' }), createdAt: approvedAt, readAt: null } } }, { new: true, runValidators: true, session });
+                updated = await CustomerProject.findOneAndUpdate({ _id: project._id, ownerId: userId, scopeVersion: req.body.scopeVersion, ...interiorAcceptanceRevisionCondition(project.interiorAcceptanceRevision), scopeApproved: { $ne: true } }, { $set: { scopeApproved: true, scopeApprovalStatus: 'approved', currentPhase: 'design' }, $inc: { interiorAcceptanceRevision: 1 }, $push: { scopeVersions: snapshot, activityLog: activity, notifications: { id: randomUUID(), type: 'scope_approved', message: `Scope ${project.scopeVersion} was approved by the customer.`, ...(project.selectedArchitectId || project.feasibilityReviewerId ? { recipientId: project.selectedArchitectId || project.feasibilityReviewerId } : { recipientRole: 'admin' }), createdAt: approvedAt, readAt: null } } }, { returnDocument: 'after', runValidators: true, session });
                 if (!updated)
                     throw new Error('The scope changed or was approved by another request. Refresh before continuing.');
             });
@@ -2452,6 +2457,48 @@ customerRouter.post('/projects/:projectId/requirement-documents', ownershipMulti
     catch (err) {
         await Promise.allSettled(storedRefs.map((ref) => deleteOwnershipFile(ref)));
         res.status(500).json({ error: err instanceof Error ? err.message : 'Supporting document upload failed' });
+    }
+});
+// GET /api/v1/customer/admin-dashboard-stats (M02 Dashboard)
+customerRouter.get('/admin-dashboard-stats', authenticate, requireRole('admin'), async (_req, res) => {
+    try {
+        const [totalCustomers, totalArchitects, totalContractors, totalSuppliers, approvalAssistants, interiorDesigners, activeProjects, pendingVerifications, recentUsers, projectStatusDist, recentActivity,] = await Promise.all([
+            User.countDocuments({ role: 'client' }),
+            User.countDocuments({ role: 'architect' }),
+            User.countDocuments({ role: 'contractor' }),
+            User.countDocuments({ role: 'supplier' }),
+            User.countDocuments({ role: 'government_assistant' }),
+            User.countDocuments({ role: 'interior_designer' }),
+            CustomerProject.countDocuments({ status: { $in: ['active', 'in_progress'] } }),
+            User.countDocuments({ isVerified: false }),
+            User.find().sort({ createdAt: -1 }).limit(5).select('name email role createdAt'),
+            CustomerProject.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
+            CustomerProject.aggregate([
+                { $unwind: '$activityLog' },
+                { $sort: { 'activityLog.timestamp': -1 } },
+                { $limit: 10 },
+                { $project: { _id: 0, action: '$activityLog.action', description: '$activityLog.description', timestamp: '$activityLog.timestamp', actorId: '$activityLog.actorId' } }
+            ]).catch(() => []),
+        ]);
+        res.json({
+            status: 'success',
+            data: {
+                totalCustomers,
+                totalArchitects,
+                totalContractors,
+                totalSuppliers,
+                approvalAssistants,
+                interiorDesigners,
+                activeProjects,
+                pendingVerifications,
+                recentUsers,
+                projectStatusDist,
+                recentActivity,
+            },
+        });
+    }
+    catch (err) {
+        res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load admin dashboard stats' });
     }
 });
 // GET /api/v1/customer/audit-trail (S02)

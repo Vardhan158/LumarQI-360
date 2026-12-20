@@ -25,5 +25,6 @@ const constructionMilestoneSchema = new Schema({
     certifiedCompleted: { type: Boolean, default: false },
     certificationId: { type: String },
 }, { timestamps: false });
-export const ConstructionMilestoneModel = mongoose.models.ConstructionMilestone ||
+export const ConstructionMilestoneModel = mongoose.models
+    .ConstructionMilestone ||
     mongoose.model('ConstructionMilestone', constructionMilestoneSchema);

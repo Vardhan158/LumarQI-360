@@ -19,4 +19,5 @@ const revokedTokenSchema = new Schema({
 }, {
     timestamps: true,
 });
-export const RevokedToken = mongoose.models.RevokedToken || mongoose.model('RevokedToken', revokedTokenSchema);
+export const RevokedToken = mongoose.models.RevokedToken ||
+    mongoose.model('RevokedToken', revokedTokenSchema);

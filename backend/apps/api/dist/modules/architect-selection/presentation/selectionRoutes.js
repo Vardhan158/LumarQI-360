@@ -1,9 +1,9 @@
-import { Router } from 'express';
+import { Router, } from 'express';
 import multer from 'multer';
 import { z } from 'zod';
 import { config } from '../../../config.js';
 import { membershipStore } from '../../../shared/persistence/membership.js';
-import { authorize } from '../../../shared/security/access.js';
+import { authorize, } from '../../../shared/security/access.js';
 import { authenticate, requireRole, } from '../../../shared/security/auth.js';
 import { ArchitectSelectionService } from '../application/ArchitectSelectionService.js';
 import { SelectionDomainError } from '../domain/errors.js';
@@ -16,10 +16,18 @@ const createProjectRequestSchema = z.object({
     architectUserId: z.string().trim().min(5, 'Target architect ID is required'),
     tenantId: z.string().uuid().optional(),
     projectId: z.string().uuid().optional(),
-    projectName: z.string().trim().min(3, 'Project name must be at least 3 characters').max(160),
+    projectName: z
+        .string()
+        .trim()
+        .min(3, 'Project name must be at least 3 characters')
+        .max(160),
     location: z.string().trim().min(2, 'Location is required').max(180),
     propertyType: z.string().trim().min(2, 'Property type is required').max(100),
-    requirements: z.string().trim().min(10, 'Requirements must be at least 10 characters').max(4000),
+    requirements: z
+        .string()
+        .trim()
+        .min(10, 'Requirements must be at least 10 characters')
+        .max(4000),
     scope: z.string().trim().min(5, 'Project scope is required').max(2000),
     budget: z.object({
         minAmount: z.coerce.number().min(0).optional(),
@@ -27,7 +35,11 @@ const createProjectRequestSchema = z.object({
         currency: z.string().trim().min(3).max(8).default('INR'),
         notes: z.string().trim().max(400).optional(),
     }),
-    expectedTimeline: z.string().trim().min(2, 'Expected timeline is required').max(160),
+    expectedTimeline: z
+        .string()
+        .trim()
+        .min(2, 'Expected timeline is required')
+        .max(160),
     expiresAt: z.string().trim().optional(),
     customerDisclosure: z
         .object({
@@ -40,7 +52,11 @@ const createProjectRequestSchema = z.object({
         .optional(),
 });
 const submitOfferSchema = z.object({
-    projectReference: z.string().trim().min(2, 'Project reference is required').max(120),
+    projectReference: z
+        .string()
+        .trim()
+        .min(2, 'Project reference is required')
+        .max(120),
     proposedServiceScope: z
         .string()
         .trim()
@@ -50,10 +66,16 @@ const submitOfferSchema = z.object({
         applicable: z.boolean(),
         amount: z.coerce.number().min(0).optional(),
         currency: z.string().trim().min(3).max(8).optional(),
-        feeStructure: z.enum(['fixed', 'percentage', 'milestone_based', 'hourly']).optional(),
+        feeStructure: z
+            .enum(['fixed', 'percentage', 'milestone_based', 'hourly'])
+            .optional(),
         feeNotes: z.string().trim().max(600).optional(),
     }),
-    estimatedDuration: z.string().trim().min(2, 'Estimated duration is required').max(120),
+    estimatedDuration: z
+        .string()
+        .trim()
+        .min(2, 'Estimated duration is required')
+        .max(120),
     deliverables: z
         .array(z.string().trim().min(2))
         .min(1, 'At least one deliverable is required'),
@@ -66,14 +88,22 @@ const submitOfferSchema = z.object({
     additionalRemarks: z.string().trim().max(1500).optional(),
 });
 const reasonSchema = z.object({
-    reason: z.string().trim().min(5, 'A reason of at least 5 characters is required').max(1500),
+    reason: z
+        .string()
+        .trim()
+        .min(5, 'A reason of at least 5 characters is required')
+        .max(1500),
 });
 const optionalReasonSchema = z.object({
     reason: z.string().trim().max(1500).optional(),
     note: z.string().trim().max(1500).optional(),
 });
 const feedbackSchema = z.object({
-    feedback: z.string().trim().min(5, 'Feedback of at least 5 characters is required').max(1500),
+    feedback: z
+        .string()
+        .trim()
+        .min(5, 'Feedback of at least 5 characters is required')
+        .max(1500),
 });
 const replacementRequestSchema = z.object({
     requestType: z.enum(['replacement', 'termination']),
@@ -114,12 +144,24 @@ const updateFeeMilestoneSchema = z.object({
     status: z.enum(['pending', 'authorized', 'paid']),
 });
 const submitWarrantyQuerySchema = z.object({
-    subject: z.string().trim().min(3, 'Subject must be at least 3 characters').max(200),
-    description: z.string().trim().min(5, 'Description must be at least 5 characters').max(3000),
+    subject: z
+        .string()
+        .trim()
+        .min(3, 'Subject must be at least 3 characters')
+        .max(200),
+    description: z
+        .string()
+        .trim()
+        .min(5, 'Description must be at least 5 characters')
+        .max(3000),
     priority: z.enum(['low', 'medium', 'high', 'critical']).default('medium'),
 });
 const respondWarrantyQuerySchema = z.object({
-    response: z.string().trim().min(5, 'Response must be at least 5 characters').max(3000),
+    response: z
+        .string()
+        .trim()
+        .min(5, 'Response must be at least 5 characters')
+        .max(3000),
     status: z.enum(['in_progress', 'resolved', 'closed']).optional(),
 });
 function handleSelectionError(res, err, fallbackMessage) {
@@ -136,7 +178,7 @@ function handleSelectionError(res, err, fallbackMessage) {
 }
 function getParam(req, name) {
     const raw = req.params[name];
-    return Array.isArray(raw) ? raw[0] : raw ?? '';
+    return Array.isArray(raw) ? raw[0] : (raw ?? '');
 }
 export function createDefaultArchitectSelectionService(onboardingService, options) {
     return new ArchitectSelectionService(new AuthSelectionAccountAdapter(), new OnboardingEligibilityAdapter(onboardingService), new SharedProjectMembershipControlAdapter(), new MongooseProjectRequestRepository(), new MongooseEngagementOfferRepository(), new MongooseProjectEngagementRepository(), new MongooseReplacementRequestRepository(), new MongooseSelectionAuditRepository(), new MongooseSelectionNotificationRepository(), new LocalRequestDocumentStorage(options?.uploadDir ?? config.UPLOAD_DIR, options?.maxDocumentBytes ?? config.MAX_DOCUMENT_BYTES));
@@ -182,11 +224,19 @@ export function createCustomerSelectionRouter(service) {
         const handler = upload.single('file');
         handler(req, res, (err) => {
             if (err) {
-                if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
-                    res.status(413).json({ error: 'Uploaded attachment exceeds size limit', code: 'FILE_TOO_LARGE' });
+                if (err instanceof multer.MulterError &&
+                    err.code === 'LIMIT_FILE_SIZE') {
+                    res
+                        .status(413)
+                        .json({
+                        error: 'Uploaded attachment exceeds size limit',
+                        code: 'FILE_TOO_LARGE',
+                    });
                     return;
                 }
-                res.status(400).json({ error: 'Attachment upload failed', code: 'UPLOAD_ERROR' });
+                res
+                    .status(400)
+                    .json({ error: 'Attachment upload failed', code: 'UPLOAD_ERROR' });
                 return;
             }
             next();
@@ -244,7 +294,12 @@ export function createCustomerSelectionRouter(service) {
         try {
             const file = req.file;
             if (!file) {
-                res.status(400).json({ error: 'Attachment file is required', code: 'FILE_REQUIRED' });
+                res
+                    .status(400)
+                    .json({
+                    error: 'Attachment file is required',
+                    code: 'FILE_REQUIRED',
+                });
                 return;
             }
             const parsed = uploadMetaSchema.safeParse(req.body);
@@ -271,7 +326,12 @@ export function createCustomerSelectionRouter(service) {
         try {
             const parsed = optionalReasonSchema.safeParse(req.body || {});
             if (!parsed.success) {
-                res.status(400).json({ error: 'Invalid withdrawal payload', code: 'VALIDATION_ERROR' });
+                res
+                    .status(400)
+                    .json({
+                    error: 'Invalid withdrawal payload',
+                    code: 'VALIDATION_ERROR',
+                });
                 return;
             }
             const detail = await service.withdrawProjectRequest(res.locals.subject, getParam(req, 'requestId'), parsed.data.reason);
@@ -508,7 +568,12 @@ export function createArchitectEngagementRouter(service, membershipVerifier = me
         try {
             const parsed = optionalReasonSchema.safeParse(req.body || {});
             if (!parsed.success) {
-                res.status(400).json({ error: 'Invalid accept payload', code: 'VALIDATION_ERROR' });
+                res
+                    .status(400)
+                    .json({
+                    error: 'Invalid accept payload',
+                    code: 'VALIDATION_ERROR',
+                });
                 return;
             }
             const detail = await service.acceptProjectRequest(res.locals.subject, getParam(req, 'requestId'), parsed.data.note);

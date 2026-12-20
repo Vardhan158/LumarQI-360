@@ -9,6 +9,7 @@ const contractorCredentialDocumentSchema = new Schema({
     title: { type: String, required: true },
     originalFileName: { type: String, required: true },
     storageKey: { type: String, required: true },
+    documentUrl: { type: String, trim: true },
     mimeType: { type: String, required: true },
     sizeBytes: { type: Number, required: true },
     issueDate: { type: Date },

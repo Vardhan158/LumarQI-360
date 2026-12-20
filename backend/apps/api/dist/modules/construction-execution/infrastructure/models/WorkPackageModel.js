@@ -1,6 +1,11 @@
 import mongoose, { Schema } from 'mongoose';
 const workPackageSchema = new Schema({
-    tenantId: { type: String, required: true, default: 'default-tenant', index: true },
+    tenantId: {
+        type: String,
+        required: true,
+        default: 'default-tenant',
+        index: true,
+    },
     projectId: { type: String, required: true, index: true },
     packageVersion: { type: Number, required: true, default: 1, min: 1 },
     recordRevision: { type: Number, required: true, default: 0, min: 0 },

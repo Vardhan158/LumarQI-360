@@ -5,7 +5,8 @@ import { rateLimit } from 'express-rate-limit';
 import { pinoHttp } from 'pino-http';
 import mongoose from 'mongoose';
 import { webOrigins } from './config.js';
-import { authenticate } from './shared/security/auth.js';
+import { authenticate, requireRole } from './shared/security/auth.js';
+import { auditAdminRequest } from './modules/admin/infrastructure/adminAuditMiddleware.js';
 import { moduleNames } from './modules/index.js';
 import { authorize } from './shared/security/access.js';
 import { membershipStore } from './shared/persistence/membership.js';
@@ -29,6 +30,7 @@ app.get('/health/ready', (_req, res) => {
 app.use('/api/v1/auth', authRouter);
 // Admin routes (Item 008 Account Suspension & Session Revocation)
 import { adminRouter } from './modules/admin/presentation/adminRoutes.js';
+app.use('/api/v1/admin', authenticate, requireRole('admin'), auditAdminRequest);
 app.use('/api/v1/admin', adminRouter);
 // Onboarding and Architect Selection routes (R02 Checkpoint 4)
 import { createDefaultOnboardingService, createArchitectOnboardingRouter, createAdminOnboardingRouter, } from './modules/onboarding/index.js';
@@ -59,6 +61,9 @@ app.use('/api/v1/customer/government-approvals', governmentApprovalsRouter);
 // Material Procurement Tracking routes (R01 Checkpoint 9)
 import { materialProcurementRouter } from './modules/material-procurement/index.js';
 app.use('/api/v1/customer/material-procurement', materialProcurementRouter);
+// Material Supplier & Quotations/Deliveries (R04 Material Supplier Module)
+import { supplierRouter } from './modules/material-supplier/index.js';
+app.use('/api/v1/supplier', supplierRouter);
 // Construction Execution & Progress Tracking routes (R01 Checkpoint 10)
 import { constructionExecutionRouter } from './modules/construction-execution/index.js';
 app.use('/api/v1/customer/construction-execution', constructionExecutionRouter);

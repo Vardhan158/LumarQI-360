@@ -6,6 +6,8 @@ import { membershipStore } from '../../../shared/persistence/membership.js';
 import { authorize } from '../../../shared/security/access.js';
 import { authenticate, requireRole, } from '../../../shared/security/auth.js';
 import { OnboardingService } from '../application/OnboardingService.js';
+import { User } from '../../auth/domain/User.js';
+import { sendAccountActivationInvitation } from '../../auth/infrastructure/accountActivation.js';
 import { OnboardingDomainError } from '../domain/errors.js';
 import { AuthModuleAccountLookup } from '../infrastructure/AuthModuleAccountLookup.js';
 import { LocalSecureDocumentStorage } from '../infrastructure/LocalSecureDocumentStorage.js';
@@ -442,11 +444,20 @@ export function createAdminOnboardingRouter(onboardingService) {
             const principal = res.locals.user;
             const architectUserId = getParam(req, 'architectUserId');
             const { profileView } = await onboardingService.adminDecideVerification(principal.sub, principal.role, architectUserId, parsed.data);
+            let activationInvitationSent = false;
+            if (parsed.data.decision === 'approved') {
+                const user = await User.findById(architectUserId);
+                if (user && !user.isVerified) {
+                    await sendAccountActivationInvitation({ email: user.email, phone: user.phone, name: user.name });
+                    activationInvitationSent = true;
+                }
+            }
             res.status(200).json({
                 status: 'success',
                 message: parsed.data.decision === 'approved'
-                    ? 'Architect platform credentials approved'
+                    ? activationInvitationSent ? 'Architect credentials approved and activation invitation sent' : 'Architect platform credentials approved'
                     : 'Architect credentials rejected with reason',
+                activationInvitationSent,
                 ...profileView,
             });
         }

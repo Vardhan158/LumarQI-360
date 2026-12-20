@@ -18,7 +18,7 @@ export class AuthContractorAccountAdapter {
     async findContractorCandidates(filter) {
         const userQuery = {
             role: 'contractor',
-            status: { $in: ['active', 'pending'] },
+            status: 'active',
             isVerified: true,
         };
         if (filter?.search) {
@@ -46,12 +46,14 @@ export class AuthContractorAccountAdapter {
             const userDocs = docsMap.get(userId) || [];
             const hasExpiredDoc = userDocs.some((d) => d.expiryDate && d.expiryDate.getTime() < Date.now());
             const hasLicense = userDocs.some((d) => d.category === 'license' && d.verified);
-            const hasInsurance = profile ? profile.insuranceVerified : userDocs.some((d) => d.category === 'insurance' && d.verified);
+            const hasInsurance = !!profile?.insuranceVerified || userDocs.some((d) => d.category === 'insurance' && d.verified);
             const reasons = [];
             if (!u.isVerified)
                 reasons.push('Account email/mobile verification pending');
             if (u.status === 'suspended')
                 reasons.push('Contractor account is suspended');
+            if (!profile || profile.credentialStatus !== 'verified')
+                reasons.push('Provider credentials have not been approved');
             if (hasExpiredDoc)
                 reasons.push('One or more statutory credential/insurance documents have expired');
             if (!hasLicense)
@@ -77,6 +79,6 @@ export class AuthContractorAccountAdapter {
                 eligible,
                 eligibilityReasons: reasons,
             };
-        });
+        }).filter((candidate) => candidate.eligible);
     }
 }

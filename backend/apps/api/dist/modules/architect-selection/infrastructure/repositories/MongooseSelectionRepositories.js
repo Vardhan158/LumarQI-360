@@ -125,7 +125,9 @@ function mapEngagement(doc) {
             ? {
                 submittedAt: doc.serviceCompletion.submittedAt,
                 completionReport: doc.serviceCompletion.completionReport,
-                deliverablesSummary: [...(doc.serviceCompletion.deliverablesSummary || [])],
+                deliverablesSummary: [
+                    ...(doc.serviceCompletion.deliverablesSummary || []),
+                ],
                 warrantyPeriodMonths: doc.serviceCompletion.warrantyPeriodMonths,
             }
             : undefined,
@@ -279,15 +281,15 @@ export class MongooseProjectRequestRepository {
         return ProjectRequestModel.countDocuments({ architectUserId, status });
     }
     async updateById(requestId, patch) {
-        const doc = await ProjectRequestModel.findByIdAndUpdate(requestId, { $set: patch }, { new: true }).catch(() => null);
+        const doc = await ProjectRequestModel.findByIdAndUpdate(requestId, { $set: patch }, { returnDocument: 'after' }).catch(() => null);
         return doc ? mapRequest(doc) : null;
     }
     async appendAttachment(requestId, attachment) {
-        const doc = await ProjectRequestModel.findByIdAndUpdate(requestId, { $push: { attachments: attachment } }, { new: true }).catch(() => null);
+        const doc = await ProjectRequestModel.findByIdAndUpdate(requestId, { $push: { attachments: attachment } }, { returnDocument: 'after' }).catch(() => null);
         return doc ? mapRequest(doc) : null;
     }
     async atomicTransitionStatus(requestId, expectedStatuses, patch) {
-        const doc = await ProjectRequestModel.findOneAndUpdate({ _id: requestId, status: { $in: expectedStatuses } }, { $set: patch }, { new: true }).catch(() => null);
+        const doc = await ProjectRequestModel.findOneAndUpdate({ _id: requestId, status: { $in: expectedStatuses } }, { $set: patch }, { returnDocument: 'after' }).catch(() => null);
         return doc ? mapRequest(doc) : null;
     }
 }
@@ -301,7 +303,9 @@ export class MongooseEngagementOfferRepository {
         return doc ? mapOffer(doc) : null;
     }
     async listByRequestId(requestId) {
-        const docs = await EngagementOfferModel.find({ requestId }).sort({ versionNumber: -1 });
+        const docs = await EngagementOfferModel.find({ requestId }).sort({
+            versionNumber: -1,
+        });
         return docs.map(mapOffer);
     }
     async supersedeOpenOffersForRequest(requestId, now) {
@@ -311,11 +315,11 @@ export class MongooseEngagementOfferRepository {
         }, { $set: { status: 'superseded', respondedAt: now } });
     }
     async atomicTransitionStatus(offerId, expectedStatuses, patch) {
-        const doc = await EngagementOfferModel.findOneAndUpdate({ _id: offerId, status: { $in: expectedStatuses } }, { $set: patch }, { new: true }).catch(() => null);
+        const doc = await EngagementOfferModel.findOneAndUpdate({ _id: offerId, status: { $in: expectedStatuses } }, { $set: patch }, { returnDocument: 'after' }).catch(() => null);
         return doc ? mapOffer(doc) : null;
     }
     async updateById(offerId, patch) {
-        const doc = await EngagementOfferModel.findByIdAndUpdate(offerId, { $set: patch }, { new: true }).catch(() => null);
+        const doc = await EngagementOfferModel.findByIdAndUpdate(offerId, { $set: patch }, { returnDocument: 'after' }).catch(() => null);
         return doc ? mapOffer(doc) : null;
     }
 }
@@ -351,21 +355,27 @@ export class MongooseProjectEngagementRepository {
         const query = { architectUserId };
         if (filter?.status)
             query.status = filter.status;
-        const docs = await ProjectEngagementModel.find(query).sort({ confirmedAt: -1 });
+        const docs = await ProjectEngagementModel.find(query).sort({
+            confirmedAt: -1,
+        });
         return docs.map(mapEngagement);
     }
     async listByCustomer(customerUserId, filter) {
         const query = { customerUserId };
         if (filter?.status)
             query.status = filter.status;
-        const docs = await ProjectEngagementModel.find(query).sort({ confirmedAt: -1 });
+        const docs = await ProjectEngagementModel.find(query).sort({
+            confirmedAt: -1,
+        });
         return docs.map(mapEngagement);
     }
     async listAll(filter) {
         const query = {};
         if (filter?.status)
             query.status = filter.status;
-        const docs = await ProjectEngagementModel.find(query).sort({ confirmedAt: -1 });
+        const docs = await ProjectEngagementModel.find(query).sort({
+            confirmedAt: -1,
+        });
         return docs.map(mapEngagement);
     }
     async countActiveByArchitect(architectUserId) {
@@ -375,11 +385,11 @@ export class MongooseProjectEngagementRepository {
         });
     }
     async atomicTransitionStatus(engagementId, expectedStatuses, patch) {
-        const doc = await ProjectEngagementModel.findOneAndUpdate({ _id: engagementId, status: { $in: expectedStatuses } }, { $set: patch }, { new: true }).catch(() => null);
+        const doc = await ProjectEngagementModel.findOneAndUpdate({ _id: engagementId, status: { $in: expectedStatuses } }, { $set: patch }, { returnDocument: 'after' }).catch(() => null);
         return doc ? mapEngagement(doc) : null;
     }
     async updateById(engagementId, patch) {
-        const doc = await ProjectEngagementModel.findByIdAndUpdate(engagementId, { $set: patch }, { new: true }).catch(() => null);
+        const doc = await ProjectEngagementModel.findByIdAndUpdate(engagementId, { $set: patch }, { returnDocument: 'after' }).catch(() => null);
         return doc ? mapEngagement(doc) : null;
     }
     async deleteById(engagementId) {
@@ -404,18 +414,22 @@ export class MongooseReplacementRequestRepository {
         return doc ? mapReplacement(doc) : null;
     }
     async listByEngagementId(engagementId) {
-        const docs = await ReplacementRequestModel.find({ engagementId }).sort({ createdAt: -1 });
+        const docs = await ReplacementRequestModel.find({ engagementId }).sort({
+            createdAt: -1,
+        });
         return docs.map(mapReplacement);
     }
     async list(filter) {
         const query = {};
         if (filter?.status)
             query.status = filter.status;
-        const docs = await ReplacementRequestModel.find(query).sort({ createdAt: -1 });
+        const docs = await ReplacementRequestModel.find(query).sort({
+            createdAt: -1,
+        });
         return docs.map(mapReplacement);
     }
     async atomicTransitionDecision(replacementRequestId, expectedStatus, patch) {
-        const doc = await ReplacementRequestModel.findOneAndUpdate({ _id: replacementRequestId, status: expectedStatus }, { $set: patch }, { new: true }).catch(() => null);
+        const doc = await ReplacementRequestModel.findOneAndUpdate({ _id: replacementRequestId, status: expectedStatus }, { $set: patch }, { returnDocument: 'after' }).catch(() => null);
         return doc ? mapReplacement(doc) : null;
     }
 }
@@ -432,15 +446,21 @@ export class MongooseSelectionAuditRepository {
         return mapAudit(doc);
     }
     async listByRequestId(requestId) {
-        const docs = await SelectionAuditModel.find({ requestId }).sort({ occurredAt: -1 });
+        const docs = await SelectionAuditModel.find({ requestId }).sort({
+            occurredAt: -1,
+        });
         return docs.map(mapAudit);
     }
     async listByEngagementId(engagementId) {
-        const docs = await SelectionAuditModel.find({ engagementId }).sort({ occurredAt: -1 });
+        const docs = await SelectionAuditModel.find({ engagementId }).sort({
+            occurredAt: -1,
+        });
         return docs.map(mapAudit);
     }
     async listByProject(tenantId, projectId) {
-        const docs = await SelectionAuditModel.find({ tenantId, projectId }).sort({ occurredAt: -1 });
+        const docs = await SelectionAuditModel.find({ tenantId, projectId }).sort({
+            occurredAt: -1,
+        });
         return docs.map(mapAudit);
     }
 }
@@ -450,11 +470,13 @@ export class MongooseSelectionNotificationRepository {
         return mapNotification(doc);
     }
     async listByRecipient(recipientUserId) {
-        const docs = await SelectionNotificationModel.find({ recipientUserId }).sort({ createdAt: -1 });
+        const docs = await SelectionNotificationModel.find({
+            recipientUserId,
+        }).sort({ createdAt: -1 });
         return docs.map(mapNotification);
     }
     async markAsRead(notificationId, recipientUserId) {
-        const doc = await SelectionNotificationModel.findOneAndUpdate({ _id: notificationId, recipientUserId }, { $set: { isRead: true, readAt: new Date() } }, { new: true }).catch(() => null);
+        const doc = await SelectionNotificationModel.findOneAndUpdate({ _id: notificationId, recipientUserId }, { $set: { isRead: true, readAt: new Date() } }, { returnDocument: 'after' }).catch(() => null);
         return doc ? mapNotification(doc) : null;
     }
 }

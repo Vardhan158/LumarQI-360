@@ -15,7 +15,7 @@ export const config = z
     OIDC_JWKS_URI: z.string().url().optional(),
     // Brevo (Sendinblue) Email Provider Configuration
     BREVO_API_KEY: z.string().optional(),
-    BREVO_SENDER_EMAIL: z.string().email().default('harshavardhandevang@gmail.com'),
+    BREVO_SENDER_EMAIL: z.string().email().default('no-reply@lumarqi.com'),
     BREVO_SENDER_NAME: z.string().default('Construction'),
     OWNERSHIP_MAX_FILE_SIZE_BYTES: z.coerce.number().int().positive().default(10 * 1024 * 1024),
     OWNERSHIP_DOCUMENT_TYPES: z.string().default('Title Deed,Sale Deed,Property Tax Receipt,Allotment Letter,Other'),

@@ -143,7 +143,7 @@ export class MongoosePurchaseOrderRepository {
         return docs.map(toPOEntity);
     }
     async updateById(id, updates) {
-        const updated = await PurchaseOrderModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await PurchaseOrderModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toPOEntity(updated) : null;
     }
 }
@@ -201,7 +201,7 @@ export class MongooseMaterialReplacementRepository {
         return docs.map(toReplacementEntity);
     }
     async updateById(id, updates) {
-        const updated = await MaterialReplacementModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await MaterialReplacementModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toReplacementEntity(updated) : null;
     }
 }
@@ -219,11 +219,11 @@ export class MongooseMaterialSubstitutionRepository {
         return docs.map(toSubstitutionEntity);
     }
     async updateById(id, updates) {
-        const updated = await MaterialSubstitutionModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await MaterialSubstitutionModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toSubstitutionEntity(updated) : null;
     }
     async atomicTransitionStatus(id, expectedStatuses, updates) {
-        const updated = await MaterialSubstitutionModel.findOneAndUpdate({ _id: id, status: { $in: expectedStatuses } }, { $set: updates }, { new: true });
+        const updated = await MaterialSubstitutionModel.findOneAndUpdate({ _id: id, status: { $in: expectedStatuses } }, { $set: updates }, { returnDocument: 'after' });
         return updated ? toSubstitutionEntity(updated) : null;
     }
 }

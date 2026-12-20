@@ -160,11 +160,11 @@ export class MongooseDrawingPackageRepository {
         return docs.map(toDrawingPackageEntity);
     }
     async updateById(id, updates) {
-        const updated = await DrawingPackageModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await DrawingPackageModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toDrawingPackageEntity(updated) : null;
     }
     async atomicTransitionStatus(id, expectedStatuses, updates) {
-        const updated = await DrawingPackageModel.findOneAndUpdate({ _id: id, status: { $in: expectedStatuses } }, { $set: updates }, { new: true });
+        const updated = await DrawingPackageModel.findOneAndUpdate({ _id: id, status: { $in: expectedStatuses } }, { $set: updates }, { returnDocument: 'after' });
         return updated ? toDrawingPackageEntity(updated) : null;
     }
 }
@@ -182,7 +182,7 @@ export class MongooseDrawingCommentRepository {
         return docs.map(toCommentEntity);
     }
     async updateById(id, updates) {
-        const updated = await DrawingCommentModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await DrawingCommentModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toCommentEntity(updated) : null;
     }
 }
@@ -200,7 +200,7 @@ export class MongooseDesignRevisionRequestRepository {
         return docs.map(toRevisionRequestEntity);
     }
     async updateById(id, updates) {
-        const updated = await DesignRevisionRequestModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await DesignRevisionRequestModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toRevisionRequestEntity(updated) : null;
     }
 }
@@ -221,7 +221,7 @@ export class MongooseRfiRepository {
         return docs.map(toRfiEntity);
     }
     async updateById(id, updates) {
-        const updated = await RfiModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await RfiModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toRfiEntity(updated) : null;
     }
 }
@@ -256,7 +256,7 @@ export class MongooseConsultationAppointmentRepository {
         return docs.map(toAppointmentEntity);
     }
     async updateById(id, updates) {
-        const updated = await ConsultationAppointmentModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await ConsultationAppointmentModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toAppointmentEntity(updated) : null;
     }
 }

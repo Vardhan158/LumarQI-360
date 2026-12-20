@@ -173,7 +173,7 @@ export class MaterialProcurementService {
                 }, {
                     $inc: { totalDeliveredQuantity: payload.deliveredQuantity },
                     $set: { remainingQuantity, status },
-                }, { new: true, session })
+                }, { returnDocument: 'after', session })
                 : await PurchaseOrderModel.findOneAndUpdate({
                     _id: currentPo._id || currentPo.id,
                     $expr: {
@@ -182,7 +182,7 @@ export class MaterialProcurementService {
                 }, {
                     $inc: { totalDeliveredQuantity: payload.deliveredQuantity },
                     $set: { remainingQuantity, status },
-                }, { new: true });
+                }, { returnDocument: 'after' });
             if (!updatedPo) {
                 throw new MaterialProcurementDomainError(`Over-delivery prohibited: Cumulative delivered quantity would exceed ordered quantity (${ordered}). Concurrent update rejected.`, 409, 'OVER_DELIVERY_PROHIBITED');
             }

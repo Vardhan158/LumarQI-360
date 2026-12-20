@@ -4,9 +4,17 @@ const replacementRequestSchema = new Schema({
     tenantId: { type: String, required: true, index: true },
     projectId: { type: String, required: true, index: true },
     requestedByUserId: { type: String, required: true },
-    requestedByRole: { type: String, enum: ['client', 'admin'], required: true },
+    requestedByRole: {
+        type: String,
+        enum: ['client', 'admin'],
+        required: true,
+    },
     currentArchitectUserId: { type: String, required: true },
-    requestType: { type: String, enum: ['replacement', 'termination'], required: true },
+    requestType: {
+        type: String,
+        enum: ['replacement', 'termination'],
+        required: true,
+    },
     reason: { type: String, required: true },
     proposedReplacementArchitectUserId: { type: String },
     status: {
@@ -24,5 +32,6 @@ const replacementRequestSchema = new Schema({
     strict: 'throw',
     timestamps: true,
 });
-export const ReplacementRequestModel = mongoose.models.ReplacementRequest ||
+export const ReplacementRequestModel = mongoose.models
+    .ReplacementRequest ||
     mongoose.model('ReplacementRequest', replacementRequestSchema);

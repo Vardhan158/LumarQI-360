@@ -37,4 +37,5 @@ const otpSchema = new Schema({
     timestamps: true,
 });
 otpSchema.index({ email: 1, purpose: 1, consumed: 1 });
-export const Otp = mongoose.models.Otp || mongoose.model('Otp', otpSchema);
+export const Otp = mongoose.models.Otp ||
+    mongoose.model('Otp', otpSchema);

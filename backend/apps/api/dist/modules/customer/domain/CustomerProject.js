@@ -145,6 +145,7 @@ customerProjectSchema.index({ ownerId: 1, idempotencyKey: 1 }, {
     partialFilterExpression: { idempotencyKey: { $type: 'string' } },
     name: 'uniq_customer_project_owner_idempotency_key',
 });
+customerProjectSchema.index({ status: 1 });
 export const CustomerProject = mongoose.models.CustomerProject ||
     mongoose.model('CustomerProject', customerProjectSchema);
 export function interiorAcceptanceRevisionCondition(revision) {

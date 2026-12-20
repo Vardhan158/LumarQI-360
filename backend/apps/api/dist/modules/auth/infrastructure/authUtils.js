@@ -2,7 +2,9 @@ import crypto from 'node:crypto';
 import { SignJWT, jwtVerify } from 'jose';
 import { config } from '../../../config.js';
 const getSecretKey = () => new TextEncoder().encode(config.JWT_SECRET || 'super-secret-jwt-key-construction-mern-2025');
-const getOtpHmacSecret = () => config.JWT_SECRET ? `otp-hmac-secret-${config.JWT_SECRET}` : 'super-secret-keyed-hmac-otp-secret-key-2026';
+const getOtpHmacSecret = () => config.JWT_SECRET
+    ? `otp-hmac-secret-${config.JWT_SECRET}`
+    : 'super-secret-keyed-hmac-otp-secret-key-2026';
 const revokedTokensSet = new Set();
 export function hashPassword(password) {
     const salt = crypto.randomBytes(16).toString('hex');
@@ -22,7 +24,7 @@ export function comparePassword(password, storedHash) {
         return false;
     }
 }
-export async function generateToken(user) {
+export async function generateToken(user, expiresInSeconds = 24 * 60 * 60) {
     return new SignJWT({
         sub: user.id,
         email: user.email,
@@ -32,7 +34,7 @@ export async function generateToken(user) {
         .setProtectedHeader({ alg: 'HS256' })
         .setJti(crypto.randomUUID())
         .setIssuedAt()
-        .setExpirationTime('24h')
+        .setExpirationTime(`${expiresInSeconds}s`)
         .sign(getSecretKey());
 }
 export async function verifyJwtToken(token) {
@@ -51,23 +53,43 @@ export function normalizeAndValidatePhone(rawPhone) {
     // 1. Strip formatting separators: spaces, hyphens, parentheses, dots
     const stripped = rawPhone.replace(/[\s\-\(\)\.]/g, '');
     if (!stripped) {
-        return { valid: false, normalized: '', error: 'Mobile number cannot contain only spaces or symbols' };
+        return {
+            valid: false,
+            normalized: '',
+            error: 'Mobile number cannot contain only spaces or symbols',
+        };
     }
     // 2. Reject non-digit / non-plus characters
     if (!/^\+?[0-9]+$/.test(stripped)) {
-        return { valid: false, normalized: '', error: 'Mobile number contains invalid characters' };
+        return {
+            valid: false,
+            normalized: '',
+            error: 'Mobile number contains invalid characters',
+        };
     }
     // 3. Digit count check (ITU-T E.164 recommendation: 10 to 15 digits)
     const digits = stripped.replace(/\+/g, '');
     if (digits.length < 10) {
-        return { valid: false, normalized: '', error: 'Mobile number contains insufficient digits (minimum 10 digits)' };
+        return {
+            valid: false,
+            normalized: '',
+            error: 'Mobile number contains insufficient digits (minimum 10 digits)',
+        };
     }
     if (digits.length > 15) {
-        return { valid: false, normalized: '', error: 'Mobile number contains excessive digits (maximum 15 digits)' };
+        return {
+            valid: false,
+            normalized: '',
+            error: 'Mobile number contains excessive digits (maximum 15 digits)',
+        };
     }
     // 4. Country-aware check for supported service regions (E.164 non-zero leading digit)
     if (!/^\+?[1-9]\d{9,14}$/.test(stripped)) {
-        return { valid: false, normalized: '', error: 'Invalid phone number format for supported service regions' };
+        return {
+            valid: false,
+            normalized: '',
+            error: 'Invalid phone number format for supported service regions',
+        };
     }
     return { valid: true, normalized: stripped };
 }
@@ -77,7 +99,10 @@ export function generateSecureOtp() {
 }
 export function hashOtp(otpCode) {
     // Keyed HMAC protection with server-side secret
-    return crypto.createHmac('sha256', getOtpHmacSecret()).update(otpCode).digest('hex');
+    return crypto
+        .createHmac('sha256', getOtpHmacSecret())
+        .update(otpCode)
+        .digest('hex');
 }
 export function verifyOtpHash(otpCode, storedHash) {
     try {
@@ -92,7 +117,7 @@ export function verifyOtpHash(otpCode, storedHash) {
         return false;
     }
 }
-import { sendOtpEmailViaBrevo, sendPasswordResetEmailViaBrevo, sendBrevoSms } from '../../../shared/email/brevoEmailService.js';
+import { sendOtpEmailViaBrevo, sendPasswordResetEmailViaBrevo, sendBrevoSms, } from '../../../shared/email/brevoEmailService.js';
 export async function deliverOtpNotification(destination, otpCode, purpose = 'account_verification') {
     if (process.env.SIMULATE_DELIVERY_FAILURE === 'true') {
         throw new Error('Notification provider service unreachable');
@@ -100,7 +125,9 @@ export async function deliverOtpNotification(destination, otpCode, purpose = 'ac
     if (purpose === 'phone_update') {
         // Deliver strictly through SMS channel to the new mobile number, NOT email!
         await sendBrevoSms(destination.phone, `LumarQI Build360 - Your mobile verification code is ${otpCode}. Valid for 10 minutes.`);
-        const maskedPhone = destination.phone.slice(-4).padStart(destination.phone.length, '*');
+        const maskedPhone = destination.phone
+            .slice(-4)
+            .padStart(destination.phone.length, '*');
         console.log(`[SMS PROVIDER DELIVERY] (${purpose}) Mobile OTP dispatched via SMS Channel to Mobile Number: ${maskedPhone}`);
         return true;
     }
@@ -112,7 +139,9 @@ export async function deliverOtpNotification(destination, otpCode, purpose = 'ac
     }
     // Masked log output for privacy (no plain OTPs or secrets exposed)
     const maskedEmail = destination.email.replace(/^(.{2})(.*)(@.*)$/, '$1***$3');
-    const maskedPhone = destination.phone.slice(-4).padStart(destination.phone.length, '*');
+    const maskedPhone = destination.phone
+        .slice(-4)
+        .padStart(destination.phone.length, '*');
     console.log(`[EMAIL PROVIDER DELIVERY] (${purpose}) OTP dispatched via Brevo Email API to Email: ${maskedEmail}, Phone: ${maskedPhone}`);
     return true;
 }

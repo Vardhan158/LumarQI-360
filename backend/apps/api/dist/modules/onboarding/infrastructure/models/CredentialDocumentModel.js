@@ -18,6 +18,7 @@ const credentialDocumentSchema = new Schema({
     title: { type: String, required: true, trim: true },
     originalFileName: { type: String, required: true, trim: true },
     storageKey: { type: String, required: true, unique: true },
+    externalUrl: { type: String, trim: true },
     mimeType: { type: String, required: true },
     sizeBytes: { type: Number, required: true, min: 1 },
     sha256: { type: String, required: true },

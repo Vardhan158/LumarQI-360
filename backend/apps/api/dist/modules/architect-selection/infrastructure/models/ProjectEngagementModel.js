@@ -27,7 +27,14 @@ const projectEngagementSchema = new Schema({
     estimatedDuration: { type: String, required: true },
     status: {
         type: String,
-        enum: ['active', 'replacement_pending', 'replaced', 'terminated', 'completed', 'archived'],
+        enum: [
+            'active',
+            'replacement_pending',
+            'replaced',
+            'terminated',
+            'completed',
+            'archived',
+        ],
         default: 'active',
         index: true,
     },
@@ -55,7 +62,11 @@ const projectEngagementSchema = new Schema({
             milestoneName: { type: String, required: true },
             amount: { type: Number, required: true },
             percentage: { type: Number, required: true },
-            status: { type: String, enum: ['pending', 'authorized', 'paid'], default: 'pending' },
+            status: {
+                type: String,
+                enum: ['pending', 'authorized', 'paid'],
+                default: 'pending',
+            },
             authorizedAt: { type: Date },
             paidAt: { type: Date },
         },
@@ -66,8 +77,16 @@ const projectEngagementSchema = new Schema({
             submittedBy: { type: String, required: true },
             subject: { type: String, required: true },
             description: { type: String, required: true },
-            priority: { type: String, enum: ['low', 'medium', 'high', 'critical'], default: 'medium' },
-            status: { type: String, enum: ['open', 'in_progress', 'resolved', 'closed'], default: 'open' },
+            priority: {
+                type: String,
+                enum: ['low', 'medium', 'high', 'critical'],
+                default: 'medium',
+            },
+            status: {
+                type: String,
+                enum: ['open', 'in_progress', 'resolved', 'closed'],
+                default: 'open',
+            },
             response: { type: String },
             respondedBy: { type: String },
             respondedAt: { type: Date },
@@ -82,7 +101,10 @@ const projectEngagementSchema = new Schema({
 // Guarantees at most one active/replacement_pending engagement per project scope
 projectEngagementSchema.index({ tenantId: 1, projectId: 1 }, {
     unique: true,
-    partialFilterExpression: { status: { $in: ['active', 'replacement_pending'] } },
+    partialFilterExpression: {
+        status: { $in: ['active', 'replacement_pending'] },
+    },
 });
-export const ProjectEngagementModel = mongoose.models.ProjectEngagement ||
+export const ProjectEngagementModel = mongoose.models
+    .ProjectEngagement ||
     mongoose.model('ProjectEngagement', projectEngagementSchema);

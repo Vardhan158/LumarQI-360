@@ -73,11 +73,11 @@ export class MongooseGovernmentApplicationRepository {
         return list.map(toApplicationEntity);
     }
     async updateById(id, updates) {
-        const updated = await GovernmentApplicationModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await GovernmentApplicationModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toApplicationEntity(updated) : null;
     }
     async atomicTransitionStatus(id, expectedStatuses, updates) {
-        const updated = await GovernmentApplicationModel.findOneAndUpdate({ _id: id, status: { $in: expectedStatuses } }, { $set: updates }, { new: true });
+        const updated = await GovernmentApplicationModel.findOneAndUpdate({ _id: id, status: { $in: expectedStatuses } }, { $set: updates }, { returnDocument: 'after' });
         return updated ? toApplicationEntity(updated) : null;
     }
 }

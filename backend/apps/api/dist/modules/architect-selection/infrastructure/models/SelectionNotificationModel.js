@@ -11,5 +11,6 @@ const selectionNotificationSchema = new Schema({
     createdAt: { type: Date, default: () => new Date(), index: true },
 }, { strict: 'throw' });
 selectionNotificationSchema.index({ recipientUserId: 1, createdAt: -1 });
-export const SelectionNotificationModel = mongoose.models.SelectionNotification ||
+export const SelectionNotificationModel = mongoose.models
+    .SelectionNotification ||
     mongoose.model('SelectionNotification', selectionNotificationSchema);

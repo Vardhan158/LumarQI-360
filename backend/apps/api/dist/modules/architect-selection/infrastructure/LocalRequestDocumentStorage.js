@@ -9,7 +9,8 @@ const ALLOWED_MIME_TYPES = new Set([
     'image/webp',
 ]);
 function detectFileTypeByMagicBytes(buffer) {
-    if (buffer.length >= 5 && buffer.subarray(0, 5).toString('ascii') === '%PDF-') {
+    if (buffer.length >= 5 &&
+        buffer.subarray(0, 5).toString('ascii') === '%PDF-') {
         return { mimeType: 'application/pdf', extension: '.pdf' };
     }
     if (buffer.length >= 8 &&
@@ -67,7 +68,8 @@ export class LocalRequestDocumentStorage {
         const compatibleMime = normalizedDeclared === '' ||
             normalizedDeclared === 'application/octet-stream' ||
             normalizedDeclared === detected.mimeType ||
-            (normalizedDeclared === 'image/jpg' && detected.mimeType === 'image/jpeg');
+            (normalizedDeclared === 'image/jpg' &&
+                detected.mimeType === 'image/jpeg');
         if (!compatibleMime || !ALLOWED_MIME_TYPES.has(detected.mimeType)) {
             throw new SelectionDomainError('Declared file MIME type does not match actual file signature.', 400, 'MIME_MISMATCH');
         }
@@ -79,7 +81,10 @@ export class LocalRequestDocumentStorage {
         const targetPath = this.resolveSafePath(storageKey);
         await fs.mkdir(path.dirname(targetPath), { recursive: true });
         await fs.writeFile(targetPath, input.buffer, { mode: 0o600 });
-        const sha256 = crypto.createHash('sha256').update(input.buffer).digest('hex');
+        const sha256 = crypto
+            .createHash('sha256')
+            .update(input.buffer)
+            .digest('hex');
         return {
             storageKey,
             mimeType: detected.mimeType,

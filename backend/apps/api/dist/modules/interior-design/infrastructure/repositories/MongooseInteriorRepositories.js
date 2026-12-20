@@ -117,7 +117,7 @@ export class MongooseInteriorScopeRepository {
         const project = await CustomerProject.findById(projectId).select('scopeVersion');
         if (!project)
             return null;
-        const updated = await InteriorScopeModel.findOneAndUpdate({ projectId, scopeVersion: project.scopeVersion }, { $set: updates }, { new: true, upsert: true, runValidators: true });
+        const updated = await InteriorScopeModel.findOneAndUpdate({ projectId, scopeVersion: project.scopeVersion }, { $set: updates }, { returnDocument: 'after', upsert: true, runValidators: true });
         return updated ? toScopeEntity(updated) : null;
     }
 }
@@ -145,7 +145,7 @@ export class MongooseInteriorProposalRepository {
         return docs.map(toProposalEntity);
     }
     async updateById(id, updates) {
-        const updated = await InteriorProposalModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await InteriorProposalModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toProposalEntity(updated) : null;
     }
 }
@@ -159,7 +159,7 @@ export class MongooseInteriorSelectionRepository {
         return docs.map(toSelectionEntity);
     }
     async updateById(id, updates) {
-        const updated = await InteriorSelectionModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await InteriorSelectionModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toSelectionEntity(updated) : null;
     }
 }
@@ -173,7 +173,7 @@ export class MongooseInteriorInstallationRepository {
         return docs.map(toInstallationEntity);
     }
     async updateById(id, updates) {
-        const updated = await InteriorInstallationModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await InteriorInstallationModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toInstallationEntity(updated) : null;
     }
 }

@@ -109,7 +109,7 @@ export class MongooseQualityInspectionRepository {
         return docs.map(toInspectionEntity);
     }
     async updateById(id, updates) {
-        const updated = await QualityInspectionModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await QualityInspectionModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toInspectionEntity(updated) : null;
     }
 }
@@ -127,7 +127,7 @@ export class MongooseDefectNcrRepository {
         return docs.map(toDefectEntity);
     }
     async updateById(id, updates) {
-        const updated = await DefectNcrModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await DefectNcrModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toDefectEntity(updated) : null;
     }
 }
@@ -145,7 +145,7 @@ export class MongooseRectificationRepository {
         return docs.map(toRectificationEntity);
     }
     async updateById(id, updates) {
-        const updated = await RectificationModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await RectificationModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toRectificationEntity(updated) : null;
     }
 }
@@ -163,7 +163,7 @@ export class MongooseQualityCertificateRepository {
         return docs.map(toCertificateEntity);
     }
     async updateById(id, updates) {
-        const updated = await QualityCertificateModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await QualityCertificateModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toCertificateEntity(updated) : null;
     }
 }

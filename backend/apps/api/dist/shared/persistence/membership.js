@@ -29,7 +29,7 @@ export const membershipStore = {
                 permissions: [...input.permissions],
                 active: true,
             },
-        }, { upsert: true, new: true });
+        }, { upsert: true, returnDocument: 'after' });
     },
     async revokeMembership(input) {
         const updated = await Membership.findOneAndUpdate({
@@ -41,7 +41,7 @@ export const membershipStore = {
                 permissions: [],
                 active: false,
             },
-        }, { new: true });
+        }, { returnDocument: 'after' });
         return Boolean(updated);
     },
     async listProjectMembers(scope) {

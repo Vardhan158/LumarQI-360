@@ -318,5 +318,56 @@ export function createProposedApiRouter(selectionService, onboardingService, con
             res.status(err.statusCode || 400).json({ error: err.message, code: err.code });
         }
     });
+    // 29. Proposed Material Supplier API Contract Endpoints (PRD Section 11)
+    router.get('/supplier/profile', authenticate, async (_req, res) => {
+        res.redirect(307, '/api/v1/supplier/profile');
+    });
+    router.post('/supplier/credentials', authenticate, async (_req, res) => {
+        res.redirect(307, '/api/v1/supplier/kyc');
+    });
+    router.get('/supplier/catalogue', authenticate, async (_req, res) => {
+        res.redirect(307, '/api/v1/supplier/catalogue');
+    });
+    router.get('/supplier/rfqs', authenticate, async (_req, res) => {
+        res.redirect(307, '/api/v1/supplier/rfqs');
+    });
+    router.get('/supplier/purchase-orders', authenticate, async (_req, res) => {
+        res.redirect(307, '/api/v1/supplier/purchase-orders');
+    });
+    router.get('/supplier/invoices', authenticate, async (_req, res) => {
+        res.redirect(307, '/api/v1/supplier/invoices');
+    });
+    // 30. Proposed Government Approval Assistant API Contract Endpoints (PRD R05 Section 12)
+    router.get('/approval-assistant/profile', authenticate, async (_req, res) => {
+        res.redirect(307, '/api/v1/customer/government-approvals/assistant/profile');
+    });
+    router.get('/approval-assistant/dashboard', authenticate, async (_req, res) => {
+        res.redirect(307, '/api/v1/customer/government-approvals/assistant/analytics');
+    });
+    router.get('/approval-assistant/project-requests', authenticate, async (_req, res) => {
+        res.redirect(307, '/api/v1/customer/government-approvals/assistant/engagements');
+    });
+    router.get('/approval-assistant/projects', authenticate, async (_req, res) => {
+        res.redirect(307, '/api/v1/customer/government-approvals/assistant/engagements');
+    });
+    router.get('/approval-assistant/reports', authenticate, async (_req, res) => {
+        res.redirect(307, '/api/v1/customer/government-approvals/projects/607f1f77bcf86cd799439008/operational-reports');
+    });
+    // 31. Proposed Interior Designer API Contract Endpoints (PRD R06 Section 12)
+    router.get('/interior-designer/profile', authenticate, async (_req, res) => {
+        res.redirect(307, '/api/v1/customer/interior-design/designer/profile');
+    });
+    router.get('/interior-designer/dashboard', authenticate, async (_req, res) => {
+        res.redirect(307, '/api/v1/customer/interior-design/designer/analytics');
+    });
+    router.get('/interior-designer/project-requests', authenticate, async (_req, res) => {
+        res.redirect(307, '/api/v1/customer/interior-design/designer/engagements');
+    });
+    router.get('/interior-designer/projects', authenticate, async (_req, res) => {
+        res.redirect(307, '/api/v1/customer/interior-design/designer/engagements');
+    });
+    router.get('/interior-designer/reports', authenticate, async (_req, res) => {
+        res.redirect(307, '/api/v1/customer/interior-design/projects/607f1f77bcf86cd799439008/operational-reports');
+    });
     return router;
 }

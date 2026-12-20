@@ -21,4 +21,5 @@ const otpResendLogSchema = new Schema({
     timestamps: true,
 });
 otpResendLogSchema.index({ email: 1, purpose: 1, createdAt: 1 });
-export const OtpResendLog = mongoose.models.OtpResendLog || mongoose.model('OtpResendLog', otpResendLogSchema);
+export const OtpResendLog = mongoose.models.OtpResendLog ||
+    mongoose.model('OtpResendLog', otpResendLogSchema);

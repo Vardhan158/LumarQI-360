@@ -116,11 +116,11 @@ export class MongooseQuotationPackageRepository {
         return docs.map(toQuotationEntity);
     }
     async updateById(id, updates) {
-        const updated = await QuotationPackageModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await QuotationPackageModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toQuotationEntity(updated) : null;
     }
     async atomicTransitionStatus(id, expectedStatuses, updates) {
-        const updated = await QuotationPackageModel.findOneAndUpdate({ _id: id, status: { $in: expectedStatuses } }, { $set: updates }, { new: true });
+        const updated = await QuotationPackageModel.findOneAndUpdate({ _id: id, status: { $in: expectedStatuses } }, { $set: updates }, { returnDocument: 'after' });
         return updated ? toQuotationEntity(updated) : null;
     }
 }
@@ -142,11 +142,11 @@ export class MongooseContractDocumentRepository {
         return docs.map(toContractEntity);
     }
     async updateById(id, updates) {
-        const updated = await ContractDocumentModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await ContractDocumentModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toContractEntity(updated) : null;
     }
     async atomicTransitionStatus(id, expectedStatuses, updates) {
-        const updated = await ContractDocumentModel.findOneAndUpdate({ _id: id, status: { $in: expectedStatuses } }, { $set: updates }, { new: true });
+        const updated = await ContractDocumentModel.findOneAndUpdate({ _id: id, status: { $in: expectedStatuses } }, { $set: updates }, { returnDocument: 'after' });
         return updated ? toContractEntity(updated) : null;
     }
 }
@@ -171,11 +171,11 @@ export class MongooseChangeOrderRepository {
         return docs.map(toChangeOrderEntity);
     }
     async updateById(id, updates) {
-        const updated = await ChangeOrderModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await ChangeOrderModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toChangeOrderEntity(updated) : null;
     }
     async atomicTransitionStatus(id, expectedStatuses, updates) {
-        const updated = await ChangeOrderModel.findOneAndUpdate({ _id: id, status: { $in: expectedStatuses } }, { $set: updates }, { new: true });
+        const updated = await ChangeOrderModel.findOneAndUpdate({ _id: id, status: { $in: expectedStatuses } }, { $set: updates }, { returnDocument: 'after' });
         return updated ? toChangeOrderEntity(updated) : null;
     }
 }

@@ -51,6 +51,7 @@ function mapDocument(doc) {
         title: doc.title,
         originalFileName: doc.originalFileName,
         storageKey: doc.storageKey,
+        externalUrl: doc.externalUrl,
         mimeType: doc.mimeType,
         sizeBytes: doc.sizeBytes,
         sha256: doc.sha256,
@@ -156,7 +157,7 @@ export class MongooseOnboardingProfileRepository {
         if (Object.keys(unsetOps).length > 0)
             updateDoc.$unset = unsetOps;
         const updated = await ArchitectProfileModel.findOneAndUpdate({ userId }, updateDoc, {
-            new: true,
+            returnDocument: 'after',
         });
         return updated ? mapProfile(updated) : null;
     }
@@ -206,7 +207,7 @@ export class MongooseCredentialRevisionRepository {
         return docs.map(mapRevision);
     }
     async updateDecision(revisionId, patch) {
-        const updated = await CredentialRevisionModel.findByIdAndUpdate(revisionId, { $set: patch }, { new: true });
+        const updated = await CredentialRevisionModel.findByIdAndUpdate(revisionId, { $set: patch }, { returnDocument: 'after' });
         return updated ? mapRevision(updated) : null;
     }
 }
@@ -238,7 +239,7 @@ export class MongooseArchitectNotificationRepository {
         return docs.map(mapNotification);
     }
     async markAsRead(notificationId, architectUserId) {
-        const updated = await ArchitectNotificationModel.findOneAndUpdate({ _id: notificationId, architectUserId }, { $set: { isRead: true, readAt: new Date() } }, { new: true });
+        const updated = await ArchitectNotificationModel.findOneAndUpdate({ _id: notificationId, architectUserId }, { $set: { isRead: true, readAt: new Date() } }, { returnDocument: 'after' });
         return updated ? mapNotification(updated) : null;
     }
 }
@@ -262,7 +263,7 @@ export class MongooseEligibilityPolicyRepository {
                 statutoryDisclaimer: 'Platform verification reflects review of submitted onboarding materials for marketplace readiness only and does not constitute statutory licensing, government certification, or legal authorization to practice architecture.',
                 updatedAt: new Date(),
             },
-        }, { upsert: true, new: true });
+        }, { upsert: true, returnDocument: 'after' });
         return mapPolicy(created);
     }
     async upsertDefaultPolicy(patch, updatedBy) {
@@ -274,7 +275,7 @@ export class MongooseEligibilityPolicyRepository {
                 updatedAt: new Date(),
             },
             $inc: { version: 1 },
-        }, { new: true });
+        }, { returnDocument: 'after' });
         if (!updated) {
             throw new Error('Failed to update default eligibility policy');
         }

@@ -2,7 +2,10 @@ import { Router } from 'express';
 import { authenticate, requireRole } from '../../../shared/security/auth.js';
 import { ConstructionExecutionDomainError } from '../domain/errors.js';
 function handleControllerError(res, err, defaultMessage) {
-    if (err instanceof ConstructionExecutionDomainError || (err && typeof err === 'object' && err.name === 'ConstructionExecutionDomainError')) {
+    if (err instanceof ConstructionExecutionDomainError ||
+        (err &&
+            typeof err === 'object' &&
+            err.name === 'ConstructionExecutionDomainError')) {
         const domainErr = err;
         res.status(domainErr.statusCode || 400).json({
             error: domainErr.message,
@@ -35,7 +38,13 @@ export function createConstructionExecutionRouter(service) {
             const userId = res.locals.subject;
             const projectId = req.params.projectId;
             const created = await service.recordDailyLog(userId, projectId, req.body);
-            res.status(201).json({ status: 'success', message: 'Daily site log recorded.', data: created });
+            res
+                .status(201)
+                .json({
+                status: 'success',
+                message: 'Daily site log recorded.',
+                data: created,
+            });
         }
         catch (err) {
             handleControllerError(res, err, 'Failed to record daily log.');
@@ -49,7 +58,11 @@ export function createConstructionExecutionRouter(service) {
             const activityId = req.params.activityId;
             const { status } = req.body;
             const updated = await service.updateActivityStatus(userId, projectId, activityId, status);
-            res.json({ status: 'success', message: 'Activity status updated.', data: updated });
+            res.json({
+                status: 'success',
+                message: 'Activity status updated.',
+                data: updated,
+            });
         }
         catch (err) {
             handleControllerError(res, err, 'Failed to update activity status.');
@@ -58,7 +71,11 @@ export function createConstructionExecutionRouter(service) {
     router.post('/projects/:projectId/work-packages/:workPackageId/completion', requireRole('contractor'), async (req, res) => {
         try {
             const data = await service.recordWorkPackageCompletion(res.locals.subject, req.params.projectId, req.params.workPackageId, req.body);
-            res.json({ status: 'success', message: 'Work package completion and persisted evidence recorded.', data });
+            res.json({
+                status: 'success',
+                message: 'Work package completion and persisted evidence recorded.',
+                data,
+            });
         }
         catch (err) {
             handleControllerError(res, err, 'Failed to record work-package completion.');

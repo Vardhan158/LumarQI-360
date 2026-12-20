@@ -201,11 +201,11 @@ export class MongooseContractorProjectRequestRepository {
         return docs.map(toRequestEntity);
     }
     async updateById(id, updates) {
-        const updated = await ContractorProjectRequestModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await ContractorProjectRequestModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toRequestEntity(updated) : null;
     }
     async atomicTransitionStatus(requestId, expectedStatuses, updates) {
-        const updated = await ContractorProjectRequestModel.findOneAndUpdate({ _id: requestId, status: { $in: expectedStatuses } }, { $set: updates }, { new: true });
+        const updated = await ContractorProjectRequestModel.findOneAndUpdate({ _id: requestId, status: { $in: expectedStatuses } }, { $set: updates }, { returnDocument: 'after' });
         return updated ? toRequestEntity(updated) : null;
     }
 }
@@ -227,11 +227,11 @@ export class MongooseContractorEngagementOfferRepository {
         return doc ? toOfferEntity(doc) : null;
     }
     async updateById(id, updates) {
-        const updated = await ContractorEngagementOfferModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await ContractorEngagementOfferModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toOfferEntity(updated) : null;
     }
     async atomicTransitionStatus(offerId, expectedStatuses, updates) {
-        const updated = await ContractorEngagementOfferModel.findOneAndUpdate({ _id: offerId, status: { $in: expectedStatuses } }, { $set: updates }, { new: true });
+        const updated = await ContractorEngagementOfferModel.findOneAndUpdate({ _id: offerId, status: { $in: expectedStatuses } }, { $set: updates }, { returnDocument: 'after' });
         return updated ? toOfferEntity(updated) : null;
     }
 }
@@ -278,11 +278,11 @@ export class MongooseContractorProjectEngagementRepository {
         return docs.map(toEngagementEntity);
     }
     async updateById(id, updates) {
-        const updated = await ContractorProjectEngagementModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await ContractorProjectEngagementModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toEngagementEntity(updated) : null;
     }
     async atomicTransitionStatus(engagementId, expectedStatuses, updates) {
-        const updated = await ContractorProjectEngagementModel.findOneAndUpdate({ _id: engagementId, status: { $in: expectedStatuses } }, { $set: updates }, { new: true });
+        const updated = await ContractorProjectEngagementModel.findOneAndUpdate({ _id: engagementId, status: { $in: expectedStatuses } }, { $set: updates }, { returnDocument: 'after' });
         return updated ? toEngagementEntity(updated) : null;
     }
 }
@@ -307,7 +307,7 @@ export class MongooseContractorReplacementRequestRepository {
         return docs.map(toReplacementEntity);
     }
     async updateById(id, updates) {
-        const updated = await ContractorReplacementRequestModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+        const updated = await ContractorReplacementRequestModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
         return updated ? toReplacementEntity(updated) : null;
     }
 }
@@ -338,7 +338,7 @@ export class MongooseContractorSelectionNotificationRepository {
         return docs.map(toNotificationEntity);
     }
     async markAsRead(notificationId, userId) {
-        const updated = await ContractorSelectionNotificationModel.findOneAndUpdate({ _id: notificationId, recipientUserId: userId }, { $set: { isRead: true, readAt: new Date() } }, { new: true });
+        const updated = await ContractorSelectionNotificationModel.findOneAndUpdate({ _id: notificationId, recipientUserId: userId }, { $set: { isRead: true, readAt: new Date() } }, { returnDocument: 'after' });
         return !!updated;
     }
 }
