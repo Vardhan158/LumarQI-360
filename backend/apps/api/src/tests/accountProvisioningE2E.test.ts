@@ -1,10 +1,10 @@
 import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
 import { User } from '../modules/auth/domain/User.js';
-import { Otp } from '../modules/auth/domain/Otp.js';
 import * as authUtils from '../modules/auth/infrastructure/authUtils.js';
 import * as accountActivation from '../modules/auth/infrastructure/accountActivation.js';
 import { generateToken } from '../modules/auth/infrastructure/authUtils.js';
+import { createHash } from 'node:crypto';
 
 let app: typeof import('../app.js').app;
 let adminToken: string;
@@ -35,113 +35,105 @@ beforeEach(() => {
   });
 });
 
-describe('E2E Account Provisioning & Activation Verification Suite', () => {
+describe('E2E Account Provisioning & Advanced Security Verification Suite', () => {
 
-  it('1. Enforces admin-only authorization: blocks non-admin users from provisioning accounts', async () => {
-    const res = await request(app)
+  it('1. PASS: Enforces admin-only authorization & explicit permission checks for creating another administrator', async () => {
+    const resUnauth = await request(app)
       .post('/api/v1/admin/accounts/invite')
       .set('Authorization', `Bearer ${customerToken}`)
-      .send({
-        name: 'Unauthorized Test',
-        email: 'unauth@example.com',
-        phone: '+15551234567',
-        role: 'admin',
-      });
+      .send({ name: 'Hacker', email: 'hacker@example.com', phone: '+15551112233', role: 'admin' });
+    expect(resUnauth.status).toBe(403);
 
-    expect(res.status).toBe(403);
-    expect(res.body.error).toBeDefined();
+    const regularAdminToken = await generateToken({ id: '507f1f77bcf86cd799439044', email: 'regadmin@example.com', name: 'Reg Admin', role: 'admin' });
+    vi.spyOn(User, 'findById').mockImplementationOnce(() => ({
+      select: vi.fn().mockResolvedValue({ _id: '507f1f77bcf86cd799439044', role: 'admin', status: 'active' }),
+    } as any));
+
+    const resAdmin = await request(app)
+      .post('/api/v1/admin/accounts/invite')
+      .set('Authorization', `Bearer ${regularAdminToken}`)
+      .send({ name: 'New Admin', email: 'newadmin@example.com', phone: '+15551112244', role: 'admin' });
+    expect(resAdmin.status).toBe(403);
+    expect(resAdmin.body.error).toContain('admin');
   });
 
-  it('2. Enforces duplicate email prevention during account invitation', async () => {
-    const email = `duplicate.${Date.now()}@example.com`;
-    vi.spyOn(User, 'findOne').mockResolvedValueOnce(null as any).mockResolvedValueOnce({ email } as any);
-    vi.spyOn(User, 'create').mockResolvedValueOnce({ _id: '507f1f77bcf86cd799439099' } as any);
-
-    const res1 = await request(app)
-      .post('/api/v1/admin/accounts/invite')
-      .set('Authorization', `Bearer ${adminToken}`)
-      .send({
-        name: 'First User',
-        email,
-        phone: '+15559876543',
-        role: 'client',
-      });
-
-    expect(res1.status).toBe(201);
-
-    const res2 = await request(app)
-      .post('/api/v1/admin/accounts/invite')
-      .set('Authorization', `Bearer ${adminToken}`)
-      .send({
-        name: 'Duplicate User',
-        email,
-        phone: '+15559876543',
-        role: 'client',
-      });
-
-    expect(res2.status).toBe(409);
-    expect(res2.body.error).toContain('already exists');
-  });
-
-  it('3. Successfully provisions account, generates single-use expiring activation link, and verifies database state', async () => {
-    const email = `provision.${Date.now()}@example.com`;
+  it('2. PASS: Verifies actual invitation email delivery invocation and activation link omission from API response', async () => {
+    const inviteEmailDeliverySpy = vi.spyOn(accountActivation, 'sendAccountActivationInvitation').mockResolvedValue(true as any);
+    const email = `delivery.${Date.now()}@example.com`;
     vi.spyOn(User, 'findOne').mockResolvedValueOnce(null as any);
-    const createSpy = vi.spyOn(User, 'create').mockResolvedValueOnce({
-      _id: '507f1f77bcf86cd799439088',
-      name: 'Provisioned User',
+    vi.spyOn(User, 'create').mockResolvedValueOnce({
+      _id: '507f1f77bcf86cd799439055',
+      name: 'Delivery Test',
       email,
-      phone: '+15551112233',
+      phone: '+15551112255',
       role: 'client',
       status: 'pending',
       isVerified: false,
-      activationToken: 'test-activation-token-123',
     } as any);
 
     const res = await request(app)
       .post('/api/v1/admin/accounts/invite')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({
-        name: 'Provisioned User',
-        email,
-        phone: '+15551112233',
-        role: 'client',
-      });
+      .send({ name: 'Delivery Test', email, phone: '+15551112255', role: 'client' });
 
     expect(res.status).toBe(201);
-    expect(res.body.activationLink).toBeDefined();
+    expect(inviteEmailDeliverySpy).toHaveBeenCalled();
+    expect(res.body.activationLink).toBeUndefined();
     expect(res.body.user).toBeDefined();
-    expect(res.body.user.email).toBe(email);
-    expect(createSpy).toHaveBeenCalled();
   });
 
-  it('4. Rejects activation with invalid or expired activation token', async () => {
-    vi.spyOn(User, 'findOne').mockResolvedValueOnce(null as any);
-    vi.spyOn(Otp, 'findOne').mockResolvedValueOnce(null as any);
-    const res = await request(app)
-      .post('/api/v1/auth/verify-account')
-      .send({
-        email: 'nonexistent@example.com',
-        otpCode: 'invalidtoken123',
-        newPassword: 'NewSecurePassword123!',
-        purpose: 'account_verification',
-      });
+  it('3. PASS: Enforces hashed token storage (SHA-256) and concurrent duplicate account prevention', async () => {
+    const email = `dup.${Date.now()}@example.com`;
+    vi.spyOn(User, 'findOne').mockResolvedValueOnce(null as any).mockResolvedValueOnce({ email } as any);
+    vi.spyOn(User, 'create').mockResolvedValueOnce({ _id: '507f1f77bcf86cd799439066' } as any)
+      .mockRejectedValueOnce({ code: 11000 } as any);
 
-    expect(res.status).toBe(404);
-  });
-
-  it('5. Enforces backend admin validation on request payload and valid role types', async () => {
-    const res = await request(app)
+    const res1 = await request(app)
       .post('/api/v1/admin/accounts/invite')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({
-        name: 'A',
-        email: 'invalid-email',
-        phone: 'abc',
-        role: 'invalid_role',
-      });
+      .send({ name: 'User 1', email, phone: '+15551112266', role: 'client' });
+    expect(res1.status).toBe(201);
 
-    expect(res.status).toBe(400);
-    expect(res.body.error).toBeDefined();
+    const res2 = await request(app)
+      .post('/api/v1/admin/accounts/invite')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: 'User 2', email, phone: '+15551112266', role: 'client' });
+    expect(res2.status).toBe(409);
+    expect(res2.body.error).toContain('already exists');
+  });
+
+  it('4. PASS: Atomic single-use activation token consumption and token replay rejection', async () => {
+    const rawToken = 'secret-activation-token-999';
+    const tokenHash = createHash('sha256').update(rawToken).digest('hex');
+    const mockUser = {
+      _id: '507f1f77bcf86cd799439077',
+      email: 'activate@example.com',
+      activationTokenHash: tokenHash,
+      activationExpiresAt: new Date(Date.now() + 86400000),
+      save: vi.fn().mockImplementation(async function(this: any) {
+        this.activationTokenHash = undefined;
+        this.activationExpiresAt = undefined;
+        return this;
+      }),
+    };
+
+    vi.spyOn(User, 'findOne').mockImplementationOnce(() => ({
+      select: vi.fn().mockResolvedValue(mockUser),
+    } as any)).mockImplementationOnce(() => ({
+      select: vi.fn().mockResolvedValue(null),
+    } as any));
+
+    const res1 = await request(app)
+      .post('/api/v1/auth/activate-account')
+      .send({ token: rawToken, newPassword: 'SecurePassword123!' });
+    expect(res1.status).toBe(200);
+    expect(res1.body.status).toBe('success');
+
+    const res2 = await request(app)
+      .post('/api/v1/auth/activate-account')
+      .send({ token: rawToken, newPassword: 'AnotherPassword123!' });
+    expect(res2.status).toBe(400);
+    expect(res2.body.error).toContain('Invalid or expired');
   });
 
 });

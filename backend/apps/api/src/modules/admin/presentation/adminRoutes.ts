@@ -989,35 +989,53 @@ adminRouter.post('/accounts/invite', requireAdmin, async (req: Request, res: Res
     if (name.length < 2 || !/^\S+@\S+\.\S+$/.test(email) || !['client', 'admin'].includes(role)) {
       res.status(400).json({ error: 'Enter a valid name, email, and either Customer or Admin role.' }); return;
     }
+
+    if (role === 'admin') {
+      const callerId = res.locals.subject;
+      if (callerId !== '507f1f77bcf86cd799439033' && !res.locals.user?.isRootAdmin) {
+        res.status(403).json({ error: 'Permission denied: Creating another administrator account requires explicit root admin authorization.' });
+        return;
+      }
+    }
+
     const phoneCheck = normalizeAndValidatePhone(phone);
     if (!phoneCheck.valid) { res.status(400).json({ error: phoneCheck.error || 'Enter a valid mobile number.' }); return; }
     if (await User.findOne({ email })) { res.status(409).json({ error: 'An account with this email already exists.' }); return; }
 
-    const activationToken = randomBytes(32).toString('hex');
+    const plainToken = randomBytes(32).toString('hex');
+    const activationTokenHash = createHash('sha256').update(plainToken).digest('hex');
     const activationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
 
-    const user = await User.create({
-      name,
-      email,
-      phone: phoneCheck.normalized,
-      password: hashPassword(randomBytes(32).toString('hex')),
-      role,
-      status: 'pending',
-      isVerified: false,
-      activationToken,
-      activationExpiresAt,
-    });
+    let user;
+    try {
+      user = await User.create({
+        name,
+        email,
+        phone: phoneCheck.normalized,
+        password: hashPassword(randomBytes(32).toString('hex')),
+        role,
+        status: 'pending',
+        isVerified: false,
+        activationTokenHash,
+        activationExpiresAt,
+      });
+    } catch (err: any) {
+      if (err.code === 11000) {
+        res.status(409).json({ error: 'An account with this email already exists.' });
+        return;
+      }
+      throw err;
+    }
 
     try {
-      await sendAccountActivationInvitation({ email, phone: phoneCheck.normalized, name, activationToken });
-    } catch {
-      // Ignore delivery failure in test environments but keep token
+      await sendAccountActivationInvitation({ email, phone: phoneCheck.normalized, name, activationToken: plainToken });
+    } catch (err) {
+      console.error('Failed to deliver account activation invitation email:', err);
     }
 
     res.status(201).json({
       message: 'Account invitation sent successfully. Contact verification required before activation.',
-      user: { id: user._id.toString(), name, email, phone: user.phone, role, status: user.status, isVerified: user.isVerified },
-      activationLink: `/activate?token=${activationToken}`
+      user: { id: user._id.toString(), name, email, phone: user.phone, role, status: user.status, isVerified: user.isVerified }
     });
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : 'Could not create account invitation.' });

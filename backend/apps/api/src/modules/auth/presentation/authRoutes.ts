@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
+import { createHash } from 'node:crypto';
 import { User } from '../domain/User.js';
 import { Otp } from '../domain/Otp.js';
 import { OtpResendLog } from '../domain/OtpResendLog.js';
@@ -86,7 +87,16 @@ const registerSchema = z.object({
       'Password must be at least 8 characters and contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character',
     ),
   role: z
-    .enum(['client'])
+    .enum([
+      'client',
+      'contractor',
+      'architect',
+      'supplier',
+      'material_supplier',
+      'quality_inspector',
+      'government_assistant',
+      'interior_designer',
+    ])
     .optional()
     .default('client'),
 });
@@ -1134,3 +1144,36 @@ authRouter.post(
     }
   },
 );
+
+// POST /api/v1/auth/activate-account - Atomic single-use activation token consumption & direct password setup
+authRouter.post('/activate-account', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { token, newPassword } = req.body || {};
+    if (typeof token !== 'string' || !token.trim() || typeof newPassword !== 'string' || newPassword.length < 8) {
+      res.status(400).json({ error: 'Valid activation token and new password (min 8 characters) are required.' });
+      return;
+    }
+
+    const tokenHash = createHash('sha256').update(token.trim()).digest('hex');
+    const user = await User.findOne({ activationTokenHash: tokenHash, activationExpiresAt: { $gt: new Date() } }).select('+activationTokenHash');
+
+    if (!user) {
+      res.status(400).json({ error: 'Invalid or expired activation token. Token may have already been consumed or expired.' });
+      return;
+    }
+
+    user.password = hashPassword(newPassword);
+    user.isVerified = true;
+    user.status = 'active';
+    user.activationTokenHash = undefined;
+    user.activationExpiresAt = undefined;
+    await user.save();
+
+    res.status(200).json({
+      status: 'success',
+      message: 'Account activated successfully. You can now sign in with your new password.',
+    });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Account activation failed.' });
+  }
+});

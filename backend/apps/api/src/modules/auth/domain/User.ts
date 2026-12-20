@@ -21,6 +21,8 @@ export interface IUser extends Document {
   profilePhotoUrl?: string;
   twoFactorEnabled?: boolean;
   requiresPasswordSetup?: boolean;
+  activationTokenHash?: string;
+  activationExpiresAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -56,6 +58,8 @@ const userSchema = new Schema<IUser>(
     profilePhotoUrl: { type: String, default: '' },
     twoFactorEnabled: { type: Boolean, default: false },
     requiresPasswordSetup: { type: Boolean, default: false },
+    activationTokenHash: { type: String, select: false },
+    activationExpiresAt: { type: Date },
     password: {
       type: String,
       required: [true, 'Password is required'],
@@ -87,8 +91,6 @@ const userSchema = new Schema<IUser>(
   },
 );
 
-// Keep the admin overview's role totals, verification count, and recent-user
-// list from scanning the full users collection on every dashboard load.
 userSchema.index({ role: 1 });
 userSchema.index({ isVerified: 1 });
 userSchema.index({ createdAt: -1 });
