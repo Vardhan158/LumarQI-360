@@ -16,6 +16,7 @@ export interface IArchitectProfileDocument extends Document {
   licensingAuthority?: string;
   licenseIssueDate?: string;
   licenseExpiryDate?: string;
+  qualification?: string;
   headline?: string;
   bio?: string;
   yearsOfExperience?: number;
@@ -135,6 +136,7 @@ const architectProfileSchema = new Schema<IArchitectProfileDocument>(
     licensingAuthority: { type: String, trim: true },
     licenseIssueDate: { type: String, trim: true },
     licenseExpiryDate: { type: String, trim: true },
+    qualification: { type: String, trim: true },
     headline: { type: String, trim: true },
     bio: { type: String, trim: true },
     yearsOfExperience: { type: Number, min: 0, max: 80 },

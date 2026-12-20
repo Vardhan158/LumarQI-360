@@ -192,10 +192,6 @@ adminRouter.post('/architects/invite', requireAdmin, async (req: Request, res: R
       return;
     }
 
-    const plainToken = randomBytes(32).toString('hex');
-    const activationTokenHash = createHash('sha256').update(plainToken).digest('hex');
-    const activationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
-
     const user = await User.create({
       name: name.trim(),
       email: trimmedEmail,
@@ -204,8 +200,6 @@ adminRouter.post('/architects/invite', requireAdmin, async (req: Request, res: R
       role: 'architect',
       status: 'pending',
       isVerified: false,
-      activationTokenHash,
-      activationExpiresAt,
     });
     if (!user) {
       res.status(500).json({ error: 'Failed to create architect user.' });
@@ -233,10 +227,10 @@ adminRouter.post('/architects/invite', requireAdmin, async (req: Request, res: R
 
     await ArchitectProfileModel.create({
       userId: user._id.toString(),
-      credentialStatus: 'pending',
+      credentialStatus: 'pending_verification',
       licenseApplicable: true,
       licenseNumber: trimmedReg,
-      licenseExpiryDate: licenseExpiryDate ? new Date(licenseExpiryDate) : new Date(Date.now() + 365 * 86400000 * 2),
+      licenseExpiryDate: licenseExpiryDate || new Date(Date.now() + 365 * 86400000 * 2).toISOString().slice(0, 10),
       licensingAuthority: 'Council of Architecture India',
       headline: specialization?.trim() || 'Licensed Principal Architect',
       qualification: qualification?.trim() || 'B.Arch / M.Arch',
@@ -247,7 +241,7 @@ adminRouter.post('/architects/invite', requireAdmin, async (req: Request, res: R
     });
 
     try {
-      await sendAccountActivationInvitation({ email: user.email, phone: user.phone, name: user.name, activationToken: plainToken });
+      await sendAccountActivationInvitation({ email: user.email, phone: user.phone, name: user.name });
     } catch {
       // Ignore delivery failure in test environments
     }
@@ -1068,10 +1062,6 @@ adminRouter.post('/accounts/invite', requireAdmin, async (req: Request, res: Res
     if (!phoneCheck.valid) { res.status(400).json({ error: phoneCheck.error || 'Enter a valid mobile number.' }); return; }
     if (await User.findOne({ email })) { res.status(409).json({ error: 'An account with this email already exists.' }); return; }
 
-    const plainToken = randomBytes(32).toString('hex');
-    const activationTokenHash = createHash('sha256').update(plainToken).digest('hex');
-    const activationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
-
     let user;
     try {
       user = await User.create({
@@ -1082,8 +1072,6 @@ adminRouter.post('/accounts/invite', requireAdmin, async (req: Request, res: Res
         role,
         status: 'pending',
         isVerified: false,
-        activationTokenHash,
-        activationExpiresAt,
       });
     } catch (err: any) {
       if (err.code === 11000) {
