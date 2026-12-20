@@ -144,18 +144,34 @@ export function AdminOperationsPanel() {
           ) : !stats?.recentUsers || stats.recentUsers.length === 0 ? (
             <div className="text-xs text-slate-500 py-3">No recent registrations found.</div>
           ) : (
-            <div className="space-y-2">
-              {stats.recentUsers.map((u) => (
-                <div key={u._id || u.email} className="p-3 bg-slate-50 border border-slate-200 text-xs flex items-center justify-between" style={{ borderRadius: '6px' }}>
-                  <div>
-                    <span className="font-medium text-slate-900">{u.name}</span>
-                    <span className="text-slate-500 ml-2">({u.email})</span>
-                  </div>
-                  <span className="px-2.5 py-0.5 bg-blue-100 text-blue-800 font-semibold text-[10px] rounded uppercase">
-                    {u.role}
-                  </span>
-                </div>
-              ))}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-400 font-medium">
+                    <th className="pb-2.5 font-medium">Name &amp; Email</th>
+                    <th className="pb-2.5 font-medium">Role</th>
+                    <th className="pb-2.5 font-medium text-right">Registered</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {stats.recentUsers.map((u) => (
+                    <tr key={u._id || u.email} className="hover:bg-slate-50/50">
+                      <td className="py-3">
+                        <div className="font-medium text-slate-900">{u.name}</div>
+                        <div className="text-slate-500 text-[11px]">{u.email}</div>
+                      </td>
+                      <td className="py-3">
+                        <span className="px-2 py-0.5 bg-slate-100 text-slate-700 font-semibold text-[10px]" style={{ borderRadius: '4px' }}>
+                          {u.role}
+                        </span>
+                      </td>
+                      <td className="py-3 text-right text-slate-500">
+                        {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </Card>
