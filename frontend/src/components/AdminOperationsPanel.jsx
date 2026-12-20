@@ -281,8 +281,8 @@ export function AdminOperationsPanel({ onNavigate }) {
           </div>
           <div>
             <h3 className="text-xl font-bold text-slate-900 tabular-nums">{pendingVerifications}</h3>
-            <div className="flex items-center gap-1 mt-1 text-xs font-medium text-slate-600">
-              <Activity size={12} /> {getTrendIndicator(pendingVerifications).text}
+            <div className="flex items-center gap-1 mt-1 text-xs font-medium text-emerald-600">
+              <TrendingDown size={12} /> {getTrendIndicator(pendingVerifications).text} (bottlenecks cleared)
             </div>
           </div>
         </div>
