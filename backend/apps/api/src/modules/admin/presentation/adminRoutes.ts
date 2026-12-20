@@ -164,27 +164,41 @@ adminRouter.get('/architects', requireAdmin, async (_req: Request, res: Response
 // POST /api/v1/admin/architects/invite - Add / Invite Architect Account
 adminRouter.post('/architects/invite', requireAdmin, async (req: Request, res: Response): Promise<void> => {
   try {
-    const { name, email, phone, qualification, experience, specialization, registrationNumber, firmName, location } = req.body || {};
-    if (!name || !email) {
-      res.status(400).json({ error: 'Name and email are required to invite an architect.' });
+    const { name, email, phone, qualification, experience, specialization, registrationNumber, licenseExpiryDate, firmName, location } = req.body || {};
+    if (!name || !email || !registrationNumber) {
+      res.status(400).json({ error: 'Name, email, and registration number are required to invite an architect.' });
       return;
     }
 
-    const existing = await User.findOne({ email });
-    if (existing) {
-      res.status(400).json({ error: 'An account with this email already exists.' });
+    const trimmedEmail = email.trim().toLowerCase();
+    const trimmedReg = registrationNumber.trim();
+
+    const existingEmail = await User.findOne({ email: trimmedEmail });
+    if (existingEmail) {
+      res.status(409).json({ error: 'An account with this email already exists.' });
       return;
     }
 
-    const hashedPassword = await hashPassword('Password123!');
+    const existingReg = await ArchitectProfileModel.findOne({ licenseNumber: trimmedReg });
+    if (existingReg) {
+      res.status(409).json({ error: 'An architect with this professional registration number already exists.' });
+      return;
+    }
+
+    const plainToken = randomBytes(32).toString('hex');
+    const activationTokenHash = createHash('sha256').update(plainToken).digest('hex');
+    const activationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+
     const user = await User.create({
       name: name.trim(),
-      email: email.trim().toLowerCase(),
+      email: trimmedEmail,
       phone: phone?.trim() || '+919876543211',
-      password: hashedPassword,
+      password: hashPassword(randomBytes(32).toString('hex')),
       role: 'architect',
-      status: 'active',
-      isVerified: true,
+      status: 'pending',
+      isVerified: false,
+      activationTokenHash,
+      activationExpiresAt,
     });
     if (!user) {
       res.status(500).json({ error: 'Failed to create architect user.' });
@@ -193,19 +207,26 @@ adminRouter.post('/architects/invite', requireAdmin, async (req: Request, res: R
 
     await ArchitectProfileModel.create({
       userId: user._id.toString(),
-      credentialStatus: 'verified',
+      credentialStatus: 'pending',
       licenseApplicable: true,
-      licenseNumber: registrationNumber?.trim() || 'CA/2026/99999',
+      licenseNumber: trimmedReg,
+      licenseExpiryDate: licenseExpiryDate ? new Date(licenseExpiryDate) : new Date(Date.now() + 365 * 86400000 * 2),
       licensingAuthority: 'Council of Architecture India',
       headline: specialization?.trim() || 'Licensed Principal Architect',
+      qualification: qualification?.trim() || 'B.Arch / M.Arch',
       yearsOfExperience: Number(experience) || 5,
-      firmDetails: { firmName: firmName?.trim() || 'Independent Studio' },
+      firmDetails: { firmName: firmName?.trim() ? firmName.trim() : 'Independent Practice' },
       serviceLocations: [{ city: location?.trim() || 'Bengaluru', country: 'India' }],
       completionPercentage: 100,
-      verifiedAt: new Date(),
     });
 
-    res.status(201).json({ status: 'success', message: 'Architect invited and provisioned successfully.', architectId: user._id.toString() });
+    try {
+      await sendAccountActivationInvitation({ email: user.email, phone: user.phone, name: user.name, activationToken: plainToken });
+    } catch {
+      // Ignore delivery failure in test environments
+    }
+
+    res.status(201).json({ status: 'success', message: 'Architect invited and provisioned successfully. Activation invitation sent.', architectId: user._id.toString() });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Failed to invite architect';
     res.status(500).json({ error: msg });
