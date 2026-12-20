@@ -3,7 +3,7 @@ import { Building2, ShieldCheck, FileCheck2, ClipboardCheck } from 'lucide-react
 export function AuthLayout({ title, subtitle, children, headerAction, cardClassName = '', typographyClassName = '' }) {
   return (
     <div className={`w-full flex flex-col items-center justify-center font-sans mx-auto my-auto py-4 px-3 sm:px-6 lg:px-8 ${typographyClassName}`}>
-      <div className={`max-w-[1050px] w-full grid grid-cols-1 md:grid-cols-12 bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden mx-auto items-stretch ${cardClassName}`}>
+      <div className={`max-w-[1050px] w-full grid grid-cols-1 md:grid-cols-12 bg-white rounded-3xl shadow-xl shadow-slate-900/10 border border-slate-200/90 overflow-hidden mx-auto items-stretch ${cardClassName}`}>
 
         {/* Left Construction-Specific Branding Panel */}
         <div className="hidden md:flex md:col-span-5 bg-slate-900 text-white flex flex-col justify-start relative overflow-hidden h-full min-h-[580px] p-6 pt-10 md:p-8 md:pt-10" style={{ gap: '28px' }}>

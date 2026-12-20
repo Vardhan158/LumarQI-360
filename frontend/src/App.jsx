@@ -163,7 +163,7 @@ function MainContent() {
   const isAuthEntryPage = isLoginPage || location.pathname === '/register';
 
   return (
-    <div className={`flex flex-col font-sans ${isDashboard ? 'h-screen overflow-hidden bg-slate-100' : isAuthEntryPage ? 'h-screen overflow-hidden bg-slate-100 text-slate-900' : 'min-h-screen bg-slate-950 text-slate-100 overflow-x-hidden'}`}>
+    <div className={`flex flex-col font-sans ${isDashboard ? 'h-screen overflow-hidden bg-slate-100' : isAuthEntryPage ? 'h-screen overflow-hidden bg-[#F4F6FA] text-slate-900' : 'min-h-screen bg-slate-950 text-slate-100 overflow-x-hidden'}`}>
       <ScrollToTop />
       {!isAuthEntryPage && <Navbar />}
       {!isAuthEntryPage && <div aria-hidden="true" className="h-16 shrink-0" />}
