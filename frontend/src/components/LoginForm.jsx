@@ -95,7 +95,7 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword, onVerifyOtp })
             className="text-xs font-medium text-blue-600 hover:underline cursor-pointer"
             onClick={onForgotPassword}
           >
-            Forgot Password?
+            Forgot password?
           </button>
         )}
         required
@@ -114,7 +114,7 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword, onVerifyOtp })
 
       <div className="space-y-2">
         <Button type="submit" variant="primary" loading={isLoading} loadingText="Signing In…" fullWidth size="medium" className="!h-11 !text-sm !font-semibold">
-          Sign In
+          Sign in
         </Button>
       </div>
 
