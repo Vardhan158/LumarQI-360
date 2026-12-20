@@ -120,25 +120,22 @@ const CONTRACTOR_SIDEBAR_ITEMS = [
 ];
 
 const SUPPLIER_SIDEBAR_ITEMS = [
-  { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'catalogue', label: 'Material Catalogue', icon: Package },
-  { id: 'pricing', label: 'Pricing Management', icon: BadgeIndianRupee },
-  { id: 'rfqs', label: 'RFQs & Opportunities', icon: Inbox },
-  { id: 'my-quotations', label: 'My Quotations', icon: FileText },
-  { id: 'orders', label: 'Purchase Orders', icon: FolderKanban },
-  { id: 'availability', label: 'Material Availability', icon: Layers },
-  { id: 'dispatch', label: 'Dispatch Management', icon: Truck },
-  { id: 'delivery-tracking', label: 'Delivery Tracking', icon: MapPin },
-  { id: 'quality-compliance', label: 'Quality & Compliance', icon: ShieldCheck },
-  { id: 'returns-replacements', label: 'Returns & Replacements', icon: RefreshCw },
-  { id: 'invoicing', label: 'Invoices & Billing', icon: FileSpreadsheet },
-  { id: 'payments', label: 'Payments', icon: BadgeIndianRupee },
-  { id: 'warranty', label: 'Warranty & Claims', icon: CheckSquare },
-  { id: 'performance', label: 'Performance & Reports', icon: BarChart3 },
-  { id: 'documents', label: 'Documents', icon: FileStack },
-  { id: 'notifications', label: 'Notifications', icon: Bell },
-  { id: 'support', label: 'Support', icon: LifeBuoy },
-  { id: 'profile', label: 'My Profile', icon: User },
+  { id: 'overview', label: 'Dashboard', icon: LayoutDashboard, category: 'OVERVIEW' },
+  { id: 'catalogue', label: 'Material Catalogue', icon: Package, category: 'MATERIAL MANAGEMENT' },
+  { id: 'inventory', label: 'Inventory & Stock', icon: Layers, category: 'MATERIAL MANAGEMENT' },
+  { id: 'rfqs', label: 'Material Requests / RFQs', icon: Inbox, category: 'PROCUREMENT' },
+  { id: 'my-quotations', label: 'Quotations', icon: FileText, category: 'PROCUREMENT' },
+  { id: 'orders', label: 'Purchase Orders', icon: FolderKanban, category: 'PROCUREMENT' },
+  { id: 'dispatch', label: 'Dispatch & Deliveries', icon: Truck, category: 'DELIVERY & QUALITY' },
+  { id: 'quality-compliance', label: 'Quality & Inspections', icon: ShieldCheck, category: 'DELIVERY & QUALITY' },
+  { id: 'returns-replacements', label: 'Returns & Replacements', icon: RefreshCw, category: 'DELIVERY & QUALITY' },
+  { id: 'invoicing', label: 'Invoices', icon: FileSpreadsheet, category: 'FINANCE' },
+  { id: 'payments', label: 'Payments', icon: BadgeIndianRupee, category: 'FINANCE' },
+  { id: 'documents', label: 'Documents', icon: FileStack, category: 'GENERAL' },
+  { id: 'performance', label: 'Reports & Analytics', icon: BarChart3, category: 'GENERAL' },
+  { id: 'notifications', label: 'Notifications', icon: Bell, category: 'GENERAL' },
+  { id: 'support', label: 'Support', icon: LifeBuoy, category: 'GENERAL' },
+  { id: 'profile', label: 'My Profile', icon: User, category: 'GENERAL' },
 ];
 
 const GOVERNMENT_ASSISTANT_SIDEBAR_ITEMS = [
@@ -609,28 +606,39 @@ export function RoleWorkspace({ role }) {
               <h2 className="text-base font-black text-white tracking-tight mt-0.5">MATERIAL SUPPLIER</h2>
             </div>
 
-            {/* Top-Level Navigation Items */}
-            <nav className="p-3 space-y-1 overflow-y-auto max-h-[calc(100vh-160px)]">
-              {SUPPLIER_SIDEBAR_ITEMS.map((item) => {
-                const IconComp = item.icon;
-                const isActive = section === item.id;
+            {/* Categorized Navigation Items */}
+            <nav className="p-3 space-y-4 overflow-y-auto max-h-[calc(100vh-160px)]">
+              {['OVERVIEW', 'MATERIAL MANAGEMENT', 'PROCUREMENT', 'DELIVERY & QUALITY', 'FINANCE', 'GENERAL'].map((cat) => {
+                const items = SUPPLIER_SIDEBAR_ITEMS.filter((i) => i.category === cat);
+                if (!items.length) return null;
                 return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setSection(item.id);
-                      setMobileSidebarOpen(false);
-                    }}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
-                      isActive
-                        ? 'bg-amber-600 text-white shadow-xs'
-                        : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-                    }`}
-                  >
-                    <IconComp size={16} className={isActive ? 'text-white' : 'text-slate-400'} />
-                    <span>{item.label}</span>
-                  </button>
+                  <div key={cat} className="space-y-1">
+                    <div className="px-3 text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
+                      {cat}
+                    </div>
+                    {items.map((item) => {
+                      const IconComp = item.icon;
+                      const isActive = section === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setSection(item.id);
+                            setMobileSidebarOpen(false);
+                          }}
+                          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
+                            isActive
+                              ? 'bg-amber-600 text-white shadow-xs'
+                              : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                          }`}
+                        >
+                          <IconComp size={16} className={isActive ? 'text-white' : 'text-slate-400'} />
+                          <span>{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 );
               })}
             </nav>
