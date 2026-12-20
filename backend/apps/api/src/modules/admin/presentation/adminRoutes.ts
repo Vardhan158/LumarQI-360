@@ -775,6 +775,49 @@ adminRouter.get('/engagement-monitor', requireAdmin, async (_req: Request, res: 
   }
 });
 
+adminRouter.get('/approvals-compliance', requireAdmin, async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const projects = await CustomerProject.find().sort({ updatedAt: -1 }).lean();
+    const ownerIds = [...new Set(projects.map((project) => String(project.ownerId || '')).filter(Boolean))];
+    const owners = await User.find({ _id: { $in: ownerIds } }).select('name email').lean();
+    const ownersById = new Map(owners.map((owner) => [String(owner._id), owner]));
+
+    res.json({ projects: projects.map((project) => {
+      const owner = ownersById.get(String(project.ownerId));
+      return {
+        id: String(project._id),
+        name: project.name || 'Untitled project',
+        owner: owner ? { id: String(owner._id), name: owner.name, email: owner.email } : null,
+        updatedAt: project.updatedAt,
+        ownership: {
+          status: project.ownershipVerificationStatus || (project.titleEvidenceVerified ? 'verified' : 'not_submitted'),
+          documents: project.ownershipDocuments || [],
+        },
+        scope: {
+          status: project.scopeApprovalStatus || (project.scopeApproved ? 'approved' : 'pending'),
+          version: project.scopeVersion,
+          versions: project.scopeVersions || [],
+        },
+        designApprovals: {
+          contractStatus: project.contractApprovalStatus || (project.contractSigned ? 'signed' : 'pending'),
+          drawings: project.drawings || [],
+          acceptanceRevision: project.interiorAcceptanceRevision || 0,
+        },
+        completion: {
+          handoverAccepted: Boolean(project.handoverAccepted),
+          verified: Boolean(project.completionVerified),
+          documents: [],
+          warranties: project.warranties || [],
+        },
+        permits: project.permits || [],
+        inspections: project.inspections || [],
+      };
+    }) });
+  } catch (err: unknown) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load approvals and compliance status.' });
+  }
+});
+
 adminRouter.post('/accounts/invite', requireAdmin, async (req: Request, res: Response): Promise<void> => {
   try {
     const name = String(req.body?.name || '').trim();
