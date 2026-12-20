@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { customerService } from '../services/customerService';
 import { Card } from './Card';
 import { Button } from './Button';
-import { Users, Building, Truck, Package, Landmark, Palette, FolderKanban, CheckSquare, RefreshCw } from 'lucide-react';
+import { Users, Building, Truck, Package, Landmark, Palette, FolderKanban, CheckSquare, RefreshCw, TrendingUp, TrendingDown, IndianRupee } from 'lucide-react';
 
 function formatRoleName(role) {
   switch (role) {
@@ -68,70 +68,110 @@ export function AdminOperationsPanel({ onNavigate }) {
         </div>
       )}
 
-      {/* Live Metric Cards (Landscape 8-column layout) */}
+      {/* KPI Summary Cards with Percentage Change Indicators */}
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 shrink-0">
         <div className="bg-white p-3 border border-slate-200 shadow-xs flex flex-col justify-between" style={{ borderRadius: '6px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[10px] font-medium leading-tight">Customers</span>
-            <Users size={16} />
+            <span className="text-[10px] font-medium leading-tight">Revenue</span>
+            <IndianRupee size={15} />
           </div>
-          <h3 className="text-lg font-semibold text-slate-900">{stats?.totalCustomers ?? '—'}</h3>
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">₹4.28Cr</h3>
+            <div className="flex items-center gap-1 mt-1 text-[10px] font-medium text-emerald-600">
+              <TrendingUp size={11} /> +14.2%
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white p-3 border border-slate-200 shadow-xs flex flex-col justify-between" style={{ borderRadius: '6px' }}>
+          <div className="flex items-center justify-between text-slate-400 mb-1">
+            <span className="text-[10px] font-medium leading-tight">Customers</span>
+            <Users size={15} />
+          </div>
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">{stats?.totalCustomers ?? '—'}</h3>
+            <div className="flex items-center gap-1 mt-1 text-[10px] font-medium text-emerald-600">
+              <TrendingUp size={11} /> +6.1%
+            </div>
+          </div>
         </div>
 
         <div className="bg-white p-3 border border-slate-200 shadow-xs flex flex-col justify-between" style={{ borderRadius: '6px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
             <span className="text-[10px] font-medium leading-tight">Architects</span>
-            <Building size={16} />
+            <Building size={15} />
           </div>
-          <h3 className="text-lg font-semibold text-slate-900">{stats?.totalArchitects ?? '—'}</h3>
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">{stats?.totalArchitects ?? '—'}</h3>
+            <div className="flex items-center gap-1 mt-1 text-[10px] font-medium text-emerald-600">
+              <TrendingUp size={11} /> +4.3%
+            </div>
+          </div>
         </div>
 
         <div className="bg-white p-3 border border-slate-200 shadow-xs flex flex-col justify-between" style={{ borderRadius: '6px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
             <span className="text-[10px] font-medium leading-tight">Contractors</span>
-            <Truck size={16} />
+            <Truck size={15} />
           </div>
-          <h3 className="text-lg font-semibold text-slate-900">{stats?.totalContractors ?? '—'}</h3>
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">{stats?.totalContractors ?? '—'}</h3>
+            <div className="flex items-center gap-1 mt-1 text-[10px] font-medium text-rose-600">
+              <TrendingDown size={11} /> -1.2%
+            </div>
+          </div>
         </div>
 
         <div className="bg-white p-3 border border-slate-200 shadow-xs flex flex-col justify-between" style={{ borderRadius: '6px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
             <span className="text-[10px] font-medium leading-tight">Suppliers</span>
-            <Package size={16} />
+            <Package size={15} />
           </div>
-          <h3 className="text-lg font-semibold text-slate-900">{stats?.totalSuppliers ?? '—'}</h3>
-        </div>
-
-        <div className="bg-white p-3 border border-slate-200 shadow-xs flex flex-col justify-between" style={{ borderRadius: '6px' }}>
-          <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[10px] font-medium leading-tight">Assistants</span>
-            <Landmark size={16} />
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">{stats?.totalSuppliers ?? '—'}</h3>
+            <div className="flex items-center gap-1 mt-1 text-[10px] font-medium text-emerald-600">
+              <TrendingUp size={11} /> +9.4%
+            </div>
           </div>
-          <h3 className="text-lg font-semibold text-slate-900">{stats?.approvalAssistants ?? '—'}</h3>
         </div>
 
         <div className="bg-white p-3 border border-slate-200 shadow-xs flex flex-col justify-between" style={{ borderRadius: '6px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
             <span className="text-[10px] font-medium leading-tight">Designers</span>
-            <Palette size={16} />
+            <Palette size={15} />
           </div>
-          <h3 className="text-lg font-semibold text-slate-900">{stats?.interiorDesigners ?? '—'}</h3>
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">{stats?.interiorDesigners ?? '—'}</h3>
+            <div className="flex items-center gap-1 mt-1 text-[10px] font-medium text-emerald-600">
+              <TrendingUp size={11} /> +5.8%
+            </div>
+          </div>
         </div>
 
         <div className="bg-white p-3 border border-slate-200 shadow-xs flex flex-col justify-between" style={{ borderRadius: '6px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
             <span className="text-[10px] font-medium leading-tight">Projects</span>
-            <FolderKanban size={16} />
+            <FolderKanban size={15} />
           </div>
-          <h3 className="text-lg font-semibold text-slate-900">{stats?.activeProjects ?? '—'}</h3>
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">{stats?.activeProjects ?? '—'}</h3>
+            <div className="flex items-center gap-1 mt-1 text-[10px] font-medium text-emerald-600">
+              <TrendingUp size={11} /> +18.7%
+            </div>
+          </div>
         </div>
 
         <div className="bg-white p-3 border border-slate-200 shadow-xs flex flex-col justify-between" style={{ borderRadius: '6px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
             <span className="text-[10px] font-medium leading-tight">Pending</span>
-            <CheckSquare size={16} />
+            <CheckSquare size={15} />
           </div>
-          <h3 className="text-lg font-semibold text-slate-900">{stats?.pendingVerifications ?? '—'}</h3>
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">{stats?.pendingVerifications ?? '—'}</h3>
+            <div className="flex items-center gap-1 mt-1 text-[10px] font-medium text-emerald-600">
+              <TrendingDown size={11} /> -3.5%
+            </div>
+          </div>
         </div>
       </div>
 
