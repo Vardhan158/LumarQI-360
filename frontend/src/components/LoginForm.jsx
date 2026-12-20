@@ -147,7 +147,7 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword, onVerifyOtp })
           <button
             type="button"
             onClick={onVerifyOtp}
-            className="w-full h-11 flex items-center justify-center gap-2 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs rounded-xl transition-colors cursor-pointer border border-slate-300"
+            className="w-full h-11 flex items-center justify-center gap-2 px-4 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-xl transition-colors cursor-pointer border border-slate-200 shadow-xs"
           >
             <Phone size={15} strokeWidth={1.75} aria-hidden="true" />
             Sign in with Mobile OTP
