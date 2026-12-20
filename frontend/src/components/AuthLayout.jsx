@@ -68,21 +68,20 @@ export function AuthLayout({ title, subtitle, children, headerAction, cardClassN
             </div>
           </div>
 
-
         </div>
 
-      <footer className="mt-3 flex flex-col items-center gap-1 text-center text-[11px] text-slate-600 sm:flex-row sm:gap-3">
+      </div>
+      <footer className="mt-3 flex w-full max-w-[1050px] flex-col items-center justify-center gap-1 whitespace-nowrap text-center text-[11px] text-slate-600 sm:flex-row sm:gap-3">
         <span>© 2026 LumarQI Technologies Inc.</span>
         <span className="hidden sm:inline" aria-hidden="true">·</span>
-        <nav aria-label="Legal and support links" className="flex items-center gap-3">
-          <span className="hover:text-slate-800 transition-colors cursor-pointer">Privacy Policy</span>
+        <nav aria-label="Legal and support links" className="flex items-center gap-3 whitespace-nowrap">
+          <span className="whitespace-nowrap hover:text-slate-800 transition-colors cursor-pointer">Privacy Policy</span>
           <span aria-hidden="true">·</span>
-          <span className="hover:text-slate-800 transition-colors cursor-pointer">Terms of Service</span>
+          <span className="whitespace-nowrap hover:text-slate-800 transition-colors cursor-pointer">Terms of Service</span>
           <span aria-hidden="true">·</span>
-          <span className="hover:text-slate-800 transition-colors cursor-pointer">Support</span>
+          <span className="whitespace-nowrap hover:text-slate-800 transition-colors cursor-pointer">Support</span>
         </nav>
       </footer>
-      </div>
     </div>
   );
 }
