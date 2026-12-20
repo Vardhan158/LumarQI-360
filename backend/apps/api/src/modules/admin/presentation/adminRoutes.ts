@@ -647,13 +647,14 @@ adminRouter.get('/contractors', requireAdmin, async (_req: Request, res: Respons
 // POST /api/v1/admin/contractors/invite - Add / Invite Contractor Account
 adminRouter.post('/contractors/invite', requireAdmin, async (req: Request, res: Response): Promise<void> => {
   try {
-    const { name, email, phone, companyName, registrationNumber, experience, specializations, workforceCapacity, location } = req.body || {};
+    const { name, email, phone, companyName, registrationNumber, licenseNumber, experience, specializations, workforceCapacity, maxCapacity, location, serviceRegions } = req.body || {};
     if (!name || !email) {
       res.status(400).json({ error: 'Name and email are required to invite a contractor.' });
       return;
     }
 
-    const existing = await User.findOne({ email });
+    const trimmedEmail = email.trim().toLowerCase();
+    const existing = await User.findOne({ email: trimmedEmail });
     if (existing) {
       res.status(400).json({ error: 'An account with this email already exists.' });
       return;
@@ -662,8 +663,8 @@ adminRouter.post('/contractors/invite', requireAdmin, async (req: Request, res: 
     const hashedPassword = await hashPassword('Password123!');
     const user = await User.create({
       name: name.trim(),
-      email: email.trim().toLowerCase(),
-      phone: phone?.trim() || '+919876543212',
+      email: trimmedEmail,
+      phone: phone?.trim() || '',
       password: hashedPassword,
       role: 'contractor',
       status: 'pending',
@@ -674,14 +675,24 @@ adminRouter.post('/contractors/invite', requireAdmin, async (req: Request, res: 
       return;
     }
 
+    const serviceRegionsList = Array.isArray(serviceRegions)
+      ? serviceRegions
+      : (location?.trim() ? [{ city: location.trim(), country: 'India' }] : []);
+
+    const specializationsList = Array.isArray(specializations)
+      ? specializations
+      : (specializations ? String(specializations).split(',').map((s) => s.trim()).filter(Boolean) : []);
+
     await ContractorProfileModel.create({
       contractorUserId: user._id.toString(),
       companyName: companyName?.trim() || '',
       companyRegistrationNumber: registrationNumber?.trim() || '',
+      contractorLicenseNumber: licenseNumber?.trim() || '',
       yearsOfExperience: Number(experience) || 0,
-      specializations: Array.isArray(specializations) ? specializations : [],
+      specializations: specializationsList,
       workforceCapacity: Number(workforceCapacity) || 0,
-      serviceRegions: location?.trim() ? [{ city: location.trim(), country: 'India' }] : [],
+      maxProjectCapacity: Number(maxCapacity) || 5,
+      serviceRegions: serviceRegionsList,
       credentialStatus: 'pending_verification',
       status: 'pending',
       insuranceVerified: false,
