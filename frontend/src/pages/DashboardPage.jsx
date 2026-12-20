@@ -904,7 +904,7 @@ export function DashboardPage() {
   ];
 
   return (
-    <div className="customer-dashboard flex w-full h-full relative bg-slate-50 font-[Poppins] [&_.font-black]:font-bold [&_.font-extrabold]:font-bold [&_.font-bold]:font-semibold">
+    <div className="customer-dashboard flex w-full h-full relative bg-slate-50 font-sans [&_.font-black]:font-bold [&_.font-extrabold]:font-bold [&_.font-bold]:font-semibold">
       {/* Sidebar Overlay (Mobile) */}
       <div className={`md:hidden fixed inset-0 top-[64px] z-40 bg-slate-900/40 backdrop-blur-sm transition-opacity ${sidebarOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} onClick={() => setSidebarOpen(false)}></div>
 
