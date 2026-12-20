@@ -312,3 +312,7 @@
     flex-direction: column;
   }
 }
+
+table, th, td, .tabular-nums, h3, .metric-value {
+  font-variant-numeric: tabular-nums;
+}

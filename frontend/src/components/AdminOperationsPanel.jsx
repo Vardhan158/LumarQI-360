@@ -87,9 +87,9 @@ export function AdminOperationsPanel({ onNavigate }) {
       </div>
 
       {/* Persistent Global Filtering & Search Top Bar */}
-      <div className="bg-white p-3.5 border border-slate-200 shadow-xs rounded-xl flex flex-wrap items-center justify-between gap-3 shrink-0" style={{ borderRadius: '8px' }}>
+      <div className="bg-white p-3.5 border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3 shrink-0" style={{ borderRadius: '12px' }}>
         <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[280px]">
-          <label className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-2 rounded-md text-xs text-slate-700 font-medium" style={{ borderRadius: '6px' }}>
+          <label className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-2 rounded-md text-xs text-slate-700 font-medium" style={{ borderRadius: '8px' }}>
             <Calendar size={14} className="text-slate-400" />
             <span className="text-[10px] uppercase text-slate-400 font-semibold">Date:</span>
             <select
@@ -105,7 +105,7 @@ export function AdminOperationsPanel({ onNavigate }) {
             </select>
           </label>
 
-          <label className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-2 rounded-md text-xs text-slate-700 font-medium" style={{ borderRadius: '6px' }}>
+          <label className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-2 rounded-md text-xs text-slate-700 font-medium" style={{ borderRadius: '8px' }}>
             <Filter size={14} className="text-slate-400" />
             <span className="text-[10px] uppercase text-slate-400 font-semibold">Category:</span>
             <select
@@ -123,7 +123,7 @@ export function AdminOperationsPanel({ onNavigate }) {
         </div>
 
         <div className="w-full sm:w-auto min-w-[260px]">
-          <label className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-2 rounded-md text-xs text-slate-700" style={{ borderRadius: '6px' }}>
+          <label className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-2 rounded-md text-xs text-slate-700" style={{ borderRadius: '8px' }}>
             <Search size={14} className="text-slate-400 shrink-0" />
             <input
               type="search"
@@ -137,15 +137,15 @@ export function AdminOperationsPanel({ onNavigate }) {
       </div>
 
       {errorMsg && (
-        <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium shrink-0" style={{ borderRadius: '6px' }} role="alert">
+        <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium shrink-0" style={{ borderRadius: '8px' }} role="alert">
           ⚠️ {errorMsg}
         </div>
       )}
 
-      {/* Bento Grid System (12-column modular grid with 16px-24px consistent gaps) */}
+      {/* Bento Grid System with Card Containment & Depth (12-column modular grid with 16px-24px gaps, 1px solid borders, soft drop shadows, 12px-16px rounded corners) */}
       <div className="grid grid-cols-12 gap-5 shrink-0">
         {/* KPI Summary Cards */}
-        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between" style={{ borderRadius: '8px' }}>
+        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-shadow hover:shadow-sm" style={{ borderRadius: '12px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
             <span className="text-xs font-medium leading-tight">Revenue</span>
             <IndianRupee size={18} />
@@ -158,7 +158,7 @@ export function AdminOperationsPanel({ onNavigate }) {
           </div>
         </div>
 
-        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between" style={{ borderRadius: '8px' }}>
+        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-shadow hover:shadow-sm" style={{ borderRadius: '12px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
             <span className="text-xs font-medium leading-tight">Customers</span>
             <Users size={18} />
@@ -171,7 +171,7 @@ export function AdminOperationsPanel({ onNavigate }) {
           </div>
         </div>
 
-        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between" style={{ borderRadius: '8px' }}>
+        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-shadow hover:shadow-sm" style={{ borderRadius: '12px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
             <span className="text-xs font-medium leading-tight">Architects</span>
             <Building size={18} />
@@ -184,7 +184,7 @@ export function AdminOperationsPanel({ onNavigate }) {
           </div>
         </div>
 
-        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between" style={{ borderRadius: '8px' }}>
+        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-shadow hover:shadow-sm" style={{ borderRadius: '12px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
             <span className="text-xs font-medium leading-tight">Contractors</span>
             <Truck size={18} />
@@ -197,7 +197,7 @@ export function AdminOperationsPanel({ onNavigate }) {
           </div>
         </div>
 
-        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between" style={{ borderRadius: '8px' }}>
+        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-shadow hover:shadow-sm" style={{ borderRadius: '12px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
             <span className="text-xs font-medium leading-tight">Suppliers</span>
             <Package size={18} />
@@ -210,7 +210,7 @@ export function AdminOperationsPanel({ onNavigate }) {
           </div>
         </div>
 
-        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between" style={{ borderRadius: '8px' }}>
+        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-shadow hover:shadow-sm" style={{ borderRadius: '12px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
             <span className="text-xs font-medium leading-tight">Designers</span>
             <Palette size={18} />
@@ -223,7 +223,7 @@ export function AdminOperationsPanel({ onNavigate }) {
           </div>
         </div>
 
-        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between" style={{ borderRadius: '8px' }}>
+        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-shadow hover:shadow-sm" style={{ borderRadius: '12px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
             <span className="text-xs font-medium leading-tight">Projects</span>
             <FolderKanban size={18} />
@@ -236,7 +236,7 @@ export function AdminOperationsPanel({ onNavigate }) {
           </div>
         </div>
 
-        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between" style={{ borderRadius: '8px' }}>
+        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-shadow hover:shadow-sm" style={{ borderRadius: '12px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
             <span className="text-xs font-medium leading-tight">Pending</span>
             <CheckSquare size={18} />
@@ -250,7 +250,7 @@ export function AdminOperationsPanel({ onNavigate }) {
         </div>
 
         {/* Interactive Data Visualizations Section in Bento Grid */}
-        <div className="col-span-12 lg:col-span-4 bg-white p-5 border border-slate-200 shadow-xs rounded-xl flex flex-col justify-between" style={{ borderRadius: '8px' }}>
+        <div className="col-span-12 lg:col-span-4 bg-white p-5 border border-slate-200 shadow-xs rounded-xl flex flex-col justify-between transition-shadow hover:shadow-sm" style={{ borderRadius: '12px' }}>
           <div className="flex items-center justify-between mb-3">
             <h4 className="text-xs font-semibold text-slate-900 flex items-center gap-1.5"><Activity size={15} className="text-blue-600" /> Revenue &amp; Growth Trend</h4>
             <span className="text-[11px] text-slate-400 font-medium">Last 6 Months</span>
@@ -285,7 +285,7 @@ export function AdminOperationsPanel({ onNavigate }) {
           </div>
         </div>
 
-        <div className="col-span-12 lg:col-span-4 bg-white p-5 border border-slate-200 shadow-xs rounded-xl flex flex-col justify-between" style={{ borderRadius: '8px' }}>
+        <div className="col-span-12 lg:col-span-4 bg-white p-5 border border-slate-200 shadow-xs rounded-xl flex flex-col justify-between transition-shadow hover:shadow-sm" style={{ borderRadius: '12px' }}>
           <div className="flex items-center justify-between mb-3">
             <h4 className="text-xs font-semibold text-slate-900 flex items-center gap-1.5"><BarChart2 size={15} className="text-emerald-600" /> Project Phase Breakdown</h4>
             <span className="text-[11px] text-slate-400 font-medium">Active</span>
@@ -319,7 +319,7 @@ export function AdminOperationsPanel({ onNavigate }) {
           </div>
         </div>
 
-        <div className="col-span-12 lg:col-span-4 bg-white p-5 border border-slate-200 shadow-xs rounded-xl flex flex-col justify-between" style={{ borderRadius: '8px' }}>
+        <div className="col-span-12 lg:col-span-4 bg-white p-5 border border-slate-200 shadow-xs rounded-xl flex flex-col justify-between transition-shadow hover:shadow-sm" style={{ borderRadius: '12px' }}>
           <div className="flex items-center justify-between mb-3">
             <h4 className="text-xs font-semibold text-slate-900 flex items-center gap-1.5"><PieChart size={15} className="text-indigo-600" /> User Role Distribution</h4>
             <span className="text-[11px] text-slate-400 font-medium">Total</span>
