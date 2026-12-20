@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import './AuthInput.css';
 
 export function InputField({
   id,
