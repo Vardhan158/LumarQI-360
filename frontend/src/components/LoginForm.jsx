@@ -100,7 +100,7 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword, onVerifyOtp })
       </div>
 
       <div className="space-y-2">
-        <Button type="submit" variant="primary" loading={isLoading} loadingText="Signing In…" fullWidth size="large">
+        <Button type="submit" variant="primary" loading={isLoading} loadingText="Signing In…" fullWidth size="medium" className="!font-semibold">
           Sign In
         </Button>
       </div>

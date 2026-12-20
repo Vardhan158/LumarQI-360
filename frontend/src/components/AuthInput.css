@@ -1,3 +1,7 @@
+.auth-enterprise-type {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
 .auth-text-input:-webkit-autofill,
 .auth-text-input:-webkit-autofill:hover,
 .auth-text-input:-webkit-autofill:focus {

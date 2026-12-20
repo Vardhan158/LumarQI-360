@@ -7,6 +7,7 @@ export function LoginPage({ onSwitchToRegister, onForgotPassword, onVerifyOtp })
       title="Welcome Back"
       subtitle="Sign in to manage your construction projects."
       cardClassName="login-card-enter"
+      typographyClassName="auth-enterprise-type"
     >
       <LoginForm
         onSwitchToRegister={onSwitchToRegister}
