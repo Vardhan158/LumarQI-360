@@ -5,8 +5,9 @@ import { InputField } from './InputField';
 import { Button } from './Button';
 import { AuthErrorBanner } from './AuthErrorBanner';
 import { CheckCircle2, ArrowRight, Info, ArrowLeft } from 'lucide-react';
+import { authService } from '../services/authService';
 
-export function VerifyOtpForm({ onBackToLogin, initialEmail = '' }) {
+export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequiresPasswordSetup }) {
   const { verifyAccount, resendOtp, isLoading, clearError } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState(initialEmail);
@@ -20,6 +21,9 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '' }) {
   const [isResending, setIsResending] = useState(false);
   const [verificationError, setVerificationError] = useState('');
   const [verificationErrorType, setVerificationErrorType] = useState(null);
+  const [requiresPasswordSetup, setRequiresPasswordSetup] = useState(Boolean(initialRequiresPasswordSetup));
+  const [requirementsKnown, setRequirementsKnown] = useState(typeof initialRequiresPasswordSetup === 'boolean');
+  const [checkingRequirements, setCheckingRequirements] = useState(false);
   const verificationInFlight = useRef(false);
   const resendInFlight = useRef(false);
   const emailParts = email.trim().split('@');
@@ -35,6 +39,32 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '' }) {
     return () => window.clearTimeout(timer);
   }, [cooldown]);
 
+  useEffect(() => {
+    if (typeof initialRequiresPasswordSetup === 'boolean') return undefined;
+    setRequirementsKnown(false);
+    setRequiresPasswordSetup(false);
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return undefined;
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      setCheckingRequirements(true);
+      try {
+        const result = await authService.getVerificationRequirements(email.trim());
+        if (active) {
+          setRequiresPasswordSetup(Boolean(result.requiresPasswordSetup));
+          setRequirementsKnown(true);
+        }
+      } catch {
+        if (active) setRequirementsKnown(false);
+      } finally {
+        if (active) setCheckingRequirements(false);
+      }
+    }, 250);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [email, initialRequiresPasswordSetup]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (verificationInFlight.current || !email.trim() || !/^\d{6}$/.test(otpCode)) return;
@@ -42,12 +72,12 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '' }) {
     setIsVerifying(true);
     setVerificationError('');
     try {
-      if (newPassword && newPassword !== confirmPassword) {
+      if (requiresPasswordSetup && newPassword !== confirmPassword) {
         setVerificationError('Passwords do not match.');
         setVerificationErrorType('verify');
         return;
       }
-      await verifyAccount(email.trim(), otpCode.trim(), newPassword || undefined);
+      await verifyAccount(email.trim(), otpCode.trim(), requiresPasswordSetup ? newPassword : undefined);
       setIsVerified(true);
       setSuccessMsg('Account activated and password set successfully! Redirecting to your dashboard...');
       setTimeout(() => {
@@ -137,28 +167,31 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '' }) {
         </>
       )}
 
-      <InputField
-        id="verify-new-password"
-        name="newPassword"
-        label="Set password (required for invited accounts)"
-        type="password"
-        placeholder="At least 8 characters with upper, lower, number & symbol"
-        value={newPassword}
-        onChange={(e) => setNewPassword(e.target.value)}
-        helperText="For an admin invitation, choose your sign-in password here. Leave blank if you set one during public registration."
-        autoComplete="new-password"
-      />
-      {newPassword && (
-        <InputField
-          id="verify-confirm-password"
-          name="confirmPassword"
-          label="Confirm new password"
-          type="password"
-          value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-          autoComplete="new-password"
-          required
-        />
+      {requiresPasswordSetup && (
+        <>
+          <InputField
+            id="verify-new-password"
+            name="newPassword"
+            label="Create password"
+            type="password"
+            placeholder="At least 8 characters with upper, lower, number & symbol"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            helperText="Set a password to activate your invited account."
+            autoComplete="new-password"
+            required
+          />
+          <InputField
+            id="verify-confirm-password"
+            name="confirmPassword"
+            label="Confirm password"
+            type="password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            autoComplete="new-password"
+            required
+          />
+        </>
       )}
 
       <InputField
@@ -178,7 +211,7 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '' }) {
         required
       />
 
-      <Button type="submit" variant="primary" loading={isVerifying || isLoading} disabled={otpCode.length !== 6} fullWidth size="large">
+      <Button type="submit" variant="primary" loading={isVerifying || isLoading || checkingRequirements} disabled={otpCode.length !== 6 || !requirementsKnown} fullWidth size="large">
         Verify & Activate Account
       </Button>
 

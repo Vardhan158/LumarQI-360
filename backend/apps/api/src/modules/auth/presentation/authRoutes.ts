@@ -123,6 +123,10 @@ const resendOtpSchema = z.object({
   email: z.string().trim().email('Invalid email address'),
 });
 
+const verificationRequirementsSchema = z.object({
+  email: z.string().trim().email('Invalid email address'),
+});
+
 const forgotPasswordSchema = z.object({
   email: z.string().trim().email('Invalid email address'),
 });
@@ -251,6 +255,7 @@ const register = async (
       message:
         'Account registered successfully. Verification OTP has been sent to your contact.',
       requireVerification: true,
+      requiresPasswordSetup: Boolean(user.requiresPasswordSetup),
       email: user.email,
       user: {
         id: user._id.toString(),
@@ -480,6 +485,19 @@ authRouter.post(
 );
 
 // POST /api/v1/auth/verify-account
+authRouter.post('/verification-requirements', async (req: Request, res: Response): Promise<void> => {
+  const parsed = verificationRequirementsSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Enter a valid email address.' });
+    return;
+  }
+
+  const user = await User.findOne({ email: parsed.data.email.toLowerCase(), isVerified: false })
+    .select('requiresPasswordSetup')
+    .lean();
+  res.status(200).json({ requiresPasswordSetup: Boolean(user?.requiresPasswordSetup) });
+});
+
 authRouter.post(
   '/verify-account',
   async (req: Request, res: Response): Promise<void> => {

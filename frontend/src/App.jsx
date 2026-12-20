@@ -103,7 +103,7 @@ function AppRoutes() {
             <main className="flex-1 w-full mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-56px)] py-4 px-4 sm:px-6 lg:px-8">
               <RegisterPage
                 onSwitchToLogin={() => navigate('/login')}
-                onRegistrationSuccess={(email) => navigate('/verify', { state: { email } })}
+                onRegistrationSuccess={(email, requiresPasswordSetup) => navigate('/verify', { state: { email, requiresPasswordSetup } })}
               />
             </main>
           )

@@ -5,6 +5,9 @@ import { VerifyOtpForm } from '../components/VerifyOtpForm';
 export function VerifyOtpPage({ onBackToLogin, initialEmail = '' }) {
   const location = useLocation();
   const emailToUse = location.state?.email || initialEmail || new URLSearchParams(location.search).get('email') || '';
+  const passwordSetupRequirement = typeof location.state?.requiresPasswordSetup === 'boolean'
+    ? location.state.requiresPasswordSetup
+    : undefined;
 
   return (
     <AuthLayout
@@ -14,6 +17,7 @@ export function VerifyOtpPage({ onBackToLogin, initialEmail = '' }) {
       <VerifyOtpForm
         onBackToLogin={onBackToLogin}
         initialEmail={emailToUse}
+        initialRequiresPasswordSetup={passwordSetupRequirement}
       />
     </AuthLayout>
   );

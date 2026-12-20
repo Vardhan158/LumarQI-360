@@ -125,7 +125,7 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
         setCooldown(60);
         setSuccessMsg(`A 6-digit verification OTP has been sent to ${formData.email}.`);
         if (onRegistrationSuccess) {
-          onRegistrationSuccess(data.email || formData.email.trim());
+          onRegistrationSuccess(data.email || formData.email.trim(), Boolean(data.requiresPasswordSetup));
         }
       } else if (data?.user) {
         setStep('success');

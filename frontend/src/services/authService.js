@@ -125,6 +125,27 @@ export const authService = {
     return data;
   },
 
+  async getVerificationRequirements(email) {
+    let response;
+    try {
+      response = await fetch(`${API_BASE_URL}/auth/verification-requirements`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+    } catch (err) {
+      if (err.name === 'TypeError' || err.message === 'Failed to fetch') {
+        throw new Error('Unable to connect to the authentication server. Please check your network connection.');
+      }
+      throw err;
+    }
+
+    const data = await safeJsonParse(response);
+    if (!response.ok) throw new Error(data.error || 'Unable to check account requirements.');
+    return data;
+  },
+
   async verifyAccount(email, otpCode, newPassword) {
     const csrfToken = getCsrfTokenFromCookie();
     let response;
