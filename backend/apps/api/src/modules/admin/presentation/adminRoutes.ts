@@ -818,6 +818,71 @@ adminRouter.get('/approvals-compliance', requireAdmin, async (_req: Request, res
   }
 });
 
+adminRouter.get('/payments-transactions', requireAdmin, async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const [projects, invoices] = await Promise.all([
+      CustomerProject.find().sort({ updatedAt: -1 }).lean(),
+      SupplierInvoiceModel.find().sort({ createdAt: -1 }).lean(),
+    ]);
+    const userIds = [...new Set([
+      ...projects.map((project) => String(project.ownerId || '')),
+      ...invoices.flatMap((invoice) => [invoice.supplierUserId, invoice.customerOrContractorUserId]),
+    ].filter(Boolean))];
+    const users = await User.find({ _id: { $in: userIds } }).select('name email role').lean();
+    const usersById = new Map(users.map((user) => [String(user._id), user]));
+    const transactions = projects.flatMap((project) => (project.paymentMilestones || []).map((milestone: any, index: number) => {
+      const payments = Array.isArray(milestone.payments) ? milestone.payments : [];
+      const paidAmount = payments.reduce((sum: number, payment: any) => sum + (Number(payment.amount) || 0), 0);
+      const amount = Number(milestone.amount) || 0;
+      const customer = usersById.get(String(project.ownerId));
+      return {
+        id: String(milestone.id || `${project._id}-milestone-${index + 1}`),
+        projectId: String(project._id),
+        projectName: project.name || 'Untitled project',
+        reference: milestone.invoiceNo || milestone.id || `Milestone ${index + 1}`,
+        description: milestone.title || 'Project payment milestone',
+        customer: customer ? { id: String(customer._id), name: customer.name, email: customer.email } : null,
+        amount,
+        currency: milestone.currency || project.currency || 'INR',
+        status: milestone.status || 'pending',
+        dueDate: milestone.dueDate,
+        payments,
+        paidAmount,
+        balanceDue: Math.max(0, amount - paidAmount),
+      };
+    }));
+    const invoiceRows = invoices.map((invoice) => {
+      const supplier = usersById.get(invoice.supplierUserId);
+      const buyer = usersById.get(invoice.customerOrContractorUserId);
+      return {
+        id: String(invoice._id),
+        invoiceCode: invoice.invoiceCode,
+        projectId: invoice.projectId,
+        buyerName: invoice.buyerName || buyer?.name || 'Authorized Buyer',
+        supplier: supplier ? { id: String(supplier._id), name: supplier.name, email: supplier.email } : null,
+        buyer: buyer ? { id: String(buyer._id), name: buyer.name, email: buyer.email } : null,
+        totalAmount: invoice.netInvoiceAmount ?? invoice.totalAmount,
+        amountPaid: invoice.amountPaid,
+        balanceDue: invoice.balanceDue,
+        currency: 'INR',
+        status: invoice.status,
+        dueDate: invoice.dueDate,
+      };
+    });
+    const activity = projects.flatMap((project) => (project.activityLog || [])
+      .filter((entry) => /payment|invoice|refund/i.test(`${entry.action} ${entry.description}`))
+      .map((entry) => ({ id: entry.id, action: entry.action, description: entry.description, projectName: project.name || 'Untitled project', timestamp: entry.timestamp })))
+      .sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime())
+      .slice(0, 100);
+    const pendingAmount = transactions.reduce((sum, item) => sum + item.balanceDue, 0)
+      + invoiceRows.reduce((sum, item) => sum + (Number(item.balanceDue) || 0), 0);
+
+    res.json({ transactions, invoices: invoiceRows, activity, pendingAmount, refundRequests: [], refundWorkflowAvailable: false });
+  } catch (err: unknown) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load payments and transactions.' });
+  }
+});
+
 adminRouter.post('/accounts/invite', requireAdmin, async (req: Request, res: Response): Promise<void> => {
   try {
     const name = String(req.body?.name || '').trim();
