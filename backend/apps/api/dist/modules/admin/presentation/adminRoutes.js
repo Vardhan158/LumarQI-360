@@ -570,20 +570,20 @@ adminRouter.get('/contractors', requireAdmin, async (_req, res) => {
             const contrIdStr = contr._id.toString();
             const profile = profileMap.get(contrIdStr) || {};
             const documents = docsMap.get(contrIdStr) || [];
-            const specializations = Array.isArray(profile.specializations) && profile.specializations.length > 0 ? profile.specializations : ['Residential', 'Commercial', 'Industrial'];
-            const serviceRegions = Array.isArray(profile.serviceRegions) && profile.serviceRegions.length > 0 ? profile.serviceRegions : [{ city: 'Bengaluru', country: 'India' }];
+            const specializations = Array.isArray(profile.specializations) ? profile.specializations : [];
+            const serviceRegions = Array.isArray(profile.serviceRegions) ? profile.serviceRegions : [];
             const credentialStatus = profile.credentialStatus || (contr.isVerified ? 'verified' : 'pending');
-            const companyName = profile.companyName || 'Apex Civil Infra & Builders';
-            const registrationNumber = profile.companyRegistrationNumber || 'CIN-U45200KA2026PTC98124';
-            const licenseNumber = profile.contractorLicenseNumber || 'PWD/GRADE-A/2026/894';
-            const yearsOfExperience = profile.yearsOfExperience ?? 12;
-            const workforceCapacity = profile.workforceCapacity ?? 85;
-            const isIncomplete = documents.length === 0 || !profile.companyRegistrationNumber || !profile.contractorLicenseNumber;
+            const companyName = profile.companyName || '';
+            const registrationNumber = profile.companyRegistrationNumber || '';
+            const licenseNumber = profile.contractorLicenseNumber || '';
+            const yearsOfExperience = profile.yearsOfExperience || 0;
+            const workforceCapacity = profile.workforceCapacity || 0;
+            const isIncomplete = documents.length === 0 || !profile.companyName || !profile.companyRegistrationNumber || !profile.contractorLicenseNumber || specializations.length === 0 || serviceRegions.length === 0;
             return {
                 id: contrIdStr,
-                name: contr.name || 'Vikram Singh',
-                email: contr.email,
-                phone: contr.phone,
+                name: contr.name || '',
+                email: contr.email || '',
+                phone: contr.phone || '',
                 status: contr.status || 'active',
                 isVerified: contr.isVerified || false,
                 createdAt: contr.createdAt,
@@ -592,11 +592,11 @@ adminRouter.get('/contractors', requireAdmin, async (_req, res) => {
                 yearsOfExperience,
                 specializations,
                 workforceCapacity,
-                maxProjectCapacity: profile.maxProjectCapacity || 5,
+                maxProjectCapacity: profile.maxProjectCapacity || 0,
                 serviceRegions,
-                location: serviceRegions[0]?.city || 'Bengaluru',
+                location: serviceRegions[0]?.city || '',
                 credentialStatus,
-                insuranceVerified: profile.insuranceVerified ?? true,
+                insuranceVerified: profile.insuranceVerified ?? false,
                 licenseNumber,
                 isIncomplete,
                 documents,
