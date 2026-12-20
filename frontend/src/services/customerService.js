@@ -366,7 +366,11 @@ export const customerService = {
     return request('/audit-trail');
   },
 
-  async getAdminDashboardStats() {
-    return request('/admin-dashboard-stats');
+  async getAdminDashboardStats({ from, to, category } = {}) {
+    const params = new URLSearchParams();
+    if (from) params.set('from', from);
+    if (to) params.set('to', to);
+    if (category) params.set('category', category);
+    return customerService.adminApi(`/dashboard/overview${params.size ? `?${params}` : ''}`);
   },
 };

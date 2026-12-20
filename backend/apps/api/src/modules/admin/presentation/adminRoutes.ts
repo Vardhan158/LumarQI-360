@@ -1,6 +1,7 @@
 import { Router, Request, Response, RequestHandler } from 'express';
 import { User } from '../../auth/domain/User.js';
 import { CustomerProject } from '../../customer/domain/CustomerProject.js';
+import { PROJECT_CATEGORIES } from '../../customer/domain/projectCategories.js';
 import { ArchitectProfileModel } from '../../onboarding/infrastructure/models/ArchitectProfileModel.js';
 import { ContractorProfileModel } from '../../contractor-selection/infrastructure/models/ContractorProfileModel.js';
 import { SupplierProfileModel } from '../../material-supplier/infrastructure/models/SupplierProfileModel.js';
@@ -48,6 +49,157 @@ export const requireAdmin: RequestHandler = (req, res, next) => {
   }
   next();
 };
+
+adminRouter.get('/dashboard/overview', requireAdmin, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const from = new Date(String(req.query.from || ''));
+    const to = new Date(String(req.query.to || ''));
+    const category = String(req.query.category || '').trim();
+    if (!Number.isFinite(from.getTime()) || !Number.isFinite(to.getTime()) || from > to) {
+      res.status(400).json({ error: 'Choose a valid dashboard date range.' });
+      return;
+    }
+    if (category && !PROJECT_CATEGORIES.includes(category as (typeof PROJECT_CATEGORIES)[number])) {
+      res.status(400).json({ error: 'Choose a valid project category.' });
+      return;
+    }
+
+    const periodFilter = { $gte: from, $lte: to };
+    const validProjectCategory = category as (typeof PROJECT_CATEGORIES)[number];
+    const projectFilter: Record<string, unknown> = { createdAt: periodFilter, ...(category ? { category: validProjectCategory } : {}) };
+    const categoryProjectIds = category
+      ? (await CustomerProject.find({ category: validProjectCategory }).distinct('_id')).map((id) => String(id))
+      : null;
+    const invoiceFilter: Record<string, unknown> = { createdAt: periodFilter };
+    invoiceFilter.status = { $nin: ['draft', 'rejected'] };
+    const applicationFilter: Record<string, unknown> = { createdAt: periodFilter };
+    if (categoryProjectIds) {
+      invoiceFilter.projectId = { $in: categoryProjectIds };
+      applicationFilter.projectId = { $in: categoryProjectIds };
+    }
+
+    const [userSummary, projects, supplierInvoices, governmentApplications, recentUsers, activityRows, previousActiveProjectCount, previousUserCount] = await Promise.all([
+      User.aggregate([
+        { $match: { createdAt: periodFilter } },
+        { $group: { _id: { role: { $ifNull: ['$role', 'unknown'] }, isVerified: '$isVerified' }, count: { $sum: 1 } } },
+      ]),
+      CustomerProject.find(projectFilter).select('name status currentPhase category currency milestones paymentMilestones ownerId createdAt').lean(),
+      SupplierInvoiceModel.find(invoiceFilter).select('invoiceCode projectId totalAmount netInvoiceAmount amountPaid balanceDue status dueDate createdAt').lean(),
+      GovernmentApplicationModel.find(applicationFilter).select('projectId status workHoldBlocked createdAt').lean(),
+      User.find({ createdAt: periodFilter }).select('name email role createdAt').sort({ createdAt: -1 }).limit(8).lean(),
+      CustomerProject.aggregate([
+        { $match: { 'activityLog.timestamp': periodFilter, ...(category ? { category } : {}) } },
+        { $unwind: '$activityLog' },
+        { $match: { 'activityLog.timestamp': periodFilter } },
+        { $sort: { 'activityLog.timestamp': -1 } },
+        { $limit: 8 },
+        { $project: { _id: 0, projectName: '$name', action: '$activityLog.action', description: '$activityLog.description', timestamp: '$activityLog.timestamp' } },
+      ]),
+      from.getTime() > 0 ? CustomerProject.countDocuments({ ...projectFilter, status: { $in: ['active', 'in_progress'] }, createdAt: { $gte: new Date(from.getTime() - (to.getTime() - from.getTime() + 1)), $lt: from } }) : Promise.resolve(null),
+      from.getTime() > 0 ? User.countDocuments({ createdAt: { $gte: new Date(from.getTime() - (to.getTime() - from.getTime() + 1)), $lt: from } }) : Promise.resolve(null),
+    ]);
+
+    const roleCounts = userSummary.reduce<Record<string, number>>((counts: Record<string, number>, group: any) => {
+      const role = String(group._id?.role || 'unknown');
+      counts[role] = (counts[role] || 0) + Number(group.count || 0);
+      return counts;
+    }, {});
+    const totalUsers = userSummary.reduce((sum: number, group: any) => sum + Number(group.count || 0), 0);
+    const phaseCounts = projects.reduce<Record<string, number>>((counts, project: any) => {
+      const phase = String(project.currentPhase || 'unspecified');
+      counts[phase] = (counts[phase] || 0) + 1;
+      return counts;
+    }, {});
+    const now = new Date();
+    const terminalMilestoneStatuses = new Set(['completed', 'cancelled', 'canceled', 'void']);
+    const delayedProjects = projects.filter((project: any) => {
+      if (['completed', 'cancelled', 'canceled'].includes(String(project.status || '').toLowerCase())) return false;
+      return (Array.isArray(project.milestones) ? project.milestones : []).some((milestone: any) => {
+      const status = String(milestone?.status || '').toLowerCase();
+      const dueDate = milestone?.revisedDueDate || milestone?.dueDate;
+      const due = dueDate ? new Date(dueDate) : null;
+      return status === 'delayed' || status === 'overdue' || (due && Number.isFinite(due.getTime()) && due < now && !terminalMilestoneStatuses.has(status));
+      });
+    }).length;
+
+    const milestoneTotals = new Map<string, { billed: number; paid: number; outstanding: number }>();
+    const getMilestoneTotal = (currency: unknown) => {
+      const code = String(currency || 'INR').toUpperCase();
+      if (!milestoneTotals.has(code)) milestoneTotals.set(code, { billed: 0, paid: 0, outstanding: 0 });
+      return milestoneTotals.get(code)!;
+    };
+    for (const project of projects as any[]) {
+      for (const milestone of Array.isArray(project.paymentMilestones) ? project.paymentMilestones : []) {
+        if (['cancelled', 'canceled', 'void'].includes(String(milestone.status || '').toLowerCase())) continue;
+        const amount = Number(milestone.amount);
+        if (!Number.isFinite(amount) || amount < 0) continue;
+        const reconciled = (entries: any[] = []) => {
+          const seen = new Set<string>();
+          return entries.reduce((sum, entry) => {
+            if (!['confirmed', 'reconciled'].includes(String(entry?.status || '').toLowerCase()) || !entry.confirmedAt || !entry.reconciledAt) return sum;
+            if (entry.id && seen.has(String(entry.id))) return sum;
+            if (entry.id) seen.add(String(entry.id));
+            const value = Number(entry.amount);
+            return sum + (Number.isFinite(value) && value > 0 ? value : 0);
+          }, 0);
+        };
+        const paid = reconciled(milestone.payments);
+        const refunds = reconciled(milestone.refunds);
+        const credits = reconciled(milestone.credits);
+        const totals = getMilestoneTotal(milestone.currency || project.currency);
+        totals.billed += amount;
+        totals.paid += Math.max(0, paid - refunds);
+        totals.outstanding += Math.max(0, amount - paid + refunds - credits);
+      }
+    }
+
+    const invoiceFinancials = supplierInvoices.reduce((totals, invoice: any) => ({
+      invoiced: totals.invoiced + (Number(invoice.netInvoiceAmount ?? invoice.totalAmount) || 0),
+      paid: totals.paid + (Number(invoice.amountPaid) || 0),
+      outstanding: totals.outstanding + Math.max(0, (Number(invoice.netInvoiceAmount ?? invoice.totalAmount) || 0) - (Number(invoice.amountPaid) || 0)),
+      storedOutstanding: totals.storedOutstanding + (Number(invoice.balanceDue) || 0),
+      count: totals.count + 1,
+      overdue: totals.overdue + (String(invoice.status || '').toLowerCase() === 'overdue' ? 1 : 0),
+    }), { invoiced: 0, paid: 0, outstanding: 0, storedOutstanding: 0, count: 0, overdue: 0 });
+    const balanceReconciliationDifference = Number((invoiceFinancials.storedOutstanding - invoiceFinancials.outstanding).toFixed(2));
+    const phaseEntries = Object.entries(phaseCounts).sort(([a], [b]) => a.localeCompare(b)).map(([phase, count]) => ({ phase, count }));
+    const roleEntries = Object.entries(roleCounts).sort(([a], [b]) => a.localeCompare(b)).map(([role, count]) => ({ role, count }));
+    const pendingVerifications = userSummary.reduce((sum: number, group: any) => sum + (group._id?.isVerified === false ? Number(group.count || 0) : 0), 0);
+    const pendingGovernmentApplications = governmentApplications.filter((application: any) => ['submitted', 'under_review', 'correction_requested', 'resubmitted'].includes(String(application.status || '').toLowerCase())).length;
+    const activeProjects = projects.filter((project: any) => ['active', 'in_progress'].includes(String(project.status || '').toLowerCase())).length;
+    const periodLength = to.getTime() - from.getTime() + 1;
+    const userGrowthPercent = previousUserCount === null || previousUserCount === 0 ? null : Number((((totalUsers - previousUserCount) / previousUserCount) * 100).toFixed(1));
+    const projectGrowthPercent = previousActiveProjectCount === null || previousActiveProjectCount === 0 ? null : Number((((activeProjects - previousActiveProjectCount) / previousActiveProjectCount) * 100).toFixed(1));
+    const trendFrom = new Date(Math.max(from.getTime(), to.getTime() - 183 * 24 * 60 * 60 * 1000));
+    const trendUsers = await User.find({ createdAt: { $gte: trendFrom, $lte: to } }).select('createdAt').lean();
+    const monthKey = (dateValue: unknown) => {
+      const date = new Date(String(dateValue || ''));
+      return Number.isFinite(date.getTime()) ? `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}` : '';
+    };
+    const registrationsByMonth = trendUsers.reduce<Record<string, number>>((counts, user: any) => {
+      const key = monthKey(user.createdAt);
+      if (key) counts[key] = (counts[key] || 0) + 1;
+      return counts;
+    }, {});
+    const months = Array.from({ length: 6 }, (_, index) => {
+      const date = new Date(Date.UTC(to.getUTCFullYear(), to.getUTCMonth() - 5 + index, 1));
+      const key = monthKey(date);
+      return { key, month: date.toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' }), registrations: registrationsByMonth[key] || 0 };
+    });
+
+    res.json({ status: 'success', data: {
+      generatedAt: now.toISOString(), period: { from: from.toISOString(), to: to.toISOString(), category: category || null },
+      totals: { users: totalUsers, customers: roleCounts.client || 0, architects: roleCounts.architect || 0, contractors: roleCounts.contractor || 0, suppliers: (roleCounts.supplier || 0) + (roleCounts.material_supplier || 0), governmentAssistants: roleCounts.government_assistant || 0, interiorDesigners: roleCounts.interior_designer || 0, qualityInspectors: roleCounts.quality_inspector || 0, activeProjects, projects: projects.length, delayedProjects, pendingVerifications, pendingGovernmentApplications },
+      growth: { registrationsPercent: userGrowthPercent, projectsPercent: projectGrowthPercent, periodDays: Math.max(1, Math.ceil(periodLength / (24 * 60 * 60 * 1000))) },
+      roles: roleEntries, phases: phaseEntries,
+      finances: { supplierInvoices: { ...invoiceFinancials, balanceReconciliationDifference }, projectMilestones: [...milestoneTotals].map(([currency, values]) => ({ currency, ...values })) },
+      compliance: { delayedProjects, pendingVerifications, pendingGovernmentApplications },
+      trend: months, recentUsers, recentActivity: activityRows,
+    } });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load admin dashboard overview.' });
+  }
+});
 
 function isHttpsDocumentUrl(value: unknown): value is string {
   if (typeof value !== 'string' || !value.trim()) return false;
