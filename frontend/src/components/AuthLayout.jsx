@@ -1,3 +1,5 @@
+import { Building2 } from 'lucide-react';
+
 export function AuthLayout({ title, subtitle, children, headerAction, cardClassName = '' }) {
   return (
     <div className="w-full flex items-center justify-center font-sans mx-auto my-auto py-4 px-3 sm:px-6 lg:px-8">
@@ -13,7 +15,7 @@ export function AuthLayout({ title, subtitle, children, headerAction, cardClassN
 
           <div className="relative z-10 space-y-3">
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-blue-500/10 border border-blue-400/20 rounded-full text-blue-400 text-xs font-semibold tracking-wide">
-              <span>🏗️ Enterprise Construction Platform</span>
+              <span className="inline-flex items-center gap-1.5"><Building2 size={14} strokeWidth={1.75} aria-hidden="true" />Enterprise Construction Platform</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
               LumarQI <span className="text-blue-500">Build360</span>
@@ -51,7 +53,7 @@ export function AuthLayout({ title, subtitle, children, headerAction, cardClassN
             <div className="mb-4 flex items-center justify-between gap-4">
               <div>
                 <div className="md:hidden flex items-center gap-2 mb-2">
-                  <span className="p-1.5 bg-blue-50 text-blue-600 rounded-lg font-bold">🏗️</span>
+                  <span className="p-1.5 bg-blue-50 text-blue-600 rounded-lg"><Building2 size={16} strokeWidth={1.75} aria-hidden="true" /></span>
                   <span className="font-black text-slate-900 text-sm tracking-tight">LumarQI Build360</span>
                 </div>
                 <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight text-left">

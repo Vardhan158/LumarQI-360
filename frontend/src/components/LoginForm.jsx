@@ -4,6 +4,7 @@ import { InputField } from './InputField';
 import { Button } from './Button';
 import { AuthErrorBanner } from './AuthErrorBanner';
 import { useToast } from '../context/ToastContext';
+import { Phone } from 'lucide-react';
 
 export function LoginForm({ onSwitchToRegister, onForgotPassword, onVerifyOtp }) {
   const { login, isLoading, clearError } = useAuth();
@@ -110,7 +111,8 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword, onVerifyOtp })
             onClick={onVerifyOtp}
             className="w-full flex items-center justify-center gap-2 py-2 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs rounded-xl transition-colors cursor-pointer border border-slate-300"
           >
-            📱 Or sign in with Mobile OTP
+            <Phone size={15} strokeWidth={1.75} aria-hidden="true" />
+            Or sign in with Mobile OTP
           </button>
         )}
       </div>
