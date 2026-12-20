@@ -71,7 +71,6 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword, onVerifyOtp })
         value={formData.email}
         onChange={handleChange}
         error={formErrors.email}
-        focusRingClassName="focus:ring-blue-500/20"
         required
       />
 
@@ -84,7 +83,6 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword, onVerifyOtp })
         value={formData.password}
         onChange={handleChange}
         error={formErrors.password}
-        focusRingClassName="focus:ring-blue-500/20"
         required
       />
 

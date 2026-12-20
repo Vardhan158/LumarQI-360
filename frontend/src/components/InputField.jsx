@@ -89,7 +89,7 @@ export function InputField({
             pattern={pattern}
             readOnly={readOnly}
             aria-describedby={reserveMessageSpace ? `${id || name}-message` : undefined}
-            className={`w-full h-12 bg-slate-50/80 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all disabled:opacity-50 ${error ? 'border-red-500 bg-red-50/50' : ''}`}
+            className={`auth-text-input w-full h-12 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all disabled:opacity-50 ${error ? 'border-red-500 bg-red-50/50' : ''}`}
             style={{
               paddingLeft: icon ? '48px' : '20px',
               paddingRight: isPassword ? '48px' : '20px',
