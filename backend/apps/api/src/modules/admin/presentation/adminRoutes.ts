@@ -164,9 +164,16 @@ adminRouter.get('/architects', requireAdmin, async (_req: Request, res: Response
 // POST /api/v1/admin/architects/invite - Add / Invite Architect Account
 adminRouter.post('/architects/invite', requireAdmin, async (req: Request, res: Response): Promise<void> => {
   try {
-    const { name, email, phone, qualification, experience, specialization, registrationNumber, licenseExpiryDate, firmName, location } = req.body || {};
-    if (!name || !email || !registrationNumber) {
-      res.status(400).json({ error: 'Name, email, and registration number are required to invite an architect.' });
+    const { name, email, phone, qualification, experience, specialization, registrationNumber, licenseExpiryDate, firmName, location, credentialFile } = req.body || {};
+    if (!name || !email || !registrationNumber || !credentialFile || !credentialFile.dataBase64) {
+      res.status(400).json({ error: 'Name, email, registration number, and a valid license document file are required.' });
+      return;
+    }
+
+    const allowedMimeTypes = ['application/pdf', 'image/jpeg', 'image/png'];
+    const maxBytes = 10 * 1024 * 1024; // 10 MB
+    if (!allowedMimeTypes.includes(credentialFile.mimeType) || credentialFile.sizeBytes > maxBytes) {
+      res.status(400).json({ error: 'Invalid file type or size. Only PDF, JPG, and PNG files up to 10 MB are accepted.' });
       return;
     }
 
@@ -204,6 +211,25 @@ adminRouter.post('/architects/invite', requireAdmin, async (req: Request, res: R
       res.status(500).json({ error: 'Failed to create architect user.' });
       return;
     }
+
+    const fileBuffer = Buffer.from(credentialFile.dataBase64.replace(/^data:[^;]+;base64,/, ''), 'base64');
+    const fileSha256 = createHash('sha256').update(fileBuffer).digest('hex');
+    const storageKey = `architect-credentials/${user._id.toString()}/${randomBytes(16).toString('hex')}-${credentialFile.name}`;
+
+    await CredentialDocumentModel.create({
+      architectUserId: user._id.toString(),
+      profileId: user._id.toString(),
+      category: 'license_certificate',
+      title: 'Professional License Certificate',
+      originalFileName: credentialFile.name,
+      storageKey,
+      mimeType: credentialFile.mimeType,
+      sizeBytes: credentialFile.sizeBytes,
+      sha256: fileSha256,
+      issueDate: new Date().toISOString().slice(0, 10),
+      expiryDate: licenseExpiryDate,
+      uploadedBy: res.locals.subject || 'admin',
+    });
 
     await ArchitectProfileModel.create({
       userId: user._id.toString(),

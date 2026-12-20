@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, RefreshCw, Search, UserPlus, X, CheckCircle2, XCircle } from 'lucide-react';
+import { ChevronLeft, ChevronRight, RefreshCw, Search, UserPlus, X, CheckCircle2, XCircle, Upload, FileText, Trash2 } from 'lucide-react';
 import { selectionService } from '../services/selectionService';
 import { confirmAdminAction } from '../utils/adminConfirmation';
 import { Button } from './Button';
@@ -39,8 +39,9 @@ export function AdminArchitectManagementPanel() {
     licenseExpiryDate: '',
     firmName: '',
     location: '',
-    credentialUrl: '',
+    credentialFile: null,
   });
+  const [dragOver, setDragOver] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const [feedback, setFeedback] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -80,8 +81,65 @@ export function AdminArchitectManagementPanel() {
 
   useEffect(() => { setPage(1); }, [searchQuery, statusFilter, verificationFilter]);
 
+  const handleFileProcess = (file) => {
+    if (!file) return;
+    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png'];
+    const maxBytes = 10 * 1024 * 1024; // 10 MB
+    if (!allowedTypes.includes(file.type)) {
+      setErrorMsg('Invalid file type. Only PDF, JPG, and PNG files are accepted.');
+      return;
+    }
+    if (file.size > maxBytes) {
+      setErrorMsg('File size exceeds the 10 MB limit.');
+      return;
+    }
+    setErrorMsg('');
+    const reader = new FileReader();
+    reader.onload = () => {
+      setInviteForm((p) => ({
+        ...p,
+        credentialFile: {
+          name: file.name,
+          mimeType: file.type,
+          sizeBytes: file.size,
+          dataBase64: reader.result,
+        },
+      }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleFileChange = (e) => {
+    handleFileProcess(e.target.files?.[0]);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setDragOver(false);
+    handleFileProcess(e.dataTransfer.files?.[0]);
+  };
+
+  const isFormValid = useMemo(() => {
+    return (
+      inviteForm.name.trim().length >= 2 &&
+      /^\S+@\S+\.\S+$/.test(inviteForm.email) &&
+      inviteForm.phone.trim().length >= 10 &&
+      inviteForm.qualification.trim().length > 0 &&
+      Number(inviteForm.experience) >= 0 &&
+      inviteForm.specialization.trim().length > 0 &&
+      inviteForm.registrationNumber.trim().length > 0 &&
+      inviteForm.licenseExpiryDate.trim().length > 0 &&
+      inviteForm.location.trim().length > 0 &&
+      inviteForm.credentialFile !== null
+    );
+  }, [inviteForm]);
+
   const handleInviteArchitect = async (e) => {
     e.preventDefault();
+    if (!isFormValid) {
+      setErrorMsg('Please complete all mandatory fields and provide a valid license document.');
+      return;
+    }
     setBusyId('invite');
     setFeedback('');
     setErrorMsg('');
@@ -103,7 +161,7 @@ export function AdminArchitectManagementPanel() {
         licenseExpiryDate: '',
         firmName: '',
         location: '',
-        credentialUrl: '',
+        credentialFile: null,
       });
       await loadArchitects();
     } catch (err) {
@@ -303,23 +361,65 @@ export function AdminArchitectManagementPanel() {
                 />
               </div>
 
-              <InputField
-                label="Credential Document (HTTPS URL or Upload PDF/JPG/PNG)"
-                type="url"
-                placeholder="https://secure.storage/license.pdf"
-                value={inviteForm.credentialUrl}
-                onChange={(e) => setInviteForm((p) => ({ ...p, credentialUrl: e.target.value }))}
-                required
-                inputClassName="h-[42px]"
-                style={{ borderRadius: '6px' }}
-                helperText="Secure supporting professional license document link for administrator review."
-              />
+              {/* Functional File Upload Component */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-slate-700">
+                  Professional License Document <span className="text-rose-500">*</span> (PDF, JPG, PNG up to 10 MB)
+                </label>
+                <div
+                  onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                  onDragLeave={() => setDragOver(false)}
+                  onDrop={handleDrop}
+                  className={`border-2 border-dashed rounded-lg p-4 text-center transition-colors ${
+                    dragOver ? 'border-emerald-600 bg-emerald-50/50' : 'border-slate-300 bg-slate-50 hover:bg-slate-100/50'
+                  }`}
+                  style={{ borderRadius: '6px' }}
+                >
+                  {inviteForm.credentialFile ? (
+                    <div className="flex items-center justify-between gap-3 bg-white p-2.5 rounded-md border border-slate-200 text-xs">
+                      <div className="flex items-center gap-2 truncate">
+                        <FileText size={16} className="text-emerald-600 shrink-0" />
+                        <span className="font-medium text-slate-900 truncate">{inviteForm.credentialFile.name}</span>
+                        <span className="text-slate-400 text-[10px]">({Math.round(inviteForm.credentialFile.sizeBytes / 1024)} KB)</span>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <label className="cursor-pointer text-blue-600 hover:underline font-medium text-[11px]">
+                          Replace
+                          <input type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png" onChange={handleFileChange} />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setInviteForm((p) => ({ ...p, credentialFile: null }))}
+                          className="text-rose-600 hover:text-rose-800 p-1"
+                          aria-label="Remove file"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <div className="mx-auto w-8 h-8 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center">
+                        <Upload size={16} />
+                      </div>
+                      <div className="text-xs text-slate-600">
+                        Drag and drop your file here, or{' '}
+                        <label className="text-blue-600 font-medium hover:underline cursor-pointer">
+                          Browse Files
+                          <input type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png" onChange={handleFileChange} />
+                        </label>
+                      </div>
+                      <p className="text-[10px] text-slate-400">PDF, JPG, PNG up to 10 MB</p>
+                    </div>
+                  )}
+                </div>
+              </div>
             </form>
 
             {/* Fixed Footer */}
             <div className="flex justify-end gap-2 border-t border-slate-200 px-6 py-3 bg-white shrink-0">
               <Button type="button" variant="outline" size="small" onClick={() => setShowInviteModal(false)} style={{ borderRadius: '6px' }}>Cancel</Button>
-              <Button type="submit" form="invite-architect-form" variant="primary" size="small" loading={busyId === 'invite'} style={{ borderRadius: '6px' }}>Send Invitation</Button>
+              <Button type="submit" form="invite-architect-form" variant="primary" size="small" loading={busyId === 'invite'} disabled={!isFormValid} style={{ borderRadius: '6px' }}>Send Invitation</Button>
             </div>
           </div>
         </div>
