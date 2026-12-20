@@ -1,7 +1,7 @@
 import { AuthLayout } from '../components/AuthLayout';
 import { LoginForm } from '../components/LoginForm';
 
-export function LoginPage({ onSwitchToRegister, onForgotPassword, onVerifyOtp }) {
+export function LoginPage({ onSwitchToRegister, onForgotPassword, onVerifyOtp, notice }) {
   return (
     <AuthLayout
       title="Welcome back"
@@ -13,6 +13,7 @@ export function LoginPage({ onSwitchToRegister, onForgotPassword, onVerifyOtp })
         onSwitchToRegister={onSwitchToRegister}
         onForgotPassword={onForgotPassword}
         onVerifyOtp={onVerifyOtp}
+        notice={notice}
       />
     </AuthLayout>
   );

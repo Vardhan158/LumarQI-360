@@ -28,6 +28,7 @@ function ScrollToTop() {
 function AppRoutes() {
   const { isAuthenticated, isInitializing, user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   if (isInitializing) {
     return (
@@ -89,6 +90,7 @@ function AppRoutes() {
                 onSwitchToRegister={() => navigate('/register')}
                 onForgotPassword={() => navigate('/forgot-password')}
                 onVerifyOtp={() => navigate('/verify')}
+                notice={location.state?.notice}
               />
             </main>
           )
@@ -132,6 +134,7 @@ function AppRoutes() {
             <main className="flex-1 w-full mx-auto flex flex-col items-center justify-center min-h-screen py-2 px-4 sm:px-6 lg:px-8">
               <ForgotPasswordPage
                 onBackToLogin={() => navigate('/login')}
+                onPasswordUpdated={() => navigate('/login', { replace: true, state: { notice: 'Password updated, please sign in.' } })}
               />
             </main>
           )

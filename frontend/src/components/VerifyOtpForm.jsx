@@ -7,6 +7,7 @@ import { AuthErrorBanner } from './AuthErrorBanner';
 import { CheckCircle2, ArrowRight, Info, ArrowLeft } from 'lucide-react';
 import { authService } from '../services/authService';
 import { PasswordRequirements } from './PasswordRequirements';
+import { SixDigitCodeInput } from './SixDigitCodeInput';
 
 export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequiresPasswordSetup, initialResendCooldown }) {
   const { verifyAccount, resendOtp, isLoading, clearError } = useAuth();
@@ -27,7 +28,6 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequire
   const [checkingRequirements, setCheckingRequirements] = useState(false);
   const verificationInFlight = useRef(false);
   const resendInFlight = useRef(false);
-  const otpInputRefs = useRef([]);
   const emailParts = email.trim().split('@');
   const maskedEmail = emailParts.length === 2
     ? `${emailParts[0].slice(0, 1)}${'•'.repeat(Math.min(Math.max(emailParts[0].length - 1, 4), 5))}@${emailParts[1]}`
@@ -93,43 +93,6 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequire
       verificationInFlight.current = false;
       setIsVerifying(false);
     }
-  };
-
-  const acceptOtp = (value, startAt = 0) => {
-    const digits = value.replace(/\D/g, '');
-    if (!digits) return;
-    const nextDigits = digits.length > 1 && startAt === 0 ? Array(6).fill('') : [...otpCode];
-    const insertion = digits.slice(0, 6 - startAt);
-    insertion.split('').forEach((digit, offset) => {
-      nextDigits[startAt + offset] = digit;
-    });
-    const nextCode = nextDigits.join('');
-    setOtpCode(nextDigits);
-    setVerificationError('');
-    if (nextDigits.every(Boolean)) {
-      otpInputRefs.current[5]?.blur();
-      void handleSubmit({ preventDefault() {} }, nextCode);
-    } else {
-      otpInputRefs.current[Math.min(startAt + insertion.length, 5)]?.focus();
-    }
-  };
-
-  const handleOtpChange = (index, value) => {
-    const digits = value.replace(/\D/g, '');
-    if (!digits) {
-      const nextDigits = [...otpCode];
-      nextDigits[index] = '';
-      setOtpCode(nextDigits);
-      return;
-    }
-    acceptOtp(digits, digits.length > 1 ? 0 : index);
-  };
-
-  const handleOtpPaste = (event) => {
-    const pastedCode = event.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
-    if (!pastedCode) return;
-    event.preventDefault();
-    acceptOtp(pastedCode, 0);
   };
 
   const handleResend = async () => {
@@ -231,37 +194,14 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequire
         </>
       )}
 
-      <fieldset className="space-y-2">
-        <legend className="text-xs font-semibold text-slate-700">Enter the 6-digit code</legend>
-        <div className="flex items-center justify-between gap-2" role="group" aria-label="6-digit verification code">
-          {Array.from({ length: 6 }, (_, index) => (
-            <input
-              key={index}
-              ref={(element) => { otpInputRefs.current[index] = element; }}
-              aria-label={`Verification code digit ${index + 1}`}
-              type="text"
-              inputMode="numeric"
-              autoComplete={index === 0 ? 'one-time-code' : 'off'}
-              pattern="[0-9]*"
-              maxLength={index === 0 ? 6 : 1}
-              value={otpCode[index]}
-              onChange={(event) => handleOtpChange(index, event.target.value)}
-              onPaste={handleOtpPaste}
-              onKeyDown={(event) => {
-                if (event.key === 'Backspace' && !otpCode[index] && index > 0) {
-                  otpInputRefs.current[index - 1]?.focus();
-                } else if (event.key === 'ArrowLeft' && index > 0) {
-                  otpInputRefs.current[index - 1]?.focus();
-                } else if (event.key === 'ArrowRight' && index < 5) {
-                  otpInputRefs.current[index + 1]?.focus();
-                }
-              }}
-              className="h-11 w-10 rounded-lg border border-slate-300 bg-white text-center text-lg font-semibold text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 sm:w-12"
-            />
-          ))}
-        </div>
-        <p className="text-[11px] text-slate-500">The code expires in 10 minutes.</p>
-      </fieldset>
+      <SixDigitCodeInput
+        value={otpCode}
+        onChange={(nextCode) => {
+          setOtpCode(nextCode);
+          setVerificationError('');
+        }}
+        onComplete={(code) => void handleSubmit({ preventDefault() {} }, code)}
+      />
 
       <Button type="submit" variant="primary" loading={isVerifying || isLoading || checkingRequirements} disabled={!otpCode.every(Boolean) || !requirementsKnown} fullWidth size="medium" className="auth-login-control !h-11 !text-sm !font-semibold">
         Verify email

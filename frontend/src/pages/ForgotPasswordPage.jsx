@@ -1,7 +1,7 @@
 import { AuthLayout } from '../components/AuthLayout';
 import { ForgotPasswordForm } from '../components/ForgotPasswordForm';
 
-export function ForgotPasswordPage({ onBackToLogin }) {
+export function ForgotPasswordPage({ onBackToLogin, onPasswordUpdated }) {
   return (
     <AuthLayout
       title="Password recovery"
@@ -11,6 +11,7 @@ export function ForgotPasswordPage({ onBackToLogin }) {
     >
       <ForgotPasswordForm
         onBackToLogin={onBackToLogin}
+        onPasswordUpdated={onPasswordUpdated}
       />
     </AuthLayout>
   );
