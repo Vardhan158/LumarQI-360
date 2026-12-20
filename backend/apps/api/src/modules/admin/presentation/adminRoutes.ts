@@ -883,6 +883,91 @@ adminRouter.get('/payments-transactions', requireAdmin, async (_req: Request, re
   }
 });
 
+adminRouter.get('/support-disputes', requireAdmin, async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const [projects, replacements, engagements] = await Promise.all([
+      CustomerProject.find().select('name ownerId activityLog rfis').lean(),
+      MaterialReplacementModel.find({ disputeNotes: { $nin: ['', null] } }).sort({ updatedAt: -1 }).lean(),
+      ProjectEngagementModel.find({ 'warrantyQueries.0': { $exists: true } }).sort({ updatedAt: -1 }).lean(),
+    ]);
+    const ownerIds = [...new Set(projects.map((project) => String(project.ownerId || '')).filter(Boolean))];
+    const owners = await User.find({ _id: { $in: ownerIds } }).select('name email').lean();
+    const ownersById = new Map(owners.map((owner) => [String(owner._id), owner]));
+    const projectNames = new Map(projects.map((project) => [String(project._id), project.name || 'Untitled project']));
+    const tickets: Array<Record<string, unknown>> = [];
+
+    for (const project of projects) {
+      const owner = ownersById.get(String(project.ownerId));
+      for (const entry of project.activityLog || []) {
+        const text = `${entry.action || ''} ${entry.description || ''}`;
+        if (!/support|disput|complaint|escalat|refund|issue/i.test(text)) continue;
+        tickets.push({
+          id: String(entry.id || `${project._id}-${tickets.length}`),
+          source: 'project_activity',
+          category: /payment|invoice|refund/i.test(text) ? 'payment_dispute' : /material/i.test(text) ? 'material_issue' : 'service_issue',
+          subject: entry.action || 'Project support issue',
+          description: entry.description || '',
+          projectId: String(project._id),
+          projectName: project.name || 'Untitled project',
+          customer: owner ? { id: String(owner._id), name: owner.name, email: owner.email } : null,
+          status: /resolved|closed/i.test(text) ? 'resolved' : 'open',
+          createdAt: entry.timestamp,
+        });
+      }
+      for (const rfi of project.rfis || []) {
+        if (!['open', 'answered'].includes(rfi.status)) continue;
+        tickets.push({
+          id: String(rfi.id || `${project._id}-rfi-${tickets.length}`),
+          source: 'project_rfi',
+          category: 'service_issue',
+          subject: rfi.subject || 'Open project query',
+          description: rfi.question || rfi.answer || '',
+          projectId: String(project._id),
+          projectName: project.name || 'Untitled project',
+          customer: owner ? { id: String(owner._id), name: owner.name, email: owner.email } : null,
+          status: rfi.status,
+          createdAt: rfi.date,
+        });
+      }
+    }
+
+    for (const replacement of replacements) tickets.push({
+      id: String(replacement._id),
+      source: 'material_replacement',
+      category: 'material_dispute',
+      subject: replacement.replacementReason || 'Material replacement dispute',
+      description: replacement.disputeNotes || replacement.replacementReason,
+      projectId: replacement.projectId,
+      projectName: projectNames.get(replacement.projectId) || 'Project unavailable',
+      owner: replacement.supplierName,
+      status: replacement.status,
+      resolutionType: replacement.resolutionType,
+      createdAt: replacement.updatedAt || replacement.createdAt,
+    });
+
+    for (const engagement of engagements) {
+      const owner = ownersById.get(engagement.customerUserId);
+      for (const query of engagement.warrantyQueries || []) tickets.push({
+        id: String(query.id || `${engagement._id}-warranty-${tickets.length}`),
+        source: 'engagement_warranty',
+        category: 'service_issue',
+        subject: query.subject || 'Warranty service request',
+        description: query.description || '',
+        projectId: engagement.projectId,
+        projectName: engagement.projectName || projectNames.get(engagement.projectId) || 'Project unavailable',
+        customer: owner ? { id: String(owner._id), name: owner.name, email: owner.email } : null,
+        status: query.status || 'open',
+        createdAt: query.submittedAt || engagement.updatedAt,
+      });
+    }
+
+    tickets.sort((a, b) => new Date(String(b.createdAt || 0)).getTime() - new Date(String(a.createdAt || 0)).getTime());
+    res.json({ tickets });
+  } catch (err: unknown) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load support and dispute records.' });
+  }
+});
+
 adminRouter.post('/accounts/invite', requireAdmin, async (req: Request, res: Response): Promise<void> => {
   try {
     const name = String(req.body?.name || '').trim();
