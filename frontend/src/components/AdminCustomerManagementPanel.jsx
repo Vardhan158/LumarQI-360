@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, RefreshCw, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, RefreshCw, Search, X, Download, ArrowUpDown } from 'lucide-react';
 import { selectionService } from '../services/selectionService';
 import { confirmAdminAction } from '../utils/adminConfirmation';
 import { Button } from './Button';
@@ -23,6 +23,8 @@ export function AdminCustomerManagementPanel() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [verificationFilter, setVerificationFilter] = useState('');
+  const [sortBy, setSortBy] = useState('createdAt');
+  const [sortDirection, setSortDirection] = useState('desc');
   const [page, setPage] = useState(1);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [busyId, setBusyId] = useState(null);
@@ -48,14 +50,27 @@ export function AdminCustomerManagementPanel() {
 
   const filteredCustomers = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    return customers.filter((customer) => {
+    const list = customers.filter((customer) => {
       const matchesSearch = !query || [customer.name, customer.email, customer.phone]
         .some((value) => String(value || '').toLowerCase().includes(query));
       const matchesStatus = !statusFilter || (customer.status || 'active') === statusFilter;
       const matchesVerification = !verificationFilter || (customer.isVerified ? 'verified' : 'unverified') === verificationFilter;
       return matchesSearch && matchesStatus && matchesVerification;
     });
-  }, [customers, searchQuery, statusFilter, verificationFilter]);
+
+    return list.sort((a, b) => {
+      let valA = a[sortBy];
+      let valB = b[sortBy];
+      if (sortBy === 'projectCount') {
+        valA = a.projectCount ?? a.projects?.length ?? 0;
+        valB = b.projectCount ?? b.projects?.length ?? 0;
+      }
+      if (typeof valA === 'string') {
+        return sortDirection === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+      }
+      return sortDirection === 'asc' ? (valA > valB ? 1 : -1) : (valA < valB ? 1 : -1);
+    });
+  }, [customers, searchQuery, statusFilter, verificationFilter, sortBy, sortDirection]);
 
   const pageCount = Math.max(1, Math.ceil(filteredCustomers.length / PAGE_SIZE));
   const visibleCustomers = filteredCustomers.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -63,6 +78,29 @@ export function AdminCustomerManagementPanel() {
   const lastResult = Math.min(page * PAGE_SIZE, filteredCustomers.length);
 
   useEffect(() => { setPage(1); }, [searchQuery, statusFilter, verificationFilter]);
+
+  const handleSort = (field) => {
+    if (sortBy === field) {
+      setSortDirection((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortBy(field);
+      setSortDirection('asc');
+    }
+  };
+
+  const exportCustomersCsv = () => {
+    if (!customers.length) return;
+    const headers = ['Name', 'Email', 'Mobile', 'Projects', 'Status', 'Verification', 'Registered Date'];
+    const rows = filteredCustomers.map((c) => [c.name, c.email, c.phone, c.projectCount ?? c.projects?.length ?? 0, c.status || 'active', c.isVerified ? 'Verified' : 'Unverified', c.createdAt ? new Date(c.createdAt).toLocaleDateString() : '']);
+    const csv = [headers, ...rows].map((row) => row.map((val) => `"${String(val ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `lumarqi-customers-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   const handleAccountAction = async (customer, actionType) => {
     if (!confirmAdminAction(actionType, 'this customer account')) return;
@@ -101,16 +139,21 @@ export function AdminCustomerManagementPanel() {
     <div className="space-y-5 font-sans" data-testid="admin-customer-management">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold text-slate-900">Customers</h1>
-        <Button variant="outline" size="small" loading={loading} onClick={loadCustomers} className="flex items-center gap-1.5">
-          <RefreshCw size={14} /> Refresh
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" size="small" onClick={exportCustomersCsv} className="flex items-center gap-1.5" style={{ borderRadius: '6px' }}>
+            <Download size={14} /> Export CSV
+          </Button>
+          <Button variant="outline" size="small" loading={loading} onClick={loadCustomers} className="flex items-center gap-1.5" style={{ borderRadius: '6px' }}>
+            <RefreshCw size={14} /> Refresh
+          </Button>
+        </div>
       </div>
 
-      {feedback && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800" role="status">{feedback}</div>}
-      {errorMsg && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800" role="alert">{errorMsg}</div>}
+      {feedback && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800" style={{ borderRadius: '6px' }} role="status">{feedback}</div>}
+      {errorMsg && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800" style={{ borderRadius: '6px' }} role="alert">{errorMsg}</div>}
 
       <div className="flex flex-wrap items-center gap-3">
-        <label className="flex min-w-60 flex-1 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 focus-within:border-emerald-700">
+        <label className="flex min-w-60 flex-1 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 focus-within:border-emerald-700" style={{ borderRadius: '6px' }}>
           <Search size={16} className="shrink-0 text-slate-400" />
           <span className="sr-only">Search customers</span>
           <input
@@ -122,32 +165,40 @@ export function AdminCustomerManagementPanel() {
           />
         </label>
         <label className="sr-only" htmlFor="customer-account-status">Account status</label>
-        <select id="customer-account-status" className="input-control select-control min-w-36 px-3 py-2 text-sm" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+        <select id="customer-account-status" className="input-control select-control min-w-36 px-3 py-2 text-sm" style={{ borderRadius: '6px' }} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
           <option value="">All account statuses</option>
           <option value="active">Active</option>
           <option value="pending">Pending</option>
           <option value="suspended">Suspended</option>
         </select>
         <label className="sr-only" htmlFor="customer-verification-status">Verification status</label>
-        <select id="customer-verification-status" className="input-control select-control min-w-36 px-3 py-2 text-sm" value={verificationFilter} onChange={(event) => setVerificationFilter(event.target.value)}>
+        <select id="customer-verification-status" className="input-control select-control min-w-36 px-3 py-2 text-sm" style={{ borderRadius: '6px' }} value={verificationFilter} onChange={(event) => setVerificationFilter(event.target.value)}>
           <option value="">All verification</option>
           <option value="verified">Verified</option>
           <option value="unverified">Unverified</option>
         </select>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white" style={{ borderRadius: '8px' }}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[960px] border-collapse text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600">
               <tr>
-                <th scope="col" className="px-4 py-3">Name</th>
-                <th scope="col" className="px-4 py-3">Email</th>
+                <th scope="col" className="px-4 py-3 cursor-pointer hover:bg-slate-100" onClick={() => handleSort('name')}>
+                  <div className="flex items-center gap-1.5">Name <ArrowUpDown size={12} className="text-slate-400" /></div>
+                </th>
+                <th scope="col" className="px-4 py-3 cursor-pointer hover:bg-slate-100" onClick={() => handleSort('email')}>
+                  <div className="flex items-center gap-1.5">Email <ArrowUpDown size={12} className="text-slate-400" /></div>
+                </th>
                 <th scope="col" className="px-4 py-3">Mobile</th>
-                <th scope="col" className="px-4 py-3">Projects</th>
+                <th scope="col" className="px-4 py-3 cursor-pointer hover:bg-slate-100" onClick={() => handleSort('projectCount')}>
+                  <div className="flex items-center gap-1.5">Projects <ArrowUpDown size={12} className="text-slate-400" /></div>
+                </th>
                 <th scope="col" className="px-4 py-3">Account status</th>
                 <th scope="col" className="px-4 py-3">Verification</th>
-                <th scope="col" className="px-4 py-3">Registered date</th>
+                <th scope="col" className="px-4 py-3 cursor-pointer hover:bg-slate-100" onClick={() => handleSort('createdAt')}>
+                  <div className="flex items-center gap-1.5">Registered date <ArrowUpDown size={12} className="text-slate-400" /></div>
+                </th>
                 <th scope="col" className="px-4 py-3">Actions</th>
               </tr>
             </thead>
@@ -172,7 +223,11 @@ export function AdminCustomerManagementPanel() {
                   <td className="px-4 py-3"><StatusBadge tone={customer.status === 'suspended' ? 'negative' : customer.status === 'pending' ? 'warning' : 'positive'}>{customer.status || 'active'}</StatusBadge></td>
                   <td className="px-4 py-3"><StatusBadge tone={customer.isVerified ? 'positive' : 'neutral'}>{customer.isVerified ? 'Verified' : 'Unverified'}</StatusBadge></td>
                   <td className="px-4 py-3 text-slate-600">{dateLabel(customer.createdAt)}</td>
-                  <td className="px-4 py-3"><button type="button" className="text-xs font-medium text-emerald-800 underline-offset-2 hover:underline" onClick={(event) => { event.stopPropagation(); openCustomer(customer); }}>View</button></td>
+                  <td className="px-4 py-3">
+                    <Button type="button" variant="outline" size="small" onClick={(event) => { event.stopPropagation(); openCustomer(customer); }} style={{ borderRadius: '6px' }}>
+                      View Details
+                    </Button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -182,11 +237,11 @@ export function AdminCustomerManagementPanel() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-xs text-slate-500">
           <span>Showing {firstResult}–{lastResult} of {filteredCustomers.length}</span>
           <div className="flex items-center gap-2">
-            <button type="button" className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1.5 text-slate-700 disabled:cursor-not-allowed disabled:opacity-40" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>
+            <button type="button" className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1.5 text-slate-700 disabled:cursor-not-allowed disabled:opacity-40" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))} style={{ borderRadius: '6px' }}>
               <ChevronLeft size={14} /> Previous
             </button>
             <span className="min-w-16 text-center tabular-nums">Page {page} of {pageCount}</span>
-            <button type="button" className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1.5 text-slate-700 disabled:cursor-not-allowed disabled:opacity-40" disabled={page >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>
+            <button type="button" className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1.5 text-slate-700 disabled:cursor-not-allowed disabled:opacity-40" disabled={page >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))} style={{ borderRadius: '6px' }}>
               Next <ChevronRight size={14} />
             </button>
           </div>
@@ -247,6 +302,7 @@ export function AdminCustomerManagementPanel() {
                 size="small"
                 loading={busyId === selectedCustomer.id}
                 onClick={() => handleAccountAction(selectedCustomer, selectedCustomer.status === 'suspended' ? 'reactivate' : 'suspend')}
+                style={{ borderRadius: '6px' }}
               >
                 {selectedCustomer.status === 'suspended' ? 'Reactivate account' : 'Suspend account'}
               </Button>
