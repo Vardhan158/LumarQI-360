@@ -5,6 +5,7 @@ import { InputField } from './InputField';
 import { Button } from './Button';
 import { AuthErrorBanner } from './AuthErrorBanner';
 import { useToast } from '../context/ToastContext';
+import { PasswordRequirements } from './PasswordRequirements';
 
 export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
   const { register, verifyAccount, resendOtp, isLoading, clearError } = useAuth();
@@ -35,13 +36,6 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
   const verificationInFlight = useRef(false);
   const resendInFlight = useRef(false);
   const registrationInFlight = useRef(false);
-  const passwordRequirements = [
-    { label: 'At least 8 characters', met: formData.password.length >= 8 },
-    { label: 'Uppercase letter', met: /[A-Z]/.test(formData.password) },
-    { label: 'Lowercase letter', met: /[a-z]/.test(formData.password) },
-    { label: 'Number + symbol', met: /\d/.test(formData.password) && /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>/?]/.test(formData.password) },
-  ];
-
   useEffect(() => () => clearError(), [clearError]);
 
   useEffect(() => {
@@ -123,7 +117,7 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
       if (data?.requireVerification) {
         setStep('verification');
         setCooldown(60);
-        setSuccessMsg(`A 6-digit verification OTP has been sent to ${formData.email}.`);
+        setSuccessMsg(`A 6-digit verification code has been sent to ${formData.email}.`);
         if (onRegistrationSuccess) {
           onRegistrationSuccess(
             data.email || formData.email.trim(),
@@ -186,16 +180,16 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
         <AuthErrorBanner message={verificationError} onDismiss={() => { setVerificationError(''); clearError(); }} />
 
         <div className="text-xs text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1">
-          <p>Verification OTP was dispatched to <strong>{formData.email}</strong> / <strong>{formData.phone}</strong>.</p>
-          <p className="text-[11px] text-slate-500">Enter the 6-digit OTP delivered by SMS/Email provider.</p>
+          <p>We sent a 6-digit code to <strong>{formData.email}</strong>.</p>
+          <p className="text-[11px] text-slate-500">Enter the 6-digit code from your email.</p>
           <p className="text-[11px] text-slate-500">The code expires 10 minutes after it is sent. Use the email entered during registration; contact support if you need help correcting it.</p>
         </div>
 
         <InputField
           id="verification-code"
           name="verificationCode"
-          label="6-Digit Verification OTP"
-          placeholder="Enter 6-digit OTP code"
+          label="Enter the 6-digit code"
+          placeholder="Enter verification code"
           value={verificationCode}
           onChange={(e) => {
             setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6));
@@ -229,7 +223,7 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
             }`}
             onClick={handleResendOtp}
           >
-            {cooldown > 0 ? `Resend OTP in ${cooldown}s` : 'Resend OTP'}
+            {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
           </button>
         </div>
       </form>
@@ -366,15 +360,8 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
           required
         />
         {showPasswordRules && (
-          <div className="lg:col-span-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px] leading-tight text-slate-600" aria-live="polite" aria-label="Password requirements">
-            {passwordRequirements.map(({ label, met }) => (
-              <span key={label} className={`inline-flex items-center gap-2 ${met ? 'text-emerald-700' : 'text-slate-600'}`}>
-                <span aria-hidden="true" className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full ${met ? 'bg-emerald-600 text-white' : 'border border-slate-400 bg-slate-200 text-slate-500'}`}>
-                  {met ? <svg viewBox="0 0 12 12" className="h-2.5 w-2.5" fill="none"><path d="m2.2 6.1 2.4 2.3 5.2-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg> : '•'}
-                </span>
-                {label}
-              </span>
-            ))}
+          <div className="lg:col-span-2">
+            <PasswordRequirements password={formData.password} />
           </div>
         )}
       </div>

@@ -6,6 +6,7 @@ import { Button } from './Button';
 import { AuthErrorBanner } from './AuthErrorBanner';
 import { CheckCircle2, ArrowRight, Info, ArrowLeft } from 'lucide-react';
 import { authService } from '../services/authService';
+import { PasswordRequirements } from './PasswordRequirements';
 
 export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequiresPasswordSetup, initialResendCooldown }) {
   const { verifyAccount, resendOtp, isLoading, clearError } = useAuth();
@@ -141,7 +142,7 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequire
       setCooldown(45);
       setSuccessMsg('New code sent.');
     } catch (err) {
-      setVerificationError(err.message || 'Resend OTP failed');
+      setVerificationError(err.message || 'Could not resend code.');
       setVerificationErrorType('resend');
     } finally {
       resendInFlight.current = false;
@@ -179,32 +180,25 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequire
       <AuthErrorBanner message={verificationError} onDismiss={() => { setVerificationError(''); clearError(); }} />
 
       {initialEmail ? (
-        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
-          <p className="font-medium">We sent a 6-digit code to <span className="font-semibold text-slate-900">{maskedEmail}</span>.</p>
-          <p className="mt-1 text-slate-600">
+        <div className="text-xs text-slate-600">
+          <p className="font-medium">We sent a 6-digit code to <span className="font-semibold text-slate-900">{maskedEmail}</span>.{' '}
             Wrong email?{' '}
             <a href="mailto:support@lumarqi.com?subject=Account%20verification%20email%20correction" className="font-medium text-blue-700 hover:underline">Contact support</a>
           </p>
         </div>
       ) : (
-        <>
-          <div className="text-xs text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1">
-            <p>Enter the invited or registered email address and the 6-digit OTP code received in your inbox.</p>
-            <p>The code expires 10 minutes after it is sent. If the email is incorrect, contact support for help recovering your account.</p>
-          </div>
-          <InputField
-            id="verify-email"
-            name="email"
-            label="Email address"
-            type="email"
-            placeholder="Enter your registered email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="email"
-            showRequiredIndicator={false}
-            required
-          />
-        </>
+        <InputField
+          id="verify-email"
+          name="email"
+          label="Email address"
+          type="email"
+          placeholder="Enter your registered email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          autoComplete="email"
+          showRequiredIndicator={false}
+          required
+        />
       )}
 
       {requiresPasswordSetup && (
@@ -214,7 +208,7 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequire
             name="newPassword"
             label="Create password"
             type="password"
-            placeholder="At least 8 characters with upper, lower, number & symbol"
+            placeholder="Create a password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             helperText="Set a password to activate your invited account."
@@ -222,6 +216,7 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequire
             showRequiredIndicator={false}
             required
           />
+          <PasswordRequirements password={newPassword} />
           <InputField
             id="verify-confirm-password"
             name="confirmPassword"
@@ -237,7 +232,7 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequire
       )}
 
       <fieldset className="space-y-2">
-        <legend className="text-xs font-semibold text-slate-700">Verification code</legend>
+        <legend className="text-xs font-semibold text-slate-700">Enter the 6-digit code</legend>
         <div className="flex items-center justify-between gap-2" role="group" aria-label="6-digit verification code">
           {Array.from({ length: 6 }, (_, index) => (
             <input
@@ -265,10 +260,11 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequire
             />
           ))}
         </div>
+        <p className="text-[11px] text-slate-500">The code expires in 10 minutes.</p>
       </fieldset>
 
       <Button type="submit" variant="primary" loading={isVerifying || isLoading || checkingRequirements} disabled={!otpCode.every(Boolean) || !requirementsKnown} fullWidth size="medium" className="auth-login-control !h-11 !text-sm !font-semibold">
-        Verify account
+        Verify email
       </Button>
 
       <div className="flex justify-between items-center text-xs">

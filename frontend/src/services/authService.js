@@ -55,7 +55,7 @@ export const authService = {
         throw new Error(data.error || 'Invalid email address or password. Please check your credentials and try again.');
       }
       if (response.status === 403) {
-        throw new Error(data.error || 'Account is unverified or restricted. Please verify your account via OTP.');
+        throw new Error(data.error || 'Account is unverified or restricted. Please verify your account using the email code.');
       }
       throw new Error(data.error || data.message || 'Sign in failed. Please check your credentials.');
     }
@@ -206,7 +206,7 @@ export const authService = {
     const data = await safeJsonParse(response);
 
     if (!response.ok) {
-      throw new Error(data.error || 'Failed to resend OTP.');
+      throw new Error(data.error || 'Failed to resend code.');
     }
 
     return data;

@@ -111,7 +111,7 @@ const loginSchema = z.object({
 
 const verifyAccountSchema = z.object({
   email: z.string().trim().email('Invalid email address'),
-  otpCode: z.string().trim().min(6, 'Verification code must be a 6-digit OTP'),
+  otpCode: z.string().trim().min(6, 'Enter the 6-digit verification code'),
   newPassword: z.string().min(8, 'Password must be at least 8 characters').regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,}$/, 'Password must include uppercase, lowercase, number, and special character').optional(),
   purpose: z
     .enum(['account_verification', 'password_reset', 'phone_update'])
@@ -571,7 +571,7 @@ authRouter.post(
           .status(400)
           .json({
             error:
-              'No active OTP found for this account and purpose. Please request a new verification code.',
+              'No active verification code was found. Please request a new code.',
           });
         return;
       }
@@ -580,7 +580,7 @@ authRouter.post(
         res
           .status(400)
           .json({
-            error: 'Verification OTP has expired. Please request a new code.',
+            error: 'Verification code has expired. Please request a new code.',
           });
         return;
       }
@@ -590,7 +590,7 @@ authRouter.post(
           .status(429)
           .json({
             error:
-              'Excessive incorrect attempts. OTP locked. Please request a new code.',
+              'Too many incorrect attempts. This code is locked. Please request a new code.',
           });
         return;
       }
@@ -692,7 +692,7 @@ authRouter.post(
         res
           .status(429)
           .json({
-            error: `Please wait ${waitSec} seconds before requesting a new OTP.`,
+            error: `Please wait ${waitSec} seconds before requesting a new code.`,
           });
         return;
       }
@@ -710,7 +710,7 @@ authRouter.post(
           .status(429)
           .json({
             error:
-              'Cumulative hourly OTP resend limit exceeded (max 5 per hour). Please try again later.',
+              'Hourly resend limit reached (max 5 codes per hour). Please try again later.',
           });
         return;
       }
@@ -760,10 +760,10 @@ authRouter.post(
 
       res.status(200).json({
         status: 'success',
-        message: 'New verification OTP sent to your registered contact.',
+        message: 'New verification code sent to your registered email.',
       });
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Resend OTP failed';
+      const message = err instanceof Error ? err.message : 'Could not resend code.';
       res.status(500).json({ error: message });
     }
   },
