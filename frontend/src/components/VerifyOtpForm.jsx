@@ -7,16 +7,16 @@ import { AuthErrorBanner } from './AuthErrorBanner';
 import { CheckCircle2, ArrowRight, Info, ArrowLeft } from 'lucide-react';
 import { authService } from '../services/authService';
 
-export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequiresPasswordSetup }) {
+export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequiresPasswordSetup, initialResendCooldown }) {
   const { verifyAccount, resendOtp, isLoading, clearError } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState(initialEmail);
-  const [otpCode, setOtpCode] = useState('');
+  const [otpCode, setOtpCode] = useState(Array(6).fill(''));
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [isVerified, setIsVerified] = useState(false);
-  const [cooldown, setCooldown] = useState(0);
+  const [cooldown, setCooldown] = useState(initialResendCooldown ?? 0);
   const [isVerifying, setIsVerifying] = useState(false);
   const [isResending, setIsResending] = useState(false);
   const [verificationError, setVerificationError] = useState('');
@@ -26,6 +26,7 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequire
   const [checkingRequirements, setCheckingRequirements] = useState(false);
   const verificationInFlight = useRef(false);
   const resendInFlight = useRef(false);
+  const otpInputRefs = useRef([]);
   const emailParts = email.trim().split('@');
   const maskedEmail = emailParts.length === 2
     ? `${emailParts[0].slice(0, 1)}${'•'.repeat(Math.min(Math.max(emailParts[0].length - 1, 4), 5))}@${emailParts[1]}`
@@ -51,6 +52,7 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequire
         const result = await authService.getVerificationRequirements(email.trim());
         if (active) {
           setRequiresPasswordSetup(Boolean(result.requiresPasswordSetup));
+          setCooldown(Number(result.resendCooldownSeconds) || 0);
           setRequirementsKnown(true);
         }
       } catch {
@@ -65,9 +67,9 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequire
     };
   }, [email, initialRequiresPasswordSetup]);
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e, submittedCode = otpCode.join('')) => {
     e.preventDefault();
-    if (verificationInFlight.current || !email.trim() || !/^\d{6}$/.test(otpCode)) return;
+    if (verificationInFlight.current || !email.trim() || !/^\d{6}$/.test(submittedCode)) return;
     verificationInFlight.current = true;
     setIsVerifying(true);
     setVerificationError('');
@@ -77,9 +79,9 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequire
         setVerificationErrorType('verify');
         return;
       }
-      await verifyAccount(email.trim(), otpCode.trim(), requiresPasswordSetup ? newPassword : undefined);
+      await verifyAccount(email.trim(), submittedCode.trim(), requiresPasswordSetup ? newPassword : undefined);
       setIsVerified(true);
-      setSuccessMsg('Account activated and password set successfully! Redirecting to your dashboard...');
+      setSuccessMsg('Account verified successfully. Redirecting to your dashboard...');
       setTimeout(() => {
         navigate('/dashboard', { replace: true });
       }, 1000);
@@ -92,6 +94,43 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequire
     }
   };
 
+  const acceptOtp = (value, startAt = 0) => {
+    const digits = value.replace(/\D/g, '');
+    if (!digits) return;
+    const nextDigits = digits.length > 1 && startAt === 0 ? Array(6).fill('') : [...otpCode];
+    const insertion = digits.slice(0, 6 - startAt);
+    insertion.split('').forEach((digit, offset) => {
+      nextDigits[startAt + offset] = digit;
+    });
+    const nextCode = nextDigits.join('');
+    setOtpCode(nextDigits);
+    setVerificationError('');
+    if (nextDigits.every(Boolean)) {
+      otpInputRefs.current[5]?.blur();
+      void handleSubmit({ preventDefault() {} }, nextCode);
+    } else {
+      otpInputRefs.current[Math.min(startAt + insertion.length, 5)]?.focus();
+    }
+  };
+
+  const handleOtpChange = (index, value) => {
+    const digits = value.replace(/\D/g, '');
+    if (!digits) {
+      const nextDigits = [...otpCode];
+      nextDigits[index] = '';
+      setOtpCode(nextDigits);
+      return;
+    }
+    acceptOtp(digits, digits.length > 1 ? 0 : index);
+  };
+
+  const handleOtpPaste = (event) => {
+    const pastedCode = event.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+    if (!pastedCode) return;
+    event.preventDefault();
+    acceptOtp(pastedCode, 0);
+  };
+
   const handleResend = async () => {
     if (resendInFlight.current || !email.trim() || cooldown > 0) return;
     resendInFlight.current = true;
@@ -99,8 +138,8 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequire
     setVerificationError('');
     try {
       await resendOtp(email.trim());
-      setCooldown(60);
-      setSuccessMsg('A new verification OTP has been dispatched to your email.');
+      setCooldown(45);
+      setSuccessMsg('New code sent.');
     } catch (err) {
       setVerificationError(err.message || 'Resend OTP failed');
       setVerificationErrorType('resend');
@@ -194,24 +233,39 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequire
         </>
       )}
 
-      <InputField
-        id="verify-otp"
-        name="otpCode"
-        label="6-Digit Verification OTP"
-        placeholder="Enter 6-digit OTP"
-        value={otpCode}
-        onChange={(e) => {
-          setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6));
-          if (verificationErrorType === 'verify') setVerificationError('');
-        }}
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        maxLength={6}
-        pattern="[0-9]{6}"
-        required
-      />
+      <fieldset className="space-y-2">
+        <legend className="text-xs font-semibold text-slate-700">6-digit verification code</legend>
+        <div className="flex items-center justify-between gap-2" role="group" aria-label="6-digit verification code">
+          {Array.from({ length: 6 }, (_, index) => (
+            <input
+              key={index}
+              ref={(element) => { otpInputRefs.current[index] = element; }}
+              aria-label={`Verification code digit ${index + 1}`}
+              type="text"
+              inputMode="numeric"
+              autoComplete={index === 0 ? 'one-time-code' : 'off'}
+              pattern="[0-9]*"
+              maxLength={index === 0 ? 6 : 1}
+              value={otpCode[index]}
+              onChange={(event) => handleOtpChange(index, event.target.value)}
+              onPaste={handleOtpPaste}
+              onKeyDown={(event) => {
+                if (event.key === 'Backspace' && !otpCode[index] && index > 0) {
+                  otpInputRefs.current[index - 1]?.focus();
+                } else if (event.key === 'ArrowLeft' && index > 0) {
+                  otpInputRefs.current[index - 1]?.focus();
+                } else if (event.key === 'ArrowRight' && index < 5) {
+                  otpInputRefs.current[index + 1]?.focus();
+                }
+              }}
+              className="h-11 w-10 rounded-lg border border-slate-300 bg-white text-center text-lg font-semibold text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 sm:w-12"
+              required
+            />
+          ))}
+        </div>
+      </fieldset>
 
-      <Button type="submit" variant="primary" loading={isVerifying || isLoading || checkingRequirements} disabled={otpCode.length !== 6 || !requirementsKnown} fullWidth size="large">
+      <Button type="submit" variant="primary" loading={isVerifying || isLoading || checkingRequirements} disabled={!otpCode.every(Boolean) || !requirementsKnown} fullWidth size="large">
         Verify & Activate Account
       </Button>
 
@@ -227,13 +281,13 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequire
 
         <button
           type="button"
-          disabled={!email.trim() || cooldown > 0 || isLoading || isResending}
+          disabled={!email.trim() || !requirementsKnown || cooldown > 0 || isLoading || isResending}
           className={`font-semibold cursor-pointer ${
             !email.trim() || cooldown > 0 ? 'text-slate-400 cursor-not-allowed' : 'text-blue-600 hover:underline'
           }`}
           onClick={handleResend}
         >
-          {cooldown > 0 ? `Resend OTP in ${cooldown}s` : isResending ? 'Sending OTP...' : 'Resend OTP'}
+          {cooldown > 0 ? `Resend code in 0:${String(cooldown).padStart(2, '0')}` : isResending ? 'Sending code...' : 'Resend code'}
         </button>
       </div>
     </form>

@@ -8,6 +8,9 @@ export function VerifyOtpPage({ onBackToLogin, initialEmail = '' }) {
   const passwordSetupRequirement = typeof location.state?.requiresPasswordSetup === 'boolean'
     ? location.state.requiresPasswordSetup
     : undefined;
+  const initialResendCooldown = typeof location.state?.resendCooldownSeconds === 'number'
+    ? location.state.resendCooldownSeconds
+    : undefined;
 
   return (
     <AuthLayout
@@ -18,6 +21,7 @@ export function VerifyOtpPage({ onBackToLogin, initialEmail = '' }) {
         onBackToLogin={onBackToLogin}
         initialEmail={emailToUse}
         initialRequiresPasswordSetup={passwordSetupRequirement}
+        initialResendCooldown={initialResendCooldown}
       />
     </AuthLayout>
   );

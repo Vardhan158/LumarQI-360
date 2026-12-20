@@ -256,6 +256,7 @@ const register = async (
         'Account registered successfully. Verification OTP has been sent to your contact.',
       requireVerification: true,
       requiresPasswordSetup: Boolean(user.requiresPasswordSetup),
+      resendCooldownSeconds: Math.ceil(Math.max(0, 45000 - (Date.now() - newOtpDoc.lastResentAt.getTime())) / 1000),
       email: user.email,
       user: {
         id: user._id.toString(),
@@ -495,7 +496,16 @@ authRouter.post('/verification-requirements', async (req: Request, res: Response
   const user = await User.findOne({ email: parsed.data.email.toLowerCase(), isVerified: false })
     .select('requiresPasswordSetup')
     .lean();
-  res.status(200).json({ requiresPasswordSetup: Boolean(user?.requiresPasswordSetup) });
+  const latestOtp = user
+    ? await Otp.findOne({ email: parsed.data.email.toLowerCase(), purpose: 'account_verification' }).sort({ createdAt: -1 }).lean()
+    : null;
+  const resendCooldownSeconds = latestOtp?.lastResentAt
+    ? Math.ceil(Math.max(0, 45000 - (Date.now() - new Date(latestOtp.lastResentAt).getTime())) / 1000)
+    : 0;
+  res.status(200).json({
+    requiresPasswordSetup: Boolean(user?.requiresPasswordSetup),
+    resendCooldownSeconds,
+  });
 });
 
 authRouter.post(
@@ -670,14 +680,14 @@ authRouter.post(
         return;
       }
 
-      // Cooldown check: 60 seconds
+      // Cooldown check: 45 seconds
       const lastOtp = await Otp.findOne({
         email: user.email,
         purpose: 'account_verification',
       }).sort({ createdAt: -1 });
-      if (lastOtp && Date.now() - lastOtp.lastResentAt.getTime() < 60000) {
+      if (lastOtp && Date.now() - lastOtp.lastResentAt.getTime() < 45000) {
         const waitSec = Math.ceil(
-          (60000 - (Date.now() - lastOtp.lastResentAt.getTime())) / 1000,
+          (45000 - (Date.now() - lastOtp.lastResentAt.getTime())) / 1000,
         );
         res
           .status(429)
