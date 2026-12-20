@@ -30,7 +30,7 @@ export function AdminOperationsPanel() {
 
   return (
     <div className="space-y-6 font-sans">
-      <div className="flex items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+      <div className="flex items-center justify-between gap-4 py-2">
         <div>
           <span className="text-xs font-bold uppercase tracking-wider text-blue-700 block mb-1">
             Build360 System Administrator
