@@ -2,7 +2,7 @@ import { Building2, ShieldCheck, FileCheck2, ClipboardCheck } from 'lucide-react
 
 export function AuthLayout({ title, subtitle, children, headerAction, cardClassName = '', typographyClassName = '' }) {
   return (
-    <div className={`w-full flex items-center justify-center font-sans mx-auto my-auto py-4 px-3 sm:px-6 lg:px-8 ${typographyClassName}`}>
+    <div className={`w-full flex flex-col items-center justify-center font-sans mx-auto my-auto py-4 px-3 sm:px-6 lg:px-8 ${typographyClassName}`}>
       <div className={`max-w-[1050px] w-full grid grid-cols-1 md:grid-cols-12 bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden mx-auto items-stretch ${cardClassName}`}>
 
         {/* Left Construction-Specific Branding Panel */}
@@ -68,18 +68,20 @@ export function AuthLayout({ title, subtitle, children, headerAction, cardClassN
             </div>
           </div>
 
-          <div className="border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600 font-medium pt-3 mt-4">
-            <span>© 2026 LumarQI Technologies Inc.</span>
-            <div className="flex items-center gap-3 text-slate-600">
-              <span className="hover:text-slate-900 transition-colors cursor-pointer">Privacy Policy</span>
-              <span aria-hidden="true">•</span>
-              <span className="hover:text-slate-900 transition-colors cursor-pointer">Terms of Service</span>
-              <span aria-hidden="true">•</span>
-              <span className="hover:text-slate-900 transition-colors cursor-pointer">Support</span>
-            </div>
-          </div>
+
         </div>
 
+      <footer className="mt-3 flex flex-col items-center gap-1 text-center text-[11px] text-slate-500 sm:flex-row sm:gap-3">
+        <span>© 2026 LumarQI Technologies Inc.</span>
+        <span className="hidden sm:inline" aria-hidden="true">·</span>
+        <nav aria-label="Legal and support links" className="flex items-center gap-3">
+          <span className="hover:text-slate-700 transition-colors cursor-pointer">Privacy Policy</span>
+          <span aria-hidden="true">·</span>
+          <span className="hover:text-slate-700 transition-colors cursor-pointer">Terms of Service</span>
+          <span aria-hidden="true">·</span>
+          <span className="hover:text-slate-700 transition-colors cursor-pointer">Support</span>
+        </nav>
+      </footer>
       </div>
     </div>
   );
