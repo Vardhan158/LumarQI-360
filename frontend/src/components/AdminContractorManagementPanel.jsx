@@ -144,8 +144,8 @@ export function AdminContractorManagementPanel() {
     <div className="space-y-6 font-sans" data-testid="admin-contractor-management">
       <div className="flex items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
         <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-blue-700 block mb-1">
-            Build360 Administrator · M05 Contractor Management
+          <span className="text-xs font-semibold uppercase tracking-wider text-blue-700 block mb-1">
+            Build360 Administrator · Contractor Management
           </span>
           <h1 className="text-2xl font-black text-slate-900 leading-tight">
             Registered Contractors Directory ({contractors.length})

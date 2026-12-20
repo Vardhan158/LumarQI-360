@@ -176,21 +176,21 @@ export function AdminOperationsPanel() {
           )}
         </Card>
 
-        <Card title="Recent Administrative &amp; Project Activity">
-          <p className="text-xs text-slate-500 mb-3">Chronological live feed of project scope approvals, reviews, and operations logs.</p>
+        <Card title="Recent Activity">
+          <p className="text-xs text-slate-500 mb-3">Chronological feed of project scope approvals, reviews, and operations logs.</p>
           {loading ? (
             <div className="text-xs text-slate-500 py-3">Loading activity stream...</div>
           ) : !stats?.recentActivity || stats.recentActivity.length === 0 ? (
             <div className="text-xs text-slate-500 py-3">No recent activity recorded yet.</div>
           ) : (
-            <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+            <div className="divide-y divide-slate-100 text-xs">
               {stats.recentActivity.map((act, index) => (
-                <div key={index} className="p-3 bg-slate-50 border border-slate-200 text-xs" style={{ borderRadius: '6px' }}>
-                  <div className="flex items-center justify-between font-semibold text-slate-900">
-                    <span>{act.action || 'System Action'}</span>
-                    <span className="text-[10px] text-slate-400 font-normal">{act.timestamp ? new Date(act.timestamp).toLocaleString() : 'Recent'}</span>
+                <div key={index} className="py-3 flex items-start justify-between gap-3">
+                  <div>
+                    <span className="font-semibold text-slate-900 block">{act.action || 'System Action'}</span>
+                    <span className="text-slate-500 mt-0.5 block font-normal">{act.description || 'Activity recorded.'}</span>
                   </div>
-                  <p className="text-slate-600 mt-1 font-normal">{act.description || 'Activity recorded.'}</p>
+                  <span className="text-[11px] text-slate-400 shrink-0 font-normal">{act.timestamp ? new Date(act.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Recent'}</span>
                 </div>
               ))}
             </div>
