@@ -57,7 +57,7 @@ export function AdminOperationsPanel() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-5 border border-slate-200 shadow-xs flex items-center justify-between" style={{ borderRadius: '6px' }}>
           <div>
-            <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Total Customers</span>
+            <span className="text-[11px] font-medium text-slate-400">Total customers</span>
             <h3 className="text-2xl font-semibold text-slate-900 mt-1">{stats?.totalCustomers ?? '—'}</h3>
           </div>
           <div className="w-12 h-12 bg-slate-100 text-slate-700 flex items-center justify-center" style={{ borderRadius: '6px' }}>
@@ -67,7 +67,7 @@ export function AdminOperationsPanel() {
 
         <div className="bg-white p-5 border border-slate-200 shadow-xs flex items-center justify-between" style={{ borderRadius: '6px' }}>
           <div>
-            <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Total Architects</span>
+            <span className="text-[11px] font-medium text-slate-400">Total architects</span>
             <h3 className="text-2xl font-semibold text-slate-900 mt-1">{stats?.totalArchitects ?? '—'}</h3>
           </div>
           <div className="w-12 h-12 bg-slate-100 text-slate-700 flex items-center justify-center" style={{ borderRadius: '6px' }}>
@@ -77,7 +77,7 @@ export function AdminOperationsPanel() {
 
         <div className="bg-white p-5 border border-slate-200 shadow-xs flex items-center justify-between" style={{ borderRadius: '6px' }}>
           <div>
-            <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Total Contractors</span>
+            <span className="text-[11px] font-medium text-slate-400">Total contractors</span>
             <h3 className="text-2xl font-semibold text-slate-900 mt-1">{stats?.totalContractors ?? '—'}</h3>
           </div>
           <div className="w-12 h-12 bg-slate-100 text-slate-700 flex items-center justify-center" style={{ borderRadius: '6px' }}>
@@ -87,7 +87,7 @@ export function AdminOperationsPanel() {
 
         <div className="bg-white p-5 border border-slate-200 shadow-xs flex items-center justify-between" style={{ borderRadius: '6px' }}>
           <div>
-            <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Total Suppliers</span>
+            <span className="text-[11px] font-medium text-slate-400">Total suppliers</span>
             <h3 className="text-2xl font-semibold text-slate-900 mt-1">{stats?.totalSuppliers ?? '—'}</h3>
           </div>
           <div className="w-12 h-12 bg-slate-100 text-slate-700 flex items-center justify-center" style={{ borderRadius: '6px' }}>
@@ -97,7 +97,7 @@ export function AdminOperationsPanel() {
 
         <div className="bg-white p-5 border border-slate-200 shadow-xs flex items-center justify-between" style={{ borderRadius: '6px' }}>
           <div>
-            <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Approval Assistants</span>
+            <span className="text-[11px] font-medium text-slate-400">Approval assistants</span>
             <h3 className="text-2xl font-semibold text-slate-900 mt-1">{stats?.approvalAssistants ?? '—'}</h3>
           </div>
           <div className="w-12 h-12 bg-slate-100 text-slate-700 flex items-center justify-center" style={{ borderRadius: '6px' }}>
@@ -107,7 +107,7 @@ export function AdminOperationsPanel() {
 
         <div className="bg-white p-5 border border-slate-200 shadow-xs flex items-center justify-between" style={{ borderRadius: '6px' }}>
           <div>
-            <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Interior Designers</span>
+            <span className="text-[11px] font-medium text-slate-400">Interior designers</span>
             <h3 className="text-2xl font-semibold text-slate-900 mt-1">{stats?.interiorDesigners ?? '—'}</h3>
           </div>
           <div className="w-12 h-12 bg-slate-100 text-slate-700 flex items-center justify-center" style={{ borderRadius: '6px' }}>
@@ -117,7 +117,7 @@ export function AdminOperationsPanel() {
 
         <div className="bg-white p-5 border border-slate-200 shadow-xs flex items-center justify-between" style={{ borderRadius: '6px' }}>
           <div>
-            <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Active Projects</span>
+            <span className="text-[11px] font-medium text-slate-400">Active projects</span>
             <h3 className="text-2xl font-semibold text-slate-900 mt-1">{stats?.activeProjects ?? '—'}</h3>
           </div>
           <div className="w-12 h-12 bg-slate-100 text-slate-700 flex items-center justify-center" style={{ borderRadius: '6px' }}>
@@ -127,7 +127,7 @@ export function AdminOperationsPanel() {
 
         <div className="bg-white p-5 border border-slate-200 shadow-xs flex items-center justify-between" style={{ borderRadius: '6px' }}>
           <div>
-            <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Pending Verifications</span>
+            <span className="text-[11px] font-medium text-slate-400">Pending verifications</span>
             <h3 className="text-2xl font-semibold text-slate-900 mt-1">{stats?.pendingVerifications ?? '—'}</h3>
           </div>
           <div className="w-12 h-12 bg-slate-100 text-slate-700 flex items-center justify-center" style={{ borderRadius: '6px' }}>
