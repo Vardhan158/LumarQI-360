@@ -36,8 +36,8 @@ export function AdminContractorManagementPanel() {
     phone: '',
     companyName: '',
     registrationNumber: '',
-    experience: '',
-    workforceCapacity: '',
+    experience: '10',
+    workforceCapacity: '50',
     maxCapacity: '5',
     specializations: '',
     location: '',
@@ -87,11 +87,9 @@ export function AdminContractorManagementPanel() {
     return (
       inviteForm.name.trim().length >= 2 &&
       /^\S+@\S+\.\S+$/.test(inviteForm.email) &&
-      inviteForm.phone.trim().length >= 10 &&
+      inviteForm.phone.trim().length >= 8 &&
       inviteForm.companyName.trim().length > 0 &&
       inviteForm.registrationNumber.trim().length > 0 &&
-      Number(inviteForm.experience) >= 0 &&
-      Number(inviteForm.workforceCapacity) > 0 &&
       inviteForm.location.trim().length > 0
     );
   }, [inviteForm]);
@@ -101,8 +99,6 @@ export function AdminContractorManagementPanel() {
       editForm.name.trim().length >= 2 &&
       editForm.companyName.trim().length > 0 &&
       editForm.registrationNumber.trim().length > 0 &&
-      Number(editForm.experience) >= 0 &&
-      Number(editForm.workforceCapacity) >= 0 &&
       editForm.location.trim().length > 0
     );
   }, [editForm]);
@@ -140,8 +136,8 @@ export function AdminContractorManagementPanel() {
         phone: '',
         companyName: '',
         registrationNumber: '',
-        experience: '',
-        workforceCapacity: '',
+        experience: '10',
+        workforceCapacity: '50',
         maxCapacity: '5',
         specializations: '',
         location: '',
@@ -277,13 +273,13 @@ export function AdminContractorManagementPanel() {
       {/* Add Contractor Modal */}
       {showInviteModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden" style={{ borderRadius: '8px' }}>
+          <form onSubmit={handleInviteContractor} className="bg-white rounded-xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden" style={{ borderRadius: '8px' }}>
             <div className="flex justify-between items-center border-b border-slate-200 px-6 py-4 bg-white shrink-0">
               <h3 className="text-sm font-semibold text-slate-900">Add &amp; Invite Contractor</h3>
               <button type="button" onClick={() => setShowInviteModal(false)} className="text-slate-400 hover:text-slate-600 font-bold text-lg cursor-pointer">×</button>
             </div>
 
-            <form id="invite-contractor-form" onSubmit={handleInviteContractor} className="flex-1 overflow-y-auto px-6 py-4 space-y-3 text-xs">
+            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <InputField label="Contact Person Name" placeholder="e.g., Vikram Singh" value={inviteForm.name} onChange={(e) => setInviteForm((p) => ({ ...p, name: e.target.value }))} required inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
                 <InputField label="Email Address" type="email" placeholder="contractor@apexinfra.com" value={inviteForm.email} onChange={(e) => setInviteForm((p) => ({ ...p, email: e.target.value }))} required inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
@@ -300,12 +296,12 @@ export function AdminContractorManagementPanel() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <InputField label="Years Experience" type="number" placeholder="e.g., 12" value={inviteForm.experience} onChange={(e) => setInviteForm((p) => ({ ...p, experience: e.target.value }))} required inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
-                <InputField label="Workforce Capacity (Personnel)" type="number" placeholder="e.g., 85" value={inviteForm.workforceCapacity} onChange={(e) => setInviteForm((p) => ({ ...p, workforceCapacity: e.target.value }))} required inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
+                <InputField label="Years Experience" type="number" placeholder="e.g., 12" value={inviteForm.experience} onChange={(e) => setInviteForm((p) => ({ ...p, experience: e.target.value }))} inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
+                <InputField label="Workforce Capacity (Personnel)" type="number" placeholder="e.g., 85" value={inviteForm.workforceCapacity} onChange={(e) => setInviteForm((p) => ({ ...p, workforceCapacity: e.target.value }))} inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <InputField label="Max Concurrent Project Capacity" type="number" placeholder="e.g., 5" value={inviteForm.maxCapacity} onChange={(e) => setInviteForm((p) => ({ ...p, maxCapacity: e.target.value }))} required inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
+                <InputField label="Max Concurrent Project Capacity" type="number" placeholder="e.g., 5" value={inviteForm.maxCapacity} onChange={(e) => setInviteForm((p) => ({ ...p, maxCapacity: e.target.value }))} inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
                 <InputField label="Specializations (Comma-separated)" placeholder="e.g., Residential, Commercial" value={inviteForm.specializations} onChange={(e) => setInviteForm((p) => ({ ...p, specializations: e.target.value }))} inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
               </div>
 
@@ -313,13 +309,13 @@ export function AdminContractorManagementPanel() {
                 <InputField label="City / Primary Location" placeholder="e.g., Bengaluru, India" value={inviteForm.location} onChange={(e) => setInviteForm((p) => ({ ...p, location: e.target.value }))} required inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
                 <InputField label="Service Coverage Regions (Comma-separated)" placeholder="e.g., Bengaluru, Mysore" value={inviteForm.serviceRegions} onChange={(e) => setInviteForm((p) => ({ ...p, serviceRegions: e.target.value }))} inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
               </div>
-            </form>
+            </div>
 
             <div className="flex justify-end gap-2 border-t border-slate-200 px-6 py-3 bg-white shrink-0">
               <Button type="button" variant="outline" size="small" onClick={() => setShowInviteModal(false)} style={{ borderRadius: '6px' }}>Cancel</Button>
-              <Button type="submit" form="invite-contractor-form" variant="primary" size="small" loading={busyId === 'invite'} disabled={!isFormValid} style={{ borderRadius: '6px' }}>Send Invitation</Button>
+              <Button type="submit" variant="primary" size="small" loading={busyId === 'invite'} disabled={!isFormValid} style={{ borderRadius: '6px' }}>Send Invitation</Button>
             </div>
-          </div>
+          </form>
         </div>
       )}
 
@@ -458,12 +454,12 @@ export function AdminContractorManagementPanel() {
                     <InputField label="Business Registration No." value={editForm.registrationNumber} onChange={(e) => setEditForm((p) => ({ ...p, registrationNumber: e.target.value }))} required inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <InputField label="Experience (Yrs)" type="number" value={editForm.experience} onChange={(e) => setEditForm((p) => ({ ...p, experience: e.target.value }))} required inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
-                    <InputField label="Workforce Capacity" type="number" value={editForm.workforceCapacity} onChange={(e) => setEditForm((p) => ({ ...p, workforceCapacity: e.target.value }))} required inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
+                    <InputField label="Experience (Yrs)" type="number" value={editForm.experience} onChange={(e) => setEditForm((p) => ({ ...p, experience: e.target.value }))} inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
+                    <InputField label="Workforce Capacity" type="number" value={editForm.workforceCapacity} onChange={(e) => setEditForm((p) => ({ ...p, workforceCapacity: e.target.value }))} inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <InputField label="Contractor License No." value={editForm.licenseNumber} onChange={(e) => setEditForm((p) => ({ ...p, licenseNumber: e.target.value }))} inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
-                    <InputField label="Max Capacity (Projects)" type="number" value={editForm.maxCapacity} onChange={(e) => setEditForm((p) => ({ ...p, maxCapacity: e.target.value }))} required inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
+                    <InputField label="Max Capacity (Projects)" type="number" value={editForm.maxCapacity} onChange={(e) => setEditForm((p) => ({ ...p, maxCapacity: e.target.value }))} inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
                   </div>
                   <InputField label="Specializations (Comma-separated)" value={editForm.specializations} onChange={(e) => setEditForm((p) => ({ ...p, specializations: e.target.value }))} inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
