@@ -1,4 +1,5 @@
 import { Building2, ShieldCheck, FileCheck2, ClipboardCheck, Clock3 } from 'lucide-react';
+import './AuthTheme.css';
 
 export function AuthLayout({ title, subtitle, children, headerAction, cardClassName = '', typographyClassName = '' }) {
   return (
@@ -58,7 +59,7 @@ export function AuthLayout({ title, subtitle, children, headerAction, cardClassN
                   <span className="p-1.5 bg-blue-50 text-blue-600 rounded-lg"><Building2 size={16} strokeWidth={1.75} aria-hidden="true" /></span>
                   <span className="font-black text-slate-900 text-sm tracking-tight">LumarQI Build360</span>
                 </div>
-                <h2 className={`text-xl sm:text-2xl ${typographyClassName ? 'font-semibold' : 'font-black'} text-slate-900 tracking-tight text-left`}>
+                <h2 className={`auth-heading text-xl sm:text-2xl ${typographyClassName ? 'font-semibold' : 'font-black'} text-slate-900 tracking-tight text-left`}>
                   {title}
                 </h2>
                 <p className="text-xs text-slate-500 font-normal mt-1 text-left leading-relaxed">

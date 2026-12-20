@@ -1,0 +1,13 @@
+.auth-page-type {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+.auth-page-type h1,
+.auth-page-type h2 {
+  font-weight: 600;
+}
+
+.auth-page-type button[type='submit'] {
+  font-size: 16px;
+  font-weight: 600;
+}

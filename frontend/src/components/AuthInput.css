@@ -1,14 +1,10 @@
-.auth-enterprise-type {
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-}
-
-.auth-enterprise-type :is(button, a, input[type='checkbox']):focus-visible {
+.auth-page-type :is(button, a, input[type='checkbox']):focus-visible {
   outline: 2px solid #2563eb;
   outline-offset: 2px;
 }
 
-.auth-enterprise-type .auth-text-input,
-.auth-enterprise-type .auth-login-control {
+.auth-page-type .auth-text-input,
+.auth-page-type .auth-login-control {
   height: 44px !important;
 }
 
