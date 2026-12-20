@@ -26,6 +26,7 @@ export function InputField({
   focusRingClassName = 'focus:ring-blue-500',
   inputClassName = '',
   showRequiredIndicator = true,
+  optional = false,
   labelAction,
   iconContainerClassName = 'absolute left-4 text-slate-400 z-10',
   iconPaddingLeft = 48,
@@ -39,7 +40,7 @@ export function InputField({
       {label && (
         <div className={`text-xs sm:text-sm font-bold text-slate-700 tracking-tight ${labelAction ? 'flex items-center justify-between gap-3' : ''}`}>
           <label htmlFor={id || name}>
-            {label} {required && showRequiredIndicator && <span className="text-red-500">*</span>}
+            {label}{optional ? <span className="ml-1 font-normal text-slate-500">(optional)</span> : required && showRequiredIndicator && <span className="text-red-500">*</span>}
           </label>
           {labelAction}
         </div>

@@ -237,7 +237,7 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
           <p>{successMsg}</p>
         </div>
         <Button variant="primary" onClick={onSwitchToLogin} fullWidth size="large">
-          Proceed to Sign In â†’
+          Proceed to sign in â†’
         </Button>
       </div>
     );
@@ -254,12 +254,12 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
       ) : (
         <div className="space-y-2">
           <p className="text-xs text-slate-600">
-            Joining as an Architect, Contractor, Supplier, Interior Designer, or Quality Inspector?{' '}
+            Joining as an architect, contractor, supplier, interior designer, or quality inspector?{' '}
             <a
               href="mailto:support@lumarqi.com?subject=Partner%20credential%20verification%20onboarding"
               className="font-semibold text-blue-600 hover:underline"
             >
-              Register as a Partner →
+              Register as a partner →
             </a>
           </p>
         </div>
@@ -269,23 +269,25 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
         <InputField
           id="register-name"
           name="name"
-          label="Full Name"
+          label="Full name"
           placeholder="Enter your name"
           value={formData.name}
           onChange={handleChange}
           error={formErrors.name}
+          showRequiredIndicator={false}
           required
         />
 
         <InputField
           id="register-email"
           name="email"
-          label="Email Address"
+          label="Email address"
           type="email"
           placeholder="Enter your email"
           value={formData.email}
           onChange={handleChange}
           error={formErrors.email}
+          showRequiredIndicator={false}
           required
         />
 
@@ -293,12 +295,13 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
           <InputField
             id="register-phone"
             name="phone"
-            label="Mobile Number"
+            label="Mobile number"
             type="tel"
             placeholder="Enter 10-digit mobile number"
             value={formData.phone}
             onChange={handleChange}
             error={formErrors.phone}
+            showRequiredIndicator={false}
             icon={<span aria-hidden="true" className="flex h-full items-center rounded-l-xl border-r border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-slate-600">+91</span>}
             iconContainerClassName="absolute inset-y-0 left-0 z-10 flex items-center"
             iconPaddingLeft={72}
@@ -319,6 +322,7 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
             value={formData.password}
             onChange={handleChange}
             error={formErrors.password}
+          showRequiredIndicator={false}
             required
           />
           <div className="mt-2 grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] leading-tight" aria-live="polite" aria-label="Password requirements">
@@ -333,12 +337,13 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
         <InputField
           id="register-confirm-password"
           name="confirmPassword"
-          label="Confirm Password"
+          label="Confirm password"
           type="password"
           placeholder="Re-enter your password"
           value={formData.confirmPassword}
           onChange={handleChange}
           error={formErrors.confirmPassword}
+          showRequiredIndicator={false}
           required
         />
 
@@ -373,7 +378,7 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
         <p>
           Already have an account?{' '}
           <button type="button" className="text-blue-600 font-semibold hover:underline cursor-pointer" onClick={onSwitchToLogin}>
-            Sign In
+            Sign in
           </button>
         </p>
       </div>
