@@ -1030,9 +1030,11 @@ export function DashboardPage() {
                     )}
                   </div>
                 )}
-                <Button variant="primary" size="medium" onClick={handleOpenCreateModal} className="whitespace-nowrap px-6 shrink-0">
-                  + Create Project
-                </Button>
+                {!(activeNav === 'dashboard' && projectsLoaded && projects.length === 0) && (
+                  <Button variant="primary" size="medium" onClick={handleOpenCreateModal} className="whitespace-nowrap px-6 shrink-0">
+                    + Create Project
+                  </Button>
+                )}
               </div>
             </div>
 
@@ -1045,6 +1047,7 @@ export function DashboardPage() {
             {/* Viewport Content */}
             {activeNav === 'dashboard' && (
               <CustomerDashboardView
+            userName={user?.name || ''}
             projects={projects}
             projectsLoaded={projectsLoaded}
             projectsLoading={loading}

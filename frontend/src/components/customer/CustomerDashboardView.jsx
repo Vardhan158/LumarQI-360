@@ -2,7 +2,7 @@ import { Card } from '../Card';
 import { Button } from '../Button';
 import { getOwnershipVerificationState } from '../../utils/projectWorkflowStatus';
 import { getProjectMilestoneProgress, getUpcomingProjectActivities } from '../../utils/milestoneProgress';
-import { MapPin, Folder, CircleCheck, Layers3, ClipboardCheck, Wallet, BadgeDollarSign, CircleDollarSign, CreditCard, ChartNoAxesCombined, ArrowRight, Building2, AlertTriangle, CheckCircle2, Clock, ShieldAlert, UserCheck } from 'lucide-react';
+import { MapPin, Folder, CircleCheck, Layers3, ClipboardCheck, Wallet, BadgeDollarSign, CircleDollarSign, CreditCard, ChartNoAxesCombined, ArrowRight, Building2, Handshake, AlertTriangle, CheckCircle2, Clock, ShieldAlert, UserCheck } from 'lucide-react';
 
 function KpiLabel({ children, icon: Icon, colorClass = 'bg-slate-100 text-slate-600' }) {
   return (
@@ -28,6 +28,7 @@ function RetryState({ error, loading, onRetry, stale }) {
 }
 
 export function CustomerDashboardView({
+  userName = '',
   projects,
   projectsLoaded = false,
   projectsLoading = false,
@@ -382,6 +383,42 @@ export function CustomerDashboardView({
   const hasOutstandingAmount = financialSummaryLoaded && hasFinancialAmount(financialSummary?.outstandingByCurrency);
   const hasEstimatedBudget = projectsLoaded && estimatedBudgetByCurrency.size > 0;
   const hasApprovedCost = projectsLoaded && approvedCostByCurrency.size > 0;
+
+  if (projectsLoaded && Array.isArray(projects) && projects.length === 0) {
+    const firstName = userName.trim().split(/\s+/)[0];
+    const setupSteps = [
+      { icon: Building2, label: 'Create a project' },
+      { icon: Handshake, label: 'Invite professionals' },
+      { icon: ClipboardCheck, label: 'Track milestones and payments' },
+    ];
+
+    return (
+      <div className="customer-dashboard-view mx-auto flex w-full max-w-4xl flex-col gap-4">
+        {projectsError && <RetryState error={projectsError} stale={true} loading={projectsLoading} onRetry={onRetryProjects} />}
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8" aria-labelledby="first-project-heading">
+          <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">Getting started</p>
+          <h2 id="first-project-heading" className="mt-2 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
+            Welcome{firstName ? `, ${firstName}` : ''}. Let&apos;s set up your first project.
+          </h2>
+          <ol className="mt-7 grid gap-3 md:grid-cols-3">
+            {setupSteps.map(({ icon: Icon, label }, index) => (
+              <li key={label} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 md:flex-col md:items-start">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700">
+                  <Icon size={19} strokeWidth={1.8} aria-hidden="true" />
+                </span>
+                <span className="text-sm font-medium text-slate-800">
+                  <span className="mr-1.5 text-xs font-semibold text-slate-400">0{index + 1}</span>{label}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <Button variant="primary" size="medium" onClick={onOpenCreateModal} className="mt-7 !h-11 !px-5 !text-sm !font-semibold">
+            Create project
+          </Button>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="customer-dashboard-view flex flex-col gap-5">
