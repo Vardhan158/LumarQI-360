@@ -5,7 +5,7 @@ export function ForgotPasswordPage({ onBackToLogin, onPasswordUpdated }) {
   return (
     <AuthLayout
       title="Password recovery"
-      subtitle="Reset your password using a code sent to your email."
+      subtitle="Enter your email and we'll send you a code to reset your password."
       typographyClassName="auth-page-type"
       centerForm
     >
