@@ -59,101 +59,6 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword }) {
     <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
       <AuthErrorBanner message={loginError} onDismiss={() => { setAuthError(''); clearError(); }} />
 
-      {/* Quick Demo Sign-In Account Selector Strip */}
-      <div className="p-3.5 bg-blue-50/90 rounded-xl border border-blue-200 space-y-2 text-xs text-left">
-        <span className="font-bold text-blue-900 block">Quick Demo Sign-In Accounts:</span>
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            onClick={() => {
-              setFormData({ email: 'architect@lumarqi.com', password: 'Password123!' });
-              setFormErrors({});
-              setAuthError('');
-            }}
-            className="px-2.5 py-1 bg-white hover:bg-blue-100 text-blue-800 font-bold rounded-lg border border-blue-300 text-[11px] cursor-pointer transition-colors shadow-xs"
-          >
-            📐 Architect
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setFormData({ email: 'designer@lumarqi.com', password: 'Password123!' });
-              setFormErrors({});
-              setAuthError('');
-            }}
-            className="px-2.5 py-1 bg-white hover:bg-teal-100 text-teal-800 font-bold rounded-lg border border-teal-300 text-[11px] cursor-pointer transition-colors shadow-xs"
-          >
-            🎨 Interior Designer
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setFormData({ email: 'contractor@lumarqi.com', password: 'Password123!' });
-              setFormErrors({});
-              setAuthError('');
-            }}
-            className="px-2.5 py-1 bg-white hover:bg-emerald-100 text-emerald-800 font-bold rounded-lg border border-emerald-300 text-[11px] cursor-pointer transition-colors shadow-xs"
-          >
-            🏗️ Contractor
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setFormData({ email: 'inspector@lumarqi.com', password: 'Password123!' });
-              setFormErrors({});
-              setAuthError('');
-            }}
-            className="px-2.5 py-1 bg-white hover:bg-purple-100 text-purple-800 font-bold rounded-lg border border-purple-300 text-[11px] cursor-pointer transition-colors shadow-xs"
-          >
-            🔍 Quality Inspector
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setFormData({ email: 'supplier@lumarqi.com', password: 'Password123!' });
-              setFormErrors({});
-              setAuthError('');
-            }}
-            className="px-2.5 py-1 bg-white hover:bg-amber-100 text-amber-800 font-bold rounded-lg border border-amber-300 text-[11px] cursor-pointer transition-colors shadow-xs"
-          >
-            📦 Material Supplier
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setFormData({ email: 'govassistant@lumarqi.com', password: 'Password123!' });
-              setFormErrors({});
-              setAuthError('');
-            }}
-            className="px-2.5 py-1 bg-white hover:bg-indigo-100 text-indigo-800 font-bold rounded-lg border border-indigo-300 text-[11px] cursor-pointer transition-colors shadow-xs"
-          >
-            🏛️ Government Assistant
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setFormData({ email: 'admin@lumarqi.com', password: 'Password123!' });
-              setFormErrors({});
-              setAuthError('');
-            }}
-            className="px-2.5 py-1 bg-white hover:bg-rose-100 text-rose-800 font-bold rounded-lg border border-rose-300 text-[11px] cursor-pointer transition-colors shadow-xs"
-          >
-            🔑 Platform Admin
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setFormData({ email: 'customer@lumarqi.com', password: 'Password123!' });
-              setFormErrors({});
-              setAuthError('');
-            }}
-            className="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-800 font-bold rounded-lg border border-slate-300 text-[11px] cursor-pointer transition-colors shadow-xs"
-          >
-            🏡 Property Owner
-          </button>
-        </div>
-      </div>
-
       <InputField
         id="login-email"
         name="email"
@@ -194,6 +99,106 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword }) {
           Sign In
         </Button>
       </div>
+
+      {/* Subtle Collapsible Developer / Demo Access Drawer (Only in DEV) */}
+      {import.meta.env.DEV && (
+        <details className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs text-left group">
+          <summary className="font-semibold text-slate-700 cursor-pointer select-none flex items-center justify-between">
+            <span>🛠️ Developer / Demo Access (Quick Sign-In)</span>
+            <span className="text-[10px] text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div className="mt-3 flex flex-wrap gap-1.5 pt-2 border-t border-slate-200">
+            <button
+              type="button"
+              onClick={() => {
+                setFormData({ email: 'architect@lumarqi.com', password: 'Password123!' });
+                setFormErrors({});
+                setAuthError('');
+              }}
+              className="px-2.5 py-1 bg-white hover:bg-blue-100 text-blue-800 font-bold rounded-lg border border-blue-300 text-[11px] cursor-pointer transition-colors shadow-xs"
+            >
+              📐 Architect
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFormData({ email: 'designer@lumarqi.com', password: 'Password123!' });
+                setFormErrors({});
+                setAuthError('');
+              }}
+              className="px-2.5 py-1 bg-white hover:bg-teal-100 text-teal-800 font-bold rounded-lg border border-teal-300 text-[11px] cursor-pointer transition-colors shadow-xs"
+            >
+              🎨 Interior Designer
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFormData({ email: 'contractor@lumarqi.com', password: 'Password123!' });
+                setFormErrors({});
+                setAuthError('');
+              }}
+              className="px-2.5 py-1 bg-white hover:bg-emerald-100 text-emerald-800 font-bold rounded-lg border border-emerald-300 text-[11px] cursor-pointer transition-colors shadow-xs"
+            >
+              🏗️ Contractor
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFormData({ email: 'inspector@lumarqi.com', password: 'Password123!' });
+                setFormErrors({});
+                setAuthError('');
+              }}
+              className="px-2.5 py-1 bg-white hover:bg-purple-100 text-purple-800 font-bold rounded-lg border border-purple-300 text-[11px] cursor-pointer transition-colors shadow-xs"
+            >
+              🔍 Quality Inspector
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFormData({ email: 'supplier@lumarqi.com', password: 'Password123!' });
+                setFormErrors({});
+                setAuthError('');
+              }}
+              className="px-2.5 py-1 bg-white hover:bg-amber-100 text-amber-800 font-bold rounded-lg border border-amber-300 text-[11px] cursor-pointer transition-colors shadow-xs"
+            >
+              📦 Material Supplier
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFormData({ email: 'govassistant@lumarqi.com', password: 'Password123!' });
+                setFormErrors({});
+                setAuthError('');
+              }}
+              className="px-2.5 py-1 bg-white hover:bg-indigo-100 text-indigo-800 font-bold rounded-lg border border-indigo-300 text-[11px] cursor-pointer transition-colors shadow-xs"
+            >
+              🏛️ Government Assistant
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFormData({ email: 'admin@lumarqi.com', password: 'Password123!' });
+                setFormErrors({});
+                setAuthError('');
+              }}
+              className="px-2.5 py-1 bg-white hover:bg-rose-100 text-rose-800 font-bold rounded-lg border border-rose-300 text-[11px] cursor-pointer transition-colors shadow-xs"
+            >
+              🔑 Platform Admin
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFormData({ email: 'customer@lumarqi.com', password: 'Password123!' });
+                setFormErrors({});
+                setAuthError('');
+              }}
+              className="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-800 font-bold rounded-lg border border-slate-300 text-[11px] cursor-pointer transition-colors shadow-xs"
+            >
+              🏡 Property Owner
+            </button>
+          </div>
+        </details>
+      )}
 
       <div className="text-center text-xs text-slate-500">
         <p>
