@@ -25,6 +25,7 @@ export function AdminOperationsPanel({ onNavigate }) {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [activeTooltip, setActiveTooltip] = useState(null);
+  const [cursorPos, setCursorPos] = useState({ x: 0, y: 0 });
 
   // Global Filter & Search State
   const [dateRange, setDateRange] = useState('this-quarter');
@@ -57,6 +58,24 @@ export function AdminOperationsPanel({ onNavigate }) {
   const interiorDesigners = useCountUp(stats?.interiorDesigners ?? 0);
   const activeProjects = useCountUp(stats?.activeProjects ?? 0);
   const pendingVerifications = useCountUp(stats?.pendingVerifications ?? 0);
+
+  // Dynamic role percentage calculations matching KPI counts exactly
+  const totalC = stats?.totalCustomers ?? 0;
+  const totalA = stats?.totalArchitects ?? 0;
+  const totalCo = stats?.totalContractors ?? 0;
+  const totalS = stats?.totalSuppliers ?? 0;
+  const totalD = stats?.interiorDesigners ?? 0;
+  const totalUsers = totalC + totalA + totalCo + totalS + totalD || 1;
+
+  const pctC = Math.round((totalC / totalUsers) * 100);
+  const pctA = Math.round((totalA / totalUsers) * 100);
+  const pctCo = Math.round((totalCo / totalUsers) * 100);
+  const pctOthers = Math.max(0, 100 - (pctC + pctA + pctCo));
+
+  const degC = (totalC / totalUsers) * 360;
+  const degA = degC + (totalA / totalUsers) * 360;
+  const degCo = degA + (totalCo / totalUsers) * 360;
+  const conicGradient = `conic-gradient(#2563eb 0deg ${degC}deg, #10b981 ${degC}deg ${degA}deg, #f59e0b ${degA}deg ${degCo}deg, #6366f1 ${degCo}deg 360deg)`;
 
   const filteredRecentUsers = useMemo(() => {
     if (!stats?.recentUsers) return [];
@@ -96,7 +115,7 @@ export function AdminOperationsPanel({ onNavigate }) {
       </div>
 
       {/* Persistent Global Filtering & Search Top Bar */}
-      <div className="bg-white p-3.5 border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3 shrink-0" style={{ borderRadius: '12px' }}>
+      <div className="bg-white p-3.5 border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3 shrink-0 transition-all duration-200 hover:border-blue-300" style={{ borderRadius: '12px' }}>
         <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[280px]">
           <label className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-2 rounded-md text-xs text-slate-700 font-medium" style={{ borderRadius: '8px' }}>
             <Calendar size={14} className="text-slate-400" />
@@ -151,10 +170,10 @@ export function AdminOperationsPanel({ onNavigate }) {
         </div>
       )}
 
-      {/* Bento Grid System with Number Count-Ups */}
+      {/* Bento Grid System with Micro-Interactions & Hover Scale/Border Glow */}
       <div className="grid grid-cols-12 gap-5 shrink-0">
         {/* KPI Summary Cards */}
-        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-shadow hover:shadow-sm" style={{ borderRadius: '12px' }}>
+        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-blue-300 hover:ring-2 hover:ring-blue-100/50 hover:shadow-md" style={{ borderRadius: '12px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
             <span className="text-xs font-medium leading-tight">Revenue</span>
             <IndianRupee size={18} />
@@ -167,7 +186,7 @@ export function AdminOperationsPanel({ onNavigate }) {
           </div>
         </div>
 
-        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-shadow hover:shadow-sm" style={{ borderRadius: '12px' }}>
+        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-blue-300 hover:ring-2 hover:ring-blue-100/50 hover:shadow-md" style={{ borderRadius: '12px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
             <span className="text-xs font-medium leading-tight">Customers</span>
             <Users size={18} />
@@ -180,7 +199,7 @@ export function AdminOperationsPanel({ onNavigate }) {
           </div>
         </div>
 
-        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-shadow hover:shadow-sm" style={{ borderRadius: '12px' }}>
+        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-blue-300 hover:ring-2 hover:ring-blue-100/50 hover:shadow-md" style={{ borderRadius: '12px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
             <span className="text-xs font-medium leading-tight">Architects</span>
             <Building size={18} />
@@ -193,7 +212,7 @@ export function AdminOperationsPanel({ onNavigate }) {
           </div>
         </div>
 
-        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-shadow hover:shadow-sm" style={{ borderRadius: '12px' }}>
+        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-blue-300 hover:ring-2 hover:ring-blue-100/50 hover:shadow-md" style={{ borderRadius: '12px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
             <span className="text-xs font-medium leading-tight">Contractors</span>
             <Truck size={18} />
@@ -206,7 +225,7 @@ export function AdminOperationsPanel({ onNavigate }) {
           </div>
         </div>
 
-        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-shadow hover:shadow-sm" style={{ borderRadius: '12px' }}>
+        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-blue-300 hover:ring-2 hover:ring-blue-100/50 hover:shadow-md" style={{ borderRadius: '12px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
             <span className="text-xs font-medium leading-tight">Suppliers</span>
             <Package size={18} />
@@ -219,7 +238,7 @@ export function AdminOperationsPanel({ onNavigate }) {
           </div>
         </div>
 
-        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-shadow hover:shadow-sm" style={{ borderRadius: '12px' }}>
+        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-blue-300 hover:ring-2 hover:ring-blue-100/50 hover:shadow-md" style={{ borderRadius: '12px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
             <span className="text-xs font-medium leading-tight">Designers</span>
             <Palette size={18} />
@@ -232,7 +251,7 @@ export function AdminOperationsPanel({ onNavigate }) {
           </div>
         </div>
 
-        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-shadow hover:shadow-sm" style={{ borderRadius: '12px' }}>
+        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-blue-300 hover:ring-2 hover:ring-blue-100/50 hover:shadow-md" style={{ borderRadius: '12px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
             <span className="text-xs font-medium leading-tight">Projects</span>
             <FolderKanban size={18} />
@@ -245,7 +264,7 @@ export function AdminOperationsPanel({ onNavigate }) {
           </div>
         </div>
 
-        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-shadow hover:shadow-sm" style={{ borderRadius: '12px' }}>
+        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-blue-300 hover:ring-2 hover:ring-blue-100/50 hover:shadow-md" style={{ borderRadius: '12px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
             <span className="text-xs font-medium leading-tight">Pending</span>
             <CheckSquare size={18} />
@@ -258,15 +277,22 @@ export function AdminOperationsPanel({ onNavigate }) {
           </div>
         </div>
 
-        {/* Interactive Data Visualizations Section in Bento Grid */}
-        <div className="col-span-12 lg:col-span-4 bg-white p-5 border border-slate-200 shadow-xs rounded-xl flex flex-col justify-between transition-shadow hover:shadow-sm" style={{ borderRadius: '12px' }}>
+        {/* Interactive Data Visualizations with Animated Line & Growing Bars + Magnetic Tooltip */}
+        <div
+          className="col-span-12 lg:col-span-4 bg-white p-5 border border-slate-200 shadow-xs rounded-xl flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-blue-300 hover:ring-2 hover:ring-blue-100/50 hover:shadow-md relative"
+          style={{ borderRadius: '12px' }}
+          onMouseMove={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            setCursorPos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+          }}
+        >
           <div className="flex items-center justify-between mb-3">
             <h4 className="text-xs font-semibold text-slate-900 flex items-center gap-1.5"><Activity size={15} className="text-blue-600" /> Revenue &amp; Growth Trend</h4>
             <span className="text-[11px] text-slate-400 font-medium">Last 6 Months</span>
           </div>
           <div className="relative h-32 w-full flex items-end justify-between px-2 pt-4">
             <svg className="absolute inset-x-2 inset-y-4 w-[calc(100%-1rem)] h-24 overflow-visible">
-              <path d="M 0,70 Q 60,50 120,40 T 240,25 T 350,12" fill="none" stroke="#2563eb" strokeWidth="2.5" />
+              <path d="M 0,70 Q 60,50 120,40 T 240,25 T 350,12" fill="none" stroke="#2563eb" strokeWidth="2.5" className="animate-draw-line" />
             </svg>
             {[
               { month: 'Jul', val: '₹2.4Cr' },
@@ -283,7 +309,10 @@ export function AdminOperationsPanel({ onNavigate }) {
                 onMouseLeave={() => setActiveTooltip(null)}
               >
                 {activeTooltip === `line-${idx}` && (
-                  <div className="absolute -top-9 bg-slate-900 text-white text-[11px] px-2.5 py-1 rounded shadow-md whitespace-nowrap z-20">
+                  <div
+                    className="absolute bg-slate-900 text-white text-[11px] px-2.5 py-1 rounded shadow-lg whitespace-nowrap z-30 pointer-events-none transition-all duration-75"
+                    style={{ left: `${Math.min(120, Math.max(-20, cursorPos.x - 40))}px`, top: '-42px' }}
+                  >
                     {item.month}: {item.val}
                   </div>
                 )}
@@ -294,7 +323,14 @@ export function AdminOperationsPanel({ onNavigate }) {
           </div>
         </div>
 
-        <div className="col-span-12 lg:col-span-4 bg-white p-5 border border-slate-200 shadow-xs rounded-xl flex flex-col justify-between transition-shadow hover:shadow-sm" style={{ borderRadius: '12px' }}>
+        <div
+          className="col-span-12 lg:col-span-4 bg-white p-5 border border-slate-200 shadow-xs rounded-xl flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-blue-300 hover:ring-2 hover:ring-blue-100/50 hover:shadow-md relative"
+          style={{ borderRadius: '12px' }}
+          onMouseMove={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            setCursorPos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+          }}
+        >
           <div className="flex items-center justify-between mb-3">
             <h4 className="text-xs font-semibold text-slate-900 flex items-center gap-1.5"><BarChart2 size={15} className="text-emerald-600" /> Project Phase Breakdown</h4>
             <span className="text-[11px] text-slate-400 font-medium">Active</span>
@@ -314,12 +350,15 @@ export function AdminOperationsPanel({ onNavigate }) {
                 onMouseLeave={() => setActiveTooltip(null)}
               >
                 {activeTooltip === `bar-${idx}` && (
-                  <div className="absolute -top-9 bg-slate-900 text-white text-[11px] px-2.5 py-1 rounded shadow-md whitespace-nowrap z-20">
+                  <div
+                    className="absolute bg-slate-900 text-white text-[11px] px-2.5 py-1 rounded shadow-lg whitespace-nowrap z-30 pointer-events-none transition-all duration-75"
+                    style={{ left: `${Math.min(100, Math.max(-20, cursorPos.x - 30))}px`, top: '-42px' }}
+                  >
                     {bar.phase}: {bar.count} projects
                   </div>
                 )}
                 <div
-                  className="w-full bg-emerald-600 rounded-t group-hover:bg-emerald-500 transition-colors"
+                  className="w-full bg-emerald-600 rounded-t animate-grow-bar group-hover:bg-emerald-500 transition-colors"
                   style={{ height: bar.height }}
                 />
                 <span className="text-[11px] text-slate-500 mt-1.5 truncate w-full text-center">{bar.phase}</span>
@@ -328,38 +367,39 @@ export function AdminOperationsPanel({ onNavigate }) {
           </div>
         </div>
 
-        <div className="col-span-12 lg:col-span-4 bg-white p-5 border border-slate-200 shadow-xs rounded-xl flex flex-col justify-between transition-shadow hover:shadow-sm" style={{ borderRadius: '12px' }}>
+        {/* Dynamic Donut Chart matching KPI counts */}
+        <div className="col-span-12 lg:col-span-4 bg-white p-5 border border-slate-200 shadow-xs rounded-xl flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-blue-300 hover:ring-2 hover:ring-blue-100/50 hover:shadow-md" style={{ borderRadius: '12px' }}>
           <div className="flex items-center justify-between mb-3">
             <h4 className="text-xs font-semibold text-slate-900 flex items-center gap-1.5"><PieChart size={15} className="text-indigo-600" /> User Role Distribution</h4>
-            <span className="text-[11px] text-slate-400 font-medium">Total</span>
+            <span className="text-[11px] text-slate-400 font-medium">Live DB</span>
           </div>
           <div className="flex items-center justify-between px-2 py-2">
-            <div className="relative w-24 h-24 rounded-full flex items-center justify-center bg-[conic-gradient(#2563eb_0deg_160deg,#10b981_160deg_240deg,#f59e0b_240deg_300deg,#6366f1_300deg_360deg)] shadow-inner">
+            <div className="relative w-24 h-24 rounded-full flex items-center justify-center shadow-inner" style={{ background: conicGradient }}>
               <div className="w-14 h-14 bg-white rounded-full flex items-center justify-center text-xs font-bold text-slate-700">
                 100%
               </div>
             </div>
             <div className="space-y-1.5 text-xs text-slate-600">
               <div className="flex items-center gap-2 cursor-pointer hover:text-slate-900" onMouseEnter={() => setActiveTooltip('role-cust')} onMouseLeave={() => setActiveTooltip(null)}>
-                <span className="w-2.5 h-2.5 rounded-full bg-blue-600" /> Customers (44%)
+                <span className="w-2.5 h-2.5 rounded-full bg-blue-600" /> Customers ({pctC}%)
               </div>
               <div className="flex items-center gap-2 cursor-pointer hover:text-slate-900" onMouseEnter={() => setActiveTooltip('role-arch')} onMouseLeave={() => setActiveTooltip(null)}>
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Architects (22%)
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Architects ({pctA}%)
               </div>
               <div className="flex items-center gap-2 cursor-pointer hover:text-slate-900" onMouseEnter={() => setActiveTooltip('role-contr')} onMouseLeave={() => setActiveTooltip(null)}>
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Contractors (18%)
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Contractors ({pctCo}%)
               </div>
               <div className="flex items-center gap-2 cursor-pointer hover:text-slate-900" onMouseEnter={() => setActiveTooltip('role-other')} onMouseLeave={() => setActiveTooltip(null)}>
-                <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" /> Others (16%)
+                <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" /> Others ({pctOthers}%)
               </div>
             </div>
           </div>
           {activeTooltip?.startsWith('role-') && (
             <div className="text-[11px] text-center text-slate-500 font-medium pt-1">
-              {activeTooltip === 'role-cust' && 'Customers: Primary property owners & project initiators.'}
-              {activeTooltip === 'role-arch' && 'Architects: Licensed designers & planning professionals.'}
-              {activeTooltip === 'role-contr' && 'Contractors: Execution teams & construction builders.'}
-              {activeTooltip === 'role-other' && 'Suppliers, Designers & Government Approval Assistants.'}
+              {activeTooltip === 'role-cust' && `Customers: ${totalC} active property owners.`}
+              {activeTooltip === 'role-arch' && `Architects: ${totalA} licensed design professionals.`}
+              {activeTooltip === 'role-contr' && `Contractors: ${totalCo} construction builders.`}
+              {activeTooltip === 'role-other' && `Others: ${totalS + totalD} suppliers and designers.`}
             </div>
           )}
         </div>
@@ -386,7 +426,7 @@ export function AdminOperationsPanel({ onNavigate }) {
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {filteredRecentUsers.map((u) => (
-                      <tr key={u._id || u.email} className="hover:bg-slate-50/50">
+                      <tr key={u._id || u.email} className="hover:bg-slate-50/50 transition-colors">
                         <td className="py-2.5">
                           <div className="font-medium text-slate-900">{u.name}</div>
                           <div className="text-slate-500 text-[11px]">{u.email}</div>
@@ -419,7 +459,7 @@ export function AdminOperationsPanel({ onNavigate }) {
               <div className="space-y-1 text-xs">
                 <div className="divide-y divide-slate-100 max-h-[190px] overflow-y-auto pr-1">
                   {filteredRecentActivity.slice(0, 5).map((act, index) => (
-                    <div key={index} className="py-2.5 flex items-start justify-between gap-3">
+                    <div key={index} className="py-2.5 flex items-start justify-between gap-3 hover:bg-slate-50/50 px-2 rounded transition-colors">
                       <div>
                         <span className="font-medium text-slate-900 block">{act.action || 'System Action'}</span>
                         <span className="text-slate-500 mt-0.5 block font-normal text-[11px]">{act.description || 'Activity recorded.'}</span>
