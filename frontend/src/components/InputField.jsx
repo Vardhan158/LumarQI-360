@@ -22,6 +22,7 @@ export function InputField({
   pattern,
   readOnly = false,
   reserveMessageSpace = false,
+  focusRingClassName = 'focus:ring-blue-500',
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const isPassword = type === 'password';
@@ -45,7 +46,7 @@ export function InputField({
             value={value}
             onChange={onChange}
             disabled={disabled}
-            className={`w-full h-12 bg-slate-50/80 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all disabled:opacity-50 ${error ? 'border-red-500 bg-red-50/50' : ''}`}
+            className={`w-full h-12 bg-slate-50/80 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 ${focusRingClassName} focus:border-blue-500 transition-all disabled:opacity-50 ${error ? 'border-red-500 bg-red-50/50' : ''}`}
             style={{ paddingLeft: '20px', paddingRight: '40px' }}
             required={required}
             aria-describedby={reserveMessageSpace ? `${id || name}-message` : undefined}

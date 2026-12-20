@@ -68,6 +68,7 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword, onVerifyOtp })
         value={formData.email}
         onChange={handleChange}
         error={formErrors.email}
+        focusRingClassName="focus:ring-blue-500/20"
         required
       />
 
@@ -80,6 +81,7 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword, onVerifyOtp })
         value={formData.password}
         onChange={handleChange}
         error={formErrors.password}
+        focusRingClassName="focus:ring-blue-500/20"
         required
       />
 
@@ -97,7 +99,7 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword, onVerifyOtp })
       </div>
 
       <div className="space-y-2">
-        <Button type="submit" variant="primary" loading={isLoading} fullWidth size="large">
+        <Button type="submit" variant="primary" loading={isLoading} loadingText="Signing In…" fullWidth size="large">
           Sign In
         </Button>
         {onVerifyOtp && (

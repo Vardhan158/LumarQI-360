@@ -5,6 +5,7 @@ export function Button({
   variant = 'primary',
   size = 'medium',
   loading = false,
+  loadingText = 'Processing...',
   disabled = false,
   fullWidth = false,
   icon,
@@ -37,7 +38,7 @@ export function Button({
       {loading ? (
         <span className="flex items-center gap-2">
           <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-          <span>Processing...</span>
+          <span>{loadingText}</span>
         </span>
       ) : (
         <>
