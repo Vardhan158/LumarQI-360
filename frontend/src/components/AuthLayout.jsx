@@ -17,9 +17,6 @@ export function AuthLayout({ title, subtitle, children, headerAction, cardClassN
                 LumarQI <span className="text-blue-400">Build360</span>
               </h1>
             </div>
-            <div className="inline-flex items-center rounded-full border border-blue-400/20 bg-blue-500/10 px-3 py-1 text-xs font-semibold tracking-wide text-blue-300">
-              Enterprise Construction Platform
-            </div>
             <p className="text-xs sm:text-sm text-slate-300 font-normal leading-relaxed">
               Plan your build, coordinate professionals, review decisions, and follow construction progress from one workspace.
             </p>
