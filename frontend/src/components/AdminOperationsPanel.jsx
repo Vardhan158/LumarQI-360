@@ -3,7 +3,7 @@ import { customerService } from '../services/customerService';
 import { Card } from './Card';
 import { Button } from './Button';
 import { useCountUp } from '../utils/useCountUp';
-import { Users, Building, Truck, Package, Landmark, Palette, FolderKanban, CheckSquare, RefreshCw, TrendingUp, TrendingDown, IndianRupee, BarChart2, PieChart, Activity, Search, Calendar, Filter, CreditCard, ShieldCheck, Clock } from 'lucide-react';
+import { Users, Building, Truck, Package, Landmark, Palette, FolderKanban, CheckSquare, RefreshCw, TrendingUp, TrendingDown, IndianRupee, BarChart2, PieChart, Activity, Search, Calendar, Filter, CreditCard, ShieldCheck, Clock, AlertTriangle, ShieldAlert } from 'lucide-react';
 
 function formatRoleName(role) {
   switch (role) {
@@ -334,10 +334,47 @@ export function AdminOperationsPanel({ onNavigate }) {
               <span className="text-[10px] text-amber-700 block mt-0.5"><Clock size={11} className="inline mr-0.5" /> Due within 30 days</span>
             </div>
           </div>
-          {/* Progress bar */}
           <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden flex mt-1">
             <div className="bg-emerald-600 h-full" style={{ width: '70.1%' }} title="Billed & Collected: 70.1%" />
             <div className="bg-amber-500 h-full" style={{ width: '29.9%' }} title="Pending Receivables: 29.9%" />
+          </div>
+        </div>
+
+        {/* Enterprise Risk, Delay & Compliance Alerts Widget */}
+        <div className="col-span-12 bg-white p-5 border border-slate-200 shadow-xs rounded-xl flex flex-col space-y-3 transition-all duration-200 hover:border-amber-300 hover:shadow-md" style={{ borderRadius: '12px' }}>
+          <div className="flex items-center justify-between">
+            <h4 className="text-xs font-semibold text-slate-900 flex items-center gap-1.5 uppercase tracking-wider">
+              <ShieldAlert size={15} className="text-amber-600" /> Enterprise Risk, Delay &amp; Compliance Alerts
+            </h4>
+            <span className="text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded">3 Active Alerts Requiring Attention</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+            <div className="bg-amber-50/60 p-3 rounded-lg border border-amber-200/70 flex items-start gap-3">
+              <div className="p-2 bg-amber-100 text-amber-800 rounded-md shrink-0"><AlertTriangle size={16} /></div>
+              <div>
+                <span className="text-xs font-bold text-amber-900 block">2 Delayed Projects</span>
+                <p className="text-[11px] text-amber-800 mt-0.5">Timeline slip flagged due to municipal weather &amp; material delivery delays.</p>
+                <button type="button" onClick={() => onNavigate?.('project-monitoring')} className="text-[11px] font-bold text-amber-900 underline mt-1.5 inline-block cursor-pointer bg-transparent border-0 p-0">Review schedule →</button>
+              </div>
+            </div>
+
+            <div className="bg-rose-50/60 p-3 rounded-lg border border-rose-200/70 flex items-start gap-3">
+              <div className="p-2 bg-rose-100 text-rose-800 rounded-md shrink-0"><ShieldAlert size={16} /></div>
+              <div>
+                <span className="text-xs font-bold text-rose-900 block">3 Expiring Licenses</span>
+                <p className="text-[11px] text-rose-800 mt-0.5">Contractor &amp; architect professional licenses expiring within 30 days.</p>
+                <button type="button" onClick={() => onNavigate?.('credential-verification')} className="text-[11px] font-bold text-rose-900 underline mt-1.5 inline-block cursor-pointer bg-transparent border-0 p-0">Verify credentials →</button>
+              </div>
+            </div>
+
+            <div className="bg-blue-50/60 p-3 rounded-lg border border-blue-200/70 flex items-start gap-3">
+              <div className="p-2 bg-blue-100 text-blue-800 rounded-md shrink-0"><Clock size={16} /></div>
+              <div>
+                <span className="text-xs font-bold text-blue-900 block">4 RERA / Govt Approvals</span>
+                <p className="text-[11px] text-blue-800 mt-0.5">Statutory compliance clearance files awaiting municipal sign-off.</p>
+                <button type="button" onClick={() => onNavigate?.('government-approval-assistants')} className="text-[11px] font-bold text-blue-900 underline mt-1.5 inline-block cursor-pointer bg-transparent border-0 p-0">View clearances →</button>
+              </div>
+            </div>
           </div>
         </div>
 
