@@ -197,110 +197,112 @@ export function AdminOperationsPanel({ onNavigate }) {
         </div>
       )}
 
-      {/* Bento Grid System with Micro-Interactions & Hover Scale/Border Glow */}
+      {/* Bento Grid System with Hierarchical Visual Weight */}
       <div className="grid grid-cols-12 gap-5 shrink-0">
-        {/* KPI Summary Cards */}
-        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-blue-300 hover:ring-2 hover:ring-blue-100/50 hover:shadow-md" style={{ borderRadius: '12px' }}>
-          <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-xs font-medium leading-tight">Revenue</span>
-            <IndianRupee size={18} />
+        {/* Tier 1: Core Business Health (Hero Cards - Distinct Prominence & Visual Weight) */}
+        <div className="col-span-12 sm:col-span-4 lg:col-span-4 bg-emerald-50/40 p-5 border border-emerald-200 shadow-sm flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-emerald-400 hover:shadow-md" style={{ borderRadius: '12px' }}>
+          <div className="flex items-center justify-between text-emerald-800 mb-2">
+            <span className="text-xs font-bold uppercase tracking-wider">Total Revenue</span>
+            <div className="p-2 bg-emerald-100 text-emerald-800 rounded-lg"><IndianRupee size={20} /></div>
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-900">₹4.28Cr</h3>
-            <div className="flex items-center gap-1 mt-1 text-xs font-medium text-emerald-600">
-              <TrendingUp size={12} /> +14.2% vs last month
+            <h3 className="text-2xl font-black text-slate-900 tabular-nums">₹4.28 Cr</h3>
+            <div className="flex items-center gap-1 mt-1.5 text-xs font-bold text-emerald-700">
+              <TrendingUp size={14} /> +14.2% vs last month (Cleared)
             </div>
           </div>
         </div>
 
-        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-blue-300 hover:ring-2 hover:ring-blue-100/50 hover:shadow-md" style={{ borderRadius: '12px' }}>
-          <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-xs font-medium leading-tight">Customers</span>
-            <Users size={18} />
+        <div className="col-span-12 sm:col-span-4 lg:col-span-4 bg-blue-50/40 p-5 border border-blue-200 shadow-sm flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-blue-400 hover:shadow-md" style={{ borderRadius: '12px' }}>
+          <div className="flex items-center justify-between text-blue-800 mb-2">
+            <span className="text-xs font-bold uppercase tracking-wider">Active Construction Projects</span>
+            <div className="p-2 bg-blue-100 text-blue-800 rounded-lg"><FolderKanban size={20} /></div>
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-900 tabular-nums">{totalCustomers}</h3>
-            <div className="flex items-center gap-1 mt-1 text-xs font-medium text-emerald-600">
-              <TrendingUp size={12} /> {getTrendIndicator(totalCustomers).text}
+            <h3 className="text-2xl font-black text-slate-900 tabular-nums">{activeProjects}</h3>
+            <div className="flex items-center gap-1 mt-1.5 text-xs font-bold text-blue-700">
+              <TrendingUp size={14} /> {getTrendIndicator(activeProjects).text}
             </div>
           </div>
         </div>
 
-        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-blue-300 hover:ring-2 hover:ring-blue-100/50 hover:shadow-md" style={{ borderRadius: '12px' }}>
-          <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-xs font-medium leading-tight">Architects</span>
-            <Building size={18} />
+        <div className="col-span-12 sm:col-span-4 lg:col-span-4 bg-amber-50/40 p-5 border border-amber-200 shadow-sm flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-amber-400 hover:shadow-md" style={{ borderRadius: '12px' }}>
+          <div className="flex items-center justify-between text-amber-800 mb-2">
+            <span className="text-xs font-bold uppercase tracking-wider">Pending Approvals &amp; Backlog</span>
+            <div className="p-2 bg-amber-100 text-amber-800 rounded-lg"><CheckSquare size={20} /></div>
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-900 tabular-nums">{totalArchitects}</h3>
-            <div className="flex items-center gap-1 mt-1 text-xs font-medium text-emerald-600">
-              <TrendingUp size={12} /> {getTrendIndicator(totalArchitects).text}
+            <h3 className="text-2xl font-black text-slate-900 tabular-nums">{pendingVerifications}</h3>
+            <div className="flex items-center gap-1 mt-1.5 text-xs font-bold text-amber-800">
+              <Activity size={14} /> Requires admin sign-off
             </div>
           </div>
         </div>
 
-        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-blue-300 hover:ring-2 hover:ring-blue-100/50 hover:shadow-md" style={{ borderRadius: '12px' }}>
+        {/* Tier 2: Directory Headcounts (Secondary Compact Cards) */}
+        <div className="col-span-6 sm:col-span-4 lg:col-span-2 bg-white p-3.5 border border-slate-200 shadow-xs flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-slate-300" style={{ borderRadius: '10px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-xs font-medium leading-tight">Contractors</span>
-            <Truck size={18} />
+            <span className="text-[11px] font-medium leading-tight">Customers</span>
+            <Users size={16} />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-900 tabular-nums">{totalContractors}</h3>
-            <div className="flex items-center gap-1 mt-1 text-xs font-medium text-slate-600">
-              <Activity size={12} /> {getTrendIndicator(totalContractors).text}
-            </div>
+            <h3 className="text-lg font-bold text-slate-900 tabular-nums">{totalCustomers}</h3>
+            <span className="text-[10px] text-slate-400 block mt-0.5">{getTrendIndicator(totalCustomers).text}</span>
           </div>
         </div>
 
-        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-blue-300 hover:ring-2 hover:ring-blue-100/50 hover:shadow-md" style={{ borderRadius: '12px' }}>
+        <div className="col-span-6 sm:col-span-4 lg:col-span-2 bg-white p-3.5 border border-slate-200 shadow-xs flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-slate-300" style={{ borderRadius: '10px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-xs font-medium leading-tight">Suppliers</span>
-            <Package size={18} />
+            <span className="text-[11px] font-medium leading-tight">Architects</span>
+            <Building size={16} />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-900 tabular-nums">{totalSuppliers}</h3>
-            <div className="flex items-center gap-1 mt-1 text-xs font-medium text-emerald-600">
-              <TrendingUp size={12} /> {getTrendIndicator(totalSuppliers).text}
-            </div>
+            <h3 className="text-lg font-bold text-slate-900 tabular-nums">{totalArchitects}</h3>
+            <span className="text-[10px] text-slate-400 block mt-0.5">{getTrendIndicator(totalArchitects).text}</span>
           </div>
         </div>
 
-        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-blue-300 hover:ring-2 hover:ring-blue-100/50 hover:shadow-md" style={{ borderRadius: '12px' }}>
+        <div className="col-span-6 sm:col-span-4 lg:col-span-2 bg-white p-3.5 border border-slate-200 shadow-xs flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-slate-300" style={{ borderRadius: '10px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-xs font-medium leading-tight">Designers</span>
-            <Palette size={18} />
+            <span className="text-[11px] font-medium leading-tight">Contractors</span>
+            <Truck size={16} />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-900 tabular-nums">{interiorDesigners}</h3>
-            <div className="flex items-center gap-1 mt-1 text-xs font-medium text-emerald-600">
-              <TrendingUp size={12} /> {getTrendIndicator(interiorDesigners).text}
-            </div>
+            <h3 className="text-lg font-bold text-slate-900 tabular-nums">{totalContractors}</h3>
+            <span className="text-[10px] text-slate-400 block mt-0.5">{getTrendIndicator(totalContractors).text}</span>
           </div>
         </div>
 
-        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-blue-300 hover:ring-2 hover:ring-blue-100/50 hover:shadow-md" style={{ borderRadius: '12px' }}>
+        <div className="col-span-6 sm:col-span-4 lg:col-span-2 bg-white p-3.5 border border-slate-200 shadow-xs flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-slate-300" style={{ borderRadius: '10px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-xs font-medium leading-tight">Projects</span>
-            <FolderKanban size={18} />
+            <span className="text-[11px] font-medium leading-tight">Suppliers</span>
+            <Package size={16} />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-900 tabular-nums">{activeProjects}</h3>
-            <div className="flex items-center gap-1 mt-1 text-xs font-medium text-emerald-600">
-              <TrendingUp size={12} /> {getTrendIndicator(activeProjects).text}
-            </div>
+            <h3 className="text-lg font-bold text-slate-900 tabular-nums">{totalSuppliers}</h3>
+            <span className="text-[10px] text-slate-400 block mt-0.5">{getTrendIndicator(totalSuppliers).text}</span>
           </div>
         </div>
 
-        <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-blue-300 hover:ring-2 hover:ring-blue-100/50 hover:shadow-md" style={{ borderRadius: '12px' }}>
+        <div className="col-span-6 sm:col-span-4 lg:col-span-2 bg-white p-3.5 border border-slate-200 shadow-xs flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-slate-300" style={{ borderRadius: '10px' }}>
           <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-xs font-medium leading-tight">Pending</span>
-            <CheckSquare size={18} />
+            <span className="text-[11px] font-medium leading-tight">Designers</span>
+            <Palette size={16} />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-900 tabular-nums">{pendingVerifications}</h3>
-            <div className="flex items-center gap-1 mt-1 text-xs font-medium text-emerald-600">
-              <TrendingDown size={12} /> {getTrendIndicator(pendingVerifications).text} (bottlenecks cleared)
-            </div>
+            <h3 className="text-lg font-bold text-slate-900 tabular-nums">{interiorDesigners}</h3>
+            <span className="text-[10px] text-slate-400 block mt-0.5">{getTrendIndicator(interiorDesigners).text}</span>
+          </div>
+        </div>
+
+        <div className="col-span-6 sm:col-span-4 lg:col-span-2 bg-white p-3.5 border border-slate-200 shadow-xs flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-slate-300" style={{ borderRadius: '10px' }}>
+          <div className="flex items-center justify-between text-slate-400 mb-1">
+            <span className="text-[11px] font-medium leading-tight">Assistants</span>
+            <Landmark size={16} />
+          </div>
+          <div>
+            <h3 className="text-lg font-bold text-slate-900 tabular-nums">2</h3>
+            <span className="text-[10px] text-slate-400 block mt-0.5">Gov clearance</span>
           </div>
         </div>
 
