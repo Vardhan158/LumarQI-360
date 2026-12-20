@@ -4,8 +4,10 @@ import { ForgotPasswordForm } from '../components/ForgotPasswordForm';
 export function ForgotPasswordPage({ onBackToLogin }) {
   return (
     <AuthLayout
-      title="Password Recovery"
-      subtitle="Securely reset your enterprise credentials via encrypted email OTP"
+      title="Password recovery"
+      subtitle="Reset your password using a code sent to your email."
+      typographyClassName="auth-page-type"
+      centerForm
     >
       <ForgotPasswordForm
         onBackToLogin={onBackToLogin}

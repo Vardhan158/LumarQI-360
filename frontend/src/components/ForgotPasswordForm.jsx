@@ -33,7 +33,7 @@ export function ForgotPasswordForm({ onBackToLogin }) {
     try {
       await forgotPassword(email);
       setStep('reset');
-      setSuccessMsg('If an account exists with this email address, a password reset OTP has been sent.');
+      setSuccessMsg('If an account exists with this email address, a password reset code has been sent.');
     } catch (err) {
       setRequestError(err.message || 'Forgot password request failed');
     } finally {
@@ -46,7 +46,7 @@ export function ForgotPasswordForm({ onBackToLogin }) {
     if (resetInFlight.current) return;
     const errors = {};
     if (!otpCode || otpCode.length < 6) {
-      errors.otpCode = '6-digit OTP code is required';
+      errors.otpCode = 'Enter the 6-digit reset code';
     }
     const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,}$/;
     if (!newPassword) {
@@ -65,7 +65,7 @@ export function ForgotPasswordForm({ onBackToLogin }) {
     try {
       await resetPassword(email, otpCode, newPassword);
       setStep('success');
-      setSuccessMsg('Password has been reset successfully! You may now sign in with your new password.');
+      setSuccessMsg('Password reset successfully. You can now sign in with your new password.');
     } catch (err) {
       setResetError(err.message || 'Password reset failed');
     } finally {
@@ -80,8 +80,8 @@ export function ForgotPasswordForm({ onBackToLogin }) {
           <div className="text-2xl" aria-hidden="true">✓</div>
           <p>{successMsg}</p>
         </div>
-        <Button variant="primary" onClick={onBackToLogin} fullWidth size="large">
-          Proceed to Sign In →
+        <Button variant="primary" onClick={onBackToLogin} fullWidth size="medium" className="auth-login-control !h-11 !text-sm !font-semibold">
+          Return to sign in
         </Button>
       </div>
     );
@@ -98,14 +98,14 @@ export function ForgotPasswordForm({ onBackToLogin }) {
         <AuthErrorBanner message={resetError} onDismiss={() => { setResetError(''); clearError(); }} />
 
         <div className="text-xs text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-200">
-          Enter the 6-digit OTP sent to <strong>{email}</strong> along with your new password.
+          Enter the 6-digit code sent to <strong>{email}</strong> and choose a new password.
         </div>
 
         <InputField
           id="reset-otp"
           name="otpCode"
-          label="6-Digit Reset OTP"
-          placeholder="Enter 6-digit OTP code"
+          label="Reset code"
+          placeholder="Enter the 6-digit code"
           value={otpCode}
           onChange={(e) => {
             setOtpCode(e.target.value);
@@ -113,15 +113,17 @@ export function ForgotPasswordForm({ onBackToLogin }) {
             if (resetError) setResetError('');
           }}
           error={formErrors.otpCode}
+          inputClassName="!h-11"
+          showRequiredIndicator={false}
           required
         />
 
         <InputField
           id="reset-new-password"
           name="newPassword"
-          label="New Password"
+          label="New password"
           type="password"
-          placeholder="Min 8 chars (1 upper, 1 lower, 1 number, 1 symbol)"
+          placeholder="Create a new password"
           value={newPassword}
           onChange={(e) => {
             setNewPassword(e.target.value);
@@ -129,13 +131,15 @@ export function ForgotPasswordForm({ onBackToLogin }) {
             if (resetError) setResetError('');
           }}
           error={formErrors.newPassword}
+          inputClassName="!h-11"
+          showRequiredIndicator={false}
           required
         />
 
         <InputField
           id="reset-confirm-password"
           name="confirmPassword"
-          label="Confirm New Password"
+          label="Confirm password"
           type="password"
           placeholder="Re-enter new password"
           value={confirmPassword}
@@ -145,11 +149,13 @@ export function ForgotPasswordForm({ onBackToLogin }) {
             if (resetError) setResetError('');
           }}
           error={formErrors.confirmPassword}
+          inputClassName="!h-11"
+          showRequiredIndicator={false}
           required
         />
 
-        <Button type="submit" variant="primary" loading={isLoading} fullWidth size="large">
-          Reset Password & Update Account
+        <Button type="submit" variant="primary" loading={isLoading} fullWidth size="medium" className="auth-login-control !h-11 !text-sm !font-semibold">
+          Reset password
         </Button>
 
         <div className="text-center">
@@ -158,7 +164,7 @@ export function ForgotPasswordForm({ onBackToLogin }) {
             className="text-xs text-slate-500 hover:text-slate-800 cursor-pointer"
             onClick={onBackToLogin}
           >
-            ← Cancel and Return to Sign In
+            ← Cancel and return to sign in
           </button>
         </div>
       </form>
@@ -170,13 +176,13 @@ export function ForgotPasswordForm({ onBackToLogin }) {
       <AuthErrorBanner message={forgotError} onDismiss={() => { setRequestError(''); clearError(); }} />
 
       <div className="text-xs text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-200">
-        Enter your registered email address below. We will send a 6-digit password recovery OTP to your inbox.
+        Enter your email address and we’ll send a 6-digit password reset code.
       </div>
 
       <InputField
         id="forgot-email"
         name="email"
-        label="Registered Email Address"
+        label="Email address"
         type="email"
         placeholder="Enter your registered email"
         value={email}
@@ -186,11 +192,13 @@ export function ForgotPasswordForm({ onBackToLogin }) {
           if (forgotError) setRequestError('');
         }}
         error={formErrors.email}
+        inputClassName="!h-11"
+        showRequiredIndicator={false}
         required
       />
 
-      <Button type="submit" variant="primary" loading={isLoading} fullWidth size="large">
-        Send Password Reset OTP
+      <Button type="submit" variant="primary" loading={isLoading} fullWidth size="medium" className="auth-login-control !h-11 !text-sm !font-semibold">
+        Send reset code
       </Button>
 
       <div className="text-center">
@@ -199,7 +207,7 @@ export function ForgotPasswordForm({ onBackToLogin }) {
           className="text-xs text-slate-500 hover:text-slate-800 cursor-pointer"
           onClick={onBackToLogin}
         >
-          ← Return to Sign In
+          ← Return to sign in
         </button>
       </div>
     </form>
