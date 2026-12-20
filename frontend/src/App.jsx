@@ -159,12 +159,13 @@ function AppRoutes() {
 function MainContent() {
   const location = useLocation();
   const isDashboard = location.pathname.startsWith('/dashboard');
+  const isLoginPage = location.pathname === '/login';
 
   return (
-    <div className={`flex flex-col font-sans ${isDashboard ? 'h-screen overflow-hidden bg-slate-100' : 'min-h-screen bg-slate-950 text-slate-100 overflow-x-hidden'}`}>
+    <div className={`flex flex-col font-sans ${isDashboard ? 'h-screen overflow-hidden bg-slate-100' : isLoginPage ? 'h-screen overflow-hidden bg-slate-950 text-slate-100' : 'min-h-screen bg-slate-950 text-slate-100 overflow-x-hidden'}`}>
       <ScrollToTop />
       <Navbar />
-      <div aria-hidden="true" className="h-16 shrink-0" />
+      {!isLoginPage && <div aria-hidden="true" className="h-16 shrink-0" />}
       <AppRoutes />
     </div>
   );
