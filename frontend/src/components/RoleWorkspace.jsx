@@ -950,7 +950,7 @@ export function RoleWorkspace({ role }) {
         <aside
           className={`${
             mobileSidebarOpen ? 'block' : 'hidden'
-          } md:block w-full ${adminSidebarCollapsed ? 'md:w-[76px]' : 'md:w-72'} bg-white text-slate-600 shrink-0 border-r border-slate-200 flex flex-col justify-between`}
+          } md:block w-full ${adminSidebarCollapsed ? 'md:w-[76px]' : 'md:w-60'} bg-white text-slate-600 shrink-0 border-r border-slate-200 flex flex-col justify-between`}
         >
           <div>
             {/* Sidebar Brand Header */}
