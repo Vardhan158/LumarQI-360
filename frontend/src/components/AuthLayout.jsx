@@ -6,15 +6,20 @@ export function AuthLayout({ title, subtitle, children, headerAction, cardClassN
       <div className={`max-w-[1050px] w-full grid grid-cols-1 md:grid-cols-12 bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden mx-auto items-stretch ${cardClassName}`}>
 
         {/* Left Construction-Specific Branding Panel */}
-        <div className="hidden md:flex md:col-span-5 bg-slate-900 text-white flex flex-col justify-center relative overflow-hidden h-full min-h-[580px] p-6 md:p-8" style={{ gap: '20px' }}>
+        <div className="hidden md:flex md:col-span-5 bg-slate-900 text-white flex flex-col justify-start relative overflow-hidden h-full min-h-[580px] p-6 pt-10 md:p-8 md:pt-10" style={{ gap: '28px' }}>
           <div className="absolute inset-0 bg-gradient-to-br from-blue-950 via-slate-900 to-slate-950 z-0"></div>
-          <div className="relative z-10 space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-blue-500/10 border border-blue-400/20 rounded-full text-blue-400 text-xs font-semibold tracking-wide">
-              <span className="inline-flex items-center gap-1.5"><Building2 size={14} strokeWidth={1.75} aria-hidden="true" />Enterprise Construction Platform</span>
+          <div className="relative z-10 space-y-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-lg shadow-blue-950/30">
+                <Building2 size={22} strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight leading-tight">
+                LumarQI <span className="text-blue-400">Build360</span>
+              </h1>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
-              LumarQI <span className="text-blue-500">Build360</span>
-            </h1>
+            <div className="inline-flex items-center rounded-full border border-blue-400/20 bg-blue-500/10 px-3 py-1 text-xs font-semibold tracking-wide text-blue-300">
+              Enterprise Construction Platform
+            </div>
             <p className="text-xs sm:text-sm text-slate-300 font-normal leading-relaxed">
               Plan your build, coordinate professionals, review decisions, and follow construction progress from one workspace.
             </p>
