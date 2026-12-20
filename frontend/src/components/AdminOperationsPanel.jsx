@@ -8,7 +8,12 @@ const roleLabels = {
   material_supplier: 'Material suppliers', government_assistant: 'Government assistants',
   interior_designer: 'Interior designers', quality_inspector: 'Quality inspectors', admin: 'Administrators',
 };
-const roleColors = ['bg-blue-600', 'bg-violet-500', 'bg-amber-500', 'bg-cyan-500', 'bg-emerald-500', 'bg-rose-500', 'bg-indigo-500', 'bg-orange-500', 'bg-slate-500'];
+const roleColors = {
+  client: 'bg-blue-600', architect: 'bg-violet-500', contractor: 'bg-amber-500',
+  supplier: 'bg-emerald-500', material_supplier: 'bg-emerald-500',
+  government_assistant: 'bg-cyan-600', interior_designer: 'bg-indigo-500',
+  quality_inspector: 'bg-rose-500', admin: 'bg-slate-500', unknown: 'bg-slate-400',
+};
 
 function rangeFor(value) {
   const to = new Date();
@@ -51,15 +56,16 @@ function MetricCard({ icon: Icon, label, value, detail, tone = 'slate' }) {
   </div>;
 }
 
-function HorizontalBars({ rows, labelFor, valueFor, colors, emptyMessage }) {
+function HorizontalBars({ rows, labelFor, valueFor, colors, colorFor, emptyMessage }) {
   if (!rows.length) return <p className="py-5 text-center text-sm text-slate-500">{emptyMessage}</p>;
   const max = Math.max(...rows.map(valueFor), 1);
-  return <div className="space-y-3">
+  return <div className="space-y-1">
     {rows.map((row, index) => {
       const value = valueFor(row);
-      return <div key={labelFor(row)} className="grid grid-cols-[minmax(7rem,auto)_1fr_auto] items-center gap-3 text-xs" title={`${labelFor(row)}: ${value}`}>
+      const barColor = colorFor?.(row) || colors?.[index % colors.length] || 'bg-blue-600';
+      return <div key={labelFor(row)} className="grid grid-cols-[minmax(7rem,9.5rem)_1fr_auto] items-center gap-3 text-[11px] leading-4" title={`${labelFor(row)}: ${value}`}>
         <span className="truncate text-slate-600">{labelFor(row)}</span>
-        <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${colors[index % colors.length]}`} style={{ width: `${Math.max(0, (value / max) * 100)}%` }} /></div>
+        <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${barColor}`} style={{ width: `${Math.max(0, (value / max) * 100)}%` }} /></div>
         <span className="w-10 text-right font-semibold tabular-nums text-slate-800">{value}</span>
       </div>;
     })}
@@ -106,6 +112,7 @@ export function AdminOperationsPanel({ onNavigate }) {
   const phases = Array.isArray(stats?.phases) ? stats.phases : [];
   const trend = Array.isArray(stats?.trend) ? stats.trend : [];
   const roleTotal = roles.reduce((sum, row) => sum + Number(row.count || 0), 0);
+  const phaseTotal = phases.reduce((sum, row) => sum + Number(row.count || 0), 0);
   const maxRegistration = Math.max(...trend.map((row) => Number(row.registrations || 0)), 1);
   const supplierInvoices = finances?.supplierInvoices;
   const milestoneCurrencies = Array.isArray(finances?.projectMilestones) ? finances.projectMilestones : [];
@@ -128,7 +135,7 @@ export function AdminOperationsPanel({ onNavigate }) {
     { label: 'Government applications awaiting action', count: compliance.pendingGovernmentApplications, description: 'Applications submitted, under review, or returned for correction.', action: 'approvals-compliance', icon: Landmark, tone: 'blue' },
   ] : [];
 
-  return <div className="h-full flex flex-col gap-4 overflow-y-auto pb-6 font-sans">
+  return <div className="h-full flex flex-col gap-3 overflow-y-auto pb-6 font-sans">
     <header className="flex flex-wrap items-center justify-between gap-4">
       <div>
         <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-blue-700">Build360 system administrator</span>
@@ -169,7 +176,7 @@ export function AdminOperationsPanel({ onNavigate }) {
         <MetricCard icon={ShieldAlert} label="Delayed projects" value={totals.delayedProjects} detail="At least one overdue or delayed milestone" tone={totals.delayedProjects ? 'red' : 'slate'} />
       </section>
 
-      <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <section className="grid grid-cols-1 items-stretch gap-3 xl:grid-cols-2">
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
           <div className="mb-4 flex items-center justify-between"><h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><CreditCard size={16} className="text-emerald-700" /> Supplier invoices</h2><span className="text-xs text-slate-500">{supplierInvoices?.count ?? 0} records</span></div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -185,10 +192,10 @@ export function AdminOperationsPanel({ onNavigate }) {
         </div>
       </section>
 
-      <section className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"><div className="mb-4 flex items-center justify-between"><h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><BarChart2 size={16} className="text-blue-600" /> Project phases</h2><span className="text-xs text-slate-500">{phases.reduce((sum, row) => sum + Number(row.count || 0), 0)} projects</span></div><HorizontalBars rows={phases} labelFor={(row) => row.phase.replaceAll('_', ' ')} valueFor={(row) => Number(row.count || 0)} colors={['bg-blue-600', 'bg-violet-500', 'bg-emerald-500', 'bg-amber-500', 'bg-cyan-500']} emptyMessage="No projects match the selected filters." /></div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"><h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-900"><Users size={16} className="text-violet-600" /> User roles</h2><div className="mb-3 text-xs text-slate-500">{roleTotal} registered users in the selected period</div><HorizontalBars rows={roles} labelFor={(row) => roleLabels[row.role] || row.role.replaceAll('_', ' ')} valueFor={(row) => Number(row.count || 0)} colors={roleColors} emptyMessage="No users match the selected period." /></div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"><h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-900"><Users size={16} className="text-cyan-700" /> Monthly registrations</h2>{trend.every((row) => !row.registrations) ? <p className="py-5 text-center text-sm text-slate-500">No registrations in the displayed months.</p> : <div className="flex h-44 items-end gap-2 border-b border-slate-200 pb-2">{trend.map((row) => <div key={row.key} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={`${row.month}: ${row.registrations} registrations`}><span className="text-[10px] tabular-nums text-slate-600">{row.registrations || ''}</span><div className="w-full max-w-8 rounded-t bg-cyan-600" style={{ height: `${row.registrations ? Math.max(4, (row.registrations / maxRegistration) * 72) : 0}%` }} /><span className="text-[10px] text-slate-500">{row.month}</span></div>)}</div>}</div>
+      <section className="grid grid-cols-1 items-stretch gap-3 xl:grid-cols-3">
+        <div className="h-[272px] overflow-hidden rounded-xl border border-slate-200 bg-white p-4 shadow-xs"><div className="mb-4 flex items-center justify-between"><h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><BarChart2 size={16} className="text-blue-600" /> Project phases</h2><span className="text-xs text-slate-500">{phaseTotal} projects</span></div><HorizontalBars rows={phases} labelFor={(row) => row.phase.replaceAll('_', ' ')} valueFor={(row) => Number(row.count || 0)} colors={['bg-blue-600', 'bg-violet-500', 'bg-emerald-500', 'bg-amber-500', 'bg-cyan-500']} emptyMessage="No projects match the selected filters." /></div>
+        <div className="h-[272px] overflow-hidden rounded-xl border border-slate-200 bg-white p-4 shadow-xs"><h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-900"><Users size={16} className="text-violet-600" /> User roles</h2><div className="mb-3 text-xs text-slate-500">{roleTotal} of {totals.users} users in the selected period</div><HorizontalBars rows={roles} labelFor={(row) => roleLabels[row.role] || row.role.replaceAll('_', ' ')} valueFor={(row) => Number(row.count || 0)} colorFor={(row) => roleColors[row.role] || roleColors.unknown} emptyMessage="No users match the selected period." /></div>
+        <div className="h-[272px] overflow-hidden rounded-xl border border-slate-200 bg-white p-4 shadow-xs"><h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-900"><Users size={16} className="text-cyan-700" /> Monthly registrations</h2>{trend.every((row) => !row.registrations) ? <p className="py-5 text-center text-sm text-slate-500">No registrations in the displayed months.</p> : <div className="flex h-[205px] items-end gap-2 border-b border-slate-200 pb-2">{trend.map((row) => <div key={row.key} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={`${row.month}: ${row.registrations} registrations`}><span className="h-4 text-[10px] tabular-nums text-slate-600">{row.registrations || ''}</span><div className="flex min-h-0 w-full flex-1 items-end justify-center"><div className="w-full max-w-8 rounded-t bg-cyan-600" style={{ height: `${row.registrations ? Math.max(3, (row.registrations / maxRegistration) * 100) : 0}%` }} /></div><span className="h-4 text-[10px] text-slate-500">{row.month}</span></div>)}</div>}</div>
       </section>
 
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
@@ -196,9 +203,9 @@ export function AdminOperationsPanel({ onNavigate }) {
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">{alerts.map((item) => { const Icon = item.icon; const count = Number(item.count || 0); return <div key={item.label} className={`rounded-lg border p-3 ${count ? 'border-amber-200 bg-amber-50/60' : 'border-slate-200 bg-slate-50/60'}`}><div className="flex items-center gap-2"><Icon size={16} className={count ? 'text-amber-700' : 'text-slate-500'} /><span className="text-xs font-semibold text-slate-800">{item.label}</span><span className="ml-auto text-sm font-semibold tabular-nums text-slate-900">{count}</span></div><p className="mt-1 text-[11px] text-slate-600">{item.description}</p>{count > 0 && <button type="button" onClick={() => onNavigate?.(item.action)} className="mt-2 text-[11px] font-semibold text-blue-700 hover:underline">Review records</button>}</div>; })}</div>
       </section>
 
-      <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"><h2 className="mb-3 text-sm font-semibold text-slate-900">Recent registrations</h2>{!filteredUsers.length ? <p className="py-3 text-sm text-slate-500">No registrations match this search.</p> : <div className="overflow-x-auto"><table className="w-full text-left text-xs"><thead><tr className="border-b border-slate-200 text-slate-500"><th className="pb-2 font-medium">User</th><th className="pb-2 font-medium">Role</th><th className="pb-2 text-right font-medium">Registered</th></tr></thead><tbody className="divide-y divide-slate-100">{filteredUsers.map((row) => <tr key={row._id || row.email}><td className="py-2"><span className="block font-medium text-slate-800">{row.name || 'Name unavailable'}</span><span className="text-slate-500">{row.email || 'Email unavailable'}</span></td><td className="py-2 text-slate-600">{roleLabels[row.role] || row.role}</td><td className="py-2 text-right text-slate-500">{row.createdAt ? new Date(row.createdAt).toLocaleDateString() : '—'}</td></tr>)}</tbody></table></div>}</div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"><h2 className="mb-3 text-sm font-semibold text-slate-900">Recent project activity</h2>{!filteredActivity.length ? <p className="py-3 text-sm text-slate-500">No project activity matches this search.</p> : <div className="max-h-64 space-y-2 overflow-y-auto">{filteredActivity.map((row, index) => <div key={`${row.timestamp}-${index}`} className="rounded-lg bg-slate-50 p-3"><p className="text-xs font-semibold text-slate-800">{row.projectName || 'Project name unavailable'} · {row.action || 'Project update'}</p>{row.description && <p className="mt-1 text-xs text-slate-600">{row.description}</p>}<p className="mt-1 text-[10px] text-slate-500">{row.timestamp ? new Date(row.timestamp).toLocaleString() : 'Timestamp unavailable'}</p></div>)}</div>}</div>
+      <section className="grid grid-cols-1 items-stretch gap-3 xl:grid-cols-2">
+        <div className="h-[300px] overflow-hidden rounded-xl border border-slate-200 bg-white p-4 shadow-xs"><h2 className="mb-3 text-sm font-semibold text-slate-900">Recent registrations</h2>{!filteredUsers.length ? <p className="py-3 text-sm text-slate-500">No registrations match this search.</p> : <div className="max-h-[250px] overflow-x-auto overflow-y-auto"><table className="w-full text-left text-xs"><thead><tr className="border-b border-slate-200 text-slate-500"><th className="pb-2 font-medium">User</th><th className="pb-2 font-medium">Role</th><th className="pb-2 text-right font-medium">Registered</th></tr></thead><tbody className="divide-y divide-slate-100">{filteredUsers.map((row) => <tr key={row._id || row.email}><td className="py-2"><span className="block font-medium text-slate-800">{row.name || 'Name unavailable'}</span><span className="text-slate-500">{row.email || 'Email unavailable'}</span></td><td className="py-2 text-slate-600">{roleLabels[row.role] || row.role}</td><td className="py-2 text-right text-slate-500">{row.createdAt ? new Date(row.createdAt).toLocaleDateString() : '—'}</td></tr>)}</tbody></table></div>}</div>
+        <div className="h-[300px] overflow-hidden rounded-xl border border-slate-200 bg-white p-4 shadow-xs"><h2 className="mb-3 text-sm font-semibold text-slate-900">Recent project activity</h2>{!filteredActivity.length ? <p className="py-3 text-sm text-slate-500">No project activity matches this search.</p> : <div className="max-h-[250px] space-y-2 overflow-y-auto">{filteredActivity.map((row, index) => <div key={`${row.timestamp}-${index}`} className="rounded-lg bg-slate-50 p-3"><p className="text-xs font-semibold text-slate-800">{row.projectName || 'Project name unavailable'} · {row.action || 'Project update'}</p>{row.description && <p className="mt-1 text-xs text-slate-600">{row.description}</p>}<p className="mt-1 text-[10px] text-slate-500">{row.timestamp ? new Date(row.timestamp).toLocaleString() : 'Timestamp unavailable'}</p></div>)}</div>}</div>
       </section>
     </>}
   </div>;
