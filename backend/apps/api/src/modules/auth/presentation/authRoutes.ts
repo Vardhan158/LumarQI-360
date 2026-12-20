@@ -407,7 +407,7 @@ authRouter.post(
         '+password',
       );
       if (!user) {
-        res.status(404).json({ error: 'User account not found' });
+        res.status(400).json({ error: 'The code is invalid or expired. Request a new code and try again.' });
         return;
       }
 
@@ -421,8 +421,7 @@ authRouter.post(
         res
           .status(400)
           .json({
-            error:
-              'No active password reset OTP found or code has already been used. Please request a new code.',
+            error: 'The code is invalid or expired. Request a new code and try again.',
           });
         return;
       }
@@ -431,33 +430,27 @@ authRouter.post(
         res
           .status(400)
           .json({
-            error: 'Password reset OTP has expired. Please request a new code.',
+            error: 'The code is invalid or expired. Request a new code and try again.',
           });
         return;
       }
 
       if (activeOtp.attempts >= 5) {
-        res
-          .status(429)
-          .json({
-            error:
-              'Excessive incorrect attempts. OTP locked. Please request a new code.',
-          });
+        res.status(400).json({ error: 'The code is invalid or expired. Request a new code and try again.' });
         return;
       }
 
       const isValid = verifyOtpHash(otpCode, activeOtp.otpHash);
       if (!isValid) {
-        const updatedOtp = await Otp.findOneAndUpdate(
+        await Otp.findOneAndUpdate(
           { _id: activeOtp._id, consumed: false, attempts: { $lt: 5 } },
           { $inc: { attempts: 1 } },
           { returnDocument: 'after' },
         );
-        const remaining = updatedOtp ? Math.max(0, 5 - updatedOtp.attempts) : 0;
         res
           .status(400)
           .json({
-            error: `Incorrect verification code. Attempts remaining: ${remaining}`,
+            error: 'The code is invalid or expired. Request a new code and try again.',
           });
         return;
       }
@@ -473,8 +466,7 @@ authRouter.post(
         res
           .status(400)
           .json({
-            error:
-              'Password reset code already consumed or locked. Please request a new code.',
+            error: 'The code is invalid or expired. Request a new code and try again.',
           });
         return;
       }

@@ -111,7 +111,7 @@ export function ForgotPasswordForm({ onBackToLogin, onPasswordUpdated }) {
     return (
       <div className="space-y-4 text-center" role="status">
         <p className="text-sm font-medium text-emerald-700">Password updated, please sign in.</p>
-        <Button variant="primary" onClick={onPasswordUpdated} fullWidth size="medium" className="auth-login-control !h-11 !text-sm !font-semibold">
+        <Button variant="primary" onClick={onPasswordUpdated} icon={<ArrowLeft size={14} aria-hidden="true" />} fullWidth size="medium" className="auth-login-control !h-11 !text-sm !font-semibold">
           Back to sign in
         </Button>
       </div>
