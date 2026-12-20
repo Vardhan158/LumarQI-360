@@ -42,95 +42,95 @@ export function AdminOperationsPanel() {
             Centralized management of customers, service providers, construction projects, platform operations and security.
           </p>
         </div>
-        <Button variant="outline" size="small" loading={loading} onClick={loadStats} className="flex items-center gap-1.5">
+        <Button variant="outline" size="small" loading={loading} onClick={loadStats} className="flex items-center gap-1.5" style={{ borderRadius: '6px' }}>
           <RefreshCw size={14} /> Refresh Live Metrics
         </Button>
       </div>
 
       {errorMsg && (
-        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold rounded-xl" role="alert">
+        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold" style={{ borderRadius: '6px' }} role="alert">
           ⚠️ {errorMsg}
         </div>
       )}
 
-      {/* Live Metric Cards (M02 Dashboard Requirement) */}
+      {/* Live Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+        <div className="bg-white p-5 border border-slate-200 shadow-xs flex items-center justify-between" style={{ borderRadius: '6px' }}>
           <div>
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Customers</span>
             <h3 className="text-2xl font-black text-slate-900 mt-1">{stats?.totalCustomers ?? '—'}</h3>
           </div>
-          <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+          <div className="w-12 h-12 bg-blue-50 text-blue-600 flex items-center justify-center" style={{ borderRadius: '6px' }}>
             <Users size={22} />
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+        <div className="bg-white p-5 border border-slate-200 shadow-xs flex items-center justify-between" style={{ borderRadius: '6px' }}>
           <div>
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Architects</span>
             <h3 className="text-2xl font-black text-slate-900 mt-1">{stats?.totalArchitects ?? '—'}</h3>
           </div>
-          <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+          <div className="w-12 h-12 bg-emerald-50 text-emerald-600 flex items-center justify-center" style={{ borderRadius: '6px' }}>
             <Building size={22} />
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+        <div className="bg-white p-5 border border-slate-200 shadow-xs flex items-center justify-between" style={{ borderRadius: '6px' }}>
           <div>
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Contractors</span>
             <h3 className="text-2xl font-black text-slate-900 mt-1">{stats?.totalContractors ?? '—'}</h3>
           </div>
-          <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+          <div className="w-12 h-12 bg-amber-50 text-amber-600 flex items-center justify-center" style={{ borderRadius: '6px' }}>
             <Truck size={22} />
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+        <div className="bg-white p-5 border border-slate-200 shadow-xs flex items-center justify-between" style={{ borderRadius: '6px' }}>
           <div>
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Suppliers</span>
             <h3 className="text-2xl font-black text-slate-900 mt-1">{stats?.totalSuppliers ?? '—'}</h3>
           </div>
-          <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+          <div className="w-12 h-12 bg-purple-50 text-purple-600 flex items-center justify-center" style={{ borderRadius: '6px' }}>
             <Package size={22} />
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+        <div className="bg-white p-5 border border-slate-200 shadow-xs flex items-center justify-between" style={{ borderRadius: '6px' }}>
           <div>
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Approval Assistants</span>
             <h3 className="text-2xl font-black text-slate-900 mt-1">{stats?.approvalAssistants ?? '—'}</h3>
           </div>
-          <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+          <div className="w-12 h-12 bg-indigo-50 text-indigo-600 flex items-center justify-center" style={{ borderRadius: '6px' }}>
             <Landmark size={22} />
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+        <div className="bg-white p-5 border border-slate-200 shadow-xs flex items-center justify-between" style={{ borderRadius: '6px' }}>
           <div>
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Interior Designers</span>
             <h3 className="text-2xl font-black text-slate-900 mt-1">{stats?.interiorDesigners ?? '—'}</h3>
           </div>
-          <div className="w-12 h-12 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center">
+          <div className="w-12 h-12 bg-pink-50 text-pink-600 flex items-center justify-center" style={{ borderRadius: '6px' }}>
             <Palette size={22} />
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+        <div className="bg-white p-5 border border-slate-200 shadow-xs flex items-center justify-between" style={{ borderRadius: '6px' }}>
           <div>
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Active Projects</span>
             <h3 className="text-2xl font-black text-slate-900 mt-1">{stats?.activeProjects ?? '—'}</h3>
           </div>
-          <div className="w-12 h-12 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center">
+          <div className="w-12 h-12 bg-cyan-50 text-cyan-600 flex items-center justify-center" style={{ borderRadius: '6px' }}>
             <FolderKanban size={22} />
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+        <div className="bg-white p-5 border border-slate-200 shadow-xs flex items-center justify-between" style={{ borderRadius: '6px' }}>
           <div>
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Pending Verifications</span>
             <h3 className="text-2xl font-black text-slate-900 mt-1">{stats?.pendingVerifications ?? '—'}</h3>
           </div>
-          <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+          <div className="w-12 h-12 bg-rose-50 text-rose-600 flex items-center justify-center" style={{ borderRadius: '6px' }}>
             <CheckSquare size={22} />
           </div>
         </div>
@@ -146,7 +146,7 @@ export function AdminOperationsPanel() {
           ) : (
             <div className="space-y-2">
               {stats.recentUsers.map((u) => (
-                <div key={u._id || u.email} className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs flex items-center justify-between">
+                <div key={u._id || u.email} className="p-3 bg-slate-50 border border-slate-200 text-xs flex items-center justify-between" style={{ borderRadius: '6px' }}>
                   <div>
                     <span className="font-bold text-slate-900">{u.name}</span>
                     <span className="text-slate-500 ml-2">({u.email})</span>
@@ -169,7 +169,7 @@ export function AdminOperationsPanel() {
           ) : (
             <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
               {stats.recentActivity.map((act, index) => (
-                <div key={index} className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+                <div key={index} className="p-3 bg-slate-50 border border-slate-200 text-xs" style={{ borderRadius: '6px' }}>
                   <div className="flex items-center justify-between font-bold text-slate-900">
                     <span>{act.action || 'System Action'}</span>
                     <span className="text-[10px] text-slate-400">{act.timestamp ? new Date(act.timestamp).toLocaleString() : 'Recent'}</span>
