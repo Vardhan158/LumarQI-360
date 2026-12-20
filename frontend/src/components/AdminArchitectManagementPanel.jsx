@@ -495,15 +495,15 @@ export function AdminArchitectManagementPanel() {
                   aria-label={`View ${arch.name}'s profile`}
                 >
                   <td className="px-4 py-3 font-medium text-slate-900">
-                    <div className="flex items-center gap-2">
-                      <span>{arch.name}</span>
-                      {arch.isIncomplete && (
-                        <span className="px-1.5 py-0.5 bg-amber-100 text-amber-900 text-[9px] font-bold rounded uppercase tracking-wider flex items-center gap-1" title="Incomplete Profile: Missing headline, specializations or service locations">
-                          <AlertTriangle size={10} /> Incomplete
-                        </span>
-                      )}
-                    </div>
+                    <div>{arch.name}</div>
                     <div className="text-slate-500 text-[11px]">{arch.email}</div>
+                    {arch.isIncomplete && (
+                      <div className="mt-1">
+                        <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 border border-amber-200">
+                          <AlertTriangle size={11} className="text-amber-600" /> Incomplete Profile
+                        </span>
+                      </div>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-slate-600">{arch.firmName || '—'}</td>
                   <td className="px-4 py-3 font-mono text-xs">{arch.registrationNumber || '—'}</td>
@@ -539,14 +539,14 @@ export function AdminArchitectManagementPanel() {
             <div className="flex items-start justify-between border-b border-slate-200 px-5 py-4">
               <div>
                 <h2 id="architect-drawer-title" className="text-lg font-semibold text-slate-900">Architect profile</h2>
-                <div className="flex items-center gap-2 mt-0.5">
-                  <p className="text-sm text-slate-500">{selectedArchitect.name || 'Architect'}</p>
-                  {selectedArchitect.isIncomplete && (
-                    <span className="px-2 py-0.5 bg-amber-100 text-amber-900 text-[10px] font-bold rounded uppercase tracking-wider inline-flex items-center gap-1">
-                      <AlertTriangle size={12} /> Incomplete Profile
+                <p className="mt-0.5 text-sm text-slate-500">{selectedArchitect.name || 'Architect'}</p>
+                {selectedArchitect.isIncomplete && (
+                  <div className="mt-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-md bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800 border border-amber-200">
+                      <AlertTriangle size={13} className="text-amber-600" /> Incomplete Profile: Mandatory profile fields or credential documents are missing.
                     </span>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
               <div className="flex items-center gap-2">
                 <Button variant="outline" size="small" onClick={() => setIsEditing(!isEditing)} className="flex items-center gap-1 text-xs" style={{ borderRadius: '6px' }}>
