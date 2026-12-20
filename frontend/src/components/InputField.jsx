@@ -27,6 +27,8 @@ export function InputField({
   inputClassName = '',
   showRequiredIndicator = true,
   labelAction,
+  iconContainerClassName = 'absolute left-4 text-slate-400 z-10',
+  iconPaddingLeft = 48,
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const isPassword = type === 'password';
@@ -44,7 +46,7 @@ export function InputField({
       )}
 
       <div className="relative flex items-center">
-        {icon && <span className="absolute left-4 text-slate-400 z-10">{icon}</span>}
+        {icon && <span className={iconContainerClassName}>{icon}</span>}
 
         {type === 'select' ? (
           <select
@@ -98,7 +100,7 @@ export function InputField({
             aria-describedby={reserveMessageSpace ? `${id || name}-message` : undefined}
             className={`auth-text-input w-full h-12 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all disabled:opacity-50 ${inputClassName} ${error ? 'border-red-500 bg-red-50/50' : ''}`}
             style={{
-              paddingLeft: icon ? '48px' : '20px',
+              paddingLeft: icon ? `${iconPaddingLeft}px` : '20px',
               paddingRight: isPassword ? '48px' : '20px',
             }}
           />

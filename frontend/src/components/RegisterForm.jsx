@@ -299,7 +299,9 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
             value={formData.phone}
             onChange={handleChange}
             error={formErrors.phone}
-          icon={<span aria-hidden="true" className="inline-flex h-6 items-center rounded-md border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-600">+91</span>}
+            icon={<span aria-hidden="true" className="flex h-full items-center rounded-l-xl border-r border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-slate-600">+91</span>}
+            iconContainerClassName="absolute inset-y-0 left-0 z-10 flex items-center"
+            iconPaddingLeft={72}
           inputMode="numeric"
           autoComplete="tel-national"
           maxLength={10}
