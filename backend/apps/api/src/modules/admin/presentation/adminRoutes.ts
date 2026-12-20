@@ -306,7 +306,7 @@ adminRouter.get('/architects', requireAdmin, async (_req: Request, res: Response
       const specializations = Array.isArray(profile.specializations) ? profile.specializations : [];
       const serviceLocations = Array.isArray(profile.serviceLocations) ? profile.serviceLocations : [];
       const headline = profile.headline || '';
-      const isIncomplete = !headline && specializations.length === 0 && serviceLocations.length === 0;
+      const isIncomplete = !headline || specializations.length === 0 || serviceLocations.length === 0 || documents.length === 0 || !profile.licenseNumber || Number(profile.yearsOfExperience || 0) <= 0;
 
       return {
         id: archIdStr,

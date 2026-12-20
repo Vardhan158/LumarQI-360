@@ -293,6 +293,10 @@ adminRouter.get('/architects', requireAdmin, async (_req, res) => {
             const archIdStr = arch._id.toString();
             const profile = profileMap.get(archIdStr) || {};
             const documents = docsMap.get(archIdStr) || [];
+            const specializations = Array.isArray(profile.specializations) ? profile.specializations : [];
+            const serviceLocations = Array.isArray(profile.serviceLocations) ? profile.serviceLocations : [];
+            const headline = profile.headline || '';
+            const isIncomplete = !headline || specializations.length === 0 || serviceLocations.length === 0 || documents.length === 0 || !profile.licenseNumber || Number(profile.yearsOfExperience || 0) <= 0;
             return {
                 id: archIdStr,
                 name: arch.name,
@@ -303,16 +307,17 @@ adminRouter.get('/architects', requireAdmin, async (_req, res) => {
                 createdAt: arch.createdAt,
                 qualification: profile.qualification || '',
                 experience: profile.yearsOfExperience || 0,
-                specialization: profile.specializations?.[0] || '',
-                specializations: profile.specializations || [],
+                headline,
+                specializations,
                 registrationNumber: profile.licenseNumber || '',
                 registrationExpiry: profile.licenseExpiryDate || '',
                 firmName: profile.firmDetails?.firmName || '',
-                location: profile.serviceLocations?.[0]?.city || '',
-                serviceAreas: profile.serviceLocations || [],
+                location: serviceLocations[0]?.city || '',
+                serviceAreas: serviceLocations,
                 credentialStatus: profile.credentialStatus || 'pending',
                 availabilityStatus: profile.availability?.status || 'available',
                 maxCapacity: profile.availability?.maxConcurrentProjects || 5,
+                isIncomplete,
                 documents,
             };
         });
@@ -443,7 +448,7 @@ adminRouter.post('/architects/:architectUserId/verify', requireAdmin, async (req
 adminRouter.put('/architects/:architectUserId', requireAdmin, async (req, res) => {
     try {
         const { architectUserId } = req.params;
-        const { name, phone, qualification, experience, specialization, registrationNumber, licenseExpiryDate, firmName, location, maxCapacity, serviceAreas } = req.body || {};
+        const { name, phone, qualification, experience, headline, specializations, registrationNumber, licenseExpiryDate, firmName, location, maxCapacity, serviceAreas } = req.body || {};
         const user = await User.findById(architectUserId);
         if (!user) {
             res.status(404).json({ error: 'Architect user not found.' });
@@ -460,9 +465,12 @@ adminRouter.put('/architects/:architectUserId', requireAdmin, async (req, res) =
                 profile.qualification = String(qualification).trim();
             if (experience !== undefined)
                 profile.yearsOfExperience = Number(experience) || 0;
-            if (specialization) {
-                profile.headline = String(specialization).trim();
-                profile.specializations = [String(specialization).trim()];
+            if (headline !== undefined)
+                profile.headline = String(headline).trim();
+            if (specializations !== undefined) {
+                profile.specializations = Array.isArray(specializations)
+                    ? specializations.map((s) => s.trim()).filter(Boolean)
+                    : (specializations ? String(specializations).split(',').map((s) => s.trim()).filter(Boolean) : []);
             }
             if (registrationNumber && String(registrationNumber).trim() !== String(profile.licenseNumber || '').trim()) {
                 profile.licenseNumber = String(registrationNumber).trim();
