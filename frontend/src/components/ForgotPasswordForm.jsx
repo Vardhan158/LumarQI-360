@@ -10,7 +10,8 @@ import { SixDigitCodeInput } from './SixDigitCodeInput';
 function maskEmail(email) {
   const [localPart, domain] = email.trim().split('@');
   if (!localPart || !domain) return email;
-  return `${localPart.slice(0, 1)}${'•'.repeat(Math.min(Math.max(localPart.length - 1, 3), 5))}@${domain}`;
+  const mask = String.fromCharCode(0x2022).repeat(Math.min(Math.max(localPart.length - 1, 3), 5));
+  return `${localPart.slice(0, 1)}${mask}@${domain}`;
 }
 
 export function ForgotPasswordForm({ onBackToLogin, onPasswordUpdated }) {
@@ -192,7 +193,7 @@ export function ForgotPasswordForm({ onBackToLogin, onPasswordUpdated }) {
             className={`font-semibold ${cooldown > 0 || isResending ? 'cursor-not-allowed text-slate-400' : 'cursor-pointer text-blue-600 hover:underline'}`}
             onClick={handleResend}
           >
-            {cooldown > 0 ? `Resend code in 0:${String(cooldown).padStart(2, '0')}` : isResending ? 'Sending code…' : 'Resend code'}
+            {cooldown > 0 ? `Resend code in 0:${String(cooldown).padStart(2, '0')}` : isResending ? 'Sending code... : 'Resend code'}
           </button>
         </div>
       </form>
@@ -220,7 +221,7 @@ export function ForgotPasswordForm({ onBackToLogin, onPasswordUpdated }) {
         autoComplete="email"
         required
       />
-      <Button type="submit" variant="primary" loading={isLoading || isRequesting} loadingText="Sending code…" fullWidth size="medium" className="auth-login-control !h-11 !text-sm !font-semibold">
+      <Button type="submit" variant="primary" loading={isLoading || isRequesting} loadingText="Sending code... fullWidth size="medium" className="auth-login-control !h-11 !text-sm !font-semibold">
         Send reset code
       </Button>
       <div className="text-center">
