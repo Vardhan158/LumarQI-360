@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, RefreshCw, Search, UserPlus, X, CheckCircle2, XCircle, Upload, FileText, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, RefreshCw, Search, UserPlus, X, CheckCircle2, XCircle, Upload, FileText, Trash2, Eye } from 'lucide-react';
 import { selectionService } from '../services/selectionService';
 import { confirmAdminAction } from '../utils/adminConfirmation';
 import { Button } from './Button';
@@ -361,7 +361,7 @@ export function AdminArchitectManagementPanel() {
                 />
               </div>
 
-              {/* Functional File Upload Component */}
+              {/* Functional File Upload Component with Preview/View Option */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-medium text-slate-700">
                   Professional License Document <span className="text-rose-500">*</span> (PDF, JPG, PNG up to 10 MB)
@@ -383,7 +383,20 @@ export function AdminArchitectManagementPanel() {
                         <span className="text-slate-400 text-[10px]">({Math.round(inviteForm.credentialFile.sizeBytes / 1024)} KB)</span>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <label className="cursor-pointer text-blue-600 hover:underline font-medium text-[11px]">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!inviteForm.credentialFile?.dataBase64) return;
+                            const win = window.open();
+                            if (win) {
+                              win.document.write(`<iframe src="${inviteForm.credentialFile.dataBase64}" style="width:100%; height:100%; border:none;" frameborder="0"></iframe>`);
+                            }
+                          }}
+                          className="text-blue-600 hover:underline font-medium text-[11px] inline-flex items-center gap-1 bg-transparent border-0 p-0 cursor-pointer"
+                        >
+                          <Eye size={13} /> View
+                        </button>
+                        <label className="cursor-pointer text-slate-600 hover:underline font-medium text-[11px]">
                           Replace
                           <input type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png" onChange={handleFileChange} />
                         </label>
