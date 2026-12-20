@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { createHash } from 'node:crypto';
 import { User } from '../domain/User.js';
@@ -296,7 +297,16 @@ authRouter.post('/register/customer', (req, res) =>
 // POST /api/v1/auth/forgot-password
 authRouter.post(
   '/forgot-password',
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 8,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Too many password reset requests. Please try again later.' },
+  }),
   async (req: Request, res: Response): Promise<void> => {
+    const genericMessage = 'If an account exists, a password reset code has been sent.';
+    const respondGenerically = () => res.status(200).json({ status: 'success', message: genericMessage });
     try {
       const parseResult = forgotPasswordSchema.safeParse(req.body);
       if (!parseResult.success) {
@@ -307,16 +317,28 @@ authRouter.post(
         return;
       }
 
-      const { email } = parseResult.data;
-      const user = await User.findOne({ email: email.toLowerCase() });
+      const email = parseResult.data.email.toLowerCase();
+      const oneHourAgo = new Date(Date.now() - 3600000);
+      const requestCount = await OtpResendLog.countDocuments({
+        email,
+        purpose: 'password_reset',
+        createdAt: { $gte: oneHourAgo },
+      });
+      if (requestCount >= 5) {
+        respondGenerically();
+        return;
+      }
+
+      const lastResetCode = await Otp.findOne({ email, purpose: 'password_reset' }).sort({ createdAt: -1 });
+      if (lastResetCode && Date.now() - lastResetCode.lastResentAt.getTime() < 45000) {
+        respondGenerically();
+        return;
+      }
+
+      const user = await User.findOne({ email });
 
       if (!user) {
-        // Return consistent success message to prevent user enumeration
-        res.status(200).json({
-          status: 'success',
-          message:
-            'If an account exists with this email address, a password reset OTP has been sent.',
-        });
+        respondGenerically();
         return;
       }
 
@@ -354,24 +376,14 @@ authRouter.post(
         );
       } catch (deliveryError) {
         await Otp.deleteOne({ _id: newOtpDoc._id });
-        res
-          .status(502)
-          .json({
-            error:
-              'Failed to deliver password reset code through Email provider. Please try again.',
-          });
+        respondGenerically();
         return;
       }
 
-      res.status(200).json({
-        status: 'success',
-        message:
-          'If an account exists with this email address, a password reset OTP has been sent.',
-      });
+      respondGenerically();
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : 'Forgot password request failed';
-      res.status(500).json({ error: message });
+      console.error('Password reset request failed:', err);
+      respondGenerically();
     }
   },
 );
