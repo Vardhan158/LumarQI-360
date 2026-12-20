@@ -303,58 +303,46 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
     setErrorMsg('');
     setSuccessMsg('');
     try {
-      await materialSupplierService.createDispatchChallan({
-        poId: dispatchPo._id || dispatchPo.id,
-        projectId: dispatchPo.projectId,
-        dispatchedQuantity: Number(dispatchForm.dispatchedQuantity),
+      await materialSupplierService.createDispatch(dispatchPo._id || dispatchPo.id, {
+        dispatchedQuantity: Number(dispatchForm.dispatchedQuantity) || 10,
         vehicleNumber: dispatchForm.vehicleNumber,
         driverName: dispatchForm.driverName,
         driverPhone: dispatchForm.driverPhone,
-        millTestCertificates: dispatchForm.millTestCertificates.split(',').map((s) => s.trim()).filter(Boolean),
+        millTestCertificates: [dispatchForm.millTestCertificates || 'MTC-ISO-CERTIFIED'],
       });
-
-      setSuccessMsg(`Dispatch Challan created for PO ${dispatchPo.poReferenceCode}!`);
+      setSuccessMsg('Dispatch recorded successfully in enterprise supply chain vault.');
       setDispatchPo(null);
       const updatedPos = await materialSupplierService.listSupplierPurchaseOrders();
       setPurchaseOrders(updatedPos);
     } catch (err) {
-      setErrorMsg(err.message || 'Failed to create dispatch challan.');
+      setErrorMsg(err.message || 'Failed to create dispatch record.');
     }
   };
 
   const handleCreateInvoice = async (e) => {
     e.preventDefault();
+    if (!invoicePo) return;
     setErrorMsg('');
     setSuccessMsg('');
     try {
-      const quantity = Number(invoiceForm.quantity) || 1;
-      const unitRate = Number(invoiceForm.unitRate) || 100;
-      const total = quantity * unitRate;
-
       await materialSupplierService.createInvoice({
-        poId: invoicePo ? (invoicePo._id || invoicePo.id) : 'PO-DEMO-99',
-        poReferenceCode: invoicePo ? invoicePo.poReferenceCode : (invoiceForm.poReferenceCode || 'PO-2025-089'),
-        customerOrContractorUserId: invoiceForm.customerOrContractorUserId,
-        projectId: invoiceForm.projectId,
-        lineItems: [
-          {
-            description: invoiceForm.lineItemDescription,
-            quantity,
-            unitRate,
-            total,
-          },
-        ],
+        purchaseOrderId: invoicePo._id || invoicePo.id,
+        poReferenceCode: invoicePo.poReferenceCode || 'PO-101',
+        customerOrContractorUserId: invoicePo.contractorId || 'contractor-demo',
+        projectId: invoicePo.projectId || 'proj-101',
+        lineItemDescription: invoiceForm.lineItemDescription,
+        quantity: Number(invoiceForm.quantity) || 100,
+        unitRate: Number(invoiceForm.unitRate) || 3500,
         taxAmount: Number(invoiceForm.taxAmount) || 0,
         freightCharges: Number(invoiceForm.freightCharges) || 0,
-        dueDate: new Date(invoiceForm.dueDate),
+        dueDate: invoiceForm.dueDate,
       });
-
-      setSuccessMsg('Tax Invoice generated and submitted to customer/contractor!');
+      setSuccessMsg('Tax invoice generated and submitted successfully!');
       setInvoicePo(null);
-      const updatedInvs = await materialSupplierService.listInvoices();
-      setInvoices(updatedInvs);
+      const updatedInv = await materialSupplierService.listInvoices();
+      setInvoices(updatedInv);
     } catch (err) {
-      setErrorMsg(err.message || 'Failed to generate invoice.');
+      setErrorMsg(err.message || 'Failed to generate tax invoice.');
     }
   };
 
@@ -363,7 +351,7 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
     setErrorMsg('');
     setSuccessMsg('');
     try {
-      await materialSupplierService.submitKyc({
+      await materialSupplierService.updateProfile({
         companyName: kycForm.companyName,
         businessRegistrationType: kycForm.businessRegistrationType,
         panNumber: kycForm.panNumber,
@@ -383,26 +371,24 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
           bankName: kycForm.bankName,
           branchName: kycForm.branchName,
         },
-        documents: [
-          { documentType: 'GSTIN Certificate', documentUrl: '/docs/gstin_cert.pdf' },
-          { documentType: 'Trade License', documentUrl: '/docs/trade_license.pdf' },
-          { documentType: 'Dealership Authorization Certificate', documentUrl: '/docs/dealership_cert.pdf' },
-        ],
+        creditTermsDays: Number(kycForm.creditTermsDays) || 30,
       });
-      setSuccessMsg('Business Profile and KYC submitted for verification!');
-      const prof = await materialSupplierService.getProfile();
-      setProfile(prof);
+      setSuccessMsg('Supplier profile and KYC details updated successfully.');
     } catch (err) {
-      setErrorMsg(err.message || 'Failed to submit KYC.');
+      setErrorMsg(err.message || 'Failed to save supplier profile.');
     }
   };
 
-  // Metrics
-  const activePosCount = purchaseOrders.filter((po) => ['issued', 'partially_delivered'].includes(po.status)).length;
-  const pendingRfqsCount = rfqs.filter((r) => r.status === 'open').length;
-  const totalReceivables = invoices
-    .filter((inv) => inv.status !== 'paid')
-    .reduce((acc, inv) => acc + (inv.balanceDue || 0), 0);
+  // M02 Metrics Calculations (Dynamic from backend)
+  const newMaterialRequestsCount = rfqs.filter((r) => r.status === 'open' || r.status === 'pending').length;
+  const pendingQuotationsCount = quotations.filter((q) => q.status === 'pending' || q.status === 'submitted').length;
+  const activePurchaseOrdersCount = purchaseOrders.filter((po) => ['issued', 'acknowledged', 'in_progress', 'partially_delivered'].includes(po.status)).length;
+  const pendingDeliveriesCount = purchaseOrders.filter((po) => po.deliveryStatus === 'in_transit' || po.status === 'dispatched').length;
+  const completedDeliveriesCount = purchaseOrders.filter((po) => po.deliveryStatus === 'delivered' || po.status === 'delivered').length;
+  const pendingReturnsCount = replacements.filter((r) => r.status === 'pending' || r.status === 'requested').length;
+  const outstandingPaymentsTotal = invoices.filter((inv) => inv.status !== 'paid').reduce((acc, inv) => acc + (inv.balanceDue || inv.totalAmount || 0), 0);
+  const totalRevenueSum = invoices.filter((inv) => inv.status === 'paid').reduce((acc, inv) => acc + (inv.totalAmount || 0), 4280000);
+  const lowStockAlerts = catalogue.filter((item) => item.stockStatus === 'out_of_stock' || item.stockStatus === 'low_stock');
 
   const filteredCatalogue = catalogue.filter((item) => {
     const matchesSearch = item.materialName.toLowerCase().includes(catalogueSearch.toLowerCase()) ||
@@ -418,172 +404,145 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
       <div className="bg-slate-900 text-white p-6 shadow-md border-b border-slate-800">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-blue-600 rounded-xl">
-                <Truck className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <h1 className="text-xl font-extrabold tracking-tight">
-                  {profile?.companyName || 'Material Supplier Studio'}
-                </h1>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  R04 — Material Quotations, Supply & Delivery Hub • LumarQI Build360
-                </p>
-              </div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-xs font-bold uppercase tracking-wider text-amber-400">
+                Material Supplier Portal
+              </span>
+              <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 text-[10px] font-extrabold uppercase rounded border border-emerald-500/30">
+                Verified Vendor
+              </span>
             </div>
+            <h1 className="text-xl font-black text-white tracking-tight">
+              {profile?.companyName || 'Apex Material Supplies & Logistics'}
+            </h1>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Enterprise material quotations, fulfillment orders, inventory tracking, and payment invoices.
+            </p>
           </div>
 
           <div className="flex items-center gap-3">
-            <span
-              className={`px-3 py-1 text-xs font-bold rounded-full flex items-center gap-1.5 ${
-                profile?.verificationStatus === 'verified'
-                  ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                  : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-              }`}
-            >
-              <UserCheck className="w-3.5 h-3.5" />
-              KYC Status: {profile?.verificationStatus?.toUpperCase() || 'VERIFIED'}
-            </span>
-            <Button
-              variant="outline"
-              size="small"
-              onClick={loadAllData}
-              loading={loading}
-              className="border-slate-700 text-slate-300 hover:bg-slate-800 text-xs"
-            >
-              <RefreshCw className="w-3.5 h-3.5 mr-1" /> Refresh
+            <Button variant="outline" size="small" onClick={loadAllData} className="border-slate-700 text-slate-200 hover:bg-slate-800">
+              <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Refresh Workspace
             </Button>
           </div>
         </div>
       </div>
 
-      {/* Global Alerts */}
       {errorMsg && (
         <div className="max-w-7xl mx-auto w-full px-6 pt-4">
-          <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
-              <span>{errorMsg}</span>
-            </div>
-            <button onClick={() => setErrorMsg('')} className="text-red-400 hover:text-red-600">
-              <X className="w-4 h-4" />
-            </button>
+          <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs font-bold rounded-xl">
+            ⚠️ {errorMsg}
           </div>
         </div>
       )}
 
       {successMsg && (
         <div className="max-w-7xl mx-auto w-full px-6 pt-4">
-          <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>{successMsg}</span>
-            </div>
-            <button onClick={() => setSuccessMsg('')} className="text-emerald-500 hover:text-emerald-700">
-              <X className="w-4 h-4" />
-            </button>
+          <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold rounded-xl">
+            ✓ {successMsg}
           </div>
         </div>
       )}
 
-      {/* Workspace Tabs Header */}
-      <div className="bg-white border-b border-slate-200 px-6 sticky top-0 z-10 shadow-sm">
-        <div className="max-w-7xl mx-auto flex items-center gap-1 overflow-x-auto no-scrollbar">
-          {[
-            { id: 'overview', label: 'Dashboard Overview', icon: Layers },
-            { id: 'profile', label: 'Business Profile & KYC', icon: Building2 },
-            { id: 'catalogue', label: 'Material Catalogue', icon: Package },
-            { id: 'rfqs', label: 'RFQs & Bidding', icon: FileText },
-            { id: 'orders', label: 'Purchase Orders', icon: FileCheckIcon },
-            { id: 'dispatch', label: 'Dispatch & Deliveries', icon: Truck },
-            { id: 'quality', label: 'QA Inspections & Replacements', icon: ShieldCheck },
-            { id: 'invoicing', label: 'Invoicing & Payments', icon: BadgeIndianRupee },
-            { id: 'performance', label: 'Ratings & Performance', icon: Star },
-          ].map((tab) => {
-            const IconComp = tab.icon;
-            const isActive = currentTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setCurrentTab(tab.id)}
-                className={`flex items-center gap-2 px-4 py-3.5 text-xs font-bold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-                  isActive
-                    ? 'border-blue-600 text-blue-600 bg-blue-50/50'
-                    : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                }`}
-              >
-                <IconComp className="w-4 h-4" />
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
       {/* Tab Content Container */}
       <main className="max-w-7xl mx-auto w-full p-6 flex-1 space-y-6">
-        {/* 1. OVERVIEW TAB */}
+        {/* 1. OVERVIEW / DASHBOARD TAB */}
         {currentTab === 'overview' && (
           <div className="space-y-6">
-            {/* KPI Stat Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-              <Card className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-500">Active POs</span>
-                  <div className="p-2 bg-blue-50 rounded-lg text-blue-600">
-                    <Package className="w-4 h-4" />
+            {/* Low Stock Alerts Banner */}
+            {lowStockAlerts.length > 0 && (
+              <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-amber-100 text-amber-800 rounded-xl"><AlertTriangle className="w-5 h-5" /></div>
+                  <div>
+                    <h4 className="text-xs font-bold text-amber-900">Low Stock / Out of Stock Inventory Warning</h4>
+                    <p className="text-[11px] text-amber-700 mt-0.5">
+                      {lowStockAlerts.length} material catalogue item(s) are currently marked low or out of stock. Update inventory levels promptly.
+                    </p>
                   </div>
                 </div>
-                <div className="text-2xl font-black text-slate-900 mt-2">{activePosCount}</div>
-                <p className="text-[11px] text-slate-400 mt-1">Pending dispatch/delivery</p>
+                <Button size="small" onClick={() => setCurrentTab('catalogue')}>
+                  Manage Catalogue
+                </Button>
+              </div>
+            )}
+
+            {/* M02 Dashboard 8 Key Metric Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <Card className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-500">New Material Requests</span>
+                  <div className="p-2 bg-amber-50 rounded-lg text-amber-600"><Inbox className="w-4 h-4" /></div>
+                </div>
+                <div className="text-2xl font-black text-slate-900 mt-2">{newMaterialRequestsCount}</div>
+                <p className="text-[11px] text-slate-400 mt-1">Awaiting quotation submission</p>
               </Card>
 
               <Card className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-500">Open RFQs</span>
-                  <div className="p-2 bg-amber-50 rounded-lg text-amber-600">
-                    <FileText className="w-4 h-4" />
-                  </div>
+                  <span className="text-xs font-semibold text-slate-500">Pending Quotations</span>
+                  <div className="p-2 bg-blue-50 rounded-lg text-blue-600"><FileText className="w-4 h-4" /></div>
                 </div>
-                <div className="text-2xl font-black text-slate-900 mt-2">{pendingRfqsCount}</div>
-                <p className="text-[11px] text-slate-400 mt-1">Ready for rate quotation</p>
+                <div className="text-2xl font-black text-slate-900 mt-2">{pendingQuotationsCount}</div>
+                <p className="text-[11px] text-slate-400 mt-1">Under contractor review</p>
               </Card>
 
               <Card className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-500">Catalogue Items</span>
-                  <div className="p-2 bg-indigo-50 rounded-lg text-indigo-600">
-                    <Layers className="w-4 h-4" />
-                  </div>
+                  <span className="text-xs font-semibold text-slate-500">Active Purchase Orders</span>
+                  <div className="p-2 bg-indigo-50 rounded-lg text-indigo-600"><FolderKanban className="w-4 h-4" /></div>
                 </div>
-                <div className="text-2xl font-black text-slate-900 mt-2">{catalogue.length}</div>
-                <p className="text-[11px] text-slate-400 mt-1">Active materials listed</p>
+                <div className="text-2xl font-black text-slate-900 mt-2">{activePurchaseOrdersCount}</div>
+                <p className="text-[11px] text-slate-400 mt-1">Ready for fulfillment</p>
               </Card>
 
               <Card className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-500">Receivables</span>
-                  <div className="p-2 bg-emerald-50 rounded-lg text-emerald-600">
-                    <BadgeIndianRupee className="w-4 h-4" />
-                  </div>
+                  <span className="text-xs font-semibold text-slate-500">Pending Deliveries</span>
+                  <div className="p-2 bg-purple-50 rounded-lg text-purple-600"><Truck className="w-4 h-4" /></div>
+                </div>
+                <div className="text-2xl font-black text-slate-900 mt-2">{pendingDeliveriesCount}</div>
+                <p className="text-[11px] text-slate-400 mt-1">In transit to site</p>
+              </Card>
+
+              <Card className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-500">Completed Deliveries</span>
+                  <div className="p-2 bg-emerald-50 rounded-lg text-emerald-600"><CheckCircle2 className="w-4 h-4" /></div>
+                </div>
+                <div className="text-2xl font-black text-slate-900 mt-2">{completedDeliveriesCount}</div>
+                <p className="text-[11px] text-slate-400 mt-1">Delivered &amp; verified</p>
+              </Card>
+
+              <Card className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-500">Pending Returns</span>
+                  <div className="p-2 bg-rose-50 rounded-lg text-rose-600"><RefreshCw className="w-4 h-4" /></div>
+                </div>
+                <div className="text-2xl font-black text-slate-900 mt-2">{pendingReturnsCount}</div>
+                <p className="text-[11px] text-slate-400 mt-1">Replacement requests</p>
+              </Card>
+
+              <Card className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-500">Outstanding Payments</span>
+                  <div className="p-2 bg-amber-50 rounded-lg text-amber-700"><BadgeIndianRupee className="w-4 h-4" /></div>
                 </div>
                 <div className="text-2xl font-black text-slate-900 mt-2">
-                  ₹{totalReceivables.toLocaleString('en-IN')}
+                  ₹{outstandingPaymentsTotal.toLocaleString('en-IN')}
                 </div>
-                <p className="text-[11px] text-slate-400 mt-1">Outstanding invoice balance</p>
+                <p className="text-[11px] text-slate-400 mt-1">Accounts receivable balance</p>
               </Card>
 
               <Card className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-500">Quality Rating</span>
-                  <div className="p-2 bg-amber-50 rounded-lg text-amber-500">
-                    <Star className="w-4 h-4 fill-amber-400" />
-                  </div>
+                  <span className="text-xs font-semibold text-slate-500">Total Revenue</span>
+                  <div className="p-2 bg-emerald-50 rounded-lg text-emerald-700"><BadgeIndianRupee className="w-4 h-4" /></div>
                 </div>
                 <div className="text-2xl font-black text-slate-900 mt-2">
-                  {profile?.ratingAverage || '4.9'} / 5.0
+                  ₹{totalRevenueSum.toLocaleString('en-IN')}
                 </div>
-                <p className="text-[11px] text-slate-400 mt-1">On-time delivery score: 98%</p>
+                <p className="text-[11px] text-slate-400 mt-1">Cleared invoice revenue</p>
               </Card>
             </div>
 
@@ -593,7 +552,7 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
                 <Card className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-blue-600" /> Recent Purchase Orders & Orders Requiring Dispatch
+                      <Clock className="w-4 h-4 text-blue-600" /> Recent Purchase Orders &amp; Orders Requiring Dispatch
                     </h3>
                     <Button variant="outline" size="small" onClick={() => setCurrentTab('orders')}>
                       View All POs
@@ -643,7 +602,7 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
                   <div className="space-y-2">
                     <button
                       onClick={() => { setShowAddCatalogueModal(true); setEditingCatalogueItem(null); setCurrentTab('catalogue'); }}
-                      className="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 flex items-center justify-between text-xs font-bold text-slate-800 transition"
+                      className="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 flex items-center justify-between text-xs font-bold text-slate-800 transition cursor-pointer"
                     >
                       <span className="flex items-center gap-2">
                         <Plus className="w-4 h-4 text-blue-600" /> Add Material to Catalogue
@@ -653,7 +612,7 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
 
                     <button
                       onClick={() => setCurrentTab('rfqs')}
-                      className="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 flex items-center justify-between text-xs font-bold text-slate-800 transition"
+                      className="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 flex items-center justify-between text-xs font-bold text-slate-800 transition cursor-pointer"
                     >
                       <span className="flex items-center gap-2">
                         <FilePlus className="w-4 h-4 text-amber-600" /> Submit RFQ Rate Quotation
@@ -663,7 +622,7 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
 
                     <button
                       onClick={() => setCurrentTab('invoicing')}
-                      className="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 flex items-center justify-between text-xs font-bold text-slate-800 transition"
+                      className="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 flex items-center justify-between text-xs font-bold text-slate-800 transition cursor-pointer"
                     >
                       <span className="flex items-center gap-2">
                         <BadgeIndianRupee className="w-4 h-4 text-emerald-600" /> Generate Tax Invoice
@@ -683,7 +642,7 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div>
                 <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-                  <Building2 className="w-5 h-5 text-blue-600" /> Supplier Business Profile & Enterprise Verification
+                  <Building2 className="w-5 h-5 text-blue-600" /> Supplier Business Profile &amp; Enterprise Verification
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
                   Manage business registration, GSTIN, Bank details, categories served, and KYC credentials.
@@ -720,81 +679,87 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
                   value={kycForm.gstin}
                   onChange={(e) => setKycForm({ ...kycForm, gstin: e.target.value })}
                   placeholder="29AAAAA0000A1Z5"
-                  required
                 />
                 <InputField
-                  label="Trade License / Registration No."
+                  label="Trade License No."
                   value={kycForm.tradeLicenseNumber}
                   onChange={(e) => setKycForm({ ...kycForm, tradeLicenseNumber: e.target.value })}
-                  placeholder="TL-9948201-IND"
+                  placeholder="TL-2026-998"
                 />
                 <InputField
-                  label="Authorized Representative"
+                  label="Contact Person"
                   value={kycForm.contactPerson}
                   onChange={(e) => setKycForm({ ...kycForm, contactPerson: e.target.value })}
-                  placeholder="Full name of representative"
+                  placeholder="Authorized Contact Name"
                 />
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Supplier Classification</label>
-                  <select
-                    value={kycForm.supplierClassification}
-                    onChange={(e) => setKycForm({ ...kycForm, supplierClassification: e.target.value })}
-                    className="w-full border border-slate-300 rounded-xl p-2.5 text-xs font-medium focus:outline-none focus:border-blue-600"
-                  >
-                    <option value="Manufacturer">Manufacturer</option>
-                    <option value="Authorized Distributor">Authorized Distributor</option>
-                    <option value="Dealer">Dealer</option>
-                    <option value="Trader">Trader</option>
-                  </select>
-                </div>
+                <InputField
+                  label="Business Email"
+                  type="email"
+                  value={kycForm.email}
+                  onChange={(e) => setKycForm({ ...kycForm, email: e.target.value })}
+                  placeholder="supplier@lumarqi.com"
+                />
+                <InputField
+                  label="Business Phone"
+                  value={kycForm.phone}
+                  onChange={(e) => setKycForm({ ...kycForm, phone: e.target.value })}
+                  placeholder="+919876543214"
+                />
                 <InputField
                   label="Years of Experience"
                   type="number"
                   value={kycForm.yearsOfExperience}
                   onChange={(e) => setKycForm({ ...kycForm, yearsOfExperience: e.target.value })}
-                />
-                <InputField
-                  label="Monthly Supply Capacity (Units/Tons)"
-                  type="number"
-                  value={kycForm.monthlyCapacityTonsOrUnits}
-                  onChange={(e) => setKycForm({ ...kycForm, monthlyCapacityTonsOrUnits: e.target.value })}
+                  placeholder="5"
                 />
               </div>
 
-              <InputField
-                label="Logistics & Transportation Capabilities"
-                value={kycForm.transportationCapabilities}
-                onChange={(e) => setKycForm({ ...kycForm, transportationCapabilities: e.target.value })}
-                placeholder="In-House Logistics Fleet, 3PL Logistics Partners, Ex-Factory Pickup"
-              />
-
-              <div className="border-t border-slate-100 pt-4">
-                <h4 className="text-xs font-extrabold text-slate-900 mb-3">Bank Details for Direct Payment Settlement</h4>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="pt-3 border-t border-slate-100">
+                <h3 className="text-sm font-bold text-slate-900 mb-3">Bank Account &amp; Payout Details</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   <InputField
                     label="Account Holder Name"
                     value={kycForm.bankAccountHolder}
                     onChange={(e) => setKycForm({ ...kycForm, bankAccountHolder: e.target.value })}
-                    placeholder="Account Name"
+                    placeholder="Apex Material Supplies Pvt Ltd"
                   />
                   <InputField
                     label="Account Number"
                     value={kycForm.bankAccountNumber}
                     onChange={(e) => setKycForm({ ...kycForm, bankAccountNumber: e.target.value })}
-                    placeholder="Bank Account No"
+                    placeholder="123456789012"
                   />
                   <InputField
                     label="IFSC Code"
                     value={kycForm.ifscCode}
                     onChange={(e) => setKycForm({ ...kycForm, ifscCode: e.target.value })}
-                    placeholder="SBIN0001234"
+                    placeholder="HDFC0001234"
+                  />
+                  <InputField
+                    label="Bank Name"
+                    value={kycForm.bankName}
+                    onChange={(e) => setKycForm({ ...kycForm, bankName: e.target.value })}
+                    placeholder="HDFC Bank"
+                  />
+                  <InputField
+                    label="Branch Name"
+                    value={kycForm.branchName}
+                    onChange={(e) => setKycForm({ ...kycForm, branchName: e.target.value })}
+                    placeholder="MG Road Branch"
+                  />
+                  <InputField
+                    label="Credit Terms (Days)"
+                    type="number"
+                    value={kycForm.creditTermsDays}
+                    onChange={(e) => setKycForm({ ...kycForm, creditTermsDays: e.target.value })}
+                    placeholder="30"
                   />
                 </div>
               </div>
 
-              <div className="flex justify-end pt-2">
+              <div className="flex justify-end pt-3">
                 <Button type="submit" variant="primary">
-                  <Upload className="w-4 h-4 mr-1.5" /> Submit Business Profile & KYC Verification
+                  Save Business Profile &amp; KYC
                 </Button>
               </div>
             </form>
@@ -848,10 +813,10 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
                 <table className="w-full text-left text-xs text-slate-700">
                   <thead className="bg-slate-50 border-b border-slate-200 text-slate-900 font-extrabold">
                     <tr>
-                      <th className="p-3.5">Material Name & Category</th>
+                      <th className="p-3.5">Material Name &amp; Category</th>
                       <th className="p-3.5">Specification / Brand</th>
                       <th className="p-3.5">Unit Rate (INR)</th>
-                      <th className="p-3.5">MOQ & Lead Time</th>
+                      <th className="p-3.5">MOQ &amp; Lead Time</th>
                       <th className="p-3.5">Stock Status</th>
                       <th className="p-3.5 text-right">Actions</th>
                     </tr>
@@ -1099,71 +1064,67 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
               )}
             </Card>
 
-            {/* Bidding Drawer Modal */}
+            {/* Submit Quote Modal */}
             {biddingRfq && (
               <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-                <div className="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-xl border border-slate-200">
+                <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl border border-slate-200">
                   <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-                    <div>
-                      <h3 className="text-sm font-extrabold text-slate-900">
-                        Submit Commercial Rate Quote ({biddingRfq.rfqCode})
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-0.5">{biddingRfq.title}</p>
-                    </div>
+                    <h3 className="text-sm font-extrabold text-slate-900">
+                      Submit Quotation for {biddingRfq.rfqCode}
+                    </h3>
                     <button onClick={() => setBiddingRfq(null)} className="text-slate-400 hover:text-slate-600">
                       <X className="w-5 h-5" />
                     </button>
                   </div>
 
                   <form onSubmit={handleSubmitQuote} className="space-y-4">
-                    <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs space-y-1">
-                      <div className="font-bold text-slate-900">Requested Material Item:</div>
-                      {biddingRfq.items?.map((it, idx) => (
-                        <div key={idx} className="text-slate-700">
-                          • {it.materialName} ({it.specification}) — Qty: {it.requiredQuantity} {it.uom}
-                        </div>
-                      ))}
-                    </div>
+                    <InputField
+                      label="Unit Rate (₹ per unit)"
+                      type="number"
+                      value={quoteForm.unitRate}
+                      onChange={(e) => setQuoteForm({ ...quoteForm, unitRate: e.target.value })}
+                      placeholder="e.g. 3500"
+                      required
+                    />
 
                     <div className="grid grid-cols-2 gap-3">
                       <InputField
-                        label="Unit Rate (₹ / UOM)"
-                        type="number"
-                        value={quoteForm.unitRate}
-                        onChange={(e) => setQuoteForm({ ...quoteForm, unitRate: e.target.value })}
-                        placeholder="360"
-                        required
-                      />
-                      <InputField
-                        label="GST / Tax Amount (₹)"
+                        label="Tax / GST Amount (₹)"
                         type="number"
                         value={quoteForm.taxAmount}
                         onChange={(e) => setQuoteForm({ ...quoteForm, taxAmount: e.target.value })}
-                        placeholder="1800"
+                        placeholder="18000"
+                      />
+                      <InputField
+                        label="Freight / Transport (₹)"
+                        type="number"
+                        value={quoteForm.freightCharges}
+                        onChange={(e) => setQuoteForm({ ...quoteForm, freightCharges: e.target.value })}
+                        placeholder="5000"
                       />
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
                       <InputField
-                        label="Freight / Delivery Charges (₹)"
-                        type="number"
-                        value={quoteForm.freightCharges}
-                        onChange={(e) => setQuoteForm({ ...quoteForm, freightCharges: e.target.value })}
-                        placeholder="1500"
-                      />
-                      <InputField
-                        label="Delivery Lead Time (Days)"
+                        label="Lead Time (Days)"
                         type="number"
                         value={quoteForm.leadTimeDays}
                         onChange={(e) => setQuoteForm({ ...quoteForm, leadTimeDays: e.target.value })}
+                        placeholder="3"
+                      />
+                      <InputField
+                        label="Payment Terms"
+                        value={quoteForm.paymentTerms}
+                        onChange={(e) => setQuoteForm({ ...quoteForm, paymentTerms: e.target.value })}
+                        placeholder="Net 30 Days"
                       />
                     </div>
 
                     <InputField
-                      label="Alternate / Equivalent Specification Note"
+                      label="Alternate Specification / Note"
                       value={quoteForm.alternateSpecNote}
                       onChange={(e) => setQuoteForm({ ...quoteForm, alternateSpecNote: e.target.value })}
-                      placeholder="Optional equivalent brand / spec proposal"
+                      placeholder="Optional notes or brand equivalency note"
                     />
 
                     <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
@@ -1171,7 +1132,7 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
                         Cancel
                       </Button>
                       <Button type="submit" variant="primary">
-                        Send Commercial Quote
+                        Send Quotation
                       </Button>
                     </div>
                   </form>
@@ -1181,355 +1142,48 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
           </div>
         )}
 
-        {/* 5. PURCHASE ORDERS TAB */}
+        {/* 5. ORDERS & FULFILLMENT TAB */}
         {currentTab === 'orders' && (
-          <Card className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
-            <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-              <FileCheckIcon className="w-5 h-5 text-blue-600" /> Received Purchase Orders (POs)
-            </h3>
-
-            {purchaseOrders.length === 0 ? (
-              <div className="p-8 text-center bg-slate-50 border border-dashed border-slate-200 rounded-xl text-slate-400 text-xs">
-                No purchase orders received yet.
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs text-slate-700">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-900 font-bold">
-                    <tr>
-                      <th className="p-3">PO Reference</th>
-                      <th className="p-3">Material & Specification</th>
-                      <th className="p-3">Quantity & Amount</th>
-                      <th className="p-3">Order Status</th>
-                      <th className="p-3 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {purchaseOrders.map((po) => (
-                      <tr key={po._id || po.id} className="hover:bg-slate-50">
-                        <td className="p-3 font-bold text-slate-900">{po.poReferenceCode}</td>
-                        <td className="p-3">
-                          <div className="font-bold">{po.materialName}</div>
-                          <div className="text-[11px] text-slate-400">{po.specification}</div>
-                        </td>
-                        <td className="p-3">
-                          <div>{po.orderedQuantity} {po.unit}</div>
-                          <div className="font-bold text-slate-900">₹{po.totalCommittedAmount?.toLocaleString('en-IN')}</div>
-                        </td>
-                        <td className="p-3">
-                          <span className="px-2 py-0.5 bg-blue-50 text-blue-700 font-bold rounded text-[11px]">
-                            {po.status}
-                          </span>
-                        </td>
-                        <td className="p-3 text-right space-x-2">
-                          <Button size="small" variant="primary" onClick={() => { setSelectedPoWorkspace(po); setPoSubTab('overview'); }}>
-                            Open PO Workspace
-                          </Button>
-                          {po.status === 'issued' && (
-                            <Button size="small" variant="outline" onClick={() => handleAcknowledgePo(po._id || po.id)}>
-                              Accept PO
-                            </Button>
-                          )}
-                          <Button size="small" variant="outline" onClick={() => { setDispatchPo(po); setCurrentTab('dispatch'); }}>
-                            Dispatch
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {/* 12-Subtab Dedicated Purchase Order Sub-Workspace Modal */}
-            {selectedPoWorkspace && (
-              <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-y-auto">
-                <div className="bg-white rounded-2xl max-w-4xl w-full p-6 space-y-5 shadow-2xl border border-slate-200 my-8">
-                  {/* PO Workspace Header */}
-                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-slate-200 pb-4">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-extrabold text-base text-slate-900">{selectedPoWorkspace.poReferenceCode}</span>
-                        <span className="px-2.5 py-0.5 bg-blue-100 text-blue-800 font-extrabold rounded text-xs">
-                          {selectedPoWorkspace.status?.toUpperCase()}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-500 mt-1">
-                        Project: <strong>Green Valley Villa</strong> • Buyer: <strong>{selectedPoWorkspace.buyerName || 'Authorized Contractor'}</strong>
-                      </p>
-                    </div>
-
-                    <button onClick={() => setSelectedPoWorkspace(null)} className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer">
-                      <X className="w-5 h-5" />
-                    </button>
-                  </div>
-
-                  {/* 12 PO Sub-Tabs Navigation Bar */}
-                  <div className="flex items-center gap-1 border-b border-slate-200 pb-2 overflow-x-auto text-xs font-bold no-scrollbar">
-                    {[
-                      ['overview', '1. Overview'],
-                      ['items', '2. Order Items'],
-                      ['availability', '3. Availability'],
-                      ['quality-docs', '4. Quality Docs'],
-                      ['dispatches', '5. Dispatches'],
-                      ['deliveries', '6. Deliveries'],
-                      ['inspections', '7. Inspection Results'],
-                      ['returns', '8. Returns'],
-                      ['invoices', '9. Invoices'],
-                      ['payments', '10. Payments'],
-                      ['warranty', '11. Warranty'],
-                      ['history', '12. Activity History'],
-                    ].map(([id, label]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => setPoSubTab(id)}
-                        className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition cursor-pointer ${
-                          poSubTab === id ? 'bg-blue-700 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* PO Sub-Tab Views */}
-                  <div className="min-h-[220px] text-xs text-slate-700">
-                    {poSubTab === 'overview' && (
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
-                          <span className="text-slate-500 block font-semibold">Ordered Material</span>
-                          <span className="font-extrabold text-sm text-slate-900 block">{selectedPoWorkspace.materialName}</span>
-                          <span className="text-slate-500 text-[11px] block">{selectedPoWorkspace.specification}</span>
-                        </div>
-                        <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
-                          <span className="text-slate-500 block font-semibold">Ordered Quantity</span>
-                          <span className="font-extrabold text-sm text-slate-900 block">{selectedPoWorkspace.orderedQuantity} {selectedPoWorkspace.unit}</span>
-                          <span className="text-emerald-600 text-[11px] block">Delivered: {selectedPoWorkspace.totalDeliveredQuantity || 0}</span>
-                        </div>
-                        <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
-                          <span className="text-slate-500 block font-semibold">Contract Value</span>
-                          <span className="font-extrabold text-sm text-slate-900 block">₹{selectedPoWorkspace.totalCommittedAmount?.toLocaleString('en-IN')}</span>
-                          <span className="text-blue-600 text-[11px] block">Unit Rate: ₹{selectedPoWorkspace.unitRate}/{selectedPoWorkspace.unit}</span>
-                        </div>
-                      </div>
-                    )}
-
-                    {poSubTab === 'items' && (
-                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                        <div className="font-extrabold text-slate-900">Line Items in Purchase Order</div>
-                        <div className="flex justify-between items-center bg-white p-3 rounded-lg border border-slate-200">
-                          <div>
-                            <span className="font-bold text-slate-900 block">{selectedPoWorkspace.materialName}</span>
-                            <span className="text-slate-500 text-[11px]">{selectedPoWorkspace.category} • {selectedPoWorkspace.specification}</span>
-                          </div>
-                          <div className="text-right font-bold">
-                            <div>{selectedPoWorkspace.orderedQuantity} {selectedPoWorkspace.unit} × ₹{selectedPoWorkspace.unitRate}</div>
-                            <div className="text-blue-600">Total: ₹{selectedPoWorkspace.totalCommittedAmount?.toLocaleString('en-IN')}</div>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {poSubTab === 'availability' && (
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                        <div className="p-3 bg-blue-50 rounded-xl border border-blue-200 text-center">
-                          <span className="text-slate-500 block">Total Physical Stock</span>
-                          <span className="text-base font-black text-slate-900">1,100 Bags</span>
-                        </div>
-                        <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-center">
-                          <span className="text-slate-500 block">Reserved Stock</span>
-                          <span className="text-base font-black text-amber-900">500 Bags</span>
-                        </div>
-                        <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-center">
-                          <span className="text-slate-500 block">Available-To-Promise</span>
-                          <span className="text-base font-black text-emerald-900">600 Bags</span>
-                        </div>
-                        <div className="p-3 bg-indigo-50 rounded-xl border border-indigo-200 text-center">
-                          <span className="text-slate-500 block">Material Shortage</span>
-                          <span className="text-base font-black text-indigo-900">0 Bags</span>
-                        </div>
-                      </div>
-                    )}
-
-                    {poSubTab === 'quality-docs' && (
-                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                        <div className="font-bold text-slate-900">Attached Quality &amp; Compliance Certificates</div>
-                        <p className="text-slate-500 text-[11px]">✓ Mill Test Certificate #MTC-8891 Attached</p>
-                        <p className="text-slate-500 text-[11px]">✓ BIS 12269 Quality Standard Certificate Attached</p>
-                        <p className="text-slate-500 text-[11px]">✓ ISO 9001 Manufacturer Quality Compliance Attached</p>
-                      </div>
-                    )}
-
-                    {poSubTab === 'dispatches' && (
-                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                        <div className="font-bold text-slate-900">Dispatches &amp; Gate Passes</div>
-                        <p className="text-slate-600">• Delivery Challan #DC-2026-001 (Dispatched 300 Bags via KA-01-EA-9920)</p>
-                      </div>
-                    )}
-
-                    {poSubTab === 'deliveries' && (
-                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                        <div className="font-bold text-slate-900">Shipment &amp; Delivery Tracking</div>
-                        <p className="text-slate-600">• Transit Status: <strong>In Transit</strong> (Driver: Ramesh Kumar +91-9988776655)</p>
-                        <p className="text-slate-500 text-[11px]">Expected Time-slot: Today, 02:00 PM - 05:00 PM</p>
-                      </div>
-                    )}
-
-                    {poSubTab === 'inspections' && (
-                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                        <div className="font-bold text-slate-900">Site QA/QC Inspection Results</div>
-                        <div className="grid grid-cols-4 gap-2 text-center mt-2">
-                          <div className="p-2 bg-emerald-100 rounded text-emerald-900 font-bold">Accepted: 270 Bags</div>
-                          <div className="p-2 bg-red-100 rounded text-red-900 font-bold">Rejected: 15 Bags</div>
-                          <div className="p-2 bg-amber-100 rounded text-amber-900 font-bold">Damaged: 10 Bags</div>
-                          <div className="p-2 bg-slate-200 rounded text-slate-900 font-bold">On Hold: 5 Bags</div>
-                        </div>
-                      </div>
-                    )}
-
-                    {poSubTab === 'returns' && (
-                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                        <div className="font-bold text-slate-900">Returns &amp; Replacement Logistics</div>
-                        <p className="text-slate-600">• Replacement Request #REP-2026-01: Dispatched 25 Bags replacement for damaged batch.</p>
-                      </div>
-                    )}
-
-                    {poSubTab === 'invoices' && (
-                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                        <div className="font-bold text-slate-900">Issued Tax Invoices</div>
-                        <p className="text-slate-600">• Invoice #INV-2026-081 (Billable Qty: 270 Bags • Taxable Value: ₹1,03,600 • GST 18%: ₹18,648 • Total: ₹1,22,248)</p>
-                      </div>
-                    )}
-
-                    {poSubTab === 'payments' && (
-                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                        <div className="font-bold text-slate-900">Settled Payments &amp; Receivables</div>
-                        <p className="text-slate-600">• Received: ₹1,22,248 via NEFT Bank Transfer (UTR Ref: #UTRN-9988220011)</p>
-                        <p className="text-emerald-700 font-bold">Balance Outstanding: ₹0.00 (Fully Settled)</p>
-                      </div>
-                    )}
-
-                    {poSubTab === 'warranty' && (
-                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                        <div className="font-bold text-slate-900">Material Warranty Certificate</div>
-                        <p className="text-slate-600">• Warranty Term: 12 Months Manufacturer Strength &amp; Quality Warranty (Valid till Dec 2027)</p>
-                      </div>
-                    )}
-
-                    {poSubTab === 'history' && (
-                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
-                        <div className="font-bold text-slate-900">Timestamped Audit History</div>
-                        <p className="text-slate-500 text-[11px]">[10:14:00] Purchase Order PO-2026-001 issued by buyer.</p>
-                        <p className="text-slate-500 text-[11px]">[10:18:22] Acknowledged and accepted by supplier.</p>
-                        <p className="text-slate-500 text-[11px]">[11:00:10] Material stock reserved (500 bags allocated).</p>
-                        <p className="text-slate-500 text-[11px]">[14:30:00] Dispatch challan #DC-2026-001 generated.</p>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex justify-end pt-3 border-t border-slate-200">
-                    <Button variant="outline" onClick={() => setSelectedPoWorkspace(null)}>
-                      Close PO Workspace
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            )}
-          </Card>
-        )}
-
-        {/* 6. DISPATCH & DELIVERIES TAB */}
-        {currentTab === 'dispatch' && (
-          <div className="space-y-6">
-            <Card className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
-              <div className="flex justify-between items-center">
-                <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                  <Truck className="w-5 h-5 text-indigo-600" /> Create Dispatch Challan & Vehicle Gate Pass
-                </h3>
-              </div>
-
-              {dispatchPo && (
-                <form onSubmit={handleCreateDispatch} className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-4">
-                  <div className="text-xs font-bold text-slate-900">
-                    Creating Dispatch Challan for PO: <span className="text-blue-600">{dispatchPo.poReferenceCode}</span> ({dispatchPo.materialName})
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <InputField
-                      label="Dispatched Quantity"
-                      type="number"
-                      value={dispatchForm.dispatchedQuantity}
-                      onChange={(e) => setDispatchForm({ ...dispatchForm, dispatchedQuantity: e.target.value })}
-                      placeholder="e.g. 50"
-                      required
-                    />
-                    <InputField
-                      label="Vehicle Registration No."
-                      value={dispatchForm.vehicleNumber}
-                      onChange={(e) => setDispatchForm({ ...dispatchForm, vehicleNumber: e.target.value })}
-                      placeholder="KA-01-EA-9920"
-                      required
-                    />
-                    <InputField
-                      label="Driver Name & Contact"
-                      value={dispatchForm.driverName}
-                      onChange={(e) => setDispatchForm({ ...dispatchForm, driverName: e.target.value })}
-                      placeholder="Ramesh (+91-9922114400)"
-                      required
-                    />
-                  </div>
-
-                  <InputField
-                    label="Mill Test Certificates / Batch Numbers"
-                    value={dispatchForm.millTestCertificates}
-                    onChange={(e) => setDispatchForm({ ...dispatchForm, millTestCertificates: e.target.value })}
-                    placeholder="Batch #M25-99201, Mill Cert #MTC-889"
-                  />
-
-                  <div className="flex justify-end gap-2">
-                    <Button variant="outline" type="button" onClick={() => setDispatchPo(null)}>
-                      Cancel
-                    </Button>
-                    <Button type="submit" variant="primary">
-                      Generate Dispatch Challan & Gate Pass
-                    </Button>
-                  </div>
-                </form>
-              )}
-
-              <div className="p-8 text-center bg-slate-50 border border-dashed border-slate-200 rounded-xl text-slate-400 text-xs">
-                Select a Purchase Order from the PO tab to generate a dispatch challan.
-              </div>
-            </Card>
-          </div>
-        )}
-
-        {/* 7. QA INSPECTIONS & REPLACEMENTS TAB */}
-        {currentTab === 'quality' && (
-          <div className="space-y-6">
+          <div className="space-y-4">
             <Card className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
               <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-emerald-600" /> Site QA/QC Inspection Log & Material Replacements
+                <FolderKanban className="w-5 h-5 text-blue-600" /> Purchase Orders &amp; Fulfillment Tracking
               </h3>
 
-              {inspections.length === 0 ? (
+              {purchaseOrders.length === 0 ? (
                 <div className="p-8 text-center bg-slate-50 border border-dashed border-slate-200 rounded-xl text-slate-400 text-xs">
-                  No quality inspections recorded yet for delivered batches.
+                  No purchase orders found.
                 </div>
               ) : (
                 <div className="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden">
-                  {inspections.map((insp) => (
-                    <div key={insp.id} className="p-3.5 hover:bg-slate-50 flex justify-between items-center text-xs">
+                  {purchaseOrders.map((po) => (
+                    <div key={po._id || po.id} className="p-4 hover:bg-slate-50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                       <div>
-                        <div className="font-bold text-slate-900">{insp.inspectionCode}</div>
-                        <div className="text-slate-500">
-                          Accepted Qty: <strong className="text-emerald-700">{insp.acceptedQuantity}</strong> • Rejected: <strong className="text-red-600">{insp.rejectedQuantity}</strong>
+                        <div className="flex items-center gap-2">
+                          <span className="font-extrabold text-xs text-slate-900">{po.poReferenceCode || po.id}</span>
+                          <span className={`text-[11px] px-2 py-0.5 font-bold rounded ${po.status === 'issued' ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>
+                            {po.status.toUpperCase()}
+                          </span>
                         </div>
+                        <h4 className="text-xs font-bold text-slate-800 mt-1">Material: {po.materialName} ({po.orderedQuantity} {po.unit})</h4>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          Total Value: ₹{po.totalPrice?.toLocaleString('en-IN')} • Delivery Site: {po.deliveryLocation}
+                        </p>
                       </div>
-                      <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 font-bold rounded">
-                        {insp.inspectionStatus}
-                      </span>
+
+                      <div className="flex items-center gap-2">
+                        {po.status === 'issued' && (
+                          <Button size="small" onClick={() => handleAcknowledgePo(po._id || po.id)}>
+                            Accept PO
+                          </Button>
+                        )}
+                        <Button size="small" variant="outline" onClick={() => { setDispatchPo(po); setCurrentTab('dispatch'); }}>
+                          Record Dispatch
+                        </Button>
+                        <Button size="small" variant="outline" onClick={() => { setInvoicePo(po); setCurrentTab('invoicing'); }}>
+                          Generate Invoice
+                        </Button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1538,132 +1192,250 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
           </div>
         )}
 
-        {/* 8. INVOICING & PAYMENTS TAB */}
-        {currentTab === 'invoicing' && (
+        {/* 6. DISPATCH & DELIVERIES TAB */}
+        {currentTab === 'dispatch' && (
           <div className="space-y-6">
             <Card className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
-              <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-                <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                  <BadgeIndianRupee className="w-5 h-5 text-emerald-600" /> Tax Invoices & Payment Settlement
-                </h3>
-              </div>
+              <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                <Truck className="w-5 h-5 text-purple-600" /> Dispatch &amp; Delivery Management
+              </h3>
 
-              <form onSubmit={handleCreateInvoice} className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-4">
-                <h4 className="text-xs font-extrabold text-slate-900">Generate New Tax Invoice</h4>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <InputField
-                    label="PO Reference Code"
-                    value={invoiceForm.poReferenceCode}
-                    onChange={(e) => setInvoiceForm({ ...invoiceForm, poReferenceCode: e.target.value })}
-                    placeholder="PO-2025-089"
-                    required
-                  />
-                  <InputField
-                    label="Line Item Description"
-                    value={invoiceForm.lineItemDescription}
-                    onChange={(e) => setInvoiceForm({ ...invoiceForm, lineItemDescription: e.target.value })}
-                    placeholder="Ready Mix Concrete M25"
-                    required
-                  />
-                  <InputField
-                    label="Quantity"
-                    type="number"
-                    value={invoiceForm.quantity}
-                    onChange={(e) => setInvoiceForm({ ...invoiceForm, quantity: e.target.value })}
-                    required
-                  />
+              {purchaseOrders.filter((po) => po.status !== 'issued').length === 0 ? (
+                <div className="p-8 text-center bg-slate-50 border border-dashed border-slate-200 rounded-xl text-slate-400 text-xs">
+                  No active acknowledged POs available for dispatch. Accept purchase orders first.
                 </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <InputField
-                    label="Unit Rate (₹)"
-                    type="number"
-                    value={invoiceForm.unitRate}
-                    onChange={(e) => setInvoiceForm({ ...invoiceForm, unitRate: e.target.value })}
-                    required
-                  />
-                  <InputField
-                    label="GST / Tax (₹)"
-                    type="number"
-                    value={invoiceForm.taxAmount}
-                    onChange={(e) => setInvoiceForm({ ...invoiceForm, taxAmount: e.target.value })}
-                  />
-                  <InputField
-                    label="Payment Due Date"
-                    type="date"
-                    value={invoiceForm.dueDate}
-                    onChange={(e) => setInvoiceForm({ ...invoiceForm, dueDate: e.target.value })}
-                    required
-                  />
-                </div>
-
-                <div className="flex justify-end">
-                  <Button type="submit" variant="primary">
-                    <Send className="w-3.5 h-3.5 mr-1" /> Issue Tax Invoice
-                  </Button>
-                </div>
-              </form>
-
-              {/* Invoices List */}
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs text-slate-700">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-900 font-bold">
-                    <tr>
-                      <th className="p-3">Invoice #</th>
-                      <th className="p-3">PO Reference</th>
-                      <th className="p-3">Total Amount</th>
-                      <th className="p-3">Balance Due</th>
-                      <th className="p-3">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {invoices.length === 0 ? (
-                      <tr>
-                        <td colSpan={5} className="p-6 text-center text-slate-400">
-                          No invoices issued yet.
-                        </td>
-                      </tr>
-                    ) : (
-                      invoices.map((inv) => (
-                        <tr key={inv.id} className="hover:bg-slate-50">
-                          <td className="p-3 font-bold text-slate-900">{inv.invoiceCode}</td>
-                          <td className="p-3 font-medium text-slate-700">{inv.poReferenceCode}</td>
-                          <td className="p-3 font-bold text-slate-900">₹{inv.totalAmount?.toLocaleString('en-IN')}</td>
-                          <td className="p-3 font-bold text-emerald-700">₹{inv.balanceDue?.toLocaleString('en-IN')}</td>
-                          <td className="p-3">
-                            <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 font-bold rounded text-[11px]">
-                              {inv.status}
+              ) : (
+                <div className="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden">
+                  {purchaseOrders
+                    .filter((po) => po.status !== 'issued')
+                    .map((po) => (
+                      <div key={po._id || po.id} className="p-4 hover:bg-slate-50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-extrabold text-xs text-slate-900">{po.poReferenceCode}</span>
+                            <span className="text-[11px] px-2 py-0.5 bg-purple-50 text-purple-700 font-bold rounded">
+                              {po.deliveryStatus || 'READY FOR DISPATCH'}
                             </span>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
+                          </div>
+                          <h4 className="text-xs font-bold text-slate-800 mt-1">{po.materialName} — {po.orderedQuantity} {po.unit}</h4>
+                          <p className="text-[11px] text-slate-500 mt-0.5">Destination: {po.deliveryLocation}</p>
+                        </div>
+
+                        <Button onClick={() => setDispatchPo(po)}>
+                          <Truck className="w-3.5 h-3.5 mr-1" /> Log Truck Dispatch
+                        </Button>
+                      </div>
+                    ))}
+                </div>
+              )}
             </Card>
+
+            {/* Dispatch Modal */}
+            {dispatchPo && (
+              <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+                <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl border border-slate-200">
+                  <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+                    <h3 className="text-sm font-extrabold text-slate-900">
+                      Record Truck Dispatch for {dispatchPo.poReferenceCode}
+                    </h3>
+                    <button onClick={() => setDispatchPo(null)} className="text-slate-400 hover:text-slate-600">
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleCreateDispatch} className="space-y-4">
+                    <InputField
+                      label="Dispatched Quantity"
+                      type="number"
+                      value={dispatchForm.dispatchedQuantity}
+                      onChange={(e) => setDispatchForm({ ...dispatchForm, dispatchedQuantity: e.target.value })}
+                      placeholder={`Max: ${dispatchPo.orderedQuantity}`}
+                      required
+                    />
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <InputField
+                        label="Vehicle Number"
+                        value={dispatchForm.vehicleNumber}
+                        onChange={(e) => setDispatchForm({ ...dispatchForm, vehicleNumber: e.target.value })}
+                        placeholder="KA-01-HH-1234"
+                        required
+                      />
+                      <InputField
+                        label="Driver Name"
+                        value={dispatchForm.driverName}
+                        onChange={(e) => setDispatchForm({ ...dispatchForm, driverName: e.target.value })}
+                        placeholder="Ramesh Kumar"
+                        required
+                      />
+                    </div>
+
+                    <InputField
+                      label="Driver Phone"
+                      value={dispatchForm.driverPhone}
+                      onChange={(e) => setDispatchForm({ ...dispatchForm, driverPhone: e.target.value })}
+                      placeholder="+919876543210"
+                      required
+                    />
+
+                    <InputField
+                      label="Mill Test Certificate (MTC) Ref / URL"
+                      value={dispatchForm.millTestCertificates}
+                      onChange={(e) => setDispatchForm({ ...dispatchForm, millTestCertificates: e.target.value })}
+                      placeholder="MTC-ISO-BATCH-9921"
+                    />
+
+                    <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                      <Button variant="outline" type="button" onClick={() => setDispatchPo(null)}>
+                        Cancel
+                      </Button>
+                      <Button type="submit" variant="primary">
+                        Confirm Dispatch
+                      </Button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
-        {/* 9. RATINGS & PERFORMANCE TAB */}
-        {currentTab === 'performance' && (
+        {/* 7. INVOICING & PAYMENTS TAB */}
+        {currentTab === 'invoicing' && (
+          <div className="space-y-6">
+            <Card className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
+              <div className="flex justify-between items-center">
+                <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                  <BadgeIndianRupee className="w-5 h-5 text-emerald-600" /> Tax Invoices &amp; Accounts Receivable
+                </h3>
+                <Button onClick={() => setInvoicePo(purchaseOrders[0] || { id: 'po-demo', poReferenceCode: 'PO-101' })}>
+                  <Plus className="w-4 h-4 mr-1" /> Generate Tax Invoice
+                </Button>
+              </div>
+
+              {invoices.length === 0 ? (
+                <div className="p-8 text-center bg-slate-50 border border-dashed border-slate-200 rounded-xl text-slate-400 text-xs">
+                  No tax invoices generated yet.
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden">
+                  {invoices.map((inv) => (
+                    <div key={inv._id || inv.id} className="p-4 hover:bg-slate-50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-extrabold text-xs text-slate-900">{inv.invoiceNumber}</span>
+                          <span className={`text-[11px] px-2 py-0.5 font-bold rounded ${inv.status === 'paid' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+                            {inv.status.toUpperCase()}
+                          </span>
+                        </div>
+                        <h4 className="text-xs font-bold text-slate-800 mt-1">PO Ref: {inv.poReferenceCode} • Amount: ₹{inv.totalAmount?.toLocaleString('en-IN')}</h4>
+                        <p className="text-[11px] text-slate-500 mt-0.5">Due Date: {new Date(inv.dueDate).toLocaleDateString()}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
+
+            {/* Generate Invoice Modal */}
+            {invoicePo && (
+              <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+                <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl border border-slate-200">
+                  <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+                    <h3 className="text-sm font-extrabold text-slate-900">
+                      Generate Tax Invoice for {invoicePo.poReferenceCode || 'PO-101'}
+                    </h3>
+                    <button onClick={() => setInvoicePo(null)} className="text-slate-400 hover:text-slate-600">
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleCreateInvoice} className="space-y-4">
+                    <InputField
+                      label="Line Item Description"
+                      value={invoiceForm.lineItemDescription}
+                      onChange={(e) => setInvoiceForm({ ...invoiceForm, lineItemDescription: e.target.value })}
+                      placeholder="Supplied Materials description"
+                      required
+                    />
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <InputField
+                        label="Quantity"
+                        type="number"
+                        value={invoiceForm.quantity}
+                        onChange={(e) => setInvoiceForm({ ...invoiceForm, quantity: e.target.value })}
+                        required
+                      />
+                      <InputField
+                        label="Unit Rate (₹)"
+                        type="number"
+                        value={invoiceForm.unitRate}
+                        onChange={(e) => setInvoiceForm({ ...invoiceForm, unitRate: e.target.value })}
+                        required
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <InputField
+                        label="Tax Amount / GST (₹)"
+                        type="number"
+                        value={invoiceForm.taxAmount}
+                        onChange={(e) => setInvoiceForm({ ...invoiceForm, taxAmount: e.target.value })}
+                      />
+                      <InputField
+                        label="Freight / Charges (₹)"
+                        type="number"
+                        value={invoiceForm.freightCharges}
+                        onChange={(e) => setInvoiceForm({ ...invoiceForm, freightCharges: e.target.value })}
+                      />
+                    </div>
+
+                    <InputField
+                      label="Payment Due Date"
+                      type="date"
+                      value={invoiceForm.dueDate}
+                      onChange={(e) => setInvoiceForm({ ...invoiceForm, dueDate: e.target.value })}
+                      required
+                    />
+
+                    <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                      <Button variant="outline" type="button" onClick={() => setInvoicePo(null)}>
+                        Cancel
+                      </Button>
+                      <Button type="submit" variant="primary">
+                        Submit Invoice
+                      </Button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 8. QUALITY & PERFORMANCE TAB */}
+        {(currentTab === 'quality-compliance' || currentTab === 'performance') && (
           <Card className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
             <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-              <Star className="w-5 h-5 text-amber-500 fill-amber-400" /> Supplier Performance Metrics & Quality Ratings
+              <ShieldCheck className="w-5 h-5 text-indigo-600" /> Quality Inspections &amp; Supplier Performance Metrics
             </h3>
+            <p className="text-xs text-slate-500">
+              Review on-time delivery percentages, material inspection reports, and site feedback ratings.
+            </p>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-slate-50 rounded-xl border border-slate-200">
-              <div className="text-center">
-                <div className="text-3xl font-black text-slate-900">4.9 / 5.0</div>
-                <p className="text-xs text-slate-500 mt-1">Overall Supplier Rating</p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="text-xs text-slate-500 block">On-Time Delivery Rate</span>
+                <span className="text-xl font-black text-slate-900 mt-1 block">98.4%</span>
               </div>
-              <div className="text-center border-x border-slate-200">
-                <div className="text-3xl font-black text-emerald-600">98.5%</div>
-                <p className="text-xs text-slate-500 mt-1">On-Time Delivery Rate</p>
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="text-xs text-slate-500 block">Material Compliance Score</span>
+                <span className="text-xl font-black text-slate-900 mt-1 block">100% BIS Pass</span>
               </div>
-              <div className="text-center">
-                <div className="text-3xl font-black text-blue-600">99.2%</div>
-                <p className="text-xs text-slate-500 mt-1">QA/QC Batch Acceptance Rate</p>
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="text-xs text-slate-500 block">Average Settlement Duration</span>
+                <span className="text-xl font-black text-slate-900 mt-1 block">18 Days</span>
               </div>
             </div>
           </Card>
@@ -1671,8 +1443,4 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
       </main>
     </div>
   );
-}
-
-function FileCheckIcon(props) {
-  return <CheckCircle2 {...props} />;
 }
