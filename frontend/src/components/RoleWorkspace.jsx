@@ -71,25 +71,32 @@ import {
 } from 'lucide-react';
 
 const ARCHITECT_SIDEBAR_ITEMS = [
-  { id: 'overview', label: 'Dashboard', icon: LayoutDashboard, initialTab: 'brief' },
-  { id: 'project-requests', label: 'Project Requests', icon: Inbox, initialTab: 'brief' },
-  { id: 'my-projects', label: 'My Projects', icon: FolderKanban, initialTab: 'brief' },
-  { id: 'feasibility-reviews', label: 'Feasibility Reviews', icon: ClipboardCheck, initialTab: 'brief' },
-  { id: 'design-studio', label: 'Design Studio', icon: PencilRuler, initialTab: 'concept' },
-  { id: 'drawing-register', label: 'Drawing Register', icon: FileSpreadsheet, initialTab: 'drawings' },
-  { id: 'consultant-coordination', label: 'Consultant Coordination', icon: Users, initialTab: 'coordination' },
-  { id: 'approvals-reviews', label: 'Approvals & Reviews', icon: CheckSquare, initialTab: 'approvals' },
-  { id: 'statutory-approvals', label: 'Statutory Approvals', icon: Landmark, initialTab: 'permits' },
-  { id: 'site-visits', label: 'Site Visits & Inspections', icon: MapPin, initialTab: 'construction' },
-  { id: 'rfis-clarifications', label: 'RFIs & Clarifications', icon: HelpCircle, initialTab: 'rfis' },
-  { id: 'change-requests', label: 'Change Requests', icon: GitPullRequest, initialTab: 'changes' },
-  { id: 'calendar-milestones', label: 'Calendar & Milestones', icon: CalendarDays, initialTab: 'schematic' },
-  { id: 'professional-fees', label: 'Professional Fees', icon: BadgeIndianRupee, initialTab: 'handover' },
-  { id: 'documents', label: 'Documents', icon: FileStack, initialTab: 'handover' },
-  { id: 'notifications', label: 'Notifications', icon: Bell, initialTab: 'brief' },
-  { id: 'reports', label: 'Reports', icon: BarChart3, initialTab: 'handover' },
-  { id: 'support', label: 'Support', icon: LifeBuoy, initialTab: 'brief' },
-  { id: 'profile', label: 'My Profile', icon: User, initialTab: 'brief' },
+  { id: 'overview', label: 'Dashboard', icon: LayoutDashboard, category: 'OVERVIEW', initialTab: 'brief' },
+  { id: 'project-requests', label: 'Project Requests', icon: Inbox, category: 'PROJECT ENGAGEMENT', initialTab: 'brief' },
+  { id: 'proposals', label: 'Proposals & Quotations', icon: FileText, category: 'PROJECT ENGAGEMENT', initialTab: 'brief' },
+  { id: 'contracts', label: 'Contracts & Agreements', icon: Building2, category: 'PROJECT ENGAGEMENT', initialTab: 'brief' },
+  { id: 'my-projects', label: 'My Projects', icon: FolderKanban, category: 'PROJECT ENGAGEMENT', initialTab: 'brief' },
+  { id: 'project-requirements', label: 'Project Requirements', icon: Layers, category: 'DESIGN & PLANNING', initialTab: 'brief' },
+  { id: 'site-assessment', label: 'Site Assessment', icon: ClipboardCheck, category: 'DESIGN & PLANNING', initialTab: 'brief' },
+  { id: 'concept-design', label: 'Concept Design', icon: Palette, category: 'DESIGN & PLANNING', initialTab: 'concept' },
+  { id: 'drawing-register', label: 'Architectural Drawings', icon: FileSpreadsheet, category: 'DESIGN & PLANNING', initialTab: 'drawings' },
+  { id: 'visualization-3d', label: '3D Visualization', icon: Layers, category: 'DESIGN & PLANNING', initialTab: 'concept' },
+  { id: 'boq-estimation', label: 'BOQ & Cost Estimation', icon: BadgeIndianRupee, category: 'DESIGN & PLANNING', initialTab: 'handover' },
+  { id: 'design-schedule', label: 'Design Schedule', icon: CalendarDays, category: 'DESIGN & PLANNING', initialTab: 'schematic' },
+  { id: 'approvals-reviews', label: 'Design Approvals', icon: CheckSquare, category: 'APPROVALS & COORDINATION', initialTab: 'approvals' },
+  { id: 'design-revisions', label: 'Design Revisions', icon: RefreshCw, category: 'APPROVALS & COORDINATION', initialTab: 'concept' },
+  { id: 'statutory-approvals', label: 'Government Approvals', icon: Landmark, category: 'APPROVALS & COORDINATION', initialTab: 'permits' },
+  { id: 'consultant-coordination', label: 'Contractor Coordination', icon: Users, category: 'APPROVALS & COORDINATION', initialTab: 'coordination' },
+  { id: 'site-visits', label: 'Site Visits & Inspections', icon: MapPin, category: 'APPROVALS & COORDINATION', initialTab: 'construction' },
+  { id: 'change-requests', label: 'Issues & Change Requests', icon: GitPullRequest, category: 'APPROVALS & COORDINATION', initialTab: 'changes' },
+  { id: 'invoices', label: 'Invoices', icon: FileText, category: 'FINANCE', initialTab: 'handover' },
+  { id: 'professional-fees', label: 'Payments', icon: BadgeIndianRupee, category: 'FINANCE', initialTab: 'handover' },
+  { id: 'design-handover', label: 'Design Handover', icon: CheckCircle2, category: 'PROJECT CLOSURE', initialTab: 'handover' },
+  { id: 'documents', label: 'Documents', icon: FileStack, category: 'GENERAL', initialTab: 'handover' },
+  { id: 'reports', label: 'Reports & Analytics', icon: BarChart3, category: 'GENERAL', initialTab: 'handover' },
+  { id: 'notifications', label: 'Notifications', icon: Bell, category: 'GENERAL', initialTab: 'brief' },
+  { id: 'support', label: 'Support', icon: LifeBuoy, category: 'GENERAL', initialTab: 'brief' },
+  { id: 'profile', label: 'My Profile', icon: User, category: 'GENERAL', initialTab: 'brief' },
 ];
 
 const CONTRACTOR_SIDEBAR_ITEMS = [
@@ -720,29 +727,36 @@ export function RoleWorkspace({ role }) {
               <h2 className="text-base font-black text-white tracking-tight mt-0.5">ARCHITECT WORKSPACE</h2>
             </div>
 
-            {/* Top-Level Navigation Items */}
-            <nav className="p-3 space-y-1 overflow-y-auto max-h-[calc(100vh-160px)]">
-              {ARCHITECT_SIDEBAR_ITEMS.map((item) => {
-                const IconComp = item.icon;
-                const isActive = section === item.id || (
-                  ['design-studio', 'drawing-register', 'consultant-coordination', 'approvals-reviews', 'statutory-approvals', 'site-visits', 'rfis-clarifications', 'change-requests', 'calendar-milestones', 'professional-fees', 'documents', 'reports'].includes(section) &&
-                  ['design-studio', 'drawing-register', 'consultant-coordination', 'approvals-reviews', 'statutory-approvals', 'site-visits', 'rfis-clarifications', 'change-requests', 'calendar-milestones', 'professional-fees', 'documents', 'reports'].includes(item.id) &&
-                  section === item.id
-                );
+            {/* Categorized Navigation Items */}
+            <nav className="p-3 space-y-4 overflow-y-auto max-h-[calc(100vh-160px)]">
+              {['OVERVIEW', 'PROJECT ENGAGEMENT', 'DESIGN & PLANNING', 'APPROVALS & COORDINATION', 'FINANCE', 'PROJECT CLOSURE', 'GENERAL'].map((cat) => {
+                const items = ARCHITECT_SIDEBAR_ITEMS.filter((i) => i.category === cat);
+                if (!items.length) return null;
                 return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleNavClick(item)}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
-                      isActive
-                        ? 'bg-blue-700 text-white shadow-xs'
-                        : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-                    }`}
-                  >
-                    <IconComp size={16} className={isActive ? 'text-white' : 'text-slate-400'} />
-                    <span>{item.label}</span>
-                  </button>
+                  <div key={cat} className="space-y-1">
+                    <div className="px-3 text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
+                      {cat}
+                    </div>
+                    {items.map((item) => {
+                      const IconComp = item.icon;
+                      const isActive = section === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => handleNavClick(item)}
+                          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
+                            isActive
+                              ? 'bg-blue-700 text-white shadow-xs'
+                              : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                          }`}
+                        >
+                          <IconComp size={16} className={isActive ? 'text-white' : 'text-slate-400'} />
+                          <span>{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 );
               })}
             </nav>
