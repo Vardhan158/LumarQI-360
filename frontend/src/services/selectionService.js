@@ -452,10 +452,10 @@ export const selectionService = {
     return parseResponse(response, 'Failed to invite contractor.');
   },
 
-  async adminVerifyContractor(contractorUserId, status) {
+  async adminVerifyContractor(contractorUserId, status, reason = '') {
     const response = await fetch(
       `${API_BASE_URL}/admin/contractors/${contractorUserId}/verify`,
-      getOptions('POST', { 'Content-Type': 'application/json' }, { status })
+      getOptions('POST', { 'Content-Type': 'application/json' }, { status, reason, rejectionReason: reason })
     );
     return parseResponse(response, 'Failed to update contractor verification status.');
   },

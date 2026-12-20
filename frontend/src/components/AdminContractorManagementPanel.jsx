@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, RefreshCw, Search, UserPlus, X, CheckCircle2, XCircle, FileText, Eye, Edit3, AlertTriangle } from 'lucide-react';
 import { selectionService } from '../services/selectionService';
-import { confirmAdminAction } from '../utils/adminConfirmation';
 import { Button } from './Button';
 import { InputField } from './InputField';
 import { TableSkeleton } from './Skeleton';
@@ -35,7 +34,16 @@ export function AdminContractorManagementPanel() {
   const [selectedContractor, setSelectedContractor] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
   const [editForm, setEditForm] = useState({ name: '', phone: '', companyName: '', registrationNumber: '', experience: '', workforceCapacity: '', maxCapacity: 5, specializations: '', location: '', serviceRegions: '', licenseNumber: '' });
+
+  // Custom Modals State
   const [showInviteModal, setShowInviteModal] = useState(false);
+  const [showRejectModal, setShowRejectModal] = useState(false);
+  const [rejectionReason, setRejectionReason] = useState('');
+  const [showSuspendModal, setShowSuspendModal] = useState(false);
+  const [suspensionReason, setSuspensionReason] = useState('');
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [confirmConfig, setConfirmConfig] = useState(null);
+
   const [inviteForm, setInviteForm] = useState({
     name: '',
     email: '',
@@ -134,7 +142,7 @@ export function AdminContractorManagementPanel() {
         ? inviteForm.specializations.split(',').map((s) => s.trim()).filter(Boolean)
         : [];
 
-      await selectionService.adminInviteContractor({
+      const res = await selectionService.adminInviteContractor({
         ...inviteForm,
         experience: Number(inviteForm.experience),
         workforceCapacity: Number(inviteForm.workforceCapacity),
@@ -142,7 +150,7 @@ export function AdminContractorManagementPanel() {
         serviceRegions: serviceRegionsList,
         specializations: specializationsList,
       });
-      setFeedback('Contractor account invited and provisioned successfully.');
+      setFeedback(res.message || 'Contractor account invited and provisioned successfully.');
       setShowInviteModal(false);
       setInviteForm({
         name: '',
@@ -166,20 +174,59 @@ export function AdminContractorManagementPanel() {
     }
   };
 
-  const handleVerifyContractor = async (contractorId, status) => {
-    if (!confirmAdminAction(status === 'verified' ? 'approve' : 'reject', 'contractor credentials')) return;
+  const openApproveModal = (contractor) => {
+    setConfirmConfig({
+      title: 'Approve Contractor Credentials',
+      message: `Are you sure you want to approve credentials for ${contractor.companyName || contractor.name}? This decision will be recorded in the security audit log.`,
+      confirmText: 'Approve Credentials',
+      targetId: contractor.id,
+      isDangerous: false,
+      onConfirm: () => handleExecuteApproveCredentials(contractor.id),
+    });
+    setShowConfirmModal(true);
+  };
+
+  const handleExecuteApproveCredentials = async (contractorId) => {
     setBusyId(contractorId);
     setFeedback('');
     setErrorMsg('');
+    setShowConfirmModal(false);
     try {
-      await selectionService.adminVerifyContractor(contractorId, status);
-      setFeedback(`Contractor credentials ${status === 'verified' ? 'approved and verified' : 'rejected'}.`);
-      await loadContractors();
-      if (selectedContractor && selectedContractor.id === contractorId) {
-        setSelectedContractor((prev) => ({ ...prev, isVerified: status === 'verified', credentialStatus: status }));
-      }
+      const res = await selectionService.adminVerifyContractor(contractorId, 'verified');
+      setFeedback(res.message || 'Contractor credentials approved and verified successfully.');
+      const rows = await loadContractors();
+      const updated = rows.find((c) => c.id === contractorId);
+      if (updated) setSelectedContractor(updated);
     } catch (err) {
       setErrorMsg(err.message || 'Could not update contractor verification status.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const openRejectModal = (contractor) => {
+    setSelectedContractor(contractor);
+    setRejectionReason('');
+    setShowRejectModal(true);
+  };
+
+  const handleExecuteRejectCredentials = async () => {
+    if (!selectedContractor || rejectionReason.trim().length < 5) {
+      setErrorMsg('A mandatory rejection reason (at least 5 characters) is required.');
+      return;
+    }
+    setBusyId(selectedContractor.id);
+    setFeedback('');
+    setErrorMsg('');
+    try {
+      const res = await selectionService.adminVerifyContractor(selectedContractor.id, 'rejected', rejectionReason.trim());
+      setFeedback(res.message || 'Contractor credentials rejected and audit record persisted.');
+      setShowRejectModal(false);
+      const rows = await loadContractors();
+      const updated = rows.find((c) => c.id === selectedContractor.id);
+      if (updated) setSelectedContractor(updated);
+    } catch (err) {
+      setErrorMsg(err.message || 'Could not reject contractor credentials.');
     } finally {
       setBusyId(null);
     }
@@ -222,16 +269,69 @@ export function AdminContractorManagementPanel() {
     }
   };
 
-  const handleAccountAction = async (userId, actionType) => {
-    if (!confirmAdminAction(actionType, 'this contractor account')) return;
+  const openSuspendModal = (contractor) => {
+    setSelectedContractor(contractor);
+    setSuspensionReason('');
+    setShowSuspendModal(true);
+  };
+
+  const handleExecuteSuspendAccount = async () => {
+    if (!selectedContractor || !suspensionReason.trim()) {
+      setErrorMsg('A mandatory suspension reason is required.');
+      return;
+    }
+    const userId = selectedContractor.id;
     setBusyId(userId);
     setFeedback('');
     setErrorMsg('');
     try {
-      const endpoint = actionType === 'suspend' ? `/admin/users/${userId}/suspend` : `/admin/users/${userId}/reactivate`;
       const token = localStorage.getItem('auth_token');
       const csrfToken = decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] || '');
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1'}${endpoint}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1'}/admin/users/${userId}/suspend`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
+        },
+        body: JSON.stringify({ reason: suspensionReason.trim() }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Failed to suspend account.');
+      setFeedback(data.message || 'Contractor account suspended and sessions revoked immediately.');
+      setShowSuspendModal(false);
+      const rows = await loadContractors();
+      const updated = rows.find((c) => c.id === userId);
+      if (updated) setSelectedContractor(updated);
+    } catch (err) {
+      setErrorMsg(err.message || 'Could not suspend contractor account.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const openReactivateConfirmModal = (contractor) => {
+    setConfirmConfig({
+      title: 'Reactivate Contractor Account',
+      message: `Are you sure you want to reactivate the contractor account for ${contractor.companyName || contractor.name}? The user will regain portal access.`,
+      confirmText: 'Reactivate Account',
+      targetId: contractor.id,
+      isDangerous: false,
+      onConfirm: () => handleExecuteReactivateAccount(contractor.id),
+    });
+    setShowConfirmModal(true);
+  };
+
+  const handleExecuteReactivateAccount = async (userId) => {
+    setBusyId(userId);
+    setFeedback('');
+    setErrorMsg('');
+    setShowConfirmModal(false);
+    try {
+      const token = localStorage.getItem('auth_token');
+      const csrfToken = decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] || '');
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1'}/admin/users/${userId}/reactivate`, {
         method: 'POST',
         credentials: 'include',
         headers: {
@@ -241,15 +341,13 @@ export function AdminContractorManagementPanel() {
         },
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'Failed to update account status.');
-      const nextStatus = actionType === 'suspend' ? 'suspended' : 'active';
-      setFeedback(data.message || `Contractor account ${actionType}ed successfully.`);
-      await loadContractors();
-      if (selectedContractor && selectedContractor.id === userId) {
-        setSelectedContractor((prev) => ({ ...prev, status: nextStatus }));
-      }
+      if (!response.ok) throw new Error(data.error || 'Failed to reactivate account.');
+      setFeedback(data.message || 'Contractor account reactivated successfully.');
+      const rows = await loadContractors();
+      const updated = rows.find((c) => c.id === userId);
+      if (updated) setSelectedContractor(updated);
     } catch (err) {
-      setErrorMsg(err.message || 'Could not update account status.');
+      setErrorMsg(err.message || 'Could not reactivate contractor account.');
     } finally {
       setBusyId(null);
     }
@@ -366,6 +464,145 @@ export function AdminContractorManagementPanel() {
               <Button type="submit" variant="primary" size="small" loading={busyId === 'invite'} disabled={!isFormValid} style={{ borderRadius: '6px' }}>Send Invitation</Button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Reject Credentials Custom Modal */}
+      {showRejectModal && selectedContractor && (
+        <div className="fixed inset-0 z-50 bg-slate-950/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4" style={{ borderRadius: '8px' }}>
+            <div className="flex justify-between items-center border-b border-slate-200 pb-3">
+              <h3 className="text-sm font-semibold text-rose-700 flex items-center gap-1.5">
+                <XCircle size={16} /> Reject Contractor Credentials
+              </h3>
+              <button type="button" onClick={() => setShowRejectModal(false)} className="text-slate-400 hover:text-slate-600 font-bold text-lg cursor-pointer">×</button>
+            </div>
+
+            <div className="space-y-3 text-xs text-slate-700">
+              <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1">
+                <div><span className="font-semibold text-slate-900">Company:</span> {selectedContractor.companyName || 'Not provided'}</div>
+                <div><span className="font-semibold text-slate-900">Contact Person:</span> {selectedContractor.name || 'Not provided'}</div>
+                <div><span className="font-semibold text-slate-900">Email:</span> {selectedContractor.email}</div>
+                <div><span className="font-semibold text-slate-900">Registration No.:</span> {selectedContractor.registrationNumber || 'Not provided'}</div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="rejection-reason-input" className="block text-xs font-medium text-slate-700">
+                  Rejection Reason <span className="text-rose-500">*</span>
+                </label>
+                <textarea
+                  id="rejection-reason-input"
+                  className="w-full rounded-md border border-slate-300 p-2 text-xs focus:border-rose-500 focus:outline-none min-h-[90px]"
+                  placeholder="State the specific grounds for rejection (e.g. invalid license certificate, expired registration, missing documentation)..."
+                  value={rejectionReason}
+                  onChange={(e) => setRejectionReason(e.target.value)}
+                />
+                <div className="flex justify-between text-[10px] text-slate-400">
+                  <span>Minimum 5 characters required.</span>
+                  <span className={rejectionReason.trim().length >= 5 ? 'text-emerald-600 font-semibold' : 'text-rose-500'}>
+                    {rejectionReason.trim().length} chars
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+              <Button type="button" variant="outline" size="small" onClick={() => setShowRejectModal(false)} style={{ borderRadius: '6px' }}>Cancel</Button>
+              <Button
+                type="button"
+                variant="danger"
+                size="small"
+                loading={busyId === selectedContractor.id}
+                disabled={rejectionReason.trim().length < 5}
+                onClick={handleExecuteRejectCredentials}
+                style={{ borderRadius: '6px' }}
+              >
+                Confirm Rejection
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Suspend Account Custom Modal */}
+      {showSuspendModal && selectedContractor && (
+        <div className="fixed inset-0 z-50 bg-slate-950/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4" style={{ borderRadius: '8px' }}>
+            <div className="flex justify-between items-center border-b border-slate-200 pb-3">
+              <h3 className="text-sm font-semibold text-rose-700 flex items-center gap-1.5">
+                <AlertTriangle size={16} /> Suspend Contractor Account
+              </h3>
+              <button type="button" onClick={() => setShowSuspendModal(false)} className="text-slate-400 hover:text-slate-600 font-bold text-lg cursor-pointer">×</button>
+            </div>
+
+            <div className="space-y-3 text-xs text-slate-700">
+              <p>Suspending this contractor account will immediately revoke all active sessions and block access to project portals.</p>
+              <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1">
+                <div><span className="font-semibold text-slate-900">Company:</span> {selectedContractor.companyName || 'Not provided'}</div>
+                <div><span className="font-semibold text-slate-900">Contact:</span> {selectedContractor.name} ({selectedContractor.email})</div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="suspension-reason-input" className="block text-xs font-medium text-slate-700">
+                  Mandatory Suspension Reason <span className="text-rose-500">*</span>
+                </label>
+                <textarea
+                  id="suspension-reason-input"
+                  className="w-full rounded-md border border-slate-300 p-2 text-xs focus:border-rose-500 focus:outline-none min-h-[80px]"
+                  placeholder="State mandatory suspension reason for security audit..."
+                  value={suspensionReason}
+                  onChange={(e) => setSuspensionReason(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+              <Button type="button" variant="outline" size="small" onClick={() => setShowSuspendModal(false)} style={{ borderRadius: '6px' }}>Cancel</Button>
+              <Button
+                type="button"
+                variant="danger"
+                size="small"
+                loading={busyId === selectedContractor.id}
+                disabled={!suspensionReason.trim()}
+                onClick={handleExecuteSuspendAccount}
+                style={{ borderRadius: '6px' }}
+              >
+                Confirm Suspension
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Action Custom Modal */}
+      {showConfirmModal && confirmConfig && (
+        <div className="fixed inset-0 z-50 bg-slate-950/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4" style={{ borderRadius: '8px' }}>
+            <div className="flex justify-between items-center border-b border-slate-200 pb-3">
+              <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
+                <CheckCircle2 size={16} className="text-emerald-600" /> {confirmConfig.title}
+              </h3>
+              <button type="button" onClick={() => setShowConfirmModal(false)} className="text-slate-400 hover:text-slate-600 font-bold text-lg cursor-pointer">×</button>
+            </div>
+
+            <div className="text-xs text-slate-700">
+              <p>{confirmConfig.message}</p>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+              <Button type="button" variant="outline" size="small" onClick={() => setShowConfirmModal(false)} style={{ borderRadius: '6px' }}>Cancel</Button>
+              <Button
+                type="button"
+                variant={confirmConfig.isDangerous ? 'danger' : 'primary'}
+                size="small"
+                loading={busyId === confirmConfig.targetId}
+                onClick={confirmConfig.onConfirm}
+                style={{ borderRadius: '6px' }}
+              >
+                {confirmConfig.confirmText}
+              </Button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -612,7 +849,7 @@ export function AdminContractorManagementPanel() {
                         size="small"
                         loading={busyId === selectedContractor.id}
                         disabled={selectedContractor.credentialStatus === 'verified' || selectedContractor.isIncomplete || (selectedContractor.documents || []).length === 0}
-                        onClick={() => handleVerifyContractor(selectedContractor.id, 'verified')}
+                        onClick={() => openApproveModal(selectedContractor)}
                         style={{ borderRadius: '6px' }}
                         className="flex-1"
                       >
@@ -624,7 +861,7 @@ export function AdminContractorManagementPanel() {
                         size="small"
                         loading={busyId === selectedContractor.id}
                         disabled={selectedContractor.credentialStatus === 'rejected'}
-                        onClick={() => handleVerifyContractor(selectedContractor.id, 'rejected')}
+                        onClick={() => openRejectModal(selectedContractor)}
                         style={{ borderRadius: '6px' }}
                         className="flex-1"
                       >
@@ -643,7 +880,7 @@ export function AdminContractorManagementPanel() {
                   variant="primary"
                   size="small"
                   loading={busyId === selectedContractor.id}
-                  onClick={() => handleAccountAction(selectedContractor.id, 'reactivate')}
+                  onClick={() => openReactivateConfirmModal(selectedContractor)}
                   style={{ borderRadius: '6px' }}
                 >
                   Reactivate contractor account
@@ -654,7 +891,7 @@ export function AdminContractorManagementPanel() {
                   variant="danger"
                   size="small"
                   loading={busyId === selectedContractor.id}
-                  onClick={() => handleAccountAction(selectedContractor.id, 'suspend')}
+                  onClick={() => openSuspendModal(selectedContractor)}
                   style={{ borderRadius: '6px' }}
                 >
                   Suspend contractor account

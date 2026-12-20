@@ -736,15 +736,21 @@ adminRouter.post('/contractors/invite', requireAdmin, async (req: Request, res: 
   }
 });
 
-// POST /api/v1/admin/contractors/:contractorUserId/verify - Verify / Approve Contractor Credentials
+// POST /api/v1/admin/contractors/:contractorUserId/verify - Verify / Approve / Reject Contractor Credentials
 adminRouter.post('/contractors/:contractorUserId/verify', requireAdmin, async (req: Request, res: Response): Promise<void> => {
   try {
     const { contractorUserId } = req.params;
     const { status } = req.body || {}; // 'verified' | 'rejected'
+    const reason = String(req.body?.reason || req.body?.rejectionReason || '').trim();
 
     const user = await User.findById(contractorUserId);
     if (!user) {
       res.status(404).json({ error: 'Contractor user not found.' });
+      return;
+    }
+
+    if (status === 'rejected' && reason.length < 5) {
+      res.status(400).json({ error: 'A mandatory rejection reason (at least 5 characters) is required when rejecting credentials.' });
       return;
     }
 
@@ -763,10 +769,20 @@ adminRouter.post('/contractors/:contractorUserId/verify', requireAdmin, async (r
     if (profile) {
       profile.credentialStatus = status === 'verified' ? 'verified' : 'rejected';
       profile.status = status === 'verified' ? 'verified' : 'rejected';
+      if (status === 'rejected') {
+        profile.rejectionReason = reason;
+      } else {
+        profile.rejectionReason = undefined;
+      }
       await profile.save();
     }
 
-    res.status(200).json({ status: 'success', message: `Contractor verification status updated to "${status}".` });
+    res.status(200).json({
+      status: 'success',
+      message: status === 'verified'
+        ? 'Contractor credentials approved and verified successfully.'
+        : `Contractor credentials rejected. Rejection reason recorded.`
+    });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Failed to update contractor verification status';
     res.status(500).json({ error: msg });
