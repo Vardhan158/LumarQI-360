@@ -66,7 +66,7 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword, onVerifyOtp })
       <InputField
         id="login-email"
         name="email"
-        label="Email Address"
+        label="Email address"
         type="email"
         placeholder="Enter your email"
         value={formData.email}

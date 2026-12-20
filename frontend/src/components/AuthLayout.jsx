@@ -1,4 +1,4 @@
-import { Building2, ShieldCheck, FileCheck2, ClipboardCheck } from 'lucide-react';
+import { Building2, ShieldCheck, FileCheck2, ClipboardCheck, Clock3 } from 'lucide-react';
 
 export function AuthLayout({ title, subtitle, children, headerAction, cardClassName = '', typographyClassName = '' }) {
   return (
@@ -41,11 +41,10 @@ export function AuthLayout({ title, subtitle, children, headerAction, cardClassN
           </div>
 
           <div className="relative z-10 mt-auto border-t border-slate-700/80 pt-4">
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Built for accountable delivery</p>
-            <div className="flex flex-wrap gap-2 text-[10px] font-medium text-slate-300">
-              <span className="rounded-full border border-slate-700 px-2.5 py-1">Role-based workspaces</span>
-              <span className="rounded-full border border-slate-700 px-2.5 py-1">Credential review</span>
-              <span className="rounded-full border border-slate-700 px-2.5 py-1">Admin audit history</span>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[10px] font-medium text-slate-300">
+              <span className="inline-flex items-center gap-1.5"><ShieldCheck size={13} strokeWidth={1.75} aria-hidden="true" />Role-based access</span>
+              <span className="inline-flex items-center gap-1.5"><ClipboardCheck size={13} strokeWidth={1.75} aria-hidden="true" />Admin audit history</span>
+              <span className="inline-flex items-center gap-1.5"><Clock3 size={13} strokeWidth={1.75} aria-hidden="true" />Configurable session lengths</span>
             </div>
           </div>
         </div>
