@@ -314,7 +314,7 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
             name="phone"
             label="Mobile number"
             type="tel"
-            placeholder="Enter 10-digit mobile number"
+            placeholder="98765 43210"
             value={formData.phone}
             onChange={handleChange}
             error={formErrors.phone}
@@ -359,10 +359,13 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
           showRequiredIndicator={false}
           required
         />
-        <div className="lg:col-span-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] leading-tight" aria-live="polite" aria-label="Password requirements">
+        <div className="lg:col-span-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] leading-tight text-slate-700" aria-live="polite" aria-label="Password requirements">
           {passwordRequirements.map(({ label, met }) => (
-            <span key={label} className={`inline-flex items-center gap-1 whitespace-nowrap ${met ? 'text-emerald-700' : 'text-slate-500'}`}>
-              <span aria-hidden="true" className="font-bold">{met ? '✓' : '–'}</span>{label}
+            <span key={label} className={`inline-flex items-center gap-1.5 whitespace-nowrap ${met ? 'text-emerald-700' : 'text-slate-700'}`}>
+              <span aria-hidden="true" className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border text-[10px] font-bold ${met ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-500 bg-white text-transparent'}`}>
+                {met ? '✓' : '•'}
+              </span>
+              {label}
             </span>
           ))}
         </div>
@@ -375,7 +378,7 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
             name="termsConsent"
             checked={formData.termsConsent}
             onChange={handleChange}
-            className="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+            className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
           />
           <span>
             I agree to the LumarQI Build360 <a href="#" onClick={(e) => e.preventDefault()} className="text-blue-600 font-semibold hover:underline">Terms of Service</a> and <a href="#" onClick={(e) => e.preventDefault()} className="text-blue-600 font-semibold hover:underline">Privacy Policy</a>.
