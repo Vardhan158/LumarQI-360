@@ -3,7 +3,7 @@ import './AuthTheme.css';
 
 export function AuthLayout({ title, subtitle, children, headerAction, cardClassName = '', typographyClassName = '', registerMode = false }) {
   return (
-    <div className={`w-full flex flex-col items-center justify-center font-sans mx-auto my-auto py-4 px-3 sm:px-6 lg:px-8 ${typographyClassName}`}>
+    <div className={`w-full flex flex-col items-center justify-center font-sans mx-auto my-auto py-2 px-3 sm:px-6 lg:px-8 ${typographyClassName}`}>
       <div className={`max-w-[1050px] w-full grid grid-cols-1 md:grid-cols-12 bg-white rounded-3xl shadow-xl shadow-slate-900/10 border border-slate-200/90 overflow-hidden mx-auto items-stretch ${cardClassName}`}>
 
         {/* Left Construction-Specific Branding Panel */}
@@ -53,7 +53,7 @@ export function AuthLayout({ title, subtitle, children, headerAction, cardClassN
         </div>
 
         {/* Right Form Panel */}
-        <div className="md:col-span-7 flex flex-col justify-between bg-white h-full min-h-[580px] px-8 py-6">
+        <div className={`md:col-span-7 flex flex-col justify-between bg-white h-full ${registerMode ? 'min-h-0 px-6 py-4 md:px-7 md:py-4' : 'min-h-[580px] px-8 py-6'}`}>
           <div>
             <div className="mb-4 flex items-center justify-between gap-4">
               <div>
