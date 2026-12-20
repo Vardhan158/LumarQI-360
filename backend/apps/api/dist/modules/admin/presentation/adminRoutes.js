@@ -725,15 +725,33 @@ adminRouter.put('/contractors/:contractorUserId', requireAdmin, async (req, res)
         if (phone)
             user.phone = String(phone).trim();
         let requiresReverification = false;
-        const profile = await ContractorProfileModel.findOne({ contractorUserId });
-        if (profile) {
-            if (companyName)
+        let profile = await ContractorProfileModel.findOne({ contractorUserId });
+        if (!profile) {
+            profile = new ContractorProfileModel({
+                contractorUserId,
+                companyName: companyName ? String(companyName).trim() : '',
+                companyRegistrationNumber: registrationNumber ? String(registrationNumber).trim() : '',
+                contractorLicenseNumber: licenseNumber ? String(licenseNumber).trim() : '',
+                yearsOfExperience: Number(experience) || 0,
+                specializations: Array.isArray(specializations)
+                    ? specializations.map((s) => s.trim()).filter(Boolean)
+                    : (specializations ? String(specializations).split(',').map((s) => s.trim()).filter(Boolean) : []),
+                workforceCapacity: Number(workforceCapacity) || 0,
+                maxProjectCapacity: Number(maxCapacity) || 5,
+                serviceRegions: Array.isArray(serviceRegions) ? serviceRegions : (location ? [{ city: String(location).trim(), country: 'India' }] : []),
+                credentialStatus: 'pending_verification',
+                status: 'pending',
+                insuranceVerified: false,
+            });
+        }
+        else {
+            if (companyName !== undefined)
                 profile.companyName = String(companyName).trim();
-            if (registrationNumber && String(registrationNumber).trim() !== String(profile.companyRegistrationNumber || '').trim()) {
+            if (registrationNumber !== undefined && String(registrationNumber).trim() !== String(profile.companyRegistrationNumber || '').trim()) {
                 profile.companyRegistrationNumber = String(registrationNumber).trim();
                 requiresReverification = true;
             }
-            if (licenseNumber && String(licenseNumber).trim() !== String(profile.contractorLicenseNumber || '').trim()) {
+            if (licenseNumber !== undefined && String(licenseNumber).trim() !== String(profile.contractorLicenseNumber || '').trim()) {
                 profile.contractorLicenseNumber = String(licenseNumber).trim();
                 requiresReverification = true;
             }
@@ -755,8 +773,8 @@ adminRouter.put('/contractors/:contractorUserId', requireAdmin, async (req, res)
             if (location !== undefined || serviceRegions !== undefined) {
                 profile.serviceRegions = Array.isArray(serviceRegions) ? serviceRegions : [{ city: String(location || '').trim(), country: 'India' }];
             }
-            await profile.save();
         }
+        await profile.save();
         await user.save();
         res.status(200).json({
             status: 'success',

@@ -56,8 +56,10 @@ export function AdminContractorManagementPanel() {
       const rows = res.contractors || [];
       setContractors(rows);
       setSelectedContractor((current) => current ? rows.find((item) => item.id === current.id) || null : null);
+      return rows;
     } catch (err) {
       setErrorMsg(err.message || 'Failed to load contractor management directory.');
+      return [];
     } finally {
       setLoading(false);
     }
@@ -192,9 +194,9 @@ export function AdminContractorManagementPanel() {
       });
       setFeedback(res.message || 'Contractor profile updated successfully.');
       setIsEditing(false);
-      await loadContractors();
-      const updated = contractors.find((c) => c.id === selectedContractor.id);
-      if (updated) setSelectedContractor(updated);
+      const latestRows = await loadContractors();
+      const updated = latestRows.find((c) => c.id === selectedContractor.id);
+      if (updated) openContractor(updated);
     } catch (err) {
       setErrorMsg(err.message || 'Could not update contractor profile.');
     } finally {
