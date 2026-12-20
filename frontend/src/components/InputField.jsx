@@ -109,7 +109,6 @@ export function InputField({
             type="button"
             className="absolute right-4 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer p-1"
             onClick={() => setShowPassword(!showPassword)}
-            tabIndex={-1}
             aria-label={showPassword ? 'Hide password' : 'Show password'}
           >
             {showPassword ? (
