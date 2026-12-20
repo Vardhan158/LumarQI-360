@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, RefreshCw, Search, UserPlus, X, CheckCircle2, XCircle, FileText, Eye, Edit3, AlertTriangle } from 'lucide-react';
 import { selectionService } from '../services/selectionService';
 import { Button } from './Button';
@@ -388,9 +389,9 @@ export function AdminContractorManagementPanel() {
       {feedback && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800" style={{ borderRadius: '6px' }} role="status">{feedback}</div>}
       {errorMsg && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800" style={{ borderRadius: '6px' }} role="alert">{errorMsg}</div>}
 
-      {/* Add Contractor Modal */}
-      {showInviteModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/40 flex items-center justify-center p-4">
+      {/* Add Contractor Modal Portal */}
+      {showInviteModal && createPortal(
+        <div className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
           <form onSubmit={handleInviteContractor} className="bg-white rounded-xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden" style={{ borderRadius: '8px' }}>
             <div className="flex justify-between items-center border-b border-slate-200 px-6 py-4 bg-white shrink-0">
               <h3 className="text-sm font-semibold text-slate-900">Add &amp; Invite Contractor</h3>
@@ -464,12 +465,13 @@ export function AdminContractorManagementPanel() {
               <Button type="submit" variant="primary" size="small" loading={busyId === 'invite'} disabled={!isFormValid} style={{ borderRadius: '6px' }}>Send Invitation</Button>
             </div>
           </form>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {/* Reject Credentials Custom Modal */}
-      {showRejectModal && selectedContractor && (
-        <div className="fixed inset-0 z-50 bg-slate-950/40 flex items-center justify-center p-4">
+      {/* Reject Credentials Custom Modal Portal */}
+      {showRejectModal && selectedContractor && createPortal(
+        <div className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4" style={{ borderRadius: '8px' }}>
             <div className="flex justify-between items-center border-b border-slate-200 pb-3">
               <h3 className="text-sm font-semibold text-rose-700 flex items-center gap-1.5">
@@ -521,12 +523,13 @@ export function AdminContractorManagementPanel() {
               </Button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {/* Suspend Account Custom Modal */}
-      {showSuspendModal && selectedContractor && (
-        <div className="fixed inset-0 z-50 bg-slate-950/40 flex items-center justify-center p-4">
+      {/* Suspend Account Custom Modal Portal */}
+      {showSuspendModal && selectedContractor && createPortal(
+        <div className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4" style={{ borderRadius: '8px' }}>
             <div className="flex justify-between items-center border-b border-slate-200 pb-3">
               <h3 className="text-sm font-semibold text-rose-700 flex items-center gap-1.5">
@@ -571,12 +574,13 @@ export function AdminContractorManagementPanel() {
               </Button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {/* Confirm Action Custom Modal */}
-      {showConfirmModal && confirmConfig && (
-        <div className="fixed inset-0 z-50 bg-slate-950/40 flex items-center justify-center p-4">
+      {/* Confirm Action Custom Modal Portal */}
+      {showConfirmModal && confirmConfig && createPortal(
+        <div className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4" style={{ borderRadius: '8px' }}>
             <div className="flex justify-between items-center border-b border-slate-200 pb-3">
               <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
@@ -603,7 +607,8 @@ export function AdminContractorManagementPanel() {
               </Button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Filter & Search Bar */}
