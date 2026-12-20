@@ -35,8 +35,8 @@ export function AdminOperationsPanel() {
           <span className="text-xs font-bold uppercase tracking-wider text-blue-700 block mb-1">
             Build360 System Administrator
           </span>
-          <h1 className="text-2xl font-black text-slate-900 leading-tight">
-            Platform Dashboard &amp; Operations Command Center (M02)
+          <h1 className="text-xl font-bold text-slate-900 leading-tight">
+            Dashboard
           </h1>
           <p className="text-xs text-slate-500 mt-1">
             Centralized management of customers, service providers, construction projects, platform operations and security.
