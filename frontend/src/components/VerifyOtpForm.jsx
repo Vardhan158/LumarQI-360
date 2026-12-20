@@ -22,6 +22,10 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '' }) {
   const [verificationErrorType, setVerificationErrorType] = useState(null);
   const verificationInFlight = useRef(false);
   const resendInFlight = useRef(false);
+  const emailParts = email.trim().split('@');
+  const maskedEmail = emailParts.length === 2
+    ? `${emailParts[0].slice(0, 1)}${'•'.repeat(Math.min(Math.max(emailParts[0].length - 1, 4), 5))}@${emailParts[1]}`
+    : email;
 
   useEffect(() => () => clearError(), [clearError]);
 
@@ -105,23 +109,33 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '' }) {
       )}
       <AuthErrorBanner message={verificationError} onDismiss={() => { setVerificationError(''); clearError(); }} />
 
-      <div className="text-xs text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1">
-        <p>Enter the invited or registered email address and the 6-digit OTP code received in your inbox.</p>
-        <p>The code expires 10 minutes after it is sent. The registered email cannot be changed here; if it is incorrect, contact support for help recovering your account.</p>
-      </div>
-
-      <InputField
-        id="verify-email"
-        name="email"
-        label="Email Address"
-        type="email"
-        placeholder="Enter your registered email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        autoComplete="email"
-        readOnly={Boolean(initialEmail)}
-        required
-      />
+      {initialEmail ? (
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+          <p className="font-medium">We sent a 6-digit code to <span className="font-semibold text-slate-900">{maskedEmail}</span>.</p>
+          <p className="mt-1 text-slate-600">
+            Wrong email?{' '}
+            <a href="mailto:support@lumarqi.com?subject=Account%20verification%20email%20correction" className="font-medium text-blue-700 hover:underline">Contact support</a>
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="text-xs text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1">
+            <p>Enter the invited or registered email address and the 6-digit OTP code received in your inbox.</p>
+            <p>The code expires 10 minutes after it is sent. If the email is incorrect, contact support for help recovering your account.</p>
+          </div>
+          <InputField
+            id="verify-email"
+            name="email"
+            label="Email address"
+            type="email"
+            placeholder="Enter your registered email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            required
+          />
+        </>
+      )}
 
       <InputField
         id="verify-new-password"
