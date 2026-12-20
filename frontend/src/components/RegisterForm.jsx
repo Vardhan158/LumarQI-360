@@ -26,6 +26,7 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
   });
   const [verificationCode, setVerificationCode] = useState('');
   const [formErrors, setFormErrors] = useState({});
+  const [showPasswordRules, setShowPasswordRules] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
   const [registrationError, setRegistrationError] = useState('');
   const [verificationError, setVerificationError] = useState('');
@@ -280,7 +281,7 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
         <div className="flex-grow border-t border-slate-200" />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-4 gap-y-5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-4 gap-y-3">
         <InputField
           id="register-name"
           name="name"
@@ -341,6 +342,7 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
             onChange={handleChange}
             error={formErrors.password}
             inputClassName="!h-11"
+            onFocus={() => setShowPasswordRules(true)}
           showRequiredIndicator={false}
             required
           />
@@ -359,26 +361,28 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
           showRequiredIndicator={false}
           required
         />
-        <div className="lg:col-span-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] leading-tight text-slate-700" aria-live="polite" aria-label="Password requirements">
-          {passwordRequirements.map(({ label, met }) => (
-            <span key={label} className={`inline-flex items-center gap-1.5 whitespace-nowrap ${met ? 'text-emerald-700' : 'text-slate-700'}`}>
-              <span aria-hidden="true" className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border text-[10px] font-bold ${met ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-500 bg-white text-transparent'}`}>
-                {met ? '✓' : '•'}
+        {showPasswordRules && (
+          <div className="lg:col-span-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px] leading-tight text-slate-600" aria-live="polite" aria-label="Password requirements">
+            {passwordRequirements.map(({ label, met }) => (
+              <span key={label} className={`inline-flex items-center gap-2 ${met ? 'text-emerald-700' : 'text-slate-600'}`}>
+                <span aria-hidden="true" className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full ${met ? 'bg-emerald-600 text-white' : 'border border-slate-400 bg-slate-200 text-slate-500'}`}>
+                  {met ? <svg viewBox="0 0 12 12" className="h-2.5 w-2.5" fill="none"><path d="m2.2 6.1 2.4 2.3 5.2-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg> : '•'}
+                </span>
+                {label}
               </span>
-              {label}
-            </span>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
 
-      <div>
-        <label className="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer">
+      <div className="mt-1">
+        <label className="flex items-center gap-2.5 text-xs leading-5 text-slate-600 cursor-pointer">
           <input
             type="checkbox"
             name="termsConsent"
             checked={formData.termsConsent}
             onChange={handleChange}
-            className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+            className="h-4 w-4 shrink-0 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
           />
           <span>
             I agree to the LumarQI Build360 <a href="#" onClick={(e) => e.preventDefault()} className="text-blue-600 font-semibold hover:underline">Terms of Service</a> and <a href="#" onClick={(e) => e.preventDefault()} className="text-blue-600 font-semibold hover:underline">Privacy Policy</a>.
@@ -391,22 +395,10 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
         )}
       </div>
 
-      <Button type="submit" variant="primary" loading={isLoading} fullWidth size="medium" className="auth-login-control !h-11 !text-sm !font-semibold">
+      <Button type="submit" variant="primary" loading={isLoading} fullWidth size="medium" className="auth-login-control mt-2 !h-11 !text-sm !font-semibold">
         Create account
       </Button>
-      <p className="-mt-2 text-center text-xs text-slate-500">We’ll send a verification code to your email.</p>
-
-      {!providerInterest && (
-        <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-600">
-          Joining as an architect, contractor, supplier, interior designer, or quality inspector?{' '}
-          <a
-            href="mailto:support@lumarqi.com?subject=Partner%20credential%20verification%20onboarding"
-            className="font-semibold text-blue-700 hover:underline"
-          >
-            Register as a partner →
-          </a>
-        </div>
-      )}
+      <p className="mt-[-4px] text-center text-xs text-slate-500">We’ll send a verification code to your email.</p>
 
       <div className="text-center text-xs text-slate-500">
         <p>
@@ -415,6 +407,14 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
             Sign in
           </button>
         </p>
+        {!providerInterest && (
+          <p className="mt-1 text-[11px] text-slate-500">
+            Joining as a construction professional?{' '}
+            <a href="mailto:support@lumarqi.com?subject=Partner%20credential%20verification%20onboarding" className="font-medium text-blue-700 hover:underline">
+              Register as a partner
+            </a>
+          </p>
+        )}
       </div>
     </form>
   );

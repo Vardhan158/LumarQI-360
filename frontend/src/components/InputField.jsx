@@ -28,6 +28,8 @@ export function InputField({
   showRequiredIndicator = true,
   optional = false,
   labelAction,
+  onFocus,
+  onBlur,
   iconContainerClassName = 'absolute left-4 text-slate-400 z-10',
   iconPaddingLeft = 48,
 }) {
@@ -73,6 +75,8 @@ export function InputField({
             name={name}
             value={value}
             onChange={onChange}
+            onFocus={onFocus}
+            onBlur={onBlur}
             placeholder={placeholder}
             disabled={disabled}
             required={required}
@@ -88,6 +92,8 @@ export function InputField({
             type={inputType}
             value={value}
             onChange={onChange}
+            onFocus={onFocus}
+            onBlur={onBlur}
             placeholder={placeholder}
             disabled={disabled}
             required={required}

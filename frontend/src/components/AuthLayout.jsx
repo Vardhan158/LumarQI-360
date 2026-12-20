@@ -3,11 +3,11 @@ import './AuthTheme.css';
 
 export function AuthLayout({ title, subtitle, children, headerAction, cardClassName = '', typographyClassName = '', registerMode = false }) {
   return (
-    <div className={`w-full flex flex-col items-center justify-center font-sans mx-auto my-auto py-2 px-3 sm:px-6 lg:px-8 ${typographyClassName}`}>
+    <div className={`w-full flex flex-col items-center justify-center font-sans mx-auto my-auto ${registerMode ? 'min-h-screen py-1' : 'py-2'} px-3 sm:px-6 lg:px-8 ${typographyClassName}`}>
       <div className={`max-w-[1050px] w-full grid grid-cols-1 md:grid-cols-12 bg-white rounded-3xl shadow-xl shadow-slate-900/10 border border-slate-200/90 overflow-hidden mx-auto items-stretch ${cardClassName}`}>
 
         {/* Left Construction-Specific Branding Panel */}
-        <div className="hidden md:flex md:col-span-5 bg-slate-900 text-white flex flex-col justify-start relative overflow-hidden h-full min-h-[580px] p-6 pt-10 md:p-8 md:pt-10" style={{ gap: '28px' }}>
+        <div className={`hidden md:flex md:col-span-5 bg-slate-900 text-white flex-col justify-start relative overflow-hidden h-full ${registerMode ? 'min-h-0 p-6 md:p-7' : 'min-h-[580px] p-6 pt-10 md:p-8 md:pt-10'}`} style={{ gap: registerMode ? '20px' : '28px' }}>
           <div className="absolute inset-0 bg-gradient-to-br from-blue-950 via-slate-900 to-slate-950 z-0"></div>
           <div className="relative z-10 space-y-4">
             <div className="flex items-center gap-3">
