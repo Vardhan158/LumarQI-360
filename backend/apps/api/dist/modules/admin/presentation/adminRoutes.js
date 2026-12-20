@@ -545,31 +545,55 @@ adminRouter.get('/contractors', requireAdmin, async (_req, res) => {
     try {
         const contractors = await User.collection.find({ role: 'contractor' }).sort({ createdAt: -1 }).toArray();
         const contrIds = contractors.map((c) => c._id);
-        const profiles = await ContractorProfileModel.collection.find({ contractorUserId: { $in: contrIds.map(String) } }).toArray();
+        const profiles = await ContractorProfileModel.find({ contractorUserId: { $in: contrIds.map(String) } }).lean();
+        const credDocs = await ContractorCredentialDocumentModel.find({ contractorUserId: { $in: contrIds.map(String) } }).lean();
         const profileMap = new Map();
         for (const p of profiles) {
             profileMap.set(String(p.contractorUserId), p);
         }
+        const docsMap = new Map();
+        for (const doc of credDocs) {
+            const cid = String(doc.contractorUserId);
+            if (!docsMap.has(cid))
+                docsMap.set(cid, []);
+            docsMap.get(cid).push({
+                id: String(doc._id),
+                title: doc.title,
+                category: doc.category,
+                originalFileName: doc.originalFileName,
+                mimeType: doc.mimeType,
+                sizeBytes: doc.sizeBytes,
+                uploadedAt: doc.createdAt,
+            });
+        }
         const data = contractors.map((contr) => {
-            const profile = profileMap.get(contr._id.toString()) || {};
+            const contrIdStr = contr._id.toString();
+            const profile = profileMap.get(contrIdStr) || {};
+            const documents = docsMap.get(contrIdStr) || [];
+            const specializations = Array.isArray(profile.specializations) ? profile.specializations : [];
+            const serviceRegions = Array.isArray(profile.serviceRegions) ? profile.serviceRegions : [];
+            const isIncomplete = !profile.companyName || !profile.companyRegistrationNumber || specializations.length === 0 || serviceRegions.length === 0 || Number(profile.yearsOfExperience || 0) <= 0 || Number(profile.workforceCapacity || 0) <= 0;
             return {
-                id: contr._id.toString(),
+                id: contrIdStr,
                 name: contr.name,
                 email: contr.email,
                 phone: contr.phone,
                 status: contr.status || 'active',
                 isVerified: contr.isVerified || false,
                 createdAt: contr.createdAt,
-                companyName: profile.companyName || 'Apex Civil Infra & Builders',
-                registrationNumber: profile.companyRegistrationNumber || 'CIN-U45200KA2026PTC98124',
-                yearsOfExperience: profile.yearsOfExperience || 12,
-                specializations: profile.specializations || ['Residential', 'Commercial', 'Industrial'],
-                workforceCapacity: profile.workforceCapacity || 85,
+                companyName: profile.companyName || '',
+                registrationNumber: profile.companyRegistrationNumber || '',
+                yearsOfExperience: profile.yearsOfExperience || 0,
+                specializations,
+                workforceCapacity: profile.workforceCapacity || 0,
                 maxProjectCapacity: profile.maxProjectCapacity || 5,
-                serviceRegions: profile.serviceRegions || [{ city: 'Bengaluru', country: 'India' }],
-                credentialStatus: profile.credentialStatus || 'verified',
-                insuranceVerified: profile.insuranceVerified ?? true,
-                licenseNumber: profile.contractorLicenseNumber || 'PWD/GRADE-A/2026/894',
+                serviceRegions,
+                location: serviceRegions[0]?.city || '',
+                credentialStatus: profile.credentialStatus || 'pending',
+                insuranceVerified: profile.insuranceVerified ?? false,
+                licenseNumber: profile.contractorLicenseNumber || '',
+                isIncomplete,
+                documents,
             };
         });
         res.status(200).json({ status: 'success', contractors: data });
@@ -635,6 +659,13 @@ adminRouter.post('/contractors/:contractorUserId/verify', requireAdmin, async (r
             res.status(404).json({ error: 'Contractor user not found.' });
             return;
         }
+        if (status === 'verified') {
+            const docCount = await ContractorCredentialDocumentModel.countDocuments({ contractorUserId });
+            if (docCount === 0) {
+                res.status(400).json({ error: 'Cannot verify contractor: Valid, reviewed credential documents are missing. Please request document upload before approval.' });
+                return;
+            }
+        }
         user.isVerified = status === 'verified';
         await user.save();
         const profile = await ContractorProfileModel.findOne({ contractorUserId });
@@ -647,6 +678,66 @@ adminRouter.post('/contractors/:contractorUserId/verify', requireAdmin, async (r
     }
     catch (err) {
         const msg = err instanceof Error ? err.message : 'Failed to update contractor verification status';
+        res.status(500).json({ error: msg });
+    }
+});
+// PUT /api/v1/admin/contractors/:contractorUserId - Edit Contractor Profile & Details
+adminRouter.put('/contractors/:contractorUserId', requireAdmin, async (req, res) => {
+    try {
+        const { contractorUserId } = req.params;
+        const { name, phone, companyName, registrationNumber, experience, workforceCapacity, maxCapacity, specializations, location, serviceRegions, licenseNumber } = req.body || {};
+        const user = await User.findById(contractorUserId);
+        if (!user) {
+            res.status(404).json({ error: 'Contractor user not found.' });
+            return;
+        }
+        if (name)
+            user.name = String(name).trim();
+        if (phone)
+            user.phone = String(phone).trim();
+        let requiresReverification = false;
+        const profile = await ContractorProfileModel.findOne({ contractorUserId });
+        if (profile) {
+            if (companyName)
+                profile.companyName = String(companyName).trim();
+            if (registrationNumber && String(registrationNumber).trim() !== String(profile.companyRegistrationNumber || '').trim()) {
+                profile.companyRegistrationNumber = String(registrationNumber).trim();
+                requiresReverification = true;
+            }
+            if (licenseNumber && String(licenseNumber).trim() !== String(profile.contractorLicenseNumber || '').trim()) {
+                profile.contractorLicenseNumber = String(licenseNumber).trim();
+                requiresReverification = true;
+            }
+            if (requiresReverification) {
+                profile.credentialStatus = 'pending_verification';
+                user.isVerified = false;
+            }
+            if (experience !== undefined)
+                profile.yearsOfExperience = Number(experience) || 0;
+            if (workforceCapacity !== undefined)
+                profile.workforceCapacity = Number(workforceCapacity) || 0;
+            if (maxCapacity !== undefined)
+                profile.maxProjectCapacity = Number(maxCapacity) || 5;
+            if (specializations !== undefined) {
+                profile.specializations = Array.isArray(specializations)
+                    ? specializations.map((s) => s.trim()).filter(Boolean)
+                    : (specializations ? String(specializations).split(',').map((s) => s.trim()).filter(Boolean) : []);
+            }
+            if (location !== undefined || serviceRegions !== undefined) {
+                profile.serviceRegions = Array.isArray(serviceRegions) ? serviceRegions : [{ city: String(location || '').trim(), country: 'India' }];
+            }
+            await profile.save();
+        }
+        await user.save();
+        res.status(200).json({
+            status: 'success',
+            message: requiresReverification
+                ? 'Contractor profile updated. Registration or license changes require credential re-verification.'
+                : 'Contractor profile updated successfully.'
+        });
+    }
+    catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to update contractor profile';
         res.status(500).json({ error: msg });
     }
 });

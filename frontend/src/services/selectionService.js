@@ -459,4 +459,12 @@ export const selectionService = {
     );
     return parseResponse(response, 'Failed to update contractor verification status.');
   },
+
+  async adminUpdateContractor(contractorUserId, payload) {
+    const response = await fetch(
+      `${API_BASE_URL}/admin/contractors/${contractorUserId}`,
+      getOptions('PUT', { 'Content-Type': 'application/json' }, payload)
+    );
+    return parseResponse(response, 'Failed to update contractor profile.');
+  },
 };

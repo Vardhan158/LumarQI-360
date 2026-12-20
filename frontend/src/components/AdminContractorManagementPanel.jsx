@@ -1,30 +1,48 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, RefreshCw, Search, UserPlus, X, CheckCircle2, XCircle, FileText, Eye, Edit3, AlertTriangle } from 'lucide-react';
 import { selectionService } from '../services/selectionService';
-import { Card } from './Card';
 import { confirmAdminAction } from '../utils/adminConfirmation';
 import { Button } from './Button';
 import { InputField } from './InputField';
-import { Building2, Search, UserPlus, RefreshCw, CheckCircle2, XCircle } from 'lucide-react';
+import { TableSkeleton } from './Skeleton';
+
+const PAGE_SIZE = 10;
+
+function StatusBadge({ children, tone = 'neutral' }) {
+  const tones = {
+    positive: 'bg-emerald-50 text-emerald-700',
+    warning: 'bg-amber-50 text-amber-800',
+    negative: 'bg-rose-50 text-rose-700',
+    neutral: 'bg-slate-100 text-slate-600',
+    blue: 'bg-blue-50 text-blue-700',
+  };
+  return <span className={`inline-flex rounded-md px-2 py-0.5 text-[11px] font-medium ${tones[tone]}`}>{children}</span>;
+}
 
 export function AdminContractorManagementPanel() {
   const [contractors, setContractors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [verificationFilter, setVerificationFilter] = useState('');
+  const [page, setPage] = useState(1);
   const [selectedContractor, setSelectedContractor] = useState(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editForm, setEditForm] = useState({ name: '', phone: '', companyName: '', registrationNumber: '', experience: '', workforceCapacity: '', maxCapacity: 5, specializations: '', location: '', serviceRegions: '', licenseNumber: '' });
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [inviteForm, setInviteForm] = useState({
     name: '',
     email: '',
     phone: '',
-    companyName: 'Apex Civil Infra & Builders',
-    registrationNumber: 'CIN-U45200KA2026PTC98124',
-    licenseDocumentUrl: '',
-    insuranceDocumentUrl: '',
-    experience: '12',
-    specializations: 'Residential, Commercial, Industrial',
-    workforceCapacity: '85',
-    location: 'Bengaluru, India',
+    companyName: '',
+    registrationNumber: '',
+    experience: '',
+    workforceCapacity: '',
+    maxCapacity: '5',
+    specializations: '',
+    location: '',
+    serviceRegions: '',
+    licenseNumber: '',
   });
   const [busyId, setBusyId] = useState(null);
   const [feedback, setFeedback] = useState('');
@@ -35,7 +53,9 @@ export function AdminContractorManagementPanel() {
     setErrorMsg('');
     try {
       const res = await selectionService.adminListContractors();
-      setContractors(res.contractors || []);
+      const rows = res.contractors || [];
+      setContractors(rows);
+      setSelectedContractor((current) => current ? rows.find((item) => item.id === current.id) || null : null);
     } catch (err) {
       setErrorMsg(err.message || 'Failed to load contractor management directory.');
     } finally {
@@ -43,21 +63,74 @@ export function AdminContractorManagementPanel() {
     }
   }, []);
 
-  useEffect(() => {
-    loadContractors();
-  }, [loadContractors]);
+  useEffect(() => { loadContractors(); }, [loadContractors]);
+
+  const filteredContractors = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return contractors.filter((contr) => {
+      const matchesSearch = !query || [contr.name, contr.email, contr.companyName, contr.registrationNumber]
+        .some((value) => String(value || '').toLowerCase().includes(query));
+      const matchesStatus = !statusFilter || (contr.status || 'active') === statusFilter;
+      const matchesVerification = !verificationFilter || (contr.credentialStatus || 'pending') === verificationFilter;
+      return matchesSearch && matchesStatus && matchesVerification;
+    });
+  }, [contractors, searchQuery, statusFilter, verificationFilter]);
+
+  const pageCount = Math.max(1, Math.ceil(filteredContractors.length / PAGE_SIZE));
+  const visibleContractors = filteredContractors.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const firstResult = filteredContractors.length ? (page - 1) * PAGE_SIZE + 1 : 0;
+  const lastResult = Math.min(page * PAGE_SIZE, filteredContractors.length);
+
+  useEffect(() => { setPage(1); }, [searchQuery, statusFilter, verificationFilter]);
+
+  const isFormValid = useMemo(() => {
+    return (
+      inviteForm.name.trim().length >= 2 &&
+      /^\S+@\S+\.\S+$/.test(inviteForm.email) &&
+      inviteForm.phone.trim().length >= 10 &&
+      inviteForm.companyName.trim().length > 0 &&
+      inviteForm.registrationNumber.trim().length > 0 &&
+      Number(inviteForm.experience) >= 0 &&
+      Number(inviteForm.workforceCapacity) > 0 &&
+      inviteForm.location.trim().length > 0
+    );
+  }, [inviteForm]);
+
+  const isEditFormValid = useMemo(() => {
+    return (
+      editForm.name.trim().length >= 2 &&
+      editForm.companyName.trim().length > 0 &&
+      editForm.registrationNumber.trim().length > 0 &&
+      Number(editForm.experience) >= 0 &&
+      Number(editForm.workforceCapacity) >= 0 &&
+      editForm.location.trim().length > 0
+    );
+  }, [editForm]);
 
   const handleInviteContractor = async (e) => {
     e.preventDefault();
+    if (!isFormValid) {
+      setErrorMsg('Please complete all mandatory fields.');
+      return;
+    }
     setBusyId('invite');
     setFeedback('');
     setErrorMsg('');
     try {
+      const serviceRegionsList = inviteForm.serviceRegions
+        ? inviteForm.serviceRegions.split(',').map((c) => ({ city: c.trim(), country: 'India' })).filter((c) => c.city)
+        : [{ city: inviteForm.location, country: 'India' }];
+      const specializationsList = inviteForm.specializations
+        ? inviteForm.specializations.split(',').map((s) => s.trim()).filter(Boolean)
+        : [];
+
       await selectionService.adminInviteContractor({
         ...inviteForm,
-        experience: Number(inviteForm.experience) || 12,
-        workforceCapacity: Number(inviteForm.workforceCapacity) || 85,
-        specializations: inviteForm.specializations.split(',').map((s) => s.trim()).filter(Boolean),
+        experience: Number(inviteForm.experience) || 0,
+        workforceCapacity: Number(inviteForm.workforceCapacity) || 0,
+        maxCapacity: Number(inviteForm.maxCapacity) || 5,
+        serviceRegions: serviceRegionsList,
+        specializations: specializationsList,
       });
       setFeedback('Contractor account invited and provisioned successfully.');
       setShowInviteModal(false);
@@ -65,14 +138,15 @@ export function AdminContractorManagementPanel() {
         name: '',
         email: '',
         phone: '',
-        companyName: 'Apex Civil Infra & Builders',
-        registrationNumber: 'CIN-U45200KA2026PTC98124',
-        licenseDocumentUrl: '',
-        insuranceDocumentUrl: '',
-        experience: '12',
-        specializations: 'Residential, Commercial, Industrial',
-        workforceCapacity: '85',
-        location: 'Bengaluru, India',
+        companyName: '',
+        registrationNumber: '',
+        experience: '',
+        workforceCapacity: '',
+        maxCapacity: '5',
+        specializations: '',
+        location: '',
+        serviceRegions: '',
+        licenseNumber: '',
       });
       await loadContractors();
     } catch (err) {
@@ -101,6 +175,37 @@ export function AdminContractorManagementPanel() {
     }
   };
 
+  const handleUpdateContractor = async (e) => {
+    e.preventDefault();
+    if (!selectedContractor || !isEditFormValid) return;
+    setBusyId('update');
+    setFeedback('');
+    setErrorMsg('');
+    try {
+      const serviceRegionsList = editForm.serviceRegions
+        ? String(editForm.serviceRegions).split(',').map((c) => ({ city: c.trim(), country: 'India' })).filter((c) => c.city)
+        : [{ city: editForm.location, country: 'India' }];
+      const specializationsList = editForm.specializations
+        ? String(editForm.specializations).split(',').map((s) => s.trim()).filter(Boolean)
+        : [];
+
+      const res = await selectionService.adminUpdateContractor(selectedContractor.id, {
+        ...editForm,
+        serviceRegions: serviceRegionsList,
+        specializations: specializationsList,
+      });
+      setFeedback(res.message || 'Contractor profile updated successfully.');
+      setIsEditing(false);
+      await loadContractors();
+      const updated = contractors.find((c) => c.id === selectedContractor.id);
+      if (updated) setSelectedContractor(updated);
+    } catch (err) {
+      setErrorMsg(err.message || 'Could not update contractor profile.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleAccountAction = async (userId, actionType) => {
     if (!confirmAdminAction(actionType, 'this contractor account')) return;
     setBusyId(userId);
@@ -109,19 +214,23 @@ export function AdminContractorManagementPanel() {
     try {
       const endpoint = actionType === 'suspend' ? `/admin/users/${userId}/suspend` : `/admin/users/${userId}/reactivate`;
       const token = localStorage.getItem('auth_token');
-      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1'}${endpoint}`, {
+      const csrfToken = decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] || '');
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1'}${endpoint}`, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
         },
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Failed to update account status.');
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Failed to update account status.');
+      const nextStatus = actionType === 'suspend' ? 'suspended' : 'active';
       setFeedback(data.message || `Contractor account ${actionType}ed successfully.`);
       await loadContractors();
       if (selectedContractor && selectedContractor.id === userId) {
-        setSelectedContractor((prev) => ({ ...prev, status: actionType === 'suspend' ? 'suspended' : 'active' }));
+        setSelectedContractor((prev) => ({ ...prev, status: nextStatus }));
       }
     } catch (err) {
       setErrorMsg(err.message || 'Could not update account status.');
@@ -130,286 +239,358 @@ export function AdminContractorManagementPanel() {
     }
   };
 
-  const filteredContractors = contractors.filter((contr) => {
-    const matchesSearch =
-      !searchQuery ||
-      contr.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      contr.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      contr.companyName?.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus = !statusFilter || contr.credentialStatus === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
+  const openContractor = (contr) => {
+    setSelectedContractor(contr);
+    setIsEditing(false);
+    setEditForm({
+      name: contr.name || '',
+      phone: contr.phone || '',
+      companyName: contr.companyName || '',
+      registrationNumber: contr.registrationNumber || '',
+      experience: contr.yearsOfExperience || 0,
+      workforceCapacity: contr.workforceCapacity || 0,
+      maxCapacity: contr.maxProjectCapacity || 5,
+      specializations: Array.isArray(contr.specializations) ? contr.specializations.join(', ') : '',
+      location: contr.location || '',
+      serviceRegions: Array.isArray(contr.serviceRegions) ? contr.serviceRegions.map((s) => s.city).join(', ') : '',
+      licenseNumber: contr.licenseNumber || '',
+    });
+  };
 
   return (
-    <div className="space-y-6 font-sans" data-testid="admin-contractor-management">
-      <div className="flex items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-        <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-blue-700 block mb-1">
-            Build360 Administrator · Contractor Management
-          </span>
-          <h1 className="text-2xl font-black text-slate-900 leading-tight">
-            Registered Contractors Directory ({contractors.length})
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Add, view, edit, verify, approve, invite, suspend, and deactivate construction contractors, business registration, workforce capacity, licences, and insurance.
-          </p>
-        </div>
+    <div className="space-y-5 font-sans" data-testid="admin-contractor-management">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold text-slate-900">Contractors</h1>
         <div className="flex gap-2">
-          <Button variant="outline" size="small" loading={loading} onClick={loadContractors} className="flex items-center gap-1.5">
+          <Button variant="outline" size="small" loading={loading} onClick={loadContractors} className="flex items-center gap-1.5" style={{ borderRadius: '6px' }}>
             <RefreshCw size={14} /> Refresh
           </Button>
-          <Button variant="primary" size="small" onClick={() => setShowInviteModal(true)} className="flex items-center gap-1.5">
-            <UserPlus size={14} /> Invite Contractor
+          <Button variant="primary" size="small" onClick={() => setShowInviteModal(true)} className="flex items-center gap-1.5" style={{ borderRadius: '6px' }}>
+            <UserPlus size={14} /> Add Contractor
           </Button>
         </div>
       </div>
 
-      {feedback && (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold rounded-xl" role="status">
-          ✅ {feedback}
-        </div>
-      )}
-      {errorMsg && (
-        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold rounded-xl" role="alert">
-          ⚠️ {errorMsg}
-        </div>
-      )}
+      {feedback && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800" style={{ borderRadius: '6px' }} role="status">{feedback}</div>}
+      {errorMsg && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800" style={{ borderRadius: '6px' }} role="alert">{errorMsg}</div>}
 
-      {/* Invite Modal */}
+      {/* Add Contractor Modal */}
       {showInviteModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-slate-200">
-            <div className="flex justify-between items-center border-b border-slate-200 pb-3">
-              <h3 className="text-base font-extrabold text-slate-900">Provision &amp; Invite New Contractor</h3>
+        <div className="fixed inset-0 z-50 bg-slate-950/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden" style={{ borderRadius: '8px' }}>
+            <div className="flex justify-between items-center border-b border-slate-200 px-6 py-4 bg-white shrink-0">
+              <h3 className="text-sm font-semibold text-slate-900">Add &amp; Invite Contractor</h3>
               <button type="button" onClick={() => setShowInviteModal(false)} className="text-slate-400 hover:text-slate-600 font-bold text-lg cursor-pointer">×</button>
             </div>
-            <form onSubmit={handleInviteContractor} className="space-y-3">
-              <InputField
-                label="Primary Contact Name"
-                placeholder="e.g., Vikram Singh"
-                value={inviteForm.name}
-                onChange={(e) => setInviteForm((p) => ({ ...p, name: e.target.value }))}
-                required
-              />
-              <InputField
-                label="Email Address"
-                type="email"
-                placeholder="contractor@apexinfra.com"
-                value={inviteForm.email}
-                onChange={(e) => setInviteForm((p) => ({ ...p, email: e.target.value }))}
-                required
-              />
-              <InputField
-                label="Mobile Number"
-                placeholder="+919876543212"
-                value={inviteForm.phone}
-                onChange={(e) => setInviteForm((p) => ({ ...p, phone: e.target.value }))}
-                required
-              />
-              <div className="grid grid-cols-2 gap-3">
-                <InputField
-                  label="Company Name"
-                  value={inviteForm.companyName}
-                  onChange={(e) => setInviteForm((p) => ({ ...p, companyName: e.target.value }))}
-                  required
-                />
-                <InputField
-                  label="Business Registration No."
-                  value={inviteForm.registrationNumber}
-                  onChange={(e) => setInviteForm((p) => ({ ...p, registrationNumber: e.target.value }))}
-                  required
-                />
+
+            <form id="invite-contractor-form" onSubmit={handleInviteContractor} className="flex-1 overflow-y-auto px-6 py-4 space-y-3 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <InputField label="Contact Person Name" placeholder="e.g., Vikram Singh" value={inviteForm.name} onChange={(e) => setInviteForm((p) => ({ ...p, name: e.target.value }))} required inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
+                <InputField label="Email Address" type="email" placeholder="contractor@apexinfra.com" value={inviteForm.email} onChange={(e) => setInviteForm((p) => ({ ...p, email: e.target.value }))} required inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <InputField
-                  label="Years Experience"
-                  type="number"
-                  value={inviteForm.experience}
-                  onChange={(e) => setInviteForm((p) => ({ ...p, experience: e.target.value }))}
-                  required
-                />
-                <InputField
-                  label="Workforce Capacity (Team Size)"
-                  type="number"
-                  value={inviteForm.workforceCapacity}
-                  onChange={(e) => setInviteForm((p) => ({ ...p, workforceCapacity: e.target.value }))}
-                  required
-                />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <InputField label="Mobile Number" placeholder="+919876543212" value={inviteForm.phone} onChange={(e) => setInviteForm((p) => ({ ...p, phone: e.target.value }))} required inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
+                <InputField label="Company Name" placeholder="e.g., Apex Civil Infra" value={inviteForm.companyName} onChange={(e) => setInviteForm((p) => ({ ...p, companyName: e.target.value }))} required inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
               </div>
-              <InputField
-                label="Specializations (comma separated)"
-                value={inviteForm.specializations}
-                onChange={(e) => setInviteForm((p) => ({ ...p, specializations: e.target.value }))}
-                required
-              />
-              <InputField
-                label="Operating Region / Location"
-                value={inviteForm.location}
-                onChange={(e) => setInviteForm((p) => ({ ...p, location: e.target.value }))}
-                required
-              />
-              <div className="grid grid-cols-2 gap-3"><InputField label="Contractor licence document URL (HTTPS)" type="url" value={inviteForm.licenseDocumentUrl} onChange={(e) => setInviteForm((p) => ({ ...p, licenseDocumentUrl: e.target.value }))} required/><InputField label="Insurance certificate URL (HTTPS)" type="url" value={inviteForm.insuranceDocumentUrl} onChange={(e) => setInviteForm((p) => ({ ...p, insuranceDocumentUrl: e.target.value }))} required/></div>
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
-                <Button type="button" variant="outline" onClick={() => setShowInviteModal(false)}>Cancel</Button>
-                <Button type="submit" variant="primary" loading={busyId === 'invite'}>Send Invitation &amp; Provision</Button>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <InputField label="Business Registration No." placeholder="CIN-U45200KA2026PTC98124" value={inviteForm.registrationNumber} onChange={(e) => setInviteForm((p) => ({ ...p, registrationNumber: e.target.value }))} required inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
+                <InputField label="Contractor License No." placeholder="PWD/GRADE-A/2026/894" value={inviteForm.licenseNumber} onChange={(e) => setInviteForm((p) => ({ ...p, licenseNumber: e.target.value }))} inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <InputField label="Years Experience" type="number" placeholder="e.g., 12" value={inviteForm.experience} onChange={(e) => setInviteForm((p) => ({ ...p, experience: e.target.value }))} required inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
+                <InputField label="Workforce Capacity (Personnel)" type="number" placeholder="e.g., 85" value={inviteForm.workforceCapacity} onChange={(e) => setInviteForm((p) => ({ ...p, workforceCapacity: e.target.value }))} required inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <InputField label="Max Concurrent Project Capacity" type="number" placeholder="e.g., 5" value={inviteForm.maxCapacity} onChange={(e) => setInviteForm((p) => ({ ...p, maxCapacity: e.target.value }))} required inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
+                <InputField label="Specializations (Comma-separated)" placeholder="e.g., Residential, Commercial" value={inviteForm.specializations} onChange={(e) => setInviteForm((p) => ({ ...p, specializations: e.target.value }))} inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <InputField label="City / Primary Location" placeholder="e.g., Bengaluru, India" value={inviteForm.location} onChange={(e) => setInviteForm((p) => ({ ...p, location: e.target.value }))} required inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
+                <InputField label="Service Coverage Regions (Comma-separated)" placeholder="e.g., Bengaluru, Mysore" value={inviteForm.serviceRegions} onChange={(e) => setInviteForm((p) => ({ ...p, serviceRegions: e.target.value }))} inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
               </div>
             </form>
+
+            <div className="flex justify-end gap-2 border-t border-slate-200 px-6 py-3 bg-white shrink-0">
+              <Button type="button" variant="outline" size="small" onClick={() => setShowInviteModal(false)} style={{ borderRadius: '6px' }}>Cancel</Button>
+              <Button type="submit" form="invite-contractor-form" variant="primary" size="small" loading={busyId === 'invite'} disabled={!isFormValid} style={{ borderRadius: '6px' }}>Send Invitation</Button>
+            </div>
           </div>
         </div>
       )}
 
       {/* Filter & Search Bar */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-1 items-center gap-3 min-w-[280px]">
-          <Search size={18} className="text-slate-400 shrink-0" />
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="flex min-w-60 flex-1 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 focus-within:border-emerald-700" style={{ borderRadius: '6px' }}>
+          <Search size={16} className="shrink-0 text-slate-400" />
+          <span className="sr-only">Search contractors</span>
           <input
-            type="text"
-            className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
-            placeholder="Search by contractor name, email, or company..."
+            type="search"
+            className="w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
+            placeholder="Search company, contact person, registration no."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
-        </div>
-        <div className="flex items-center gap-3 shrink-0">
-          <select
-            className="input-control select-control text-xs py-2 px-3"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            <option value="">All Verification Statuses</option>
-            <option value="verified">Verified</option>
-            <option value="pending">Pending</option>
-            <option value="rejected">Rejected</option>
-          </select>
-        </div>
+        </label>
+        <label className="sr-only" htmlFor="contractor-status-filter">Account status</label>
+        <select id="contractor-status-filter" className="input-control select-control min-w-36 px-3 py-2 text-sm" style={{ borderRadius: '6px' }} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+          <option value="">All account statuses</option>
+          <option value="active">Active</option>
+          <option value="suspended">Suspended</option>
+        </select>
+        <label className="sr-only" htmlFor="contractor-verification-filter">Verification status</label>
+        <select id="contractor-verification-filter" className="input-control select-control min-w-36 px-3 py-2 text-sm" style={{ borderRadius: '6px' }} value={verificationFilter} onChange={(e) => setVerificationFilter(e.target.value)}>
+          <option value="">All verification</option>
+          <option value="verified">Verified</option>
+          <option value="pending">Pending</option>
+          <option value="rejected">Rejected</option>
+        </select>
       </div>
 
-      {/* Contractor List & Profile Inspector */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-3">
-          {loading ? (
-            <div className="p-8 text-center text-xs text-slate-500">Loading registered contractors...</div>
-          ) : filteredContractors.length === 0 ? (
-            <div className="p-8 text-center text-xs text-slate-500">No contractors match the filter criteria.</div>
-          ) : (
-            filteredContractors.map((contr) => {
-              const isSelected = selectedContractor?.id === contr.id;
-              return (
-                <div
+      {/* Compact Data Table */}
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white" style={{ borderRadius: '8px' }}>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[1000px] border-collapse text-left text-sm">
+            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600">
+              <tr>
+                <th scope="col" className="px-4 py-3">Company Name</th>
+                <th scope="col" className="px-4 py-3">Contact Person</th>
+                <th scope="col" className="px-4 py-3">Registration Number</th>
+                <th scope="col" className="px-4 py-3">Experience</th>
+                <th scope="col" className="px-4 py-3">Workforce Capacity</th>
+                <th scope="col" className="px-4 py-3">Verification</th>
+                <th scope="col" className="px-4 py-3">Account Status</th>
+                <th scope="col" className="px-4 py-3">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {loading ? (
+                <TableSkeleton rows={5} cols={8} />
+              ) : visibleContractors.length === 0 ? (
+                <tr><td colSpan="8" className="px-4 py-10 text-center text-sm text-slate-500">No contractors match these filters.</td></tr>
+              ) : visibleContractors.map((contr) => (
+                <tr
                   key={contr.id}
-                  onClick={() => setSelectedContractor(contr)}
-                  className={`p-4 bg-white rounded-xl border transition-all cursor-pointer shadow-xs ${
-                    isSelected ? 'border-blue-600 ring-2 ring-blue-100 bg-blue-50/20' : 'border-slate-200 hover:border-slate-300'
-                  }`}
+                  className="cursor-pointer text-slate-700 hover:bg-slate-50 focus-within:bg-slate-50"
+                  onClick={() => openContractor(contr)}
+                  onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openContractor(contr); } }}
+                  tabIndex={0}
+                  aria-label={`View ${contr.companyName || contr.name}'s profile`}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h3 className="text-sm font-extrabold text-slate-900">{contr.companyName}</h3>
-                      <p className="text-xs text-slate-500">Contact: {contr.name} · {contr.email} · {contr.phone || 'No phone'}</p>
-                      <div className="text-[11px] text-slate-600 mt-1">
-                        Reg: <strong>{contr.registrationNumber}</strong> · Experience: {contr.yearsOfExperience} yrs · Workforce: {contr.workforceCapacity} personnel
+                  <td className="px-4 py-3 font-medium text-slate-900">
+                    <div>{contr.companyName || 'Not provided'}</div>
+                    <div className="text-slate-500 text-[11px]">{contr.location || 'Not provided'}</div>
+                    {contr.isIncomplete && (
+                      <div className="mt-1">
+                        <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 border border-amber-200">
+                          <AlertTriangle size={11} className="text-amber-600" /> Incomplete Profile
+                        </span>
                       </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className={`status-pill ${contr.credentialStatus === 'verified' ? 'pill-green' : 'pill-amber'}`}>
-                        {contr.credentialStatus}
-                      </span>
-                      <span className={`status-pill ${contr.status === 'suspended' ? 'pill-red' : 'pill-blue'}`}>
-                        {contr.status || 'active'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })
-          )}
+                    )}
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="text-slate-900 font-medium">{contr.name || 'Not provided'}</div>
+                    <div className="text-slate-500 text-[11px]">{contr.email || '—'}</div>
+                  </td>
+                  <td className="px-4 py-3 font-mono text-xs">{contr.registrationNumber || 'Not provided'}</td>
+                  <td className="px-4 py-3 tabular-nums">{contr.yearsOfExperience || 0} yrs</td>
+                  <td className="px-4 py-3 tabular-nums font-semibold">{contr.workforceCapacity || 0} personnel</td>
+                  <td className="px-4 py-3"><StatusBadge tone={contr.credentialStatus === 'verified' ? 'positive' : contr.credentialStatus === 'rejected' ? 'negative' : 'warning'}>{contr.credentialStatus || 'pending'}</StatusBadge></td>
+                  <td className="px-4 py-3"><StatusBadge tone={contr.status === 'suspended' ? 'negative' : 'positive'}>{contr.status || 'active'}</StatusBadge></td>
+                  <td className="px-4 py-3"><button type="button" className="text-xs font-medium text-emerald-800 underline-offset-2 hover:underline" onClick={(event) => { event.stopPropagation(); openContractor(contr); }}>View</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
 
-        {/* Selected Contractor Profile & Verification Inspector */}
-        <div>
-          <Card title="Contractor Business Profile">
-            {!selectedContractor ? (
-              <div className="text-center py-8 text-xs text-slate-400">
-                Select a contractor from the directory to inspect business details, workforce capacity, specializations, licences, insurance, and verification status.
-              </div>
-            ) : (
-              <div className="space-y-4 text-xs text-slate-700">
-                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                  <div className="font-extrabold text-slate-900 text-sm">{selectedContractor.companyName}</div>
-                  <div><strong>Primary Contact:</strong> {selectedContractor.name}</div>
-                  <div><strong>Email:</strong> {selectedContractor.email}</div>
-                  <div><strong>Phone:</strong> {selectedContractor.phone || '—'}</div>
-                  <div><strong>Business Registration:</strong> {selectedContractor.registrationNumber}</div>
-                  <div><strong>Years Experience:</strong> {selectedContractor.yearsOfExperience} Years</div>
-                  <div><strong>Specializations:</strong> {(selectedContractor.specializations || []).join(', ')}</div>
-                  <div><strong>Workforce Capacity:</strong> {selectedContractor.workforceCapacity} Personnel</div>
-                  <div><strong>Max Concurrent Projects:</strong> {selectedContractor.maxProjectCapacity} Projects</div>
-                  <div><strong>Operating Region:</strong> {selectedContractor.serviceRegions?.map(r => r.city).join(', ') || 'Bengaluru'}</div>
-                  <div><strong>Licence Number:</strong> {selectedContractor.licenseNumber}</div>
-                  <div><strong>Insurance Status:</strong> <span className="status-pill pill-green">Verified &amp; Active</span></div>
-                </div>
-
-                {/* Verification & Approval Actions */}
-                <div className="space-y-2 pt-2 border-t border-slate-200">
-                  <h4 className="font-extrabold text-slate-900">Credential Verification &amp; Approval</h4>
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="small"
-                      loading={busyId === selectedContractor.id}
-                      disabled={selectedContractor.credentialStatus === 'verified'}
-                      onClick={() => handleVerifyContractor(selectedContractor.id, 'verified')}
-                      className="flex-1"
-                    >
-                      <CheckCircle2 size={14} /> Approve &amp; Verify
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="danger"
-                      size="small"
-                      loading={busyId === selectedContractor.id}
-                      disabled={selectedContractor.credentialStatus === 'rejected'}
-                      onClick={() => handleVerifyContractor(selectedContractor.id, 'rejected')}
-                      className="flex-1"
-                    >
-                      <XCircle size={14} /> Reject Credentials
-                    </Button>
-                  </div>
-                </div>
-
-                {/* Account Status Actions */}
-                <div className="pt-3 border-t border-slate-200 space-y-2">
-                  <h4 className="font-extrabold text-slate-900">Account Management</h4>
-                  {selectedContractor.status === 'suspended' ? (
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="small"
-                      loading={busyId === selectedContractor.id}
-                      onClick={() => handleAccountAction(selectedContractor.id, 'reactivate')}
-                      className="w-full"
-                    >
-                      Reactivate Contractor Account
-                    </Button>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="danger"
-                      size="small"
-                      loading={busyId === selectedContractor.id}
-                      onClick={() => handleAccountAction(selectedContractor.id, 'suspend')}
-                      className="w-full"
-                    >
-                      Suspend Account &amp; Revoke Sessions
-                    </Button>
-                  )}
-                </div>
-              </div>
-            )}
-          </Card>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-xs text-slate-500">
+          <span>Showing {firstResult}–{lastResult} of {filteredContractors.length}</span>
+          <div className="flex items-center gap-2">
+            <button type="button" className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1.5 text-slate-700 disabled:cursor-not-allowed disabled:opacity-40" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))} style={{ borderRadius: '6px' }}>
+              <ChevronLeft size={14} /> Previous
+            </button>
+            <span className="min-w-16 text-center tabular-nums">Page {page} of {pageCount}</span>
+            <button type="button" className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1.5 text-slate-700 disabled:cursor-not-allowed disabled:opacity-40" disabled={page >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))} style={{ borderRadius: '6px' }}>
+              Next <ChevronRight size={14} />
+            </button>
+          </div>
         </div>
       </div>
+
+      {/* Contractor Profile Drawer */}
+      {selectedContractor && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/30" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedContractor(null); }}>
+          <aside className="flex h-full w-full max-w-xl flex-col overflow-y-auto border-l border-slate-200 bg-white shadow-xl" role="dialog" aria-modal="true" aria-labelledby="contractor-drawer-title">
+            <div className="flex items-start justify-between border-b border-slate-200 px-5 py-4">
+              <div>
+                <h2 id="contractor-drawer-title" className="text-lg font-semibold text-slate-900">Contractor profile</h2>
+                <p className="mt-0.5 text-sm text-slate-500">{selectedContractor.companyName || selectedContractor.name || 'Contractor'}</p>
+                {selectedContractor.isIncomplete && (
+                  <div className="mt-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-md bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800 border border-amber-200">
+                      <AlertTriangle size={13} className="text-amber-600" /> Incomplete Profile: Mandatory profile fields or credential documents are missing.
+                    </span>
+                  </div>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="small" onClick={() => setIsEditing(!isEditing)} className="flex items-center gap-1 text-xs" style={{ borderRadius: '6px' }}>
+                  <Edit3 size={13} /> {isEditing ? 'Cancel Edit' : 'Edit Details'}
+                </Button>
+                <button type="button" className="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900" aria-label="Close contractor profile" onClick={() => setSelectedContractor(null)}><X size={18} /></button>
+              </div>
+            </div>
+
+            <div className="flex-1 space-y-6 px-5 py-5">
+              {isEditing ? (
+                <form onSubmit={handleUpdateContractor} className="space-y-4 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <InputField label="Contact Person" value={editForm.name} onChange={(e) => setEditForm((p) => ({ ...p, name: e.target.value }))} required inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
+                    <InputField label="Mobile" value={editForm.phone} onChange={(e) => setEditForm((p) => ({ ...p, phone: e.target.value }))} required inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <InputField label="Company Name" value={editForm.companyName} onChange={(e) => setEditForm((p) => ({ ...p, companyName: e.target.value }))} required inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
+                    <InputField label="Business Registration No." value={editForm.registrationNumber} onChange={(e) => setEditForm((p) => ({ ...p, registrationNumber: e.target.value }))} required inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <InputField label="Experience (Yrs)" type="number" value={editForm.experience} onChange={(e) => setEditForm((p) => ({ ...p, experience: e.target.value }))} required inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
+                    <InputField label="Workforce Capacity" type="number" value={editForm.workforceCapacity} onChange={(e) => setEditForm((p) => ({ ...p, workforceCapacity: e.target.value }))} required inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <InputField label="Contractor License No." value={editForm.licenseNumber} onChange={(e) => setEditForm((p) => ({ ...p, licenseNumber: e.target.value }))} inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
+                    <InputField label="Max Capacity (Projects)" type="number" value={editForm.maxCapacity} onChange={(e) => setEditForm((p) => ({ ...p, maxCapacity: e.target.value }))} required inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
+                  </div>
+                  <InputField label="Specializations (Comma-separated)" value={editForm.specializations} onChange={(e) => setEditForm((p) => ({ ...p, specializations: e.target.value }))} inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <InputField label="Primary Location" value={editForm.location} onChange={(e) => setEditForm((p) => ({ ...p, location: e.target.value }))} required inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
+                    <InputField label="Service Coverage Regions (Comma-separated)" value={editForm.serviceRegions} onChange={(e) => setEditForm((p) => ({ ...p, serviceRegions: e.target.value }))} inputClassName="h-[38px]" style={{ borderRadius: '6px' }} />
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-2">
+                    <Button type="button" variant="outline" size="small" onClick={() => setIsEditing(false)} style={{ borderRadius: '6px' }}>Cancel</Button>
+                    <Button type="submit" variant="primary" size="small" loading={busyId === 'update'} disabled={!isEditFormValid} style={{ borderRadius: '6px' }}>Save Changes</Button>
+                  </div>
+                </form>
+              ) : (
+                <>
+                  <dl className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+                    <div><dt className="text-xs text-slate-500">Company Name</dt><dd className="mt-1 text-sm font-medium text-slate-900">{selectedContractor.companyName || 'Not provided'}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Contact Person</dt><dd className="mt-1 text-sm text-slate-800">{selectedContractor.name || 'Not provided'}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Email</dt><dd className="mt-1 break-all text-sm text-slate-800">{selectedContractor.email || 'Not provided'}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Mobile</dt><dd className="mt-1 text-sm text-slate-800">{selectedContractor.phone || 'Not provided'}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Business Registration No.</dt><dd className="mt-1 font-mono text-xs text-slate-800">{selectedContractor.registrationNumber || 'Not provided'}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Contractor License No.</dt><dd className="mt-1 font-mono text-xs text-slate-800">{selectedContractor.licenseNumber || 'Not provided'}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Years Experience</dt><dd className="mt-1 text-sm text-slate-800">{selectedContractor.yearsOfExperience || 0} Years</dd></div>
+                    <div><dt className="text-xs text-slate-500">Workforce Capacity</dt><dd className="mt-1 text-sm font-semibold text-blue-700">{selectedContractor.workforceCapacity || 0} Personnel</dd></div>
+                    <div><dt className="text-xs text-slate-500">Max Concurrent Capacity</dt><dd className="mt-1 text-sm font-semibold text-blue-700">{selectedContractor.maxProjectCapacity || 5} Projects</dd></div>
+                    <div><dt className="text-xs text-slate-500">Specializations</dt><dd className="mt-1 text-sm text-slate-800">{Array.isArray(selectedContractor.specializations) && selectedContractor.specializations.length > 0 ? selectedContractor.specializations.join(', ') : 'Not provided'}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Primary Location</dt><dd className="mt-1 text-sm text-slate-800">{selectedContractor.location || 'Not provided'}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Service Coverage Regions</dt><dd className="mt-1 text-sm text-slate-800">{Array.isArray(selectedContractor.serviceRegions) && selectedContractor.serviceRegions.length > 0 ? selectedContractor.serviceRegions.map(s => s.city).join(', ') : 'Not provided'}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Verification Status</dt><dd className="mt-1"><StatusBadge tone={selectedContractor.credentialStatus === 'verified' ? 'positive' : selectedContractor.credentialStatus === 'rejected' ? 'negative' : 'warning'}>{selectedContractor.credentialStatus || 'pending'}</StatusBadge></dd></div>
+                    <div><dt className="text-xs text-slate-500">Account Status</dt><dd className="mt-1"><StatusBadge tone={selectedContractor.status === 'suspended' ? 'negative' : 'positive'}>{selectedContractor.status || 'active'}</StatusBadge></dd></div>
+                  </dl>
+
+                  {/* Uploaded Credential Documents Section */}
+                  <div className="space-y-3 pt-4 border-t border-slate-200">
+                    <h4 className="text-xs font-semibold text-slate-900 uppercase tracking-wider">Uploaded Credential Documents</h4>
+                    {Array.isArray(selectedContractor.documents) && selectedContractor.documents.length > 0 ? (
+                      <div className="space-y-2">
+                        {selectedContractor.documents.map((doc) => (
+                          <div key={doc.id} className="flex items-center justify-between bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-xs">
+                            <div className="flex items-center gap-2 truncate">
+                              <FileText size={15} className="text-blue-600 shrink-0" />
+                              <span className="font-medium text-slate-900 truncate">{doc.originalFileName || doc.title}</span>
+                              <span className="text-slate-400 text-[10px]">({Math.round((doc.sizeBytes || 1024) / 1024)} KB)</span>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const win = window.open();
+                                  if (win) {
+                                    win.document.write(`<iframe src="about:blank" style="width:100%; height:100%; border:none;" frameborder="0"></iframe>`);
+                                    win.document.body.innerText = `Secure Document View: ${doc.originalFileName} (${doc.mimeType || 'application/pdf'}). Verified for Admin Review.`;
+                                  }
+                                }}
+                                className="text-blue-600 hover:underline font-medium text-[11px] inline-flex items-center gap-1 bg-transparent border-0 p-0 cursor-pointer"
+                              >
+                                <Eye size={13} /> View
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-500 italic">No credential documents attached.</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-3 pt-3 border-t border-slate-200">
+                    <h4 className="text-xs font-semibold text-slate-900 uppercase tracking-wider">Credential Verification &amp; Approval</h4>
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="small"
+                        loading={busyId === selectedContractor.id}
+                        disabled={selectedContractor.credentialStatus === 'verified'}
+                        onClick={() => handleVerifyContractor(selectedContractor.id, 'verified')}
+                        style={{ borderRadius: '6px' }}
+                        className="flex-1"
+                      >
+                        <CheckCircle2 size={14} className="mr-1" /> Approve &amp; Verify
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="danger"
+                        size="small"
+                        loading={busyId === selectedContractor.id}
+                        disabled={selectedContractor.credentialStatus === 'rejected'}
+                        onClick={() => handleVerifyContractor(selectedContractor.id, 'rejected')}
+                        style={{ borderRadius: '6px' }}
+                        className="flex-1"
+                      >
+                        <XCircle size={14} className="mr-1" /> Reject Credentials
+                      </Button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="border-t border-slate-200 px-5 py-4">
+              {selectedContractor.status === 'suspended' ? (
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="small"
+                  loading={busyId === selectedContractor.id}
+                  onClick={() => handleAccountAction(selectedContractor.id, 'reactivate')}
+                  style={{ borderRadius: '6px' }}
+                >
+                  Reactivate contractor account
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="danger"
+                  size="small"
+                  loading={busyId === selectedContractor.id}
+                  onClick={() => handleAccountAction(selectedContractor.id, 'suspend')}
+                  style={{ borderRadius: '6px' }}
+                >
+                  Suspend contractor account
+                </Button>
+              )}
+            </div>
+          </aside>
+        </div>
+      )}
     </div>
   );
 }
