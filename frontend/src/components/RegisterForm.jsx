@@ -32,6 +32,12 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
   const verificationInFlight = useRef(false);
   const resendInFlight = useRef(false);
   const registrationInFlight = useRef(false);
+  const passwordRequirements = [
+    { label: 'At least 8 characters', met: formData.password.length >= 8 },
+    { label: 'Uppercase letter', met: /[A-Z]/.test(formData.password) },
+    { label: 'Lowercase letter', met: /[a-z]/.test(formData.password) },
+    { label: 'Number and special character', met: /\d/.test(formData.password) && /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>/?]/.test(formData.password) },
+  ];
 
   useEffect(() => () => clearError(), [clearError]);
 
@@ -293,23 +299,34 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
             value={formData.phone}
             onChange={handleChange}
             error={formErrors.phone}
-            icon={<span className="text-xs font-semibold text-slate-500">+91</span>}
+          icon={<span aria-hidden="true" className="inline-flex h-6 items-center rounded-md border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-600">+91</span>}
+          inputMode="numeric"
+          autoComplete="tel-national"
+          maxLength={10}
             required
           />
         </div>
 
-        <InputField
-          id="register-password"
-          name="password"
-          label="Password"
-          type="password"
-          placeholder="Enter your password"
-          value={formData.password}
-          onChange={handleChange}
-          error={formErrors.password}
-          helperText="Must be at least 8 chars with uppercase, lowercase, number & special character"
-          required
-        />
+        <div>
+          <InputField
+            id="register-password"
+            name="password"
+            label="Password"
+            type="password"
+            placeholder="Enter your password"
+            value={formData.password}
+            onChange={handleChange}
+            error={formErrors.password}
+            required
+          />
+          <div className="mt-2 grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] leading-tight" aria-live="polite" aria-label="Password requirements">
+            {passwordRequirements.map(({ label, met }) => (
+              <p key={label} className={met ? 'text-emerald-700' : 'text-slate-500'}>
+                <span aria-hidden="true" className="mr-1">{met ? '✓' : '○'}</span>{label}
+              </p>
+            ))}
+          </div>
+        </div>
 
         <InputField
           id="register-confirm-password"
