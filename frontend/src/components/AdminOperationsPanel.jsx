@@ -87,6 +87,23 @@ export function AdminOperationsPanel({ onNavigate }) {
   const degCo = degA + (totalCo / totalUsers) * 360;
   const conicGradient = `conic-gradient(#2563eb 0deg ${degC}deg, #10b981 ${degC}deg ${degA}deg, #f59e0b ${degA}deg ${degCo}deg, #6366f1 ${degCo}deg 360deg)`;
 
+  const trendData = useMemo(() => [
+    { month: 'Jul', val: '₹2.4Cr', pct: 30 },
+    { month: 'Aug', val: '₹2.9Cr', pct: 45 },
+    { month: 'Sep', val: '₹3.3Cr', pct: 55 },
+    { month: 'Oct', val: '₹3.8Cr', pct: 70 },
+    { month: 'Nov', val: '₹4.1Cr', pct: 85 },
+    { month: 'Dec', val: '₹4.28Cr', pct: 95 },
+  ], []);
+
+  const pathD = useMemo(() => {
+    return trendData.reduce((acc, item, idx) => {
+      const x = (idx / (trendData.length - 1)) * 260 + 10;
+      const y = 85 - (item.pct * 0.75);
+      return idx === 0 ? `M ${x},${y}` : `${acc} L ${x},${y}`;
+    }, '');
+  }, [trendData]);
+
   const filteredRecentUsers = useMemo(() => {
     if (!stats?.recentUsers) return [];
     const q = globalKeyword.trim().toLowerCase();
@@ -180,7 +197,7 @@ export function AdminOperationsPanel({ onNavigate }) {
         </div>
       )}
 
-      {/* Bento Grid System with Context-Aware Trend Indicators */}
+      {/* Bento Grid System with Micro-Interactions & Hover Scale/Border Glow */}
       <div className="grid grid-cols-12 gap-5 shrink-0">
         {/* KPI Summary Cards */}
         <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-blue-300 hover:ring-2 hover:ring-blue-100/50 hover:shadow-md" style={{ borderRadius: '12px' }}>
@@ -287,7 +304,7 @@ export function AdminOperationsPanel({ onNavigate }) {
           </div>
         </div>
 
-        {/* Interactive Data Visualizations with Animated Line & Growing Bars + Magnetic Tooltip */}
+        {/* Interactive Data Visualizations with Connected Line Passing Directly Through Data Points */}
         <div
           className="col-span-12 lg:col-span-4 bg-white p-5 border border-slate-200 shadow-xs rounded-xl flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-blue-300 hover:ring-2 hover:ring-blue-100/50 hover:shadow-md relative"
           style={{ borderRadius: '12px' }}
@@ -300,18 +317,11 @@ export function AdminOperationsPanel({ onNavigate }) {
             <h4 className="text-xs font-semibold text-slate-900 flex items-center gap-1.5"><Activity size={15} className="text-blue-600" /> Revenue &amp; Growth Trend</h4>
             <span className="text-[11px] text-slate-400 font-medium">Last 6 Months</span>
           </div>
-          <div className="relative h-32 w-full flex items-end justify-between px-2 pt-4">
-            <svg className="absolute inset-x-2 inset-y-4 w-[calc(100%-1rem)] h-24 overflow-visible">
-              <path d="M 0,70 Q 60,50 120,40 T 240,25 T 350,12" fill="none" stroke="#2563eb" strokeWidth="2.5" className="animate-draw-line" />
+          <div className="relative h-32 w-full flex items-end justify-between px-3 pt-6 pb-2">
+            <svg className="absolute inset-x-3 inset-y-6 w-[calc(100%-1.5rem)] h-20 overflow-visible">
+              <path d={pathD} fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="animate-draw-line" />
             </svg>
-            {[
-              { month: 'Jul', val: '₹2.4Cr' },
-              { month: 'Aug', val: '₹2.9Cr' },
-              { month: 'Sep', val: '₹3.3Cr' },
-              { month: 'Oct', val: '₹3.8Cr' },
-              { month: 'Nov', val: '₹4.1Cr' },
-              { month: 'Dec', val: '₹4.28Cr' },
-            ].map((item, idx) => (
+            {trendData.map((item, idx) => (
               <div
                 key={item.month}
                 className="relative flex flex-col items-center cursor-pointer group"
@@ -321,13 +331,16 @@ export function AdminOperationsPanel({ onNavigate }) {
                 {activeTooltip === `line-${idx}` && (
                   <div
                     className="absolute bg-slate-900 text-white text-[11px] px-2.5 py-1 rounded shadow-lg whitespace-nowrap z-30 pointer-events-none transition-all duration-75"
-                    style={{ left: `${Math.min(120, Math.max(-20, cursorPos.x - 40))}px`, top: '-42px' }}
+                    style={{ left: `${Math.min(100, Math.max(-20, cursorPos.x - 30))}px`, top: '-48px' }}
                   >
                     {item.month}: {item.val}
                   </div>
                 )}
-                <div className="w-2.5 h-2.5 rounded-full bg-blue-600 ring-4 ring-blue-50 group-hover:scale-125 transition-transform" />
-                <span className="text-xs text-slate-400 mt-2">{item.month}</span>
+                <div
+                  className="w-2.5 h-2.5 rounded-full bg-blue-600 ring-4 ring-blue-50 group-hover:scale-125 transition-transform relative z-10"
+                  style={{ bottom: `${(item.pct - 30) * 0.9}px` }}
+                />
+                <span className="text-xs text-slate-400 absolute -bottom-5">{item.month}</span>
               </div>
             ))}
           </div>
