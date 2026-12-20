@@ -1,4 +1,4 @@
-import { Card } from '../Card';
+﻿import { Card } from '../Card';
 import { Button } from '../Button';
 import { getOwnershipVerificationState } from '../../utils/projectWorkflowStatus';
 import { getUpcomingProjectActivities } from '../../utils/milestoneProgress';
@@ -447,7 +447,7 @@ export function CustomerDashboardView({
       <div className="dashboard-section-grid grid grid-cols-1 gap-5 xl:grid-cols-3 items-stretch">
         {/* My Projects Section */}
         <div className="xl:col-span-2 h-full">
-          <Card title="My Projects" className="h-full">
+          <Card title="My projects" className="h-full">
             {projectsError && <RetryState error={projectsError} stale={projectsLoaded} loading={projectsLoading} onRetry={onRetryProjects} />}
             {!projectsLoaded && projectsLoading ? (
               <div className="flex items-center justify-center p-6 text-sm text-slate-500">Loading projects...</div>
@@ -456,7 +456,7 @@ export function CustomerDashboardView({
                 <p className="font-semibold text-slate-700 text-sm">No projects created yet</p>
                 <p className="text-xs text-slate-600 max-w-sm">Create a project to start defining your property requirements.</p>
                 <Button size="small" variant="primary" className="mt-3" onClick={onOpenCreateModal}>
-                  + Create Project
+                  + Create project
                 </Button>
               </div>
             ) : (
@@ -541,7 +541,7 @@ export function CustomerDashboardView({
                           }}
                         >
                           <span className="flex items-center gap-2">
-                            <span>{isDraft ? 'Continue Project Brief' : isSelected ? 'Open Lifecycle View' : 'Select Project'}</span>
+                            <span>{isDraft ? 'Continue project brief' : isSelected ? 'Open project lifecycle' : 'Select project'}</span>
                             <ArrowRight size={14} className="shrink-0" />
                           </span>
                         </Button>
@@ -556,7 +556,7 @@ export function CustomerDashboardView({
 
         {/* Pending Actions & Decision Hub Section */}
         <div className="h-full">
-          <Card title="Pending Actions & Decision Hub" className="h-full">
+          <Card title="Needs your attention" className="h-full">
             {approvalsError && <RetryState error={approvalsError} stale={approvalsLoaded} loading={approvalsLoading} onRetry={onRetryApprovals} />}
             {approvalsLoading && !approvalsLoaded ? (
               <div className="flex items-center justify-center p-4 text-slate-500 text-xs font-medium">Loading actions...</div>
@@ -619,9 +619,9 @@ export function CustomerDashboardView({
       {/* Metric Headers Container */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm" style={{ padding: '24px' }}>
         <div className="mb-6">
-          <h3 className="text-base font-bold text-slate-900">Project overview</h3>
+          <h3 className="text-base font-bold text-slate-900">Overview</h3>
           <p className="text-sm text-slate-500 mt-1">
-            Active work and items that need your attention.
+            Summary metrics from project and financial records.
           </p>
         </div>
         {projectsError && projectsLoaded && <p className="mb-4 text-xs text-amber-800">Project summary data may be outdated until it refreshes successfully.</p>}
@@ -629,13 +629,13 @@ export function CustomerDashboardView({
         <div className="dashboard-kpi-panels flex flex-col gap-5">
         <div className="dashboard-kpi-grid dashboard-kpi-grid--overview grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
           <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
-            <KpiLabel icon={Folder} colorClass="bg-slate-100 text-slate-700">Active Projects</KpiLabel>
+            <KpiLabel icon={Folder} colorClass="bg-slate-100 text-slate-700">Active projects</KpiLabel>
             <div className="dashboard-kpi__value text-2xl font-semibold tracking-tight text-slate-900 mt-1 mb-2">{activeProjectsCount ?? 'Unavailable'}</div>
             <span className="text-xs text-slate-500 font-medium mt-auto">Projects currently in progress</span>
           </div>
 
           <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
-            <KpiLabel icon={ClipboardCheck} colorClass={approvalsLoaded && pendingApprovalsCount > 0 ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-700'}>Pending Approvals</KpiLabel>
+            <KpiLabel icon={ClipboardCheck} colorClass={approvalsLoaded && pendingApprovalsCount > 0 ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-700'}>Pending approvals</KpiLabel>
             <div className={`dashboard-kpi__value text-2xl font-semibold tracking-tight mt-1 mb-2 ${approvalsLoaded && pendingApprovalsCount > 0 ? 'text-amber-600' : 'text-slate-900'}`}>{approvalsLoaded ? pendingApprovalsCount : 'Unavailable'}</div>
             <span className={`text-xs font-medium mt-auto ${approvalsLoaded && pendingApprovalsCount > 0 ? 'text-amber-700' : 'text-slate-500'}`}>{!approvalsLoaded ? 'Approval status unavailable' : pendingApprovalsCount === 0 ? 'No approvals to review' : 'Requires owner sign-off'}</span>
           </div>
@@ -647,7 +647,7 @@ export function CustomerDashboardView({
           </div>
 
           <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
-            <KpiLabel icon={CreditCard} colorClass={hasOutstandingAmount ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-700'}>Outstanding Amount</KpiLabel>
+            <KpiLabel icon={CreditCard} colorClass={hasOutstandingAmount ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-700'}>Outstanding amount</KpiLabel>
             <div className={`dashboard-kpi__value whitespace-nowrap text-xl font-semibold tracking-tight mt-1 mb-2 ${hasOutstandingAmount ? 'text-amber-700' : 'text-slate-900'}`}>{financialOutstanding}</div>
             <span className={`text-xs font-medium mt-auto ${hasOutstandingAmount ? 'text-amber-700' : 'text-slate-500'}`}>Remaining amount due for approval or payment</span>
             {financialSummaryError && <RetryState error={financialSummaryError} stale={financialSummaryLoaded} loading={financialSummaryLoading} onRetry={onRetryFinancialSummary} />}

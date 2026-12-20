@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+﻿import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -282,6 +282,13 @@ export function DashboardPage() {
   const activeNav = activeNavState;
   const activeLifecycleSubtab = activeLifecycleSubtabState;
   const selectedProjectId = selectedProjectIdState;
+
+  useEffect(() => {
+    const urlNav = searchParams.get('nav');
+    const urlSubtab = searchParams.get('subtab');
+    if (urlNav && urlNav !== activeNavState) setActiveNavState(urlNav);
+    if (urlSubtab && urlSubtab !== activeLifecycleSubtabState) setActiveLifecycleSubtabState(urlSubtab);
+  }, [activeLifecycleSubtabState, activeNavState, searchParams]);
 
   const setActiveNav = useCallback((navId, subtab = null) => {
     const isLifecycleSubtab = ['requirements', 'bidding', 'plans', 'approvals_module', 'execution', 'interior', 'financials', 'handover'].includes(navId);
@@ -878,19 +885,14 @@ export function DashboardPage() {
 
   // Section 3 Navigation requirements
   const navMenuItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: 'grid-2x2', desc: 'Overall project summary & pending actions' },
-    { id: 'my_projects', label: 'My Projects', icon: 'building-2', desc: 'Complete construction lifecycle' },
-    { id: 'providers', label: 'Service Providers', icon: 'handshake', desc: 'Architect & contractor marketplace' },
-    { id: 'approvals', label: 'My Approvals', icon: 'clipboard-check', desc: 'Pending designs, contracts & changes' },
-    { id: 'payments', label: 'Payments', icon: 'credit-card', desc: 'Invoices, payments & disputes' },
-    { id: 'documents', label: 'Documents', icon: 'folder', desc: 'Drawings, permits & certificates' },
-    { id: 'notifications', label: 'Notifications', icon: 'bell', desc: 'Project updates & alerts' },
-    { id: 'support', label: 'Support', icon: 'headset', desc: 'Disputes, handover & warranty claims' },
-    { id: 'profile', label: 'My Profile', icon: 'user-round', desc: 'Account and security settings' },
+    { id: 'dashboard', label: 'Dashboard', icon: 'grid-2x2', desc: 'Overall project summary and pending actions', targetNav: 'dashboard' },
+    { id: 'my_projects', label: 'My projects', icon: 'building-2', desc: 'Construction lifecycle and project details', targetNav: 'my_projects', targetSub: 'overview' },
+    { id: 'providers', label: 'Service providers', icon: 'handshake', desc: 'Architects, contractors, and suppliers', targetNav: 'providers' },
+    { id: 'approvals', label: 'Approvals', icon: 'clipboard-check', desc: 'Pending designs, contracts, and changes', targetNav: 'approvals' },
+    { id: 'payments', label: 'Payments', icon: 'credit-card', desc: 'Invoices, payments, and disputes', targetNav: 'payments' },
+    { id: 'documents', label: 'Documents', icon: 'folder', desc: 'Drawings, permits, and certificates', targetNav: 'documents' },
   ];
-
-  if (user?.role === 'admin') navMenuItems.push({ id: 'review_queue', label: 'Feasibility & Revisions', desc: 'Review project briefs and approved scope revisions' });
-
+  if (user?.role === 'admin') navMenuItems.push({ id: 'review_queue', label: 'Review queue', icon: 'clipboard-check', desc: 'Project brief reviews and scope revisions', targetNav: 'review_queue' });
   const lifecycleTabs = [
     { id: 'overview', step: '1', label: 'Overview' },
     { id: 'requirements', step: '2', label: 'Scope Brief', code: 'M01/02' },
@@ -910,43 +912,55 @@ export function DashboardPage() {
 
       {/* Sidebar */}
       <aside className={`fixed md:relative top-[64px] md:top-0 bottom-0 left-0 z-40 h-[calc(100vh-64px)] md:h-full bg-white border-r border-slate-200 flex flex-col transition-all duration-300 ease-in-out shrink-0 ${sidebarOpen ? 'w-64 translate-x-0' : '-translate-x-full w-64 md:translate-x-0 md:w-20'}`}>
-        {/* Sidebar Toggle Area */}
-        <div className="flex h-14 min-h-14 items-center justify-between border-b border-slate-100 shrink-0" style={{ paddingLeft: '24px', paddingRight: '16px' }}>
-          <span className={`font-bold text-slate-800 text-sm tracking-tight transition-opacity duration-300 ${!sidebarOpen && 'md:opacity-0 md:w-0 overflow-hidden'}`}>Menu</span>
-          <button onClick={() => setSidebarOpen(!sidebarOpen)} className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-md transition-colors hidden md:block">
-            {sidebarOpen ? <ChevronLeft size={18} /> : <Menu size={18} />}
-          </button>
-          <button onClick={() => setSidebarOpen(false)} className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-md transition-colors md:hidden">
-            <X size={18} />
-          </button>
-        </div>
-
-        <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1.5" role="tablist" aria-label="Customer workspace modules">
+        <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1" role="tablist" aria-label="Workspace navigation">
           {navMenuItems.map((item) => {
-            const isActive = activeNav === item.id;
+            const isActive = activeNav === item.targetNav && (!item.targetSub || (activeNav === 'my_projects' && activeLifecycleSubtab === item.targetSub));
             return (
               <button
                 key={item.id}
-                className={`w-full min-h-[44px] flex items-center gap-3.5 rounded-xl text-sm transition-all whitespace-nowrap cursor-pointer ${
+                className={`w-full min-h-[40px] flex items-center gap-3 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   !sidebarOpen ? 'md:justify-center md:px-0' : ''
-                } ${
-                  isActive
-                    ? 'bg-blue-600 text-white font-bold shadow-md shadow-blue-600/20'
-                    : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 font-semibold'
-                }`}
-                style={{ paddingLeft: '16px', paddingRight: '16px', paddingTop: '10px', paddingBottom: '10px' }}
-                onClick={() => { setActiveNav(item.id); if (window.innerWidth < 768) setSidebarOpen(false); }}
+                } ${isActive ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
+                style={{ paddingLeft: '12px', paddingRight: '12px', paddingTop: '8px', paddingBottom: '8px' }}
+                onClick={() => {
+                  setActiveNav(item.targetNav, item.targetSub || null);
+                  if (window.innerWidth < 768) setSidebarOpen(false);
+                }}
                 title={!sidebarOpen ? item.label : undefined}
                 role="tab"
                 aria-selected={isActive}
               >
-                <DashboardIcon name={item.icon || 'clipboard-list'} />
-                <span className={`truncate tracking-tight transition-opacity duration-300 ${!sidebarOpen && 'md:opacity-0 md:w-0 overflow-hidden'}`}>{item.label}</span>
+                <DashboardIcon name={item.icon} />
+                <span className={`truncate transition-opacity duration-300 text-sm ${!sidebarOpen && 'md:opacity-0 md:w-0 overflow-hidden'}`}>{item.label}</span>
               </button>
             );
           })}
         </nav>
-      </aside>
+        <div className="shrink-0 border-t border-slate-200 p-3 space-y-1">
+          <button
+            type="button"
+            onClick={() => { setActiveNav('support'); if (window.innerWidth < 768) setSidebarOpen(false); }}
+            className={`w-full min-h-[40px] flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${activeNav === 'support' ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'} ${!sidebarOpen ? 'md:justify-center md:px-0' : ''}`}
+            title={!sidebarOpen ? 'Support' : undefined}
+            role="tab"
+            aria-selected={activeNav === 'support'}
+          >
+            <DashboardIcon name="headset" />
+            <span className={!sidebarOpen ? 'md:hidden' : ''}>Support</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+            className="hidden md:flex w-full min-h-[40px] items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+          >
+            {sidebarOpen ? <ChevronLeft size={18} /> : <Menu size={18} />}
+            <span className={!sidebarOpen ? 'md:hidden' : ''}>{sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}</span>
+          </button>
+          <button onClick={() => setSidebarOpen(false)} className="w-full flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-500 hover:bg-slate-100 md:hidden">
+            <X size={18} /><span>Close menu</span>
+          </button>
+        </div>      </aside>
 
       {/* Main Content Scrollable Area */}
       <div className="flex-1 flex flex-col h-full overflow-hidden relative">
@@ -955,7 +969,7 @@ export function DashboardPage() {
           <button onClick={() => setSidebarOpen(true)} className="p-2 -ml-2 text-slate-600 hover:bg-slate-100 rounded-md mr-3">
             <Menu size={20} />
           </button>
-          <span className="font-extrabold text-slate-800 text-sm">Workspace Menu</span>
+          <span className="font-extrabold text-slate-800 text-sm">Workspace</span>
         </div>
 
         <div className="customer-dashboard__scroll min-w-0 flex-1 overflow-y-auto" style={{ padding: '24px' }}>
@@ -965,10 +979,10 @@ export function DashboardPage() {
             <div className="customer-dashboard__context-header flex min-h-[76px] flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200">
               <div>
                 <h1 className="text-2xl font-black text-slate-900">
-                  {navMenuItems.find(i => i.id === activeNav)?.label || 'Workspace'}
+                  {activeNav === 'notifications' ? 'Notifications' : activeNav === 'profile' ? 'My profile' : navMenuItems.find(i => i.id === activeNav)?.label || 'Workspace'}
                 </h1>
                 <p className="text-sm text-slate-500 mt-1">
-                  {navMenuItems.find(i => i.id === activeNav)?.desc || 'Manage your construction projects'}
+                  {activeNav === 'notifications' ? 'Project updates and alerts' : activeNav === 'profile' ? 'Account and security settings' : navMenuItems.find(i => i.id === activeNav)?.desc || 'Manage your construction projects'}
                 </p>
               </div>
               <div className="flex items-center gap-3">
@@ -979,10 +993,10 @@ export function DashboardPage() {
                       onClick={() => setProjectDropdownOpen(!projectDropdownOpen)}
                       className="flex items-center gap-2.5 px-3.5 py-2 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-sm font-semibold text-slate-900 shadow-xs transition-all cursor-pointer"
                       aria-expanded={projectDropdownOpen}
-                      aria-label="Select Project"
+                      aria-label="Select project"
                     >
                       <Building2 size={16} className="text-blue-600 shrink-0" />
-                      <span className="font-bold truncate max-w-[160px] sm:max-w-[200px]">{activeProject?.name || 'Select Project'}</span>
+                      <span className="font-bold truncate max-w-[160px] sm:max-w-[200px]">{activeProject?.name || 'Select project'}</span>
                       {activeProject?.propertyType && (
                         <span className="hidden sm:inline-block px-2 py-0.5 bg-blue-50 text-blue-700 text-[10px] font-bold rounded-md uppercase tracking-wider border border-blue-200/60 shrink-0">
                           {activeProject.propertyType}
@@ -996,7 +1010,7 @@ export function DashboardPage() {
                         <div className="fixed inset-0 z-40" onClick={() => setProjectDropdownOpen(false)}></div>
                         <div className="absolute right-0 mt-2 w-72 bg-white rounded-xl border border-slate-200 shadow-xl z-50 py-1.5 overflow-hidden">
                           <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100">
-                            Switch Project Workspace
+                            Switch project
                           </div>
                           <div className="max-h-60 overflow-y-auto py-1 space-y-0.5">
                             {projects.map((p) => {
@@ -1032,7 +1046,7 @@ export function DashboardPage() {
                 )}
                 {!(activeNav === 'dashboard' && projectsLoaded && projects.length === 0) && (
                   <Button variant="primary" size="medium" onClick={handleOpenCreateModal} className="whitespace-nowrap px-6 shrink-0">
-                    + Create Project
+                    + Create project
                   </Button>
                 )}
               </div>
@@ -1040,7 +1054,7 @@ export function DashboardPage() {
 
             {error && (
               <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl p-4 flex items-center gap-2">
-                <span>⚠️ {error}</span>
+                <span>âš ï¸ {error}</span>
               </div>
             )}
 
@@ -1271,7 +1285,7 @@ export function DashboardPage() {
                   Save Incomplete Draft
                 </Button>
                 <Button variant="primary" type="submit" loading={creating}>
-                  Create Project Draft
+                  Create project draft
                 </Button>
               </div>
             </form>
