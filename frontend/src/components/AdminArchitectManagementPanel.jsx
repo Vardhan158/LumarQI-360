@@ -32,13 +32,14 @@ export function AdminArchitectManagementPanel() {
     name: '',
     email: '',
     phone: '',
-    qualification: 'B.Arch / M.Arch',
-    experience: '8',
-    specialization: 'Residential & Sustainable Design',
-    registrationNumber: 'CA/2026/88412',
+    qualification: '',
+    experience: '',
+    specialization: '',
+    registrationNumber: '',
+    licenseExpiryDate: '',
+    firmName: '',
+    location: '',
     credentialUrl: '',
-    firmName: 'Studio Apex Architects',
-    location: 'Bengaluru, India',
   });
   const [busyId, setBusyId] = useState(null);
   const [feedback, setFeedback] = useState('');
@@ -95,13 +96,14 @@ export function AdminArchitectManagementPanel() {
         name: '',
         email: '',
         phone: '',
-        qualification: 'B.Arch / M.Arch',
-        experience: '8',
-        specialization: 'Residential & Sustainable Design',
-        registrationNumber: 'CA/2026/88412',
+        qualification: '',
+        experience: '',
+        specialization: '',
+        registrationNumber: '',
+        licenseExpiryDate: '',
+        firmName: '',
+        location: '',
         credentialUrl: '',
-        firmName: 'Studio Apex Architects',
-        location: 'Bengaluru, India',
       });
       await loadArchitects();
     } catch (err) {
@@ -182,83 +184,117 @@ export function AdminArchitectManagementPanel() {
       {feedback && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800" style={{ borderRadius: '6px' }} role="status">{feedback}</div>}
       {errorMsg && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800" style={{ borderRadius: '6px' }} role="alert">{errorMsg}</div>}
 
-      {/* Invite Modal */}
+      {/* Invite Modal (Wider two-column modal with fixed header, scrollable body, fixed footer) */}
       {showInviteModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-lg w-full p-6 space-y-4 shadow-xl border border-slate-200" style={{ borderRadius: '8px' }}>
-            <div className="flex justify-between items-center border-b border-slate-200 pb-3">
+          <div className="bg-white rounded-xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden" style={{ borderRadius: '8px' }}>
+            {/* Fixed Header */}
+            <div className="flex justify-between items-center border-b border-slate-200 px-6 py-4 bg-white shrink-0">
               <h3 className="text-sm font-semibold text-slate-900">Add &amp; Invite Architect</h3>
               <button type="button" onClick={() => setShowInviteModal(false)} className="text-slate-400 hover:text-slate-600 font-bold text-lg cursor-pointer">×</button>
             </div>
-            <form onSubmit={handleInviteArchitect} className="space-y-3 text-xs">
-              <InputField
-                label="Full Name"
-                placeholder="e.g., Ar. Ananya Rao"
-                value={inviteForm.name}
-                onChange={(e) => setInviteForm((p) => ({ ...p, name: e.target.value }))}
-                required
-                inputClassName="h-[42px]"
-                style={{ borderRadius: '6px' }}
-              />
-              <InputField
-                label="Email Address"
-                type="email"
-                placeholder="architect@studio.com"
-                value={inviteForm.email}
-                onChange={(e) => setInviteForm((p) => ({ ...p, email: e.target.value }))}
-                required
-                inputClassName="h-[42px]"
-                style={{ borderRadius: '6px' }}
-              />
-              <InputField
-                label="Mobile Number"
-                placeholder="+919876543210"
-                value={inviteForm.phone}
-                onChange={(e) => setInviteForm((p) => ({ ...p, phone: e.target.value }))}
-                required
-                inputClassName="h-[42px]"
-                style={{ borderRadius: '6px' }}
-              />
-              <div className="grid grid-cols-2 gap-3">
+
+            {/* Scrollable Body */}
+            <form id="invite-architect-form" onSubmit={handleInviteArchitect} className="flex-1 overflow-y-auto px-6 py-4 space-y-3 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <InputField
+                  label="Full Name"
+                  placeholder="e.g., Ar. Ananya Rao"
+                  value={inviteForm.name}
+                  onChange={(e) => setInviteForm((p) => ({ ...p, name: e.target.value }))}
+                  required
+                  inputClassName="h-[42px]"
+                  style={{ borderRadius: '6px' }}
+                />
+                <InputField
+                  label="Email Address"
+                  type="email"
+                  placeholder="architect@studio.com"
+                  value={inviteForm.email}
+                  onChange={(e) => setInviteForm((p) => ({ ...p, email: e.target.value }))}
+                  required
+                  inputClassName="h-[42px]"
+                  style={{ borderRadius: '6px' }}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <InputField
+                  label="Mobile Number"
+                  placeholder="+919876543210"
+                  value={inviteForm.phone}
+                  onChange={(e) => setInviteForm((p) => ({ ...p, phone: e.target.value }))}
+                  required
+                  inputClassName="h-[42px]"
+                  style={{ borderRadius: '6px' }}
+                />
                 <InputField
                   label="Qualification"
+                  placeholder="e.g., B.Arch / M.Arch"
                   value={inviteForm.qualification}
                   onChange={(e) => setInviteForm((p) => ({ ...p, qualification: e.target.value }))}
                   required
                   inputClassName="h-[42px]"
                   style={{ borderRadius: '6px' }}
                 />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <InputField
                   label="Years Experience"
                   type="number"
+                  placeholder="e.g., 8"
                   value={inviteForm.experience}
                   onChange={(e) => setInviteForm((p) => ({ ...p, experience: e.target.value }))}
                   required
                   inputClassName="h-[42px]"
                   style={{ borderRadius: '6px' }}
                 />
-              </div>
-              <InputField
-                label="Professional Registration No."
-                placeholder="CA/2026/XXXXX"
-                value={inviteForm.registrationNumber}
-                onChange={(e) => setInviteForm((p) => ({ ...p, registrationNumber: e.target.value }))}
-                required
-                inputClassName="h-[42px]"
-                style={{ borderRadius: '6px' }}
-              />
-              <InputField label="Credential URL (HTTPS)" type="url" value={inviteForm.credentialUrl} onChange={(e) => setInviteForm((p) => ({ ...p, credentialUrl: e.target.value }))} required helperText="Supporting licence document URL." inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
-              <div className="grid grid-cols-2 gap-3">
                 <InputField
-                  label="Firm Name"
-                  value={inviteForm.firmName}
-                  onChange={(e) => setInviteForm((p) => ({ ...p, firmName: e.target.value }))}
+                  label="Professional Registration No."
+                  placeholder="CA/2026/XXXXX"
+                  value={inviteForm.registrationNumber}
+                  onChange={(e) => setInviteForm((p) => ({ ...p, registrationNumber: e.target.value }))}
+                  required
+                  inputClassName="h-[42px]"
+                  style={{ borderRadius: '6px' }}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <InputField
+                  label="License Expiry Date"
+                  type="date"
+                  value={inviteForm.licenseExpiryDate}
+                  onChange={(e) => setInviteForm((p) => ({ ...p, licenseExpiryDate: e.target.value }))}
                   required
                   inputClassName="h-[42px]"
                   style={{ borderRadius: '6px' }}
                 />
                 <InputField
+                  label="Professional Specialization"
+                  placeholder="e.g., Residential & Sustainable Design"
+                  value={inviteForm.specialization}
+                  onChange={(e) => setInviteForm((p) => ({ ...p, specialization: e.target.value }))}
+                  required
+                  inputClassName="h-[42px]"
+                  style={{ borderRadius: '6px' }}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <InputField
+                  label="Firm Name (Optional)"
+                  placeholder="e.g., Studio Apex Architects"
+                  value={inviteForm.firmName}
+                  onChange={(e) => setInviteForm((p) => ({ ...p, firmName: e.target.value }))}
+                  inputClassName="h-[42px]"
+                  style={{ borderRadius: '6px' }}
+                  helperText="Leave blank for independent practice."
+                />
+                <InputField
                   label="City / Location"
+                  placeholder="e.g., Bengaluru, India"
                   value={inviteForm.location}
                   onChange={(e) => setInviteForm((p) => ({ ...p, location: e.target.value }))}
                   required
@@ -266,11 +302,25 @@ export function AdminArchitectManagementPanel() {
                   style={{ borderRadius: '6px' }}
                 />
               </div>
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
-                <Button type="button" variant="outline" size="small" onClick={() => setShowInviteModal(false)} style={{ borderRadius: '6px' }}>Cancel</Button>
-                <Button type="submit" variant="primary" size="small" loading={busyId === 'invite'} style={{ borderRadius: '6px' }}>Send Invitation</Button>
-              </div>
+
+              <InputField
+                label="Credential Document (HTTPS URL or Upload PDF/JPG/PNG)"
+                type="url"
+                placeholder="https://secure.storage/license.pdf"
+                value={inviteForm.credentialUrl}
+                onChange={(e) => setInviteForm((p) => ({ ...p, credentialUrl: e.target.value }))}
+                required
+                inputClassName="h-[42px]"
+                style={{ borderRadius: '6px' }}
+                helperText="Secure supporting professional license document link for administrator review."
+              />
             </form>
+
+            {/* Fixed Footer */}
+            <div className="flex justify-end gap-2 border-t border-slate-200 px-6 py-3 bg-white shrink-0">
+              <Button type="button" variant="outline" size="small" onClick={() => setShowInviteModal(false)} style={{ borderRadius: '6px' }}>Cancel</Button>
+              <Button type="submit" form="invite-architect-form" variant="primary" size="small" loading={busyId === 'invite'} style={{ borderRadius: '6px' }}>Send Invitation</Button>
+            </div>
           </div>
         </div>
       )}
@@ -381,7 +431,7 @@ export function AdminArchitectManagementPanel() {
                 <div><dt className="text-xs text-slate-500">Name</dt><dd className="mt-1 text-sm font-medium text-slate-900">{selectedArchitect.name || '—'}</dd></div>
                 <div><dt className="text-xs text-slate-500">Email</dt><dd className="mt-1 break-all text-sm text-slate-800">{selectedArchitect.email || '—'}</dd></div>
                 <div><dt className="text-xs text-slate-500">Mobile</dt><dd className="mt-1 text-sm text-slate-800">{selectedArchitect.phone || '—'}</dd></div>
-                <div><dt className="text-xs text-slate-500">Firm Name</dt><dd className="mt-1 text-sm text-slate-800">{selectedArchitect.firmName || '—'}</dd></div>
+                <div><dt className="text-xs text-slate-500">Firm Name</dt><dd className="mt-1 text-sm text-slate-800">{selectedArchitect.firmName || 'Independent Practice'}</dd></div>
                 <div><dt className="text-xs text-slate-500">Registration Number</dt><dd className="mt-1 font-mono text-xs text-slate-800">{selectedArchitect.registrationNumber || '—'}</dd></div>
                 <div><dt className="text-xs text-slate-500">License Expiry</dt><dd className="mt-1 text-sm text-slate-800">{selectedArchitect.registrationExpiry || '—'}</dd></div>
                 <div><dt className="text-xs text-slate-500">Experience</dt><dd className="mt-1 text-sm text-slate-800">{selectedArchitect.experience} Years</dd></div>
