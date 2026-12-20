@@ -724,6 +724,57 @@ adminRouter.get('/projects', requireAdmin, async (req: Request, res: Response): 
   }
 });
 
+adminRouter.get('/engagement-monitor', requireAdmin, async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const requests = await ProjectRequestModel.find().sort({ createdAt: -1 }).lean();
+    const requestIds = requests.map((request) => String(request._id));
+    const [offers, engagements] = await Promise.all([
+      EngagementOfferModel.find({ requestId: { $in: requestIds } }).sort({ versionNumber: -1, createdAt: -1 }).lean(),
+      ProjectEngagementModel.find({ requestId: { $in: requestIds } }).sort({ updatedAt: -1 }).lean(),
+    ]);
+    const engagementIds = engagements.map((engagement) => String(engagement._id));
+    const replacements = engagementIds.length
+      ? await ReplacementRequestModel.find({ engagementId: { $in: engagementIds } }).sort({ createdAt: -1 }).lean()
+      : [];
+    const relatedUserIds = [...new Set(requests.flatMap((request) => [request.customerUserId, request.architectUserId]))];
+    const users = await User.find({ _id: { $in: relatedUserIds } }).select('name email role').lean();
+    const usersById = new Map(users.map((user) => [String(user._id), user]));
+    const latestOfferByRequest = new Map<string, typeof offers[number]>();
+    for (const offer of offers) if (!latestOfferByRequest.has(offer.requestId)) latestOfferByRequest.set(offer.requestId, offer);
+    const engagementByRequest = new Map<string, typeof engagements[number]>();
+    for (const engagement of engagements) if (!engagementByRequest.has(engagement.requestId)) engagementByRequest.set(engagement.requestId, engagement);
+    const replacementsByEngagement = new Map<string, typeof replacements>();
+    for (const replacement of replacements) replacementsByEngagement.set(replacement.engagementId, [...(replacementsByEngagement.get(replacement.engagementId) || []), replacement]);
+
+    const rows = requests.map((request) => {
+      const offer = latestOfferByRequest.get(String(request._id));
+      const engagement = engagementByRequest.get(String(request._id));
+      const relatedReplacements = engagement ? replacementsByEngagement.get(String(engagement._id)) || [] : [];
+      const customer = usersById.get(request.customerUserId);
+      const provider = usersById.get(request.architectUserId);
+      return {
+        id: String(request._id),
+        requestCode: request.referenceCode,
+        requestStatus: request.status,
+        projectId: request.projectId,
+        projectName: request.projectName,
+        customerUserId: request.customerUserId,
+        providerUserId: request.architectUserId,
+        customer: customer ? { id: String(customer._id), name: customer.name, email: customer.email } : null,
+        provider: provider ? { id: String(provider._id), name: provider.name, email: provider.email, role: provider.role } : null,
+        latestOffer: offer ? { id: String(offer._id), versionNumber: offer.versionNumber, status: offer.status, submittedAt: offer.submittedAt } : null,
+        latestEngagement: engagement ? { id: String(engagement._id), engagementCode: engagement.engagementCode, status: engagement.status } : null,
+        replacements: relatedReplacements.map((replacement) => ({ id: String(replacement._id), requestType: replacement.requestType, status: replacement.status, reason: replacement.reason })),
+        disputes: (engagement?.warrantyQueries || []).map((query: any) => ({ id: query.id, subject: query.subject, description: query.description || query.message, status: query.status })),
+        createdAt: request.createdAt,
+      };
+    });
+    res.json({ requests: rows });
+  } catch (err: unknown) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load engagement monitoring data.' });
+  }
+});
+
 adminRouter.post('/accounts/invite', requireAdmin, async (req: Request, res: Response): Promise<void> => {
   try {
     const name = String(req.body?.name || '').trim();
