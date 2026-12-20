@@ -87,21 +87,17 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword, onVerifyOtp })
         error={formErrors.password}
         inputClassName="!h-11"
         showRequiredIndicator={false}
+        labelAction={(
+          <button
+            type="button"
+            className="text-xs font-medium text-blue-600 hover:underline cursor-pointer"
+            onClick={onForgotPassword}
+          >
+            Forgot Password?
+          </button>
+        )}
         required
       />
-
-      <div className="flex justify-between items-center text-xs">
-        <a href="mailto:support@lumarqi.com" className="text-blue-600 font-semibold hover:underline">
-          Need assistance?
-        </a>
-        <button
-          type="button"
-          className="text-blue-600 font-semibold hover:underline cursor-pointer"
-          onClick={onForgotPassword}
-        >
-          Forgot Password?
-        </button>
-      </div>
 
       <div className="space-y-2">
         <Button type="submit" variant="primary" loading={isLoading} loadingText="Signing In…" fullWidth size="medium" className="!h-11 !text-sm !font-semibold">
