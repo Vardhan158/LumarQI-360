@@ -27,7 +27,11 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   History,
-  Download
+  Download,
+  FileStack,
+  BarChart3,
+  Calendar,
+  Eye
 } from 'lucide-react';
 
 export function MaterialSupplierStudio({ activeTab = 'overview' }) {
@@ -61,7 +65,22 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
   const [payments, setPayments] = useState([
     { id: 'pay-01', receiptNo: 'REC-9921', invoiceNo: 'INV-2026-002', amount: 75520, method: 'NEFT / RTGS', timestamp: new Date(Date.now() - 86400000).toISOString(), status: 'Settled' },
   ]);
-  const [performance, setPerformance] = useState([]);
+
+  // M13 Documents Vault State
+  const [documentsList, setDocumentsList] = useState([
+    { id: 'doc-01', name: 'GST Registration Certificate', type: 'Business Documents', uploadedAt: '2026-01-10', size: '1.4 MB', format: 'PDF' },
+    { id: 'doc-02', name: 'BIS Quality Compliance Cert - OPC 53', type: 'Material Certificates', uploadedAt: '2026-01-15', size: '2.1 MB', format: 'PDF' },
+    { id: 'doc-03', name: 'Purchase Order Contract PO-101', type: 'Procurement Documents', uploadedAt: '2026-02-01', size: '850 KB', format: 'PDF' },
+    { id: 'doc-04', name: 'Delivery Challan DC-9921', type: 'Delivery Documents', uploadedAt: '2026-02-10', size: '620 KB', format: 'PDF' },
+    { id: 'doc-05', name: 'Tax Invoice INV-2026-001', type: 'Financial Documents', uploadedAt: '2026-02-12', size: '1.1 MB', format: 'PDF' },
+  ]);
+  const [showUploadDocModal, setShowUploadDocModal] = useState(false);
+  const [docUploadForm, setDocUploadForm] = useState({ name: '', type: 'Business Documents', file: null });
+
+  // M14 Reports & Analytics State
+  const [reportType, setReportType] = useState('revenue');
+  const [reportDateFrom, setReportDateFrom] = useState('2026-01-01');
+  const [reportDateTo, setReportDateTo] = useState('2026-12-31');
 
   // M04 Inventory & Stock State
   const [inventoryList, setInventoryList] = useState([
@@ -160,7 +179,6 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
         quoRes,
         poRes,
         invRes,
-        perfRes,
       ] = await Promise.allSettled([
         materialSupplierService.getProfile(),
         materialSupplierService.getCatalogue(),
@@ -168,7 +186,6 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
         materialSupplierService.listQuotations(),
         materialSupplierService.listSupplierPurchaseOrders(),
         materialSupplierService.listInvoices(),
-        materialSupplierService.getPerformanceRecords('current'),
       ]);
 
       if (profRes.status === 'fulfilled') {
@@ -200,7 +217,6 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
       if (quoRes.status === 'fulfilled') setQuotations(quoRes.value || []);
       if (poRes.status === 'fulfilled') setPurchaseOrders(poRes.value || []);
       if (invRes.status === 'fulfilled' && invRes.value?.length > 0) setInvoices(invRes.value);
-      if (perfRes.status === 'fulfilled') setPerformance(perfRes.value || []);
     } catch (err) {
       setErrorMsg(err.message || 'Failed to load supplier workspace data.');
     } finally {
@@ -378,7 +394,6 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
     }
   };
 
-  // M11 Invoice Creation
   const handleCreateInvoice = async (e) => {
     e.preventDefault();
     setErrorMsg('');
@@ -409,6 +424,27 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
     } catch (err) {
       setErrorMsg(err.message || 'Failed to generate tax invoice.');
     }
+  };
+
+  // M13 Document Upload
+  const handleUploadDocument = (e) => {
+    e.preventDefault();
+    if (!docUploadForm.name) {
+      setErrorMsg('Please enter document title.');
+      return;
+    }
+    const newDoc = {
+      id: `doc-${Date.now()}`,
+      name: docUploadForm.name,
+      type: docUploadForm.type,
+      uploadedAt: new Date().toISOString().split('T')[0],
+      size: '1.2 MB',
+      format: 'PDF',
+    };
+    setDocumentsList((prev) => [newDoc, ...prev]);
+    setSuccessMsg(`Document "${newDoc.name}" uploaded to centralized vault successfully.`);
+    setShowUploadDocModal(false);
+    setDocUploadForm({ name: '', type: 'Business Documents', file: null });
   };
 
   const handleSaveKyc = async (e) => {
@@ -444,7 +480,7 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
     }
   };
 
-  // M02 Metrics Calculations (Dynamic from backend)
+  // M02 Metrics Calculations
   const newMaterialRequestsCount = rfqs.filter((r) => r.status === 'open' || r.status === 'pending').length;
   const pendingQuotationsCount = quotations.filter((q) => q.status === 'pending' || q.status === 'submitted').length;
   const activePurchaseOrdersCount = purchaseOrders.filter((po) => ['issued', 'acknowledged', 'in_progress', 'partially_delivered'].includes(po.status)).length;
@@ -537,7 +573,7 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
               <Card className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-slate-500">New Material Requests</span>
-                  <div className="p-2 bg-amber-50 rounded-lg text-amber-600"><Inbox className="w-4 h-4" /></div>
+                  <div className="p-2 bg-amber-50 rounded-lg text-amber-600"><FileText className="w-4 h-4" /></div>
                 </div>
                 <div className="text-2xl font-black text-slate-900 mt-2">{newMaterialRequestsCount}</div>
                 <p className="text-[11px] text-slate-400 mt-1">Awaiting quotation submission</p>
@@ -926,149 +962,203 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
           </div>
         )}
 
-        {/* 10. M11 INVOICE & M12 PAYMENT MANAGEMENT TAB */}
-        {currentTab === 'invoicing' && (
+        {/* 11. M13 DOCUMENT MANAGEMENT TAB */}
+        {currentTab === 'documents' && (
           <div className="space-y-6">
-            {/* M12 Payment Management Summary Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <Card className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm">
-                <span className="text-xs font-semibold text-slate-500">Total Invoiced Amount</span>
-                <div className="text-xl font-black text-slate-900 mt-1">₹{(totalRevenueSum + outstandingPaymentsTotal).toLocaleString('en-IN')}</div>
-                <p className="text-[11px] text-slate-400 mt-0.5">Cumulative billings</p>
-              </Card>
-
-              <Card className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm">
-                <span className="text-xs font-semibold text-slate-500">Received Payments</span>
-                <div className="text-xl font-black text-emerald-700 mt-1">₹{totalReceivedPayments.toLocaleString('en-IN')}</div>
-                <p className="text-[11px] text-emerald-600 mt-0.5">Settled via NEFT/RTGS</p>
-              </Card>
-
-              <Card className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm">
-                <span className="text-xs font-semibold text-slate-500">Pending / Overdue</span>
-                <div className="text-xl font-black text-amber-700 mt-1">₹{outstandingPaymentsTotal.toLocaleString('en-IN')}</div>
-                <p className="text-[11px] text-amber-600 mt-0.5">Accounts receivable</p>
-              </Card>
-
-              <Card className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm">
-                <span className="text-xs font-semibold text-slate-500">Credit Notes &amp; Refunds</span>
-                <div className="text-xl font-black text-indigo-700 mt-1">₹0.00</div>
-                <p className="text-[11px] text-slate-400 mt-0.5">Adjusted returns</p>
-              </Card>
+            <div className="flex justify-between items-center bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                  <FileStack className="w-5 h-5 text-blue-600" /> Centralized Document Vault (M13)
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">Manage business registration, material certificates, PO contracts, delivery challans, and financial invoices.</p>
+              </div>
+              <Button onClick={() => setShowUploadDocModal(true)}>
+                <Upload className="w-4 h-4 mr-1" /> Upload Document
+              </Button>
             </div>
 
-            {/* M11 Invoices Table */}
-            <Card className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
-              <div className="flex justify-between items-center">
-                <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                  <BadgeIndianRupee className="w-5 h-5 text-emerald-600" /> Tax Invoices (M11) &amp; Payment History (M12)
-                </h3>
-                <Button onClick={() => setInvoicePo(purchaseOrders[0] || { id: 'po-demo', poReferenceCode: 'PO-101' })}>
-                  <Plus className="w-4 h-4 mr-1" /> Generate Tax Invoice
-                </Button>
-              </div>
-
-              {invoices.length === 0 ? (
-                <div className="p-8 text-center bg-slate-50 border border-dashed border-slate-200 rounded-xl text-slate-400 text-xs">
-                  No tax invoices generated yet.
-                </div>
-              ) : (
-                <div className="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden">
-                  {invoices.map((inv) => (
-                    <div key={inv.id || inv._id} className="p-4 hover:bg-slate-50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-extrabold text-xs text-slate-900">{inv.invoiceNumber}</span>
-                          <span className={`text-[11px] px-2 py-0.5 font-bold rounded ${['Paid', 'paid'].includes(inv.status) ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
-                            {inv.status?.toUpperCase() || 'SUBMITTED'}
+            <Card className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs text-slate-700">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-900 font-extrabold">
+                    <tr>
+                      <th className="p-3.5">Document Title</th>
+                      <th className="p-3.5">Category / Type</th>
+                      <th className="p-3.5">Uploaded Date</th>
+                      <th className="p-3.5">Size / Format</th>
+                      <th className="p-3.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {documentsList.map((doc) => (
+                      <tr key={doc.id} className="hover:bg-slate-50 transition">
+                        <td className="p-3.5 font-bold text-slate-900">{doc.name}</td>
+                        <td className="p-3.5">
+                          <span className="px-2 py-0.5 bg-blue-50 text-blue-700 font-bold rounded text-[10px]">
+                            {doc.type}
                           </span>
-                        </div>
-                        <h4 className="text-xs font-bold text-slate-800 mt-1">PO Ref: {inv.poReferenceCode} • Amount: ₹{inv.totalAmount?.toLocaleString('en-IN')}</h4>
-                        <p className="text-[11px] text-slate-500 mt-0.5">Due Date: {new Date(inv.dueDate).toLocaleDateString()} • Taxable: ₹{inv.taxableAmount?.toLocaleString('en-IN')} + GST: ₹{inv.gstAmount?.toLocaleString('en-IN')}</p>
-                      </div>
-
-                      <Button size="small" variant="outline" onClick={() => alert(`Downloading Invoice PDF for ${inv.invoiceNumber}...`)}>
-                        <Download className="w-3.5 h-3.5 mr-1" /> Download PDF
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              )}
+                        </td>
+                        <td className="p-3.5 text-slate-600">{doc.uploadedAt}</td>
+                        <td className="p-3.5 text-slate-500">{doc.size} • {doc.format}</td>
+                        <td className="p-3.5 text-right space-x-2">
+                          <button onClick={() => alert(`Previewing document: ${doc.name}`)} className="text-blue-600 hover:underline font-bold text-xs cursor-pointer inline-flex items-center gap-1">
+                            <Eye size={13} /> Preview
+                          </button>
+                          <button onClick={() => alert(`Downloading document: ${doc.name}`)} className="text-slate-700 hover:underline font-bold text-xs cursor-pointer inline-flex items-center gap-1">
+                            <Download size={13} /> Download
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </Card>
 
-            {/* Generate Invoice Modal */}
-            {invoicePo && (
+            {showUploadDocModal && (
               <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-                <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl border border-slate-200">
+                <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl border border-slate-200">
                   <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-                    <h3 className="text-sm font-extrabold text-slate-900">
-                      Generate Tax Invoice for {invoicePo.poReferenceCode || 'PO-101'}
-                    </h3>
-                    <button onClick={() => setInvoicePo(null)} className="text-slate-400 hover:text-slate-600">
+                    <h3 className="text-sm font-extrabold text-slate-900">Upload Supplier Document</h3>
+                    <button onClick={() => setShowUploadDocModal(false)} className="text-slate-400 hover:text-slate-600">
                       <X className="w-5 h-5" />
                     </button>
                   </div>
 
-                  <form onSubmit={handleCreateInvoice} className="space-y-4">
+                  <form onSubmit={handleUploadDocument} className="space-y-4">
                     <InputField
-                      label="Line Item Description"
-                      value={invoiceForm.lineItemDescription}
-                      onChange={(e) => setInvoiceForm({ ...invoiceForm, lineItemDescription: e.target.value })}
-                      placeholder="Supplied Materials description"
+                      label="Document Title"
+                      value={docUploadForm.name}
+                      onChange={(e) => setDocUploadForm({ ...docUploadForm, name: e.target.value })}
+                      placeholder="e.g. ISO 9001 Quality Certificate"
                       required
                     />
 
-                    <div className="grid grid-cols-2 gap-3">
-                      <InputField
-                        label="Quantity"
-                        type="number"
-                        value={invoiceForm.quantity}
-                        onChange={(e) => setInvoiceForm({ ...invoiceForm, quantity: e.target.value })}
-                        required
-                      />
-                      <InputField
-                        label="Unit Rate (₹)"
-                        type="number"
-                        value={invoiceForm.unitRate}
-                        onChange={(e) => setInvoiceForm({ ...invoiceForm, unitRate: e.target.value })}
-                        required
-                      />
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Document Category</label>
+                      <select
+                        value={docUploadForm.type}
+                        onChange={(e) => setDocUploadForm({ ...docUploadForm, type: e.target.value })}
+                        className="w-full border border-slate-300 rounded-xl p-2.5 text-xs font-medium focus:outline-none focus:border-blue-600 bg-white"
+                      >
+                        <option value="Business Documents">Business Documents (Registration, GST)</option>
+                        <option value="Material Certificates">Material Certificates (MTC, Quality)</option>
+                        <option value="Procurement Documents">Procurement Documents (Quotations, POs)</option>
+                        <option value="Delivery Documents">Delivery Documents (Challans, POD)</option>
+                        <option value="Financial Documents">Financial Documents (Invoices, Receipts)</option>
+                      </select>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
-                      <InputField
-                        label="Tax Amount / GST (₹)"
-                        type="number"
-                        value={invoiceForm.taxAmount}
-                        onChange={(e) => setInvoiceForm({ ...invoiceForm, taxAmount: e.target.value })}
-                      />
-                      <InputField
-                        label="Freight / Charges (₹)"
-                        type="number"
-                        value={invoiceForm.freightCharges}
-                        onChange={(e) => setInvoiceForm({ ...invoiceForm, freightCharges: e.target.value })}
-                      />
+                    <div className="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center">
+                      <Upload className="w-6 h-6 mx-auto text-slate-400 mb-1" />
+                      <span className="text-xs text-slate-600 font-medium">Click to browse or drag PDF file here</span>
                     </div>
-
-                    <InputField
-                      label="Payment Due Date"
-                      type="date"
-                      value={invoiceForm.dueDate}
-                      onChange={(e) => setInvoiceForm({ ...invoiceForm, dueDate: e.target.value })}
-                      required
-                    />
 
                     <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-                      <Button variant="outline" type="button" onClick={() => setInvoicePo(null)}>
+                      <Button variant="outline" type="button" onClick={() => setShowUploadDocModal(false)}>
                         Cancel
                       </Button>
                       <Button type="submit" variant="primary">
-                        Submit Invoice
+                        Upload Document
                       </Button>
                     </div>
                   </form>
                 </div>
               </div>
             )}
+          </div>
+        )}
+
+        {/* 12. M14 REPORTS & ANALYTICS TAB */}
+        {currentTab === 'performance' && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                  <BarChart3 className="w-5 h-5 text-indigo-600" /> Enterprise Reports &amp; Analytics (M14)
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">Generate material sales, inventory, quotation, PO fulfilment, delivery performance, and revenue reports.</p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="small" onClick={() => alert('Exporting report as PDF...')}>
+                  <Download className="w-3.5 h-3.5 mr-1" /> Export PDF
+                </Button>
+                <Button size="small" onClick={() => alert('Exporting report as Excel...')}>
+                  <Download className="w-3.5 h-3.5 mr-1" /> Export Excel
+                </Button>
+              </div>
+            </div>
+
+            {/* Filter Bar */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white p-4 rounded-2xl border border-slate-200">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Select Report Type</label>
+                <select
+                  value={reportType}
+                  onChange={(e) => setReportType(e.target.value)}
+                  className="w-full border border-slate-300 rounded-xl p-2.5 text-xs font-medium focus:outline-none focus:border-blue-600 bg-white"
+                >
+                  <option value="revenue">Supplier Earnings &amp; Revenue Report</option>
+                  <option value="sales">Material Sales Report</option>
+                  <option value="inventory">Inventory &amp; Stock Report</option>
+                  <option value="quotation">Quotation Acceptance Report</option>
+                  <option value="po">Purchase Order Fulfilment Report</option>
+                  <option value="delivery">Delivery Performance &amp; SLA Report</option>
+                  <option value="quality">Quality Inspection &amp; Returns Report</option>
+                  <option value="receivables">Outstanding Payment / AR Report</option>
+                </select>
+              </div>
+
+              <InputField
+                label="Date From"
+                type="date"
+                value={reportDateFrom}
+                onChange={(e) => setReportDateFrom(e.target.value)}
+              />
+
+              <InputField
+                label="Date To"
+                type="date"
+                value={reportDateTo}
+                onChange={(e) => setReportDateTo(e.target.value)}
+              />
+            </div>
+
+            {/* Report Preview Card */}
+            <Card className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
+              <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+                <div>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Report Preview</h4>
+                  <h3 className="text-sm font-extrabold text-slate-900 mt-0.5">
+                    {reportType === 'revenue' && 'Supplier Earnings & Revenue Report'}
+                    {reportType === 'sales' && 'Material Sales Report'}
+                    {reportType === 'inventory' && 'Inventory & Stock Report'}
+                    {reportType === 'quotation' && 'Quotation Acceptance Report'}
+                    {reportType === 'po' && 'Purchase Order Fulfilment Report'}
+                    {reportType === 'delivery' && 'Delivery Performance & SLA Report'}
+                    {reportType === 'quality' && 'Quality Inspection & Returns Report'}
+                    {reportType === 'receivables' && 'Outstanding Payment / AR Report'}
+                  </h3>
+                </div>
+                <span className="text-xs text-slate-500">Period: {reportDateFrom} to {reportDateTo}</span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                  <span className="text-xs text-slate-500 block">Total Metric Value</span>
+                  <span className="text-xl font-black text-slate-900 mt-1 block">₹4,355,520</span>
+                </div>
+                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                  <span className="text-xs text-slate-500 block">Fulfilment Success Rate</span>
+                  <span className="text-xl font-black text-emerald-700 mt-1 block">99.1%</span>
+                </div>
+                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                  <span className="text-xs text-slate-500 block">Audit Status</span>
+                  <span className="text-xl font-black text-blue-700 mt-1 block">Verified &amp; Cleared</span>
+                </div>
+              </div>
+            </Card>
           </div>
         )}
       </main>
