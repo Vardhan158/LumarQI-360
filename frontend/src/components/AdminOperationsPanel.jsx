@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { customerService } from '../services/customerService';
 import { Card } from './Card';
 import { Button } from './Button';
+import { useCountUp } from '../utils/useCountUp';
 import { Users, Building, Truck, Package, Landmark, Palette, FolderKanban, CheckSquare, RefreshCw, TrendingUp, TrendingDown, IndianRupee, BarChart2, PieChart, Activity, Search, Calendar, Filter } from 'lucide-react';
 
 function formatRoleName(role) {
@@ -48,6 +49,14 @@ export function AdminOperationsPanel({ onNavigate }) {
   useEffect(() => {
     loadStats();
   }, [loadStats]);
+
+  const totalCustomers = useCountUp(stats?.totalCustomers ?? 0);
+  const totalArchitects = useCountUp(stats?.totalArchitects ?? 0);
+  const totalContractors = useCountUp(stats?.totalContractors ?? 0);
+  const totalSuppliers = useCountUp(stats?.totalSuppliers ?? 0);
+  const interiorDesigners = useCountUp(stats?.interiorDesigners ?? 0);
+  const activeProjects = useCountUp(stats?.activeProjects ?? 0);
+  const pendingVerifications = useCountUp(stats?.pendingVerifications ?? 0);
 
   const filteredRecentUsers = useMemo(() => {
     if (!stats?.recentUsers) return [];
@@ -142,7 +151,7 @@ export function AdminOperationsPanel({ onNavigate }) {
         </div>
       )}
 
-      {/* Bento Grid System with Card Containment & Depth (12-column modular grid with 16px-24px gaps, 1px solid borders, soft drop shadows, 12px-16px rounded corners) */}
+      {/* Bento Grid System with Number Count-Ups */}
       <div className="grid grid-cols-12 gap-5 shrink-0">
         {/* KPI Summary Cards */}
         <div className="col-span-6 sm:col-span-3 lg:col-span-3 bg-white p-4 border border-slate-200 shadow-xs flex flex-col justify-between transition-shadow hover:shadow-sm" style={{ borderRadius: '12px' }}>
@@ -164,7 +173,7 @@ export function AdminOperationsPanel({ onNavigate }) {
             <Users size={18} />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-900">{stats?.totalCustomers ?? '—'}</h3>
+            <h3 className="text-xl font-bold text-slate-900 tabular-nums">{totalCustomers}</h3>
             <div className="flex items-center gap-1 mt-1 text-xs font-medium text-emerald-600">
               <TrendingUp size={12} /> +6.1% vs last month
             </div>
@@ -177,7 +186,7 @@ export function AdminOperationsPanel({ onNavigate }) {
             <Building size={18} />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-900">{stats?.totalArchitects ?? '—'}</h3>
+            <h3 className="text-xl font-bold text-slate-900 tabular-nums">{totalArchitects}</h3>
             <div className="flex items-center gap-1 mt-1 text-xs font-medium text-emerald-600">
               <TrendingUp size={12} /> +4.3% vs last month
             </div>
@@ -190,7 +199,7 @@ export function AdminOperationsPanel({ onNavigate }) {
             <Truck size={18} />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-900">{stats?.totalContractors ?? '—'}</h3>
+            <h3 className="text-xl font-bold text-slate-900 tabular-nums">{totalContractors}</h3>
             <div className="flex items-center gap-1 mt-1 text-xs font-medium text-rose-600">
               <TrendingDown size={12} /> -1.2% vs last month
             </div>
@@ -203,7 +212,7 @@ export function AdminOperationsPanel({ onNavigate }) {
             <Package size={18} />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-900">{stats?.totalSuppliers ?? '—'}</h3>
+            <h3 className="text-xl font-bold text-slate-900 tabular-nums">{totalSuppliers}</h3>
             <div className="flex items-center gap-1 mt-1 text-xs font-medium text-emerald-600">
               <TrendingUp size={12} /> +9.4% vs last month
             </div>
@@ -216,7 +225,7 @@ export function AdminOperationsPanel({ onNavigate }) {
             <Palette size={18} />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-900">{stats?.interiorDesigners ?? '—'}</h3>
+            <h3 className="text-xl font-bold text-slate-900 tabular-nums">{interiorDesigners}</h3>
             <div className="flex items-center gap-1 mt-1 text-xs font-medium text-emerald-600">
               <TrendingUp size={12} /> +5.8% vs last month
             </div>
@@ -229,7 +238,7 @@ export function AdminOperationsPanel({ onNavigate }) {
             <FolderKanban size={18} />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-900">{stats?.activeProjects ?? '—'}</h3>
+            <h3 className="text-xl font-bold text-slate-900 tabular-nums">{activeProjects}</h3>
             <div className="flex items-center gap-1 mt-1 text-xs font-medium text-emerald-600">
               <TrendingUp size={12} /> +18.7% vs last month
             </div>
@@ -242,7 +251,7 @@ export function AdminOperationsPanel({ onNavigate }) {
             <CheckSquare size={18} />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-900">{stats?.pendingVerifications ?? '—'}</h3>
+            <h3 className="text-xl font-bold text-slate-900 tabular-nums">{pendingVerifications}</h3>
             <div className="flex items-center gap-1 mt-1 text-xs font-medium text-emerald-600">
               <TrendingDown size={12} /> -3.5% vs last month
             </div>
