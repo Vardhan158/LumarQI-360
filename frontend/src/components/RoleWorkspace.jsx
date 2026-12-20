@@ -93,30 +93,32 @@ const ARCHITECT_SIDEBAR_ITEMS = [
 ];
 
 const CONTRACTOR_SIDEBAR_ITEMS = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'tenders', label: 'Tenders & Opportunities', icon: Inbox },
-  { id: 'my-bids', label: 'My Bids', icon: FileText },
-  { id: 'contracts', label: 'Contracts', icon: Building2 },
-  { id: 'my-projects', label: 'My Projects', icon: FolderKanban },
-  { id: 'construction-planning', label: 'Construction Planning', icon: Layers },
-  { id: 'site-execution', label: 'Site Execution', icon: MapPin },
-  { id: 'labour-management', label: 'Labour Management', icon: HardHat },
-  { id: 'subcontractors', label: 'Subcontractors', icon: Users },
-  { id: 'equipment-management', label: 'Equipment Management', icon: Wrench },
-  { id: 'materials-inventory', label: 'Materials & Inventory', icon: Truck },
-  { id: 'drawings-rfis', label: 'Drawings & RFIs', icon: HelpCircle },
-  { id: 'daily-reports', label: 'Daily Progress Reports', icon: FileSpreadsheet },
-  { id: 'quality-management', label: 'Quality Management', icon: ShieldCheck },
-  { id: 'safety-management', label: 'Safety Management', icon: CheckSquare },
-  { id: 'change-orders', label: 'Change Orders & Claims', icon: GitPullRequest },
-  { id: 'billing-payments', label: 'Billing & Payments', icon: BadgeIndianRupee },
-  { id: 'testing-handover', label: 'Testing & Handover', icon: CheckCircle2 },
-  { id: 'warranty-defects', label: 'Warranty & Defects', icon: ShieldCheck },
-  { id: 'documents', label: 'Documents', icon: FileStack },
-  { id: 'reports-analytics', label: 'Reports & Analytics', icon: BarChart3 },
-  { id: 'notifications', label: 'Notifications', icon: Bell },
-  { id: 'support', label: 'Support', icon: LifeBuoy },
-  { id: 'profile', label: 'My Profile', icon: User },
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, category: 'OVERVIEW' },
+  { id: 'tenders', label: 'Project Tenders', icon: Inbox, category: 'PROJECT MANAGEMENT' },
+  { id: 'my-bids', label: 'Bids & Proposals', icon: FileText, category: 'PROJECT MANAGEMENT' },
+  { id: 'contracts', label: 'Contracts', icon: Building2, category: 'PROJECT MANAGEMENT' },
+  { id: 'my-projects', label: 'My Projects', icon: FolderKanban, category: 'PROJECT MANAGEMENT' },
+  { id: 'schedule-milestones', label: 'Schedule & Milestones', icon: CalendarDays, category: 'CONSTRUCTION EXECUTION' },
+  { id: 'tasks-wbs', label: 'Tasks & WBS', icon: Layers, category: 'CONSTRUCTION EXECUTION' },
+  { id: 'labour-management', label: 'Labour Management', icon: HardHat, category: 'CONSTRUCTION EXECUTION' },
+  { id: 'equipment-management', label: 'Equipment Management', icon: Wrench, category: 'CONSTRUCTION EXECUTION' },
+  { id: 'daily-reports', label: 'Daily Progress Reports', icon: FileSpreadsheet, category: 'CONSTRUCTION EXECUTION' },
+  { id: 'material-requirements', label: 'Material Requirements', icon: Package, category: 'MATERIAL MANAGEMENT' },
+  { id: 'procurement-orders', label: 'Procurement & Orders', icon: Truck, category: 'MATERIAL MANAGEMENT' },
+  { id: 'site-inventory', label: 'Site Inventory', icon: Layers, category: 'MATERIAL MANAGEMENT' },
+  { id: 'quality-inspections', label: 'Quality Inspections', icon: ShieldCheck, category: 'QUALITY & SAFETY' },
+  { id: 'site-safety', label: 'Site Safety', icon: CheckSquare, category: 'QUALITY & SAFETY' },
+  { id: 'change-orders', label: 'Issues & Change Orders', icon: GitPullRequest, category: 'QUALITY & SAFETY' },
+  { id: 'cost-tracking', label: 'Project Cost Tracking', icon: BadgeIndianRupee, category: 'FINANCE' },
+  { id: 'milestone-billing', label: 'Milestone Billing', icon: FileSpreadsheet, category: 'FINANCE' },
+  { id: 'payments', label: 'Payments', icon: BadgeIndianRupee, category: 'FINANCE' },
+  { id: 'snag-management', label: 'Snag Management', icon: CheckCircle2, category: 'PROJECT CLOSURE' },
+  { id: 'project-handover', label: 'Project Handover', icon: CheckSquare, category: 'PROJECT CLOSURE' },
+  { id: 'documents', label: 'Documents & Drawings', icon: FileStack, category: 'GENERAL' },
+  { id: 'reports-analytics', label: 'Reports & Analytics', icon: BarChart3, category: 'GENERAL' },
+  { id: 'notifications', label: 'Notifications', icon: Bell, category: 'GENERAL' },
+  { id: 'support', label: 'Support', icon: LifeBuoy, category: 'GENERAL' },
+  { id: 'profile', label: 'My Profile', icon: User, category: 'GENERAL' },
 ];
 
 const SUPPLIER_SIDEBAR_ITEMS = [
@@ -867,25 +869,36 @@ export function RoleWorkspace({ role }) {
               <h2 className="text-base font-black text-white tracking-tight mt-0.5">CONTRACTOR WORKSPACE</h2>
             </div>
 
-            {/* Top-Level Navigation Items */}
-            <nav className="p-3 space-y-1 overflow-y-auto max-h-[calc(100vh-160px)]">
-              {CONTRACTOR_SIDEBAR_ITEMS.map((item) => {
-                const IconComp = item.icon;
-                const isActive = section === item.id;
+            {/* Categorized Navigation Items */}
+            <nav className="p-3 space-y-4 overflow-y-auto max-h-[calc(100vh-160px)]">
+              {['OVERVIEW', 'PROJECT MANAGEMENT', 'CONSTRUCTION EXECUTION', 'MATERIAL MANAGEMENT', 'QUALITY & SAFETY', 'FINANCE', 'PROJECT CLOSURE', 'GENERAL'].map((cat) => {
+                const items = CONTRACTOR_SIDEBAR_ITEMS.filter((i) => i.category === cat);
+                if (!items.length) return null;
                 return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => { setSection(item.id); setMobileSidebarOpen(false); }}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
-                      isActive
-                        ? 'bg-emerald-700 text-white shadow-xs'
-                        : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-                    }`}
-                  >
-                    <IconComp size={16} className={isActive ? 'text-white' : 'text-slate-400'} />
-                    <span>{item.label}</span>
-                  </button>
+                  <div key={cat} className="space-y-1">
+                    <div className="px-3 text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
+                      {cat}
+                    </div>
+                    {items.map((item) => {
+                      const IconComp = item.icon;
+                      const isActive = section === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => { setSection(item.id); setMobileSidebarOpen(false); }}
+                          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
+                            isActive
+                              ? 'bg-emerald-700 text-white shadow-xs'
+                              : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                          }`}
+                        >
+                          <IconComp size={16} className={isActive ? 'text-white' : 'text-slate-400'} />
+                          <span>{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 );
               })}
             </nav>
