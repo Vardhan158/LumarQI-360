@@ -418,8 +418,9 @@ export function AdminOperationsPanel({ onNavigate }) {
           </div>
           <div className="flex items-center justify-between px-2 py-2">
             <div className="relative w-24 h-24 rounded-full flex items-center justify-center shadow-inner" style={{ background: conicGradient }}>
-              <div className="w-14 h-14 bg-white rounded-full flex items-center justify-center text-xs font-bold text-slate-700">
-                100%
+              <div className="w-14 h-14 bg-white rounded-full flex flex-col items-center justify-center text-center">
+                <span className="text-xs font-bold text-slate-900 leading-tight tabular-nums">{totalUsers}</span>
+                <span className="text-[9px] text-slate-500 uppercase tracking-wider leading-none">Users</span>
               </div>
             </div>
             <div className="space-y-1.5 text-xs text-slate-600">
