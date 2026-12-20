@@ -7,6 +7,11 @@
   outline-offset: 2px;
 }
 
+.auth-enterprise-type .auth-text-input,
+.auth-enterprise-type .auth-login-control {
+  height: 44px !important;
+}
+
 .auth-text-input:-webkit-autofill,
 .auth-text-input:-webkit-autofill:hover,
 .auth-text-input:-webkit-autofill:focus {
