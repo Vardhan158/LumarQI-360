@@ -36,7 +36,7 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
     { label: 'At least 8 characters', met: formData.password.length >= 8 },
     { label: 'Uppercase letter', met: /[A-Z]/.test(formData.password) },
     { label: 'Lowercase letter', met: /[a-z]/.test(formData.password) },
-    { label: 'Number and special character', met: /\d/.test(formData.password) && /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>/?]/.test(formData.password) },
+    { label: 'Number + symbol', met: /\d/.test(formData.password) && /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>/?]/.test(formData.password) },
   ];
 
   useEffect(() => () => clearError(), [clearError]);
@@ -247,21 +247,9 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
     <form onSubmit={handleRegisterSubmit} className="flex flex-col gap-5" noValidate>
       <AuthErrorBanner message={registrationError} onDismiss={() => { setRegistrationError(''); clearError(); }} />
 
-      {providerInterest ? (
+      {providerInterest && (
         <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900" role="status">
           Professional accounts are provisioned by an authorized LumarQI administrator. This public form creates customer accounts only.
-        </div>
-      ) : (
-        <div className="space-y-2">
-          <p className="text-xs text-slate-600">
-            Joining as an architect, contractor, supplier, interior designer, or quality inspector?{' '}
-            <a
-              href="mailto:support@lumarqi.com?subject=Partner%20credential%20verification%20onboarding"
-              className="font-semibold text-blue-600 hover:underline"
-            >
-              Register as a partner →
-            </a>
-          </p>
         </div>
       )}
 
@@ -325,13 +313,6 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
           showRequiredIndicator={false}
             required
           />
-          <div className="mt-2 grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] leading-tight" aria-live="polite" aria-label="Password requirements">
-            {passwordRequirements.map(({ label, met }) => (
-              <p key={label} className={met ? 'text-emerald-700' : 'text-slate-500'}>
-                <span aria-hidden="true" className="mr-1">{met ? '✓' : '○'}</span>{label}
-              </p>
-            ))}
-          </div>
         </div>
 
         <InputField
@@ -346,7 +327,13 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
           showRequiredIndicator={false}
           required
         />
-
+        <div className="lg:col-span-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] leading-tight" aria-live="polite" aria-label="Password requirements">
+          {passwordRequirements.map(({ label, met }) => (
+            <span key={label} className={`inline-flex items-center gap-1 whitespace-nowrap ${met ? 'text-emerald-700' : 'text-slate-500'}`}>
+              <span aria-hidden="true" className="font-bold">{met ? '✓' : '–'}</span>{label}
+            </span>
+          ))}
+        </div>
       </div>
 
       <div>
@@ -373,6 +360,18 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
         Create account
       </Button>
       <p className="-mt-2 text-center text-xs text-slate-500">We’ll send a verification code to your email.</p>
+
+      {!providerInterest && (
+        <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-600">
+          Joining as an architect, contractor, supplier, interior designer, or quality inspector?{' '}
+          <a
+            href="mailto:support@lumarqi.com?subject=Partner%20credential%20verification%20onboarding"
+            className="font-semibold text-blue-700 hover:underline"
+          >
+            Register as a partner →
+          </a>
+        </div>
+      )}
 
       <div className="text-center text-xs text-slate-500">
         <p>
