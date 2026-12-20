@@ -4,7 +4,7 @@ import { InputField } from './InputField';
 import { Button } from './Button';
 import { AuthErrorBanner } from './AuthErrorBanner';
 
-export function LoginForm({ onSwitchToRegister, onForgotPassword }) {
+export function LoginForm({ onSwitchToRegister, onForgotPassword, onVerifyOtp }) {
   const { login, isLoading, clearError } = useAuth();
   const [formData, setFormData] = useState({
     email: '',
@@ -96,10 +96,19 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword }) {
         </button>
       </div>
 
-      <div>
+      <div className="space-y-2">
         <Button type="submit" variant="primary" loading={isLoading} fullWidth size="large">
           Sign In
         </Button>
+        {onVerifyOtp && (
+          <button
+            type="button"
+            onClick={onVerifyOtp}
+            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs rounded-xl transition-colors cursor-pointer border border-slate-300"
+          >
+            📱 Or sign in with Mobile OTP
+          </button>
+        )}
       </div>
 
       {/* Enterprise SSO Options (Google Workspace & Microsoft Entra ID) */}
