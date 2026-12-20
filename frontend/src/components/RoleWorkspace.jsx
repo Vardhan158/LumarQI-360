@@ -65,7 +65,8 @@ import {
   Package,
   Palette,
   FolderCheck,
-  ClipboardCheck
+  ClipboardCheck,
+  ChevronDown
 } from 'lucide-react';
 
 const ARCHITECT_SIDEBAR_ITEMS = [
@@ -189,11 +190,20 @@ const ADMIN_SIDEBAR_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, category: 'OVERVIEW' },
   { id: 'account-provisioning', label: 'Account Provisioning', icon: UserCheck, category: 'USER MANAGEMENT' },
   { id: 'customers', label: 'Customers', icon: Users, category: 'USER MANAGEMENT' },
-  { id: 'architects', label: 'Architects', icon: Compass, category: 'USER MANAGEMENT' },
-  { id: 'contractors', label: 'Contractors', icon: Building2, category: 'USER MANAGEMENT' },
-  { id: 'material-suppliers', label: 'Material Suppliers', icon: Truck, category: 'USER MANAGEMENT' },
-  { id: 'gov-assistants', label: 'Government Approval Assistants', icon: Landmark, category: 'USER MANAGEMENT' },
-  { id: 'interior-designers', label: 'Interior Designers', icon: Palette, category: 'USER MANAGEMENT' },
+  {
+    id: 'stakeholders-directory',
+    label: 'Stakeholders Directory',
+    icon: Building2,
+    category: 'USER MANAGEMENT',
+    isGroup: true,
+    children: [
+      { id: 'architects', label: 'Architects', icon: Compass },
+      { id: 'contractors', label: 'Contractors', icon: Building2 },
+      { id: 'material-suppliers', label: 'Material Suppliers', icon: Truck },
+      { id: 'gov-assistants', label: 'Government Assistants', icon: Landmark },
+      { id: 'interior-designers', label: 'Interior Designers', icon: Palette },
+    ],
+  },
   { id: 'verification', label: 'Credential Verification', icon: CheckSquare, category: 'PLATFORM OPERATIONS' },
   { id: 'projects', label: 'Project Monitoring', icon: FolderKanban, category: 'PLATFORM OPERATIONS' },
   { id: 'ownership', label: 'Ownership & Feasibility', icon: FileText, category: 'PLATFORM OPERATIONS' },
@@ -318,6 +328,7 @@ export function RoleWorkspace({ role }) {
   const [profileTab, setProfileTab] = useState('profile');
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [adminSidebarCollapsed, setAdminSidebarCollapsed] = useState(false);
+  const [stakeholdersOpen, setStakeholdersOpen] = useState(true);
 
   if (role === 'interior_designer') {
     const designerTabMap = {
@@ -950,7 +961,7 @@ export function RoleWorkspace({ role }) {
         <aside
           className={`${
             mobileSidebarOpen ? 'block' : 'hidden'
-          } md:block w-full ${adminSidebarCollapsed ? 'md:w-[76px]' : 'md:w-60'} bg-white text-slate-600 shrink-0 border-r border-slate-200 flex flex-col justify-between`}
+          } md:block w-full ${adminSidebarCollapsed ? 'md:w-[76px]' : 'md:w-60'} bg-white text-slate-600 shrink-0 border-r border-slate-200 flex flex-col justify-between transition-all duration-300 ease-in-out`}
         >
           <div>
             {/* Sidebar Brand Header */}
@@ -975,6 +986,49 @@ export function RoleWorkspace({ role }) {
                       {cat}
                     </div>
                     {items.map((item) => {
+                      if (item.isGroup) {
+                        const isGroupActive = item.children.some((child) => section === child.id);
+                        return (
+                          <div key={item.id} className="space-y-1">
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => setStakeholdersOpen((prev) => !prev)}
+                              title={adminSidebarCollapsed ? item.label : undefined}
+                              className={`w-full flex items-center justify-between text-left ${adminSidebarCollapsed ? 'justify-center px-2' : 'px-3'} py-2.5 rounded-xl font-semibold text-xs cursor-pointer ${
+                                isGroupActive ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
+                              }`}
+                            >
+                              <div className="flex items-center gap-3">
+                                <item.icon size={16} className={isGroupActive ? 'text-blue-700' : 'text-slate-400'} />
+                                <span className={adminSidebarCollapsed ? 'md:hidden' : ''}>{item.label}</span>
+                              </div>
+                              {!adminSidebarCollapsed && (stakeholdersOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />)}
+                            </button>
+                            {(!adminSidebarCollapsed && stakeholdersOpen) && (
+                              <div className="pl-6 space-y-1 pt-1 transition-all duration-200">
+                                {item.children.map((child) => {
+                                  const ChildIcon = child.icon;
+                                  const isChildActive = section === child.id;
+                                  return (
+                                    <button
+                                      key={child.id}
+                                      type="button"
+                                      onClick={() => { setSection(child.id); setMobileSidebarOpen(false); }}
+                                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg font-medium text-xs text-left cursor-pointer transition-colors ${
+                                        isChildActive ? 'bg-blue-100 text-blue-800 font-semibold' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
+                                      }`}
+                                    >
+                                      <ChildIcon size={14} className={isChildActive ? 'text-blue-700' : 'text-slate-400'} />
+                                      <span>{child.label}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      }
                       const IconComp = item.icon;
                       const isActive = section === item.id;
                       return (
@@ -1031,7 +1085,7 @@ export function RoleWorkspace({ role }) {
           {section === 'gov-assistants' && <AdminGovernmentAssistantManagementPanel />}
           {section === 'interior-designers' && <AdminInteriorDesignerManagementPanel />}
           {['dashboard', 'operations'].includes(section) && (
-            <AdminOperationsPanel />
+            <AdminOperationsPanel onNavigate={(sec) => setSection(sec)} />
           )}
           {['account-provisioning', 'notifications', 'reports-analytics', 'audit-logs', 'settings', 'profile'].includes(section) && (
             <AdminOperationsSection section={section} />
