@@ -72,6 +72,7 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword, onVerifyOtp })
         onChange={handleChange}
         error={formErrors.email}
         inputClassName="!h-11"
+        showRequiredIndicator={false}
         required
       />
 
@@ -85,6 +86,7 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword, onVerifyOtp })
         onChange={handleChange}
         error={formErrors.password}
         inputClassName="!h-11"
+        showRequiredIndicator={false}
         required
       />
 

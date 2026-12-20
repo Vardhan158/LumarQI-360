@@ -25,6 +25,7 @@ export function InputField({
   reserveMessageSpace = false,
   focusRingClassName = 'focus:ring-blue-500',
   inputClassName = '',
+  showRequiredIndicator = true,
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const isPassword = type === 'password';
@@ -34,7 +35,7 @@ export function InputField({
     <div className="flex flex-col" style={{ gap: '8px' }}>
       {label && (
         <label htmlFor={id || name} className="text-xs sm:text-sm font-bold text-slate-700 tracking-tight">
-          {label} {required && <span className="text-red-500">*</span>}
+          {label} {required && showRequiredIndicator && <span className="text-red-500">*</span>}
         </label>
       )}
 
