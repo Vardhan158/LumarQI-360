@@ -1,10 +1,10 @@
 export function AuthLayout({ title, subtitle, children, headerAction, cardClassName = '' }) {
   return (
-    <div className="w-full flex items-center justify-center font-sans mx-auto my-auto py-4 px-3 sm:px-6 lg:px-8">
+    <div className="w-full flex items-center justify-center font-sans mx-auto my-auto py-6 px-3 sm:px-6 lg:px-8">
       <div className={`max-w-[1050px] w-full grid grid-cols-1 md:grid-cols-12 bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden mx-auto items-stretch ${cardClassName}`}>
 
         {/* Left Construction-Specific Branding Panel */}
-        <div className="hidden md:flex md:col-span-5 bg-slate-900 text-white flex-col justify-center relative overflow-hidden h-full min-h-[580px] p-6 md:p-8" style={{ gap: '20px' }}>
+        <div className="hidden md:flex md:col-span-5 bg-slate-900 text-white flex flex-col justify-center relative overflow-hidden h-full min-h-[580px] p-6 md:p-8" style={{ gap: '20px' }}>
           <div className="absolute inset-0 bg-gradient-to-br from-blue-950 via-slate-900 to-slate-950 z-0"></div>
           <div className="absolute -bottom-20 -right-20 w-80 h-80 bg-blue-600/20 rounded-full blur-3xl"></div>
 

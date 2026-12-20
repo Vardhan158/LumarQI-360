@@ -106,7 +106,7 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword, onVerifyOtp })
           <button
             type="button"
             onClick={onVerifyOtp}
-            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs rounded-xl transition-colors cursor-pointer border border-slate-300"
+            className="w-full flex items-center justify-center gap-2 py-2 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs rounded-xl transition-colors cursor-pointer border border-slate-300"
           >
             📱 Or sign in with Mobile OTP
           </button>
