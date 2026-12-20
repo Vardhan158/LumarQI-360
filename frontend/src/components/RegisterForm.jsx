@@ -244,7 +244,18 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
           Professional accounts are provisioned by an authorized LumarQI administrator. This public form creates customer accounts only.
         </div>
       ) : (
-        <p className="text-xs text-slate-600">Create a Customer / Property Owner account to manage your construction project.</p>
+        <div className="space-y-2">
+          <p className="text-xs text-slate-600">Create a Customer / Property Owner account to manage your construction project.</p>
+          <p className="text-xs text-slate-600">
+            Joining as an Architect, Contractor, Supplier, Interior Designer, or Quality Inspector?{' '}
+            <a
+              href="mailto:support@lumarqi.com?subject=Partner%20credential%20verification%20onboarding"
+              className="font-semibold text-blue-600 hover:underline"
+            >
+              Register as a Partner →
+            </a>
+          </p>
+        </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-4 gap-y-5">
