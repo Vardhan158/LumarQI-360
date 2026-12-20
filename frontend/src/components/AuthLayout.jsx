@@ -1,6 +1,6 @@
 export function AuthLayout({ title, subtitle, children, headerAction, cardClassName = '' }) {
   return (
-    <div className="w-full flex items-center justify-center font-sans mx-auto my-auto py-6 px-3 sm:px-6 lg:px-8">
+    <div className="w-full flex items-center justify-center font-sans mx-auto my-auto py-4 px-3 sm:px-6 lg:px-8">
       <div className={`max-w-[1050px] w-full grid grid-cols-1 md:grid-cols-12 bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden mx-auto items-stretch ${cardClassName}`}>
 
         {/* Left Construction-Specific Branding Panel */}
@@ -46,7 +46,7 @@ export function AuthLayout({ title, subtitle, children, headerAction, cardClassN
         </div>
 
         {/* Right Form Panel */}
-        <div className="md:col-span-7 flex flex-col justify-between bg-white h-full min-h-[580px] p-6 md:p-8">
+        <div className="md:col-span-7 flex flex-col justify-between bg-white h-full min-h-[580px] px-8 py-6">
           <div>
             <div className="mb-4 flex items-center justify-between gap-4">
               <div>

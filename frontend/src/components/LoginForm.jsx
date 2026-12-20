@@ -116,7 +116,7 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword, onVerifyOtp })
       </div>
 
       {/* Enterprise SSO Options (Google Workspace & Microsoft Entra ID) */}
-      <div className="space-y-2.5 pt-1">
+      <div className="space-y-2 pt-1">
         <div className="relative flex py-1 items-center">
           <div className="flex-grow border-t border-slate-200"></div>
           <span className="flex-shrink mx-3 text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Or enterprise SSO</span>
