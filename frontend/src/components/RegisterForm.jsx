@@ -47,7 +47,11 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    const val = type === 'checkbox' ? checked : value;
+    const val = type === 'checkbox'
+      ? checked
+      : name === 'phone'
+        ? value.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '').slice(0, 10)
+        : value;
     setFormData((prev) => ({ ...prev, [name]: val }));
     if (formErrors[name]) setFormErrors((prev) => ({ ...prev, [name]: '' }));
     if (registrationError) setRegistrationError('');
@@ -58,10 +62,8 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
     const stripped = rawPhone.replace(/[\s\-\(\)\.]/g, '');
     if (!stripped) return 'Mobile number cannot contain only spaces or symbols';
     if (!/^\+?[0-9]+$/.test(stripped)) return 'Mobile number contains invalid characters';
-    const digits = stripped.replace(/\+/g, '');
-    if (digits.length < 10) return 'Mobile number contains insufficient digits (minimum 10 digits)';
-    if (digits.length > 15) return 'Mobile number contains excessive digits (maximum 15 digits)';
-    if (!/^\+?[1-9]\d{9,14}$/.test(stripped)) return 'Invalid phone number format for supported service regions';
+    const digits = stripped.replace(/\D/g, '');
+    if (digits.length !== 10) return 'Enter a valid 10-digit Indian mobile number';
     return null;
   };
 
@@ -105,7 +107,7 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
       const data = await register(
         formData.name,
         formData.email,
-        formData.phone,
+        `+91${formData.phone}`,
         formData.password,
         'client'
       );
@@ -245,7 +247,6 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
         </div>
       ) : (
         <div className="space-y-2">
-          <p className="text-xs text-slate-600">Create a Customer / Property Owner account to manage your construction project.</p>
           <p className="text-xs text-slate-600">
             Joining as an Architect, Contractor, Supplier, Interior Designer, or Quality Inspector?{' '}
             <a
@@ -282,17 +283,20 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
           required
         />
 
-        <InputField
-          id="register-phone"
-          name="phone"
-          label="Mobile Number"
-          type="tel"
-          placeholder="Enter 10-digit mobile number"
-          value={formData.phone}
-          onChange={handleChange}
-          error={formErrors.phone}
-          required
-        />
+        <div className="lg:col-span-2">
+          <InputField
+            id="register-phone"
+            name="phone"
+            label="Mobile Number"
+            type="tel"
+            placeholder="Enter 10-digit mobile number"
+            value={formData.phone}
+            onChange={handleChange}
+            error={formErrors.phone}
+            icon={<span className="text-xs font-semibold text-slate-500">+91</span>}
+            required
+          />
+        </div>
 
         <InputField
           id="register-password"
@@ -307,19 +311,18 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
           required
         />
 
-        <div className="lg:col-span-2">
-          <InputField
-            id="register-confirm-password"
-            name="confirmPassword"
-            label="Confirm Password"
-            type="password"
-            placeholder="Re-enter your password"
-            value={formData.confirmPassword}
-            onChange={handleChange}
-            error={formErrors.confirmPassword}
-            required
-          />
-        </div>
+        <InputField
+          id="register-confirm-password"
+          name="confirmPassword"
+          label="Confirm Password"
+          type="password"
+          placeholder="Re-enter your password"
+          value={formData.confirmPassword}
+          onChange={handleChange}
+          error={formErrors.confirmPassword}
+          required
+        />
+
       </div>
 
       <div>
