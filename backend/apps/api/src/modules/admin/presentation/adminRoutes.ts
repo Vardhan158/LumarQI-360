@@ -62,8 +62,8 @@ adminRouter.get('/customers', requireAdmin, async (_req: Request, res: Response)
       return;
     }
     const customers = await User.collection.find({ role: 'client' }).sort({ createdAt: -1 }).toArray();
-    const customerIds = customers.map((c) => c._id);
-    const projects = await CustomerProject.collection.find({ ownerId: { $in: customerIds } }).toArray();
+    const customerIds = customers.flatMap((customer) => [customer._id, String(customer._id)]);
+    const projects = await CustomerProject.collection.find({ ownerId: { $in: customerIds } }).sort({ updatedAt: -1 }).toArray();
 
     const projectsByOwner = new Map<string, any[]>();
     for (const proj of projects) {
@@ -80,7 +80,8 @@ adminRouter.get('/customers', requireAdmin, async (_req: Request, res: Response)
       status: cust.status || 'active',
       isVerified: cust.isVerified || false,
       createdAt: cust.createdAt,
-      projects: projectsByOwner.get(cust._id.toString()) || [],
+      projects: projectsByOwner.get(String(cust._id)) || [],
+      projectCount: (projectsByOwner.get(String(cust._id)) || []).length,
     }));
 
     res.status(200).json({ status: 'success', customers: data });
@@ -1028,7 +1029,7 @@ adminRouter.post('/accounts/invite', requireAdmin, async (req: Request, res: Res
     }
 
     try {
-      await sendAccountActivationInvitation({ email, phone: phoneCheck.normalized, name, activationToken: plainToken });
+      await sendAccountActivationInvitation({ email, phone: phoneCheck.normalized, name });
     } catch (err) {
       console.error('Failed to deliver account activation invitation email:', err);
     }
