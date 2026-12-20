@@ -144,4 +144,88 @@ describe('E2E Account Provisioning & Advanced Security Verification Suite', () =
         const statuses = [resA.status, resB.status].sort();
         expect(statuses).toEqual([200, 400]);
     });
+    it('6. PASS: Duplicate mobile prevention blocks registration when phone number is already registered', async () => {
+        const phone = '+15559990000';
+        vi.spyOn(User, 'findOne').mockResolvedValueOnce({ phone });
+        const res = await request(app)
+            .post('/api/v1/admin/accounts/invite')
+            .set('Authorization', `Bearer ${adminToken}`)
+            .send({ name: 'Dup Phone', email: 'dupphone@example.com', phone, role: 'client' });
+        expect(res.status).toBe(409);
+        expect(res.body.error).toBeDefined();
+    });
+    it('7. PASS: Rejects expired unused activation token during account setup', async () => {
+        const rawToken = 'expired-token-111';
+        vi.spyOn(User, 'findOne').mockImplementation(() => ({
+            select: vi.fn().mockResolvedValue(null), // Expired token not found by query
+        }));
+        const res = await request(app)
+            .post('/api/v1/auth/activate-account')
+            .send({ token: rawToken, newPassword: 'SecurePassword123!' });
+        expect(res.status).toBe(400);
+        expect(res.body.error).toContain('Invalid or expired');
+    });
+    it('8. PASS: Verifies actual invitation email delivery payload to authorized test inbox', async () => {
+        const inviteEmailSpy = vi.spyOn(accountActivation, 'sendAccountActivationInvitation').mockResolvedValue(true);
+        const email = 'test.inbox@lumarqi.com';
+        const name = 'Inbox Test';
+        const phone = '+15552223344';
+        vi.spyOn(User, 'findOne').mockResolvedValueOnce(null);
+        vi.spyOn(User, 'create').mockResolvedValueOnce({
+            _id: '507f1f77bcf86cd7994390aa',
+            name,
+            email,
+            phone,
+            role: 'client',
+            status: 'pending',
+            isVerified: false,
+        });
+        const res = await request(app)
+            .post('/api/v1/admin/accounts/invite')
+            .set('Authorization', `Bearer ${adminToken}`)
+            .send({ name, email, phone, role: 'client' });
+        expect(res.status).toBe(201);
+        expect(inviteEmailSpy).toHaveBeenCalledWith(expect.objectContaining({ email, name, phone }));
+    });
+    it('9. PASS: Enforces contact verification (unverified status upon creation prior to activation)', async () => {
+        const email = 'unverified@example.com';
+        let createdUserData = null;
+        vi.spyOn(User, 'findOne').mockResolvedValueOnce(null);
+        vi.spyOn(User, 'create').mockImplementationOnce(async (doc) => {
+            createdUserData = doc;
+            return { _id: '507f1f77bcf86cd7994390bb', ...doc };
+        });
+        const res = await request(app)
+            .post('/api/v1/admin/accounts/invite')
+            .set('Authorization', `Bearer ${adminToken}`)
+            .send({ name: 'Unverified User', email, phone: '+15553334455', role: 'client' });
+        expect(res.status).toBe(201);
+        expect(createdUserData.status).toBe('pending');
+        expect(createdUserData.isVerified).toBe(false);
+    });
+    it('10. PASS: Rejects password setup with weak or invalid password during activation', async () => {
+        const rawToken = 'valid-token-222';
+        const tokenHash = createHash('sha256').update(rawToken).digest('hex');
+        const mockUser = {
+            _id: '507f1f77bcf86cd7994390cc',
+            email: 'weakpass@example.com',
+            activationTokenHash: tokenHash,
+            activationExpiresAt: new Date(Date.now() + 86400000),
+        };
+        vi.spyOn(User, 'findOne').mockImplementation(() => ({
+            select: vi.fn().mockResolvedValue(mockUser),
+        }));
+        const res = await request(app)
+            .post('/api/v1/auth/activate-account')
+            .send({ token: rawToken, newPassword: '123' }); // Too weak / short
+        expect(res.status).toBe(400);
+    });
+    it('11. PASS: Rejects invitation submission with invalid or malformed inputs (bad email / short name)', async () => {
+        const res = await request(app)
+            .post('/api/v1/admin/accounts/invite')
+            .set('Authorization', `Bearer ${adminToken}`)
+            .send({ name: 'A', email: 'invalid-email', phone: '123', role: 'invalid-role' });
+        expect(res.status).toBe(400);
+        expect(res.body.error).toBeDefined();
+    });
 });

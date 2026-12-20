@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { User } from '../../auth/domain/User.js';
 import { CustomerProject } from '../../customer/domain/CustomerProject.js';
+import { PROJECT_CATEGORIES } from '../../customer/domain/projectCategories.js';
 import { ArchitectProfileModel } from '../../onboarding/infrastructure/models/ArchitectProfileModel.js';
 import { ContractorProfileModel } from '../../contractor-selection/infrastructure/models/ContractorProfileModel.js';
 import { SupplierProfileModel } from '../../material-supplier/infrastructure/models/SupplierProfileModel.js';
@@ -12,6 +13,7 @@ import { ProjectRequestModel } from '../../architect-selection/infrastructure/mo
 import { EngagementOfferModel } from '../../architect-selection/infrastructure/models/EngagementOfferModel.js';
 import { ProjectEngagementModel } from '../../architect-selection/infrastructure/models/ProjectEngagementModel.js';
 import { ReplacementRequestModel } from '../../architect-selection/infrastructure/models/ReplacementRequestModel.js';
+import { GovernmentApplicationModel } from '../../government-approvals/infrastructure/models/GovernmentApplicationModel.js';
 import { SupplierInvoiceModel } from '../../material-supplier/infrastructure/models/SupplierInvoiceModel.js';
 import { MaterialReplacementModel } from '../../material-procurement/infrastructure/models/MaterialReplacementModel.js';
 import { AdminAuditLogModel } from '../infrastructure/AdminAuditLogModel.js';
@@ -39,6 +41,159 @@ export const requireAdmin = (req, res, next) => {
     }
     next();
 };
+adminRouter.get('/dashboard/overview', requireAdmin, async (req, res) => {
+    try {
+        const from = new Date(String(req.query.from || ''));
+        const to = new Date(String(req.query.to || ''));
+        const category = String(req.query.category || '').trim();
+        if (!Number.isFinite(from.getTime()) || !Number.isFinite(to.getTime()) || from > to) {
+            res.status(400).json({ error: 'Choose a valid dashboard date range.' });
+            return;
+        }
+        if (category && !PROJECT_CATEGORIES.includes(category)) {
+            res.status(400).json({ error: 'Choose a valid project category.' });
+            return;
+        }
+        const periodFilter = { $gte: from, $lte: to };
+        const validProjectCategory = category;
+        const projectFilter = { createdAt: periodFilter, ...(category ? { category: validProjectCategory } : {}) };
+        const categoryProjectIds = category
+            ? (await CustomerProject.find({ category: validProjectCategory }).distinct('_id')).map((id) => String(id))
+            : null;
+        const invoiceFilter = { createdAt: periodFilter };
+        invoiceFilter.status = { $nin: ['draft', 'rejected'] };
+        const applicationFilter = { createdAt: periodFilter };
+        if (categoryProjectIds) {
+            invoiceFilter.projectId = { $in: categoryProjectIds };
+            applicationFilter.projectId = { $in: categoryProjectIds };
+        }
+        const [userSummary, projects, supplierInvoices, governmentApplications, recentUsers, activityRows, previousActiveProjectCount, previousUserCount] = await Promise.all([
+            User.aggregate([
+                { $match: { createdAt: periodFilter } },
+                { $group: { _id: { role: { $ifNull: ['$role', 'unknown'] }, isVerified: '$isVerified' }, count: { $sum: 1 } } },
+            ]),
+            CustomerProject.find(projectFilter).select('name status currentPhase category currency milestones paymentMilestones ownerId createdAt').lean(),
+            SupplierInvoiceModel.find(invoiceFilter).select('invoiceCode projectId totalAmount netInvoiceAmount amountPaid balanceDue status dueDate createdAt').lean(),
+            GovernmentApplicationModel.find(applicationFilter).select('projectId status workHoldBlocked createdAt').lean(),
+            User.find({ createdAt: periodFilter }).select('name email role createdAt').sort({ createdAt: -1 }).limit(8).lean(),
+            CustomerProject.aggregate([
+                { $match: { 'activityLog.timestamp': periodFilter, ...(category ? { category } : {}) } },
+                { $unwind: '$activityLog' },
+                { $match: { 'activityLog.timestamp': periodFilter } },
+                { $sort: { 'activityLog.timestamp': -1 } },
+                { $limit: 8 },
+                { $project: { _id: 0, projectName: '$name', action: '$activityLog.action', description: '$activityLog.description', timestamp: '$activityLog.timestamp' } },
+            ]),
+            from.getTime() > 0 ? CustomerProject.countDocuments({ ...projectFilter, status: { $in: ['active', 'in_progress'] }, createdAt: { $gte: new Date(from.getTime() - (to.getTime() - from.getTime() + 1)), $lt: from } }) : Promise.resolve(null),
+            from.getTime() > 0 ? User.countDocuments({ createdAt: { $gte: new Date(from.getTime() - (to.getTime() - from.getTime() + 1)), $lt: from } }) : Promise.resolve(null),
+        ]);
+        const roleCounts = userSummary.reduce((counts, group) => {
+            const role = String(group._id?.role || 'unknown');
+            counts[role] = (counts[role] || 0) + Number(group.count || 0);
+            return counts;
+        }, {});
+        const totalUsers = userSummary.reduce((sum, group) => sum + Number(group.count || 0), 0);
+        const phaseCounts = projects.reduce((counts, project) => {
+            const phase = String(project.currentPhase || 'unspecified');
+            counts[phase] = (counts[phase] || 0) + 1;
+            return counts;
+        }, {});
+        const now = new Date();
+        const terminalMilestoneStatuses = new Set(['completed', 'cancelled', 'canceled', 'void']);
+        const delayedProjects = projects.filter((project) => {
+            if (['completed', 'cancelled', 'canceled'].includes(String(project.status || '').toLowerCase()))
+                return false;
+            return (Array.isArray(project.milestones) ? project.milestones : []).some((milestone) => {
+                const status = String(milestone?.status || '').toLowerCase();
+                const dueDate = milestone?.revisedDueDate || milestone?.dueDate;
+                const due = dueDate ? new Date(dueDate) : null;
+                return status === 'delayed' || status === 'overdue' || (due && Number.isFinite(due.getTime()) && due < now && !terminalMilestoneStatuses.has(status));
+            });
+        }).length;
+        const milestoneTotals = new Map();
+        const getMilestoneTotal = (currency) => {
+            const code = String(currency || 'INR').toUpperCase();
+            if (!milestoneTotals.has(code))
+                milestoneTotals.set(code, { billed: 0, paid: 0, outstanding: 0 });
+            return milestoneTotals.get(code);
+        };
+        for (const project of projects) {
+            for (const milestone of Array.isArray(project.paymentMilestones) ? project.paymentMilestones : []) {
+                if (['cancelled', 'canceled', 'void'].includes(String(milestone.status || '').toLowerCase()))
+                    continue;
+                const amount = Number(milestone.amount);
+                if (!Number.isFinite(amount) || amount < 0)
+                    continue;
+                const reconciled = (entries = []) => {
+                    const seen = new Set();
+                    return entries.reduce((sum, entry) => {
+                        if (!['confirmed', 'reconciled'].includes(String(entry?.status || '').toLowerCase()) || !entry.confirmedAt || !entry.reconciledAt)
+                            return sum;
+                        if (entry.id && seen.has(String(entry.id)))
+                            return sum;
+                        if (entry.id)
+                            seen.add(String(entry.id));
+                        const value = Number(entry.amount);
+                        return sum + (Number.isFinite(value) && value > 0 ? value : 0);
+                    }, 0);
+                };
+                const paid = reconciled(milestone.payments);
+                const refunds = reconciled(milestone.refunds);
+                const credits = reconciled(milestone.credits);
+                const totals = getMilestoneTotal(milestone.currency || project.currency);
+                totals.billed += amount;
+                totals.paid += Math.max(0, paid - refunds);
+                totals.outstanding += Math.max(0, amount - paid + refunds - credits);
+            }
+        }
+        const invoiceFinancials = supplierInvoices.reduce((totals, invoice) => ({
+            invoiced: totals.invoiced + (Number(invoice.netInvoiceAmount ?? invoice.totalAmount) || 0),
+            paid: totals.paid + (Number(invoice.amountPaid) || 0),
+            outstanding: totals.outstanding + Math.max(0, (Number(invoice.netInvoiceAmount ?? invoice.totalAmount) || 0) - (Number(invoice.amountPaid) || 0)),
+            storedOutstanding: totals.storedOutstanding + (Number(invoice.balanceDue) || 0),
+            count: totals.count + 1,
+            overdue: totals.overdue + (String(invoice.status || '').toLowerCase() === 'overdue' ? 1 : 0),
+        }), { invoiced: 0, paid: 0, outstanding: 0, storedOutstanding: 0, count: 0, overdue: 0 });
+        const balanceReconciliationDifference = Number((invoiceFinancials.storedOutstanding - invoiceFinancials.outstanding).toFixed(2));
+        const phaseEntries = Object.entries(phaseCounts).sort(([a], [b]) => a.localeCompare(b)).map(([phase, count]) => ({ phase, count }));
+        const roleEntries = Object.entries(roleCounts).sort(([a], [b]) => a.localeCompare(b)).map(([role, count]) => ({ role, count }));
+        const pendingVerifications = userSummary.reduce((sum, group) => sum + (group._id?.isVerified === false ? Number(group.count || 0) : 0), 0);
+        const pendingGovernmentApplications = governmentApplications.filter((application) => ['submitted', 'under_review', 'correction_requested', 'resubmitted'].includes(String(application.status || '').toLowerCase())).length;
+        const activeProjects = projects.filter((project) => ['active', 'in_progress'].includes(String(project.status || '').toLowerCase())).length;
+        const periodLength = to.getTime() - from.getTime() + 1;
+        const userGrowthPercent = previousUserCount === null || previousUserCount === 0 ? null : Number((((totalUsers - previousUserCount) / previousUserCount) * 100).toFixed(1));
+        const projectGrowthPercent = previousActiveProjectCount === null || previousActiveProjectCount === 0 ? null : Number((((activeProjects - previousActiveProjectCount) / previousActiveProjectCount) * 100).toFixed(1));
+        const trendFrom = new Date(Math.max(from.getTime(), to.getTime() - 183 * 24 * 60 * 60 * 1000));
+        const trendUsers = await User.find({ createdAt: { $gte: trendFrom, $lte: to } }).select('createdAt').lean();
+        const monthKey = (dateValue) => {
+            const date = new Date(String(dateValue || ''));
+            return Number.isFinite(date.getTime()) ? `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}` : '';
+        };
+        const registrationsByMonth = trendUsers.reduce((counts, user) => {
+            const key = monthKey(user.createdAt);
+            if (key)
+                counts[key] = (counts[key] || 0) + 1;
+            return counts;
+        }, {});
+        const months = Array.from({ length: 6 }, (_, index) => {
+            const date = new Date(Date.UTC(to.getUTCFullYear(), to.getUTCMonth() - 5 + index, 1));
+            const key = monthKey(date);
+            return { key, month: date.toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' }), registrations: registrationsByMonth[key] || 0 };
+        });
+        res.json({ status: 'success', data: {
+                generatedAt: now.toISOString(), period: { from: from.toISOString(), to: to.toISOString(), category: category || null },
+                totals: { users: totalUsers, customers: roleCounts.client || 0, architects: roleCounts.architect || 0, contractors: roleCounts.contractor || 0, suppliers: (roleCounts.supplier || 0) + (roleCounts.material_supplier || 0), governmentAssistants: roleCounts.government_assistant || 0, interiorDesigners: roleCounts.interior_designer || 0, qualityInspectors: roleCounts.quality_inspector || 0, activeProjects, projects: projects.length, delayedProjects, pendingVerifications, pendingGovernmentApplications },
+                growth: { registrationsPercent: userGrowthPercent, projectsPercent: projectGrowthPercent, periodDays: Math.max(1, Math.ceil(periodLength / (24 * 60 * 60 * 1000))) },
+                roles: roleEntries, phases: phaseEntries,
+                finances: { supplierInvoices: { ...invoiceFinancials, balanceReconciliationDifference }, projectMilestones: [...milestoneTotals].map(([currency, values]) => ({ currency, ...values })) },
+                compliance: { delayedProjects, pendingVerifications, pendingGovernmentApplications },
+                trend: months, recentUsers, recentActivity: activityRows,
+            } });
+    }
+    catch (err) {
+        res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load admin dashboard overview.' });
+    }
+});
 function isHttpsDocumentUrl(value) {
     if (typeof value !== 'string' || !value.trim())
         return false;
@@ -53,40 +208,39 @@ function isHttpsDocumentUrl(value) {
 adminRouter.get('/customers', requireAdmin, async (_req, res) => {
     try {
         const customers = await User.collection.find({ role: 'client' }).sort({ createdAt: -1 }).toArray();
-        const customerIds = customers.flatMap((customer) => [customer._id, String(customer._id)]);
-        const customerEmails = customers.map((c) => String(c.email || '').toLowerCase()).filter(Boolean);
-        const projects = await CustomerProject.collection.find({
-            $or: [
-                { ownerId: { $in: customerIds } },
-                ...(customerEmails.length ? [{ customerEmail: { $in: customerEmails } }] : []),
-            ],
-        }).sort({ updatedAt: -1 }).toArray();
+        const projects = await CustomerProject.collection.find({}).sort({ updatedAt: -1 }).toArray();
         const projectsByOwner = new Map();
-        const projectsByEmail = new Map();
+        const orphanedProjects = [];
         for (const proj of projects) {
+            let assigned = false;
             if (proj.ownerId != null) {
                 const ownerId = String(proj.ownerId).trim();
-                if (!projectsByOwner.has(ownerId))
-                    projectsByOwner.set(ownerId, []);
-                projectsByOwner.get(ownerId).push(proj);
+                const matchedCust = customers.find((c) => String(c._id) === ownerId);
+                if (matchedCust) {
+                    if (!projectsByOwner.has(ownerId))
+                        projectsByOwner.set(ownerId, []);
+                    projectsByOwner.get(ownerId).push(proj);
+                    assigned = true;
+                    // Consistency check for customerEmail (display/consistency only, never fallback ownership)
+                    if (proj.customerEmail && String(proj.customerEmail).toLowerCase().trim() !== String(matchedCust.email).toLowerCase().trim()) {
+                        console.warn(`[Consistency Check] Project ${proj._id} ownerId matches customer ${matchedCust._id}, but customerEmail mismatch: project=${proj.customerEmail}, user=${matchedCust.email}`);
+                    }
+                }
             }
-            if (proj.customerEmail) {
-                const emailKey = String(proj.customerEmail).toLowerCase().trim();
-                if (!projectsByEmail.has(emailKey))
-                    projectsByEmail.set(emailKey, []);
-                projectsByEmail.get(emailKey).push(proj);
+            if (!assigned) {
+                orphanedProjects.push({
+                    projectId: String(proj._id),
+                    projectName: proj.name || 'Unnamed Project',
+                    ownerId: proj.ownerId || null,
+                    customerEmail: proj.customerEmail || null,
+                    reason: 'Missing or invalid authoritative ownerId reference — flagged for Admin review',
+                    createdAt: proj.createdAt,
+                });
             }
         }
         const data = customers.map((cust) => {
             const custIdStr = String(cust._id).trim();
-            const custEmail = String(cust.email || '').toLowerCase().trim();
-            const directProjects = projectsByOwner.get(custIdStr) || projectsByOwner.get(String(cust._id)) || [];
-            const emailProjects = projectsByEmail.get(custEmail) || [];
-            const projectMap = new Map();
-            for (const p of [...directProjects, ...emailProjects]) {
-                projectMap.set(String(p._id), p);
-            }
-            const allCustProjects = Array.from(projectMap.values());
+            const allCustProjects = projectsByOwner.get(custIdStr) || projectsByOwner.get(String(cust._id)) || [];
             return {
                 id: custIdStr,
                 name: cust.name,
@@ -99,7 +253,11 @@ adminRouter.get('/customers', requireAdmin, async (_req, res) => {
                 projectCount: allCustProjects.length,
             };
         });
-        res.status(200).json({ status: 'success', customers: data });
+        res.status(200).json({
+            status: 'success',
+            customers: data,
+            orphanedProjects,
+        });
     }
     catch (err) {
         const msg = err instanceof Error ? err.message : 'Failed to retrieve customers';
@@ -111,33 +269,51 @@ adminRouter.get('/architects', requireAdmin, async (_req, res) => {
     try {
         const architects = await User.collection.find({ role: 'architect' }).sort({ createdAt: -1 }).toArray();
         const archIds = architects.map((a) => a._id);
-        const profiles = await ArchitectProfileModel.collection.find({ userId: { $in: archIds.map(String) } }).toArray();
+        const profiles = await ArchitectProfileModel.find({ userId: { $in: archIds.map(String) } }).lean();
+        const credDocs = await CredentialDocumentModel.find({ architectUserId: { $in: archIds.map(String) } }).lean();
         const profileMap = new Map();
         for (const p of profiles) {
             profileMap.set(String(p.userId), p);
         }
+        const docsMap = new Map();
+        for (const doc of credDocs) {
+            const aid = String(doc.architectUserId);
+            if (!docsMap.has(aid))
+                docsMap.set(aid, []);
+            docsMap.get(aid).push({
+                id: String(doc._id),
+                title: doc.title,
+                originalFileName: doc.originalFileName,
+                mimeType: doc.mimeType,
+                sizeBytes: doc.sizeBytes,
+                uploadedAt: doc.uploadedAt,
+            });
+        }
         const data = architects.map((arch) => {
-            const profile = profileMap.get(arch._id.toString()) || {};
+            const archIdStr = arch._id.toString();
+            const profile = profileMap.get(archIdStr) || {};
+            const documents = docsMap.get(archIdStr) || [];
             return {
-                id: arch._id.toString(),
+                id: archIdStr,
                 name: arch.name,
                 email: arch.email,
                 phone: arch.phone,
                 status: arch.status || 'active',
                 isVerified: arch.isVerified || false,
                 createdAt: arch.createdAt,
-                qualification: profile.qualification || 'B.Arch / M.Arch',
+                qualification: profile.qualification || '',
                 experience: profile.yearsOfExperience || 0,
-                specializations: profile.specializations || ['Residential Architecture'],
-                registrationNumber: profile.licenseNumber || 'CA/2026/98412',
-                registrationExpiry: profile.licenseExpiryDate || '2028-12-31',
-                firmName: profile.firmDetails?.firmName || 'Independent Practice',
-                location: profile.serviceLocations?.[0]?.city || 'Bengaluru',
+                specialization: profile.specializations?.[0] || '',
+                specializations: profile.specializations || [],
+                registrationNumber: profile.licenseNumber || '',
+                registrationExpiry: profile.licenseExpiryDate || '',
+                firmName: profile.firmDetails?.firmName || '',
+                location: profile.serviceLocations?.[0]?.city || '',
                 serviceAreas: profile.serviceLocations || [],
                 credentialStatus: profile.credentialStatus || 'pending',
                 availabilityStatus: profile.availability?.status || 'available',
                 maxCapacity: profile.availability?.maxConcurrentProjects || 5,
-                documents: profile.credentialDocuments || [],
+                documents,
             };
         });
         res.status(200).json({ status: 'success', architects: data });
@@ -240,6 +416,13 @@ adminRouter.post('/architects/:architectUserId/verify', requireAdmin, async (req
             res.status(404).json({ error: 'Architect user not found.' });
             return;
         }
+        if (status === 'verified') {
+            const docCount = await CredentialDocumentModel.countDocuments({ architectUserId });
+            if (docCount === 0) {
+                res.status(400).json({ error: 'Cannot verify architect: Valid, reviewed credential documents are missing. Please request document upload before approval.' });
+                return;
+            }
+        }
         user.isVerified = status === 'verified';
         await user.save();
         const profile = await ArchitectProfileModel.findOne({ userId: architectUserId });
@@ -253,6 +436,99 @@ adminRouter.post('/architects/:architectUserId/verify', requireAdmin, async (req
     }
     catch (err) {
         const msg = err instanceof Error ? err.message : 'Failed to update verification status';
+        res.status(500).json({ error: msg });
+    }
+});
+// PUT /api/v1/admin/architects/:architectUserId - Edit Architect Profile & Details
+adminRouter.put('/architects/:architectUserId', requireAdmin, async (req, res) => {
+    try {
+        const { architectUserId } = req.params;
+        const { name, phone, qualification, experience, specialization, registrationNumber, licenseExpiryDate, firmName, location, maxCapacity, serviceAreas } = req.body || {};
+        const user = await User.findById(architectUserId);
+        if (!user) {
+            res.status(404).json({ error: 'Architect user not found.' });
+            return;
+        }
+        if (name)
+            user.name = String(name).trim();
+        if (phone)
+            user.phone = String(phone).trim();
+        let requiresReverification = false;
+        const profile = await ArchitectProfileModel.findOne({ userId: architectUserId });
+        if (profile) {
+            if (qualification)
+                profile.qualification = String(qualification).trim();
+            if (experience !== undefined)
+                profile.yearsOfExperience = Number(experience) || 0;
+            if (specialization) {
+                profile.headline = String(specialization).trim();
+                profile.specializations = [String(specialization).trim()];
+            }
+            if (registrationNumber && String(registrationNumber).trim() !== String(profile.licenseNumber || '').trim()) {
+                profile.licenseNumber = String(registrationNumber).trim();
+                requiresReverification = true;
+            }
+            if (licenseExpiryDate && String(licenseExpiryDate).trim() !== String(profile.licenseExpiryDate || '').trim()) {
+                profile.licenseExpiryDate = String(licenseExpiryDate).trim();
+                requiresReverification = true;
+            }
+            if (requiresReverification) {
+                profile.credentialStatus = 'pending_verification';
+                user.isVerified = false;
+            }
+            if (firmName !== undefined) {
+                profile.firmDetails = { ...(profile.firmDetails || {}), firmName: String(firmName).trim() };
+            }
+            if (location !== undefined || serviceAreas !== undefined) {
+                profile.serviceLocations = Array.isArray(serviceAreas) ? serviceAreas : [{ city: String(location || '').trim(), country: 'India' }];
+            }
+            if (maxCapacity !== undefined) {
+                const existingAvail = profile.availability && typeof profile.availability === 'object' ? profile.availability : { status: 'available', consultationModes: [], preferredProjectTypes: [] };
+                profile.availability = {
+                    status: existingAvail.status || 'available',
+                    consultationModes: existingAvail.consultationModes || [],
+                    preferredProjectTypes: existingAvail.preferredProjectTypes || [],
+                    maxConcurrentProjects: Number(maxCapacity) || 5,
+                };
+            }
+            await profile.save();
+        }
+        await user.save();
+        res.status(200).json({
+            status: 'success',
+            message: requiresReverification
+                ? 'Architect profile updated. Professional license or registration changes require credential re-verification.'
+                : 'Architect profile updated successfully.'
+        });
+    }
+    catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to update architect profile';
+        res.status(500).json({ error: msg });
+    }
+});
+// GET /api/v1/admin/architects/:architectUserId/documents/:documentId/download - Secure Document Access
+adminRouter.get('/architects/:architectUserId/documents/:documentId/download', requireAdmin, async (req, res) => {
+    try {
+        const { documentId } = req.params;
+        const doc = await CredentialDocumentModel.findById(documentId);
+        if (!doc) {
+            res.status(404).json({ error: 'Credential document not found.' });
+            return;
+        }
+        res.status(200).json({
+            status: 'success',
+            document: {
+                id: String(doc._id),
+                title: doc.title,
+                originalFileName: doc.originalFileName,
+                mimeType: doc.mimeType,
+                sizeBytes: doc.sizeBytes,
+                uploadedAt: doc.uploadedAt,
+            },
+        });
+    }
+    catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to retrieve document';
         res.status(500).json({ error: msg });
     }
 });
@@ -1272,13 +1548,19 @@ adminRouter.post('/users/:userId/suspend', requireAdmin, async (req, res) => {
             res.status(400).json({ error: 'Self-modification of account status is prohibited' });
             return;
         }
+        const reason = String(req.body?.reason || '').trim();
+        if (!reason) {
+            res.status(400).json({ error: 'A mandatory suspension reason is required.' });
+            return;
+        }
         const targetUser = await User.findById(targetUserId);
         if (!targetUser) {
             res.status(404).json({ error: 'Target user account not found' });
             return;
         }
-        // Update DB status to suspended
+        // Update DB status to suspended and persist reason
         targetUser.status = 'suspended';
+        targetUser.suspensionReason = reason;
         await targetUser.save();
         // Revoke active sessions immediately in memory and database
         revokeAllUserSessions(targetUserId);

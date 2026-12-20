@@ -104,7 +104,17 @@ export function AdminCustomerManagementPanel() {
   };
 
   const handleAccountAction = async (customer, actionType) => {
-    if (!confirmAdminAction(actionType, 'this customer account')) return;
+    let reason = '';
+    if (actionType === 'suspend') {
+      reason = String(window.prompt('Enter mandatory suspension reason for this customer account:') || '').trim();
+      if (!reason) {
+        setErrorMsg('A mandatory suspension reason is required to suspend an account.');
+        return;
+      }
+    } else {
+      if (!confirmAdminAction(actionType, 'this customer account')) return;
+    }
+
     setBusyId(customer.id);
     setFeedback('');
     setErrorMsg('');
@@ -120,6 +130,7 @@ export function AdminCustomerManagementPanel() {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
           ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
         },
+        body: JSON.stringify(actionType === 'suspend' ? { reason } : {}),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'Failed to update account status.');

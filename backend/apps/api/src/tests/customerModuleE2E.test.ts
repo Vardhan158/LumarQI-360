@@ -100,7 +100,7 @@ describe('E2E Functional Verification Suite: Customers Module', () => {
     expect(res.body.customers[0].projects[0].name).toBe('Modern Horizon Villa');
   }, 15000);
 
-  it('3. PASS: Performs isolated test customer suspension and reactivation with session revocation', async () => {
+  it('3. PASS: Rejects suspension without a mandatory reason and succeeds with reason, performing session revocation', async () => {
     const testUserId = '507f1f77bcf86cd799439077';
     const mockTestUser: any = {
       _id: testUserId,
@@ -125,16 +125,25 @@ describe('E2E Functional Verification Suite: Customers Module', () => {
     });
 
     const sessionRevokeSpy = vi.spyOn(authUtils, 'revokeAllUserSessions');
-    const createRevokedTokenSpy = vi.spyOn(AdminAuditLogModel, 'create').mockResolvedValue({} as any);
 
-    // Suspend action
+    // Attempt suspend without reason -> should be rejected (400)
+    const resNoReason = await request(app)
+      .post(`/api/v1/admin/users/${testUserId}/suspend`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({});
+    expect(resNoReason.status).toBe(400);
+    expect(resNoReason.body.error).toContain('reason');
+
+    // Suspend with mandatory reason -> should succeed (200)
     const resSuspend = await request(app)
       .post(`/api/v1/admin/users/${testUserId}/suspend`)
-      .set('Authorization', `Bearer ${adminToken}`);
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ reason: 'Violation of platform terms of service' });
 
     expect(resSuspend.status).toBe(200);
     expect(resSuspend.body.status).toBe('success');
     expect(mockTestUser.status).toBe('suspended');
+    expect(mockTestUser.suspensionReason).toBe('Violation of platform terms of service');
     expect(sessionRevokeSpy).toHaveBeenCalledWith(testUserId);
 
     // Reactivate action
@@ -150,10 +159,25 @@ describe('E2E Functional Verification Suite: Customers Module', () => {
   it('4. PASS: Prevents admin self-suspension security violation', async () => {
     const res = await request(app)
       .post(`/api/v1/admin/users/${adminId}/suspend`)
-      .set('Authorization', `Bearer ${adminToken}`);
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ reason: 'Self suspension test' });
 
     expect(res.status).toBe(400);
     expect(res.body.error).toContain('Self-modification');
+  }, 15000);
+
+  it('5. PASS: Returns HTTP 401 when accessing protected API with valid token after account-wide session revocation', async () => {
+    const testUserId = '507f1f77bcf86cd7994390bb';
+    const validToken = await generateToken({ id: testUserId, email: 'revoked.cust@example.com', name: 'Revoked Cust', role: 'client' });
+
+    vi.spyOn(authUtils, 'isTokenRevoked').mockImplementationOnce(async () => true);
+
+    const res = await request(app)
+      .get('/api/v1/customer/projects')
+      .set('Authorization', `Bearer ${validToken}`);
+
+    expect(res.status).toBe(401);
+    expect(res.body.error).toBeDefined();
   }, 15000);
 
 });

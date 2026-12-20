@@ -420,6 +420,22 @@ export const selectionService = {
     return parseResponse(response, 'Failed to update architect verification status.');
   },
 
+  async adminUpdateArchitect(architectUserId, payload) {
+    const response = await fetch(
+      `${API_BASE_URL}/admin/architects/${architectUserId}`,
+      getOptions('PUT', { 'Content-Type': 'application/json' }, payload)
+    );
+    return parseResponse(response, 'Failed to update architect profile.');
+  },
+
+  async adminDownloadArchitectDocument(architectUserId, documentId) {
+    const response = await fetch(
+      `${API_BASE_URL}/admin/architects/${architectUserId}/documents/${documentId}/download`,
+      getOptions('GET')
+    );
+    return parseResponse(response, 'Failed to download credential document.');
+  },
+
   async adminListContractors() {
     const response = await fetch(
       `${API_BASE_URL}/admin/contractors`,

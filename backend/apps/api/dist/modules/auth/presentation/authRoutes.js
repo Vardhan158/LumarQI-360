@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { createHash } from 'node:crypto';
 import { User } from '../domain/User.js';
@@ -79,7 +80,7 @@ const loginSchema = z.object({
 });
 const verifyAccountSchema = z.object({
     email: z.string().trim().email('Invalid email address'),
-    otpCode: z.string().trim().min(6, 'Verification code must be a 6-digit OTP'),
+    otpCode: z.string().trim().min(6, 'Enter the 6-digit verification code'),
     newPassword: z.string().min(8, 'Password must be at least 8 characters').regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,}$/, 'Password must include uppercase, lowercase, number, and special character').optional(),
     purpose: z
         .enum(['account_verification', 'password_reset', 'phone_update'])
@@ -87,6 +88,9 @@ const verifyAccountSchema = z.object({
         .default('account_verification'),
 });
 const resendOtpSchema = z.object({
+    email: z.string().trim().email('Invalid email address'),
+});
+const verificationRequirementsSchema = z.object({
     email: z.string().trim().email('Invalid email address'),
 });
 const forgotPasswordSchema = z.object({
@@ -188,6 +192,8 @@ const register = async (req, res, forcedRole) => {
             status: 'success',
             message: 'Account registered successfully. Verification OTP has been sent to your contact.',
             requireVerification: true,
+            requiresPasswordSetup: Boolean(user.requiresPasswordSetup),
+            resendCooldownSeconds: Math.ceil(Math.max(0, 45000 - (Date.now() - newOtpDoc.lastResentAt.getTime())) / 1000),
             email: user.email,
             user: {
                 id: user._id.toString(),
@@ -219,7 +225,15 @@ authRouter.post('/register', (req, res) => register(req, res));
 // Explicit customer signup path; ignore any supplied role and create only clients.
 authRouter.post('/register/customer', (req, res) => register(req, res, 'client'));
 // POST /api/v1/auth/forgot-password
-authRouter.post('/forgot-password', async (req, res) => {
+authRouter.post('/forgot-password', rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 8,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Too many password reset requests. Please try again later.' },
+}), async (req, res) => {
+    const genericMessage = 'If an account exists, a password reset code has been sent.';
+    const respondGenerically = () => res.status(200).json({ status: 'success', message: genericMessage });
     try {
         const parseResult = forgotPasswordSchema.safeParse(req.body);
         if (!parseResult.success) {
@@ -229,14 +243,25 @@ authRouter.post('/forgot-password', async (req, res) => {
             res.status(400).json({ error: errorMessage });
             return;
         }
-        const { email } = parseResult.data;
-        const user = await User.findOne({ email: email.toLowerCase() });
+        const email = parseResult.data.email.toLowerCase();
+        const oneHourAgo = new Date(Date.now() - 3600000);
+        const requestCount = await OtpResendLog.countDocuments({
+            email,
+            purpose: 'password_reset',
+            createdAt: { $gte: oneHourAgo },
+        });
+        if (requestCount >= 5) {
+            respondGenerically();
+            return;
+        }
+        const lastResetCode = await Otp.findOne({ email, purpose: 'password_reset' }).sort({ createdAt: -1 });
+        if (lastResetCode && Date.now() - lastResetCode.lastResentAt.getTime() < 45000) {
+            respondGenerically();
+            return;
+        }
+        const user = await User.findOne({ email });
         if (!user) {
-            // Return consistent success message to prevent user enumeration
-            res.status(200).json({
-                status: 'success',
-                message: 'If an account exists with this email address, a password reset OTP has been sent.',
-            });
+            respondGenerically();
             return;
         }
         // Invalidate previous unconsumed password_reset OTPs for this email
@@ -263,21 +288,14 @@ authRouter.post('/forgot-password', async (req, res) => {
         }
         catch (deliveryError) {
             await Otp.deleteOne({ _id: newOtpDoc._id });
-            res
-                .status(502)
-                .json({
-                error: 'Failed to deliver password reset code through Email provider. Please try again.',
-            });
+            respondGenerically();
             return;
         }
-        res.status(200).json({
-            status: 'success',
-            message: 'If an account exists with this email address, a password reset OTP has been sent.',
-        });
+        respondGenerically();
     }
     catch (err) {
-        const message = err instanceof Error ? err.message : 'Forgot password request failed';
-        res.status(500).json({ error: message });
+        console.error('Password reset request failed:', err);
+        respondGenerically();
     }
 });
 // POST /api/v1/auth/reset-password
@@ -294,7 +312,7 @@ authRouter.post('/reset-password', async (req, res) => {
         const { email, otpCode, newPassword } = parseResult.data;
         const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
         if (!user) {
-            res.status(404).json({ error: 'User account not found' });
+            res.status(400).json({ error: 'The code is invalid or expired. Request a new code and try again.' });
             return;
         }
         const activeOtp = await Otp.findOne({
@@ -306,7 +324,7 @@ authRouter.post('/reset-password', async (req, res) => {
             res
                 .status(400)
                 .json({
-                error: 'No active password reset OTP found or code has already been used. Please request a new code.',
+                error: 'The code is invalid or expired. Request a new code and try again.',
             });
             return;
         }
@@ -314,26 +332,21 @@ authRouter.post('/reset-password', async (req, res) => {
             res
                 .status(400)
                 .json({
-                error: 'Password reset OTP has expired. Please request a new code.',
+                error: 'The code is invalid or expired. Request a new code and try again.',
             });
             return;
         }
         if (activeOtp.attempts >= 5) {
-            res
-                .status(429)
-                .json({
-                error: 'Excessive incorrect attempts. OTP locked. Please request a new code.',
-            });
+            res.status(400).json({ error: 'The code is invalid or expired. Request a new code and try again.' });
             return;
         }
         const isValid = verifyOtpHash(otpCode, activeOtp.otpHash);
         if (!isValid) {
-            const updatedOtp = await Otp.findOneAndUpdate({ _id: activeOtp._id, consumed: false, attempts: { $lt: 5 } }, { $inc: { attempts: 1 } }, { returnDocument: 'after' });
-            const remaining = updatedOtp ? Math.max(0, 5 - updatedOtp.attempts) : 0;
+            await Otp.findOneAndUpdate({ _id: activeOtp._id, consumed: false, attempts: { $lt: 5 } }, { $inc: { attempts: 1 } }, { returnDocument: 'after' });
             res
                 .status(400)
                 .json({
-                error: `Incorrect verification code. Attempts remaining: ${remaining}`,
+                error: 'The code is invalid or expired. Request a new code and try again.',
             });
             return;
         }
@@ -343,7 +356,7 @@ authRouter.post('/reset-password', async (req, res) => {
             res
                 .status(400)
                 .json({
-                error: 'Password reset code already consumed or locked. Please request a new code.',
+                error: 'The code is invalid or expired. Request a new code and try again.',
             });
             return;
         }
@@ -362,6 +375,26 @@ authRouter.post('/reset-password', async (req, res) => {
     }
 });
 // POST /api/v1/auth/verify-account
+authRouter.post('/verification-requirements', async (req, res) => {
+    const parsed = verificationRequirementsSchema.safeParse(req.body);
+    if (!parsed.success) {
+        res.status(400).json({ error: 'Enter a valid email address.' });
+        return;
+    }
+    const user = await User.findOne({ email: parsed.data.email.toLowerCase(), isVerified: false })
+        .select('requiresPasswordSetup')
+        .lean();
+    const latestOtp = user
+        ? await Otp.findOne({ email: parsed.data.email.toLowerCase(), purpose: 'account_verification' }).sort({ createdAt: -1 }).lean()
+        : null;
+    const resendCooldownSeconds = latestOtp?.lastResentAt
+        ? Math.ceil(Math.max(0, 45000 - (Date.now() - new Date(latestOtp.lastResentAt).getTime())) / 1000)
+        : 0;
+    res.status(200).json({
+        requiresPasswordSetup: Boolean(user?.requiresPasswordSetup),
+        resendCooldownSeconds,
+    });
+});
 authRouter.post('/verify-account', async (req, res) => {
     try {
         const parseResult = verifyAccountSchema.safeParse(req.body);
@@ -414,7 +447,7 @@ authRouter.post('/verify-account', async (req, res) => {
             res
                 .status(400)
                 .json({
-                error: 'No active OTP found for this account and purpose. Please request a new verification code.',
+                error: 'No active verification code was found. Please request a new code.',
             });
             return;
         }
@@ -422,7 +455,7 @@ authRouter.post('/verify-account', async (req, res) => {
             res
                 .status(400)
                 .json({
-                error: 'Verification OTP has expired. Please request a new code.',
+                error: 'Verification code has expired. Please request a new code.',
             });
             return;
         }
@@ -430,7 +463,7 @@ authRouter.post('/verify-account', async (req, res) => {
             res
                 .status(429)
                 .json({
-                error: 'Excessive incorrect attempts. OTP locked. Please request a new code.',
+                error: 'Too many incorrect attempts. This code is locked. Please request a new code.',
             });
             return;
         }
@@ -494,17 +527,17 @@ authRouter.post('/resend-otp', async (req, res) => {
             res.status(400).json({ error: 'Account is already verified.' });
             return;
         }
-        // Cooldown check: 60 seconds
+        // Cooldown check: 45 seconds
         const lastOtp = await Otp.findOne({
             email: user.email,
             purpose: 'account_verification',
         }).sort({ createdAt: -1 });
-        if (lastOtp && Date.now() - lastOtp.lastResentAt.getTime() < 60000) {
-            const waitSec = Math.ceil((60000 - (Date.now() - lastOtp.lastResentAt.getTime())) / 1000);
+        if (lastOtp && Date.now() - lastOtp.lastResentAt.getTime() < 45000) {
+            const waitSec = Math.ceil((45000 - (Date.now() - lastOtp.lastResentAt.getTime())) / 1000);
             res
                 .status(429)
                 .json({
-                error: `Please wait ${waitSec} seconds before requesting a new OTP.`,
+                error: `Please wait ${waitSec} seconds before requesting a new code.`,
             });
             return;
         }
@@ -519,7 +552,7 @@ authRouter.post('/resend-otp', async (req, res) => {
             res
                 .status(429)
                 .json({
-                error: 'Cumulative hourly OTP resend limit exceeded (max 5 per hour). Please try again later.',
+                error: 'Hourly resend limit reached (max 5 codes per hour). Please try again later.',
             });
             return;
         }
@@ -556,11 +589,11 @@ authRouter.post('/resend-otp', async (req, res) => {
         }
         res.status(200).json({
             status: 'success',
-            message: 'New verification OTP sent to your registered contact.',
+            message: 'New verification code sent to your registered email.',
         });
     }
     catch (err) {
-        const message = err instanceof Error ? err.message : 'Resend OTP failed';
+        const message = err instanceof Error ? err.message : 'Could not resend code.';
         res.status(500).json({ error: message });
     }
 });
