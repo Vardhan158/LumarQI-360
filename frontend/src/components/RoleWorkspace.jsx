@@ -11,6 +11,7 @@ import { AdminVerificationPanel } from './AdminVerificationPanel';
 import { AdminEngagementGovernancePanel } from './AdminEngagementGovernancePanel';
 import { AdminOperationsPanel } from './AdminOperationsPanel';
 import { AdminOperationsSection } from './AdminPlatformManagement';
+import { AdminSessionPolicyPanel } from './AdminSessionPolicyPanel';
 import { AdminCustomerManagementPanel } from './AdminCustomerManagementPanel';
 import { AdminArchitectManagementPanel } from './AdminArchitectManagementPanel';
 import { AdminContractorManagementPanel } from './AdminContractorManagementPanel';
@@ -1087,7 +1088,8 @@ export function RoleWorkspace({ role }) {
           {['dashboard', 'operations'].includes(section) && (
             <AdminOperationsPanel onNavigate={(sec) => setSection(sec)} />
           )}
-          {['account-provisioning', 'notifications', 'reports-analytics', 'audit-logs', 'settings', 'profile'].includes(section) && (
+          {section === 'settings' && <><AdminOperationsSection section="settings" /><AdminSessionPolicyPanel /></>}
+          {['account-provisioning', 'notifications', 'reports-analytics', 'audit-logs', 'profile'].includes(section) && (
             <AdminOperationsSection section={section} />
           )}
           {section === 'verification' && <AdminVerificationPanel />}

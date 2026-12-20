@@ -30,7 +30,7 @@ export const authService = {
     memoryCsrfToken = null;
   },
 
-  async login(email, password) {
+  async login(email, password, keepSignedIn = false) {
     let response;
     try {
       response = await fetch(`${API_BASE_URL}/auth/login`, {
@@ -39,7 +39,7 @@ export const authService = {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, keepSignedIn }),
       });
     } catch (err) {
       if (err.name === 'TypeError' || err.message === 'Failed to fetch') {

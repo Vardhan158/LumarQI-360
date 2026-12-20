@@ -55,12 +55,12 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  const login = useCallback(async (email, password) => {
+  const login = useCallback(async (email, password, keepSignedIn = false) => {
     setIsLoading(true);
     setError(null);
     setErrorSource(null);
     try {
-      const data = await authService.login(email, password);
+      const data = await authService.login(email, password, keepSignedIn);
       setUser(data.user);
       setIsLoading(false);
       return data;

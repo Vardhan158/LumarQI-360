@@ -19,19 +19,21 @@ import {
   generateCsrfToken,
 } from '../infrastructure/authUtils.js';
 import { authenticate } from '../../../shared/security/auth.js';
+import { PlatformSettingsModel } from '../../admin/infrastructure/PlatformSettingsModel.js';
 
 async function sendAuthResponse(
   req: Request,
   res: Response,
   user: any,
   message: string = 'Success',
+  sessionDurationMs = 24 * 60 * 60 * 1000,
 ) {
   const token = await generateToken({
     id: user._id.toString(),
     email: user.email,
     name: user.name,
     role: user.role,
-  });
+  }, Math.floor(sessionDurationMs / 1000));
 
   const isSecure =
     process.env.NODE_ENV === 'production' ||
@@ -43,7 +45,7 @@ async function sendAuthResponse(
     httpOnly: true,
     secure: isSecure,
     sameSite: 'lax',
-    maxAge: 24 * 60 * 60 * 1000,
+    maxAge: sessionDurationMs,
     path: '/',
   });
 
@@ -51,7 +53,7 @@ async function sendAuthResponse(
     httpOnly: false,
     secure: isSecure,
     sameSite: 'lax',
-    maxAge: 24 * 60 * 60 * 1000,
+    maxAge: sessionDurationMs,
     path: '/',
   });
 
@@ -104,6 +106,7 @@ const registerSchema = z.object({
 const loginSchema = z.object({
   email: z.string().trim().email('Invalid email address'),
   password: z.string().min(1, 'Password is required'),
+  keepSignedIn: z.boolean().optional().default(false),
 });
 
 const verifyAccountSchema = z.object({
@@ -739,6 +742,19 @@ authRouter.post(
 );
 
 // POST /api/v1/auth/login
+authRouter.get('/session-policy', async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const settings = await PlatformSettingsModel.findOne({ key: 'platform' }).select('securityPolicies').lean();
+    const policies = settings?.securityPolicies || {};
+    res.json({
+      standardSessionHours: Number(policies.standardSessionHours) || 8,
+      rememberedSessionDays: Number(policies.rememberedSessionDays) || 30,
+    });
+  } catch {
+    res.status(500).json({ error: 'Could not load session policy.' });
+  }
+});
+
 authRouter.post(
   '/login',
   async (req: Request, res: Response): Promise<void> => {
@@ -752,7 +768,7 @@ authRouter.post(
         return;
       }
 
-      const { email, password } = parseResult.data;
+      const { email, password, keepSignedIn } = parseResult.data;
 
       const user = await User.findOne({ email: email.toLowerCase() }).select(
         '+password',
@@ -794,7 +810,14 @@ authRouter.post(
         return;
       }
 
-      await sendAuthResponse(req, res, user, 'Login successful');
+      const settings = await PlatformSettingsModel.findOne({ key: 'platform' }).select('securityPolicies').lean();
+      const policies = settings?.securityPolicies || {};
+      const standardHours = Math.max(1, Math.min(24, Number(policies.standardSessionHours) || 8));
+      const rememberedDays = Math.max(1, Math.min(90, Number(policies.rememberedSessionDays) || 30));
+      const sessionDurationMs = keepSignedIn
+        ? rememberedDays * 24 * 60 * 60 * 1000
+        : standardHours * 60 * 60 * 1000;
+      await sendAuthResponse(req, res, user, 'Login successful', sessionDurationMs);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Login failed';
       res.status(500).json({ error: message });

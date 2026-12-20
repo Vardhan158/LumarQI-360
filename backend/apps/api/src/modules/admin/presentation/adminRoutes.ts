@@ -1195,6 +1195,18 @@ adminRouter.put('/settings', requireAdmin, async (req: Request, res: Response): 
     if ('paymentConfiguration' in payload) {
       if (containsSecret(payload.paymentConfiguration)) { res.status(400).json({ error: 'Payment secrets must be managed by the secure deployment environment.' }); return; }
     }
+    if ('securityPolicies' in payload) {
+      const securityPolicies = payload.securityPolicies as Record<string, unknown>;
+      const standardSessionHours = Number(securityPolicies?.standardSessionHours ?? 8);
+      const rememberedSessionDays = Number(securityPolicies?.rememberedSessionDays ?? 30);
+      if (!Number.isInteger(standardSessionHours) || standardSessionHours < 1 || standardSessionHours > 24) {
+        res.status(400).json({ error: 'Standard session length must be between 1 and 24 hours.' }); return;
+      }
+      if (!Number.isInteger(rememberedSessionDays) || rememberedSessionDays < 1 || rememberedSessionDays > 90) {
+        res.status(400).json({ error: 'Remembered session length must be between 1 and 90 days.' }); return;
+      }
+      payload.securityPolicies = { ...securityPolicies, standardSessionHours, rememberedSessionDays };
+    }
     const settings = await PlatformSettingsModel.findOneAndUpdate({ key: 'platform' }, { $set: { ...payload, updatedBy: String(res.locals.subject) } }, { returnDocument: 'after', upsert: true });
     res.json({ settings });
   } catch (err) { res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to update platform settings.' }); }

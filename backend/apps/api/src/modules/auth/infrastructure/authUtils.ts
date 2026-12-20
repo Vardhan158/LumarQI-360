@@ -37,7 +37,7 @@ export async function generateToken(user: {
   email: string;
   name: string;
   role: string;
-}): Promise<string> {
+}, expiresInSeconds = 24 * 60 * 60): Promise<string> {
   return new SignJWT({
     sub: user.id,
     email: user.email,
@@ -47,7 +47,7 @@ export async function generateToken(user: {
     .setProtectedHeader({ alg: 'HS256' })
     .setJti(crypto.randomUUID())
     .setIssuedAt()
-    .setExpirationTime('24h')
+    .setExpirationTime(`${expiresInSeconds}s`)
     .sign(getSecretKey());
 }
 

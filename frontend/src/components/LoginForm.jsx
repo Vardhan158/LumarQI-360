@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { InputField } from './InputField';
 import { Button } from './Button';
@@ -15,6 +15,7 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword, onVerifyOtp })
   });
   const [formErrors, setFormErrors] = useState({});
   const [authError, setAuthError] = useState('');
+  const [keepSignedIn, setKeepSignedIn] = useState(false);
   const submitInFlight = useRef(false);
   const loginError = authError;
 
@@ -50,7 +51,7 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword, onVerifyOtp })
     submitInFlight.current = true;
     setAuthError('');
     try {
-      await login(emailVal, passwordVal);
+      await login(emailVal, passwordVal, keepSignedIn);
     } catch (err) {
       setAuthError(err.message || 'Login failed');
     } finally {
@@ -76,6 +77,7 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword, onVerifyOtp })
         required
       />
 
+      
       <InputField
         id="login-password"
         name="password"
@@ -98,6 +100,17 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword, onVerifyOtp })
         )}
         required
       />
+
+      <label htmlFor="login-keep-signed-in" className="-mt-1 flex w-fit cursor-pointer items-center gap-2 text-xs text-slate-600">
+        <input
+          id="login-keep-signed-in"
+          type="checkbox"
+          checked={keepSignedIn}
+          onChange={(event) => setKeepSignedIn(event.target.checked)}
+          className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+        />
+        Keep me signed in
+      </label>
 
       <div className="space-y-2">
         <Button type="submit" variant="primary" loading={isLoading} loadingText="Signing In…" fullWidth size="medium" className="!h-11 !text-sm !font-semibold">
