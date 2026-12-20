@@ -193,7 +193,7 @@ export function ForgotPasswordForm({ onBackToLogin, onPasswordUpdated }) {
             className={`font-semibold ${cooldown > 0 || isResending ? 'cursor-not-allowed text-slate-400' : 'cursor-pointer text-blue-600 hover:underline'}`}
             onClick={handleResend}
           >
-            {cooldown > 0 ? `Resend code in 0:${String(cooldown).padStart(2, '0')}` : isResending ? 'Sending code... : 'Resend code'}
+            {cooldown > 0 ? `Resend code in 0:${String(cooldown).padStart(2, '0')}` : isResending ? 'Sending code...' : 'Resend code'}
           </button>
         </div>
       </form>
@@ -221,7 +221,7 @@ export function ForgotPasswordForm({ onBackToLogin, onPasswordUpdated }) {
         autoComplete="email"
         required
       />
-      <Button type="submit" variant="primary" loading={isLoading || isRequesting} loadingText="Sending code... fullWidth size="medium" className="auth-login-control !h-11 !text-sm !font-semibold">
+      <Button type="submit" variant="primary" loading={isLoading || isRequesting} loadingText="Sending code..." fullWidth size="medium" className="auth-login-control !h-11 !text-sm !font-semibold">
         Send reset code
       </Button>
       <div className="text-center">
