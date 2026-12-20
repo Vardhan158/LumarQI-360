@@ -379,10 +379,10 @@ export function AdminContractorManagementPanel() {
                   onClick={() => openContractor(contr)}
                   onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openContractor(contr); } }}
                   tabIndex={0}
-                  aria-label={`View ${contr.companyName || contr.name}'s profile`}
+                  aria-label={`View ${contr.companyName || contr.name || 'contractor'}'s profile`}
                 >
                   <td className="px-4 py-3 font-medium text-slate-900">
-                    <div>{contr.companyName || contr.name || 'Not provided'}</div>
+                    <div>{contr.companyName || 'Not provided'}</div>
                     <div className="text-slate-500 text-[11px]">{contr.location || 'Not provided'}</div>
                     {contr.isIncomplete && (
                       <div className="mt-1">
