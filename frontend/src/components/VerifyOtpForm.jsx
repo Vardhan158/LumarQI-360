@@ -201,6 +201,7 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequire
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="email"
+            showRequiredIndicator={false}
             required
           />
         </>
@@ -218,6 +219,7 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequire
             onChange={(e) => setNewPassword(e.target.value)}
             helperText="Set a password to activate your invited account."
             autoComplete="new-password"
+            showRequiredIndicator={false}
             required
           />
           <InputField
@@ -228,13 +230,14 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequire
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             autoComplete="new-password"
+            showRequiredIndicator={false}
             required
           />
         </>
       )}
 
       <fieldset className="space-y-2">
-        <legend className="text-xs font-semibold text-slate-700">6-digit verification code</legend>
+        <legend className="text-xs font-semibold text-slate-700">Verification code</legend>
         <div className="flex items-center justify-between gap-2" role="group" aria-label="6-digit verification code">
           {Array.from({ length: 6 }, (_, index) => (
             <input
@@ -259,14 +262,13 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequire
                 }
               }}
               className="h-11 w-10 rounded-lg border border-slate-300 bg-white text-center text-lg font-semibold text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 sm:w-12"
-              required
             />
           ))}
         </div>
       </fieldset>
 
-      <Button type="submit" variant="primary" loading={isVerifying || isLoading || checkingRequirements} disabled={!otpCode.every(Boolean) || !requirementsKnown} fullWidth size="large">
-        Verify & Activate Account
+      <Button type="submit" variant="primary" loading={isVerifying || isLoading || checkingRequirements} disabled={!otpCode.every(Boolean) || !requirementsKnown} fullWidth size="medium" className="auth-login-control !h-11 !text-sm !font-semibold">
+        Verify account
       </Button>
 
       <div className="flex justify-between items-center text-xs">
@@ -276,7 +278,7 @@ export function VerifyOtpForm({ onBackToLogin, initialEmail = '', initialRequire
           onClick={onBackToLogin}
         >
           <ArrowLeft size={14} />
-          <span>Back to Sign In</span>
+          <span>Back to sign in</span>
         </button>
 
         <button

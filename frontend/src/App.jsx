@@ -115,7 +115,7 @@ function AppRoutes() {
           isAuthenticated ? (
             <Navigate to="/dashboard" replace />
           ) : (
-            <main className="flex-1 w-full mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-64px)] py-10 px-4 sm:px-6 lg:px-8">
+            <main className="flex-1 w-full mx-auto flex flex-col items-center justify-center min-h-screen py-2 px-4 sm:px-6 lg:px-8">
               <VerifyOtpPage
                 onBackToLogin={() => navigate('/login')}
               />
@@ -160,7 +160,7 @@ function MainContent() {
   const location = useLocation();
   const isDashboard = location.pathname.startsWith('/dashboard');
   const isLoginPage = location.pathname === '/login';
-  const isAuthEntryPage = isLoginPage || location.pathname === '/register';
+  const isAuthEntryPage = isLoginPage || ['/register', '/verify'].includes(location.pathname);
 
   return (
     <div className={`flex flex-col font-sans ${isDashboard ? 'h-screen overflow-hidden bg-slate-100' : isAuthEntryPage ? 'h-screen overflow-hidden bg-[#F4F6FA] text-slate-900' : 'min-h-screen bg-slate-950 text-slate-100 overflow-x-hidden'}`}>

@@ -14,8 +14,9 @@ export function VerifyOtpPage({ onBackToLogin, initialEmail = '' }) {
 
   return (
     <AuthLayout
-      title="Account Verification"
+      title="Verify your account"
       subtitle="Enter your 6-digit verification code to activate your account"
+      typographyClassName="auth-page-type"
     >
       <VerifyOtpForm
         onBackToLogin={onBackToLogin}
