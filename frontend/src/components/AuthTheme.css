@@ -1,5 +1,5 @@
 .auth-page-type {
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans);
 }
 
 .auth-page-type h1,

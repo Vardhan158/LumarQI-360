@@ -315,10 +315,10 @@ export function CustomerDashboardView({
     }
     const num = Number(amount);
     const code = (currency && typeof currency === 'string') ? currency.toUpperCase() : 'INR';
-    const symbol = code === 'INR' ? '₹' : `${code} `;
+    const symbol = code === 'INR' ? String.fromCharCode(8377) : `${code} `;
     try {
       const formattedNumber = new Intl.NumberFormat('en-IN', {
-        minimumFractionDigits: 2,
+        minimumFractionDigits: 0,
         maximumFractionDigits: 2,
       }).format(num);
       return `${symbol}${formattedNumber}`;
@@ -326,7 +326,7 @@ export function CustomerDashboardView({
       return `${symbol}${num.toLocaleString('en-IN')}`;
     }
   };
-  const formatTotals = (totals, emptyLabel) => {
+  const formatTotals = (totals, emptyLabel = '—') => {
     const entries = totals instanceof Map
       ? [...totals.entries()]
       : (Array.isArray(totals) ? totals.filter(Boolean).map(({ currency, amount }) => [currency, amount]) : []);
@@ -370,12 +370,12 @@ export function CustomerDashboardView({
   const financialPaid = financialSummaryLoading && !financialSummaryLoaded
     ? 'Loading...'
     : financialSummaryLoaded && Array.isArray(financialSummary?.paidByCurrency)
-      ? formatTotals(financialSummary.paidByCurrency, 'No confirmed payments')
+      ? formatTotals(financialSummary.paidByCurrency, `${String.fromCharCode(8377)}0`)
       : 'Unavailable';
   const financialOutstanding = financialSummaryLoading && !financialSummaryLoaded
     ? 'Loading...'
     : financialSummaryLoaded && Array.isArray(financialSummary?.outstandingByCurrency)
-      ? formatTotals(financialSummary.outstandingByCurrency, 'No outstanding invoices')
+      ? formatTotals(financialSummary.outstandingByCurrency, `${String.fromCharCode(8377)}0`)
       : 'Unavailable';
   const hasFinancialAmount = (entries) => Array.isArray(entries)
     && entries.some((entry) => entry?.amount !== null && entry?.amount !== undefined && entry.amount !== '' && Number.isFinite(Number(entry.amount)));
@@ -735,19 +735,19 @@ export function CustomerDashboardView({
           <div className="dashboard-kpi-grid dashboard-kpi-grid--financial grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
           <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
             <KpiLabel icon={Wallet} colorClass="bg-slate-100 text-slate-700">Initial Estimated Budget</KpiLabel>
-            <div className={`dashboard-kpi__value text-xl font-semibold tracking-tight mt-1 mb-2 ${hasEstimatedBudget ? 'text-slate-900' : 'text-slate-500'}`}>{projectDataUnavailable ? 'Unavailable' : formatTotals(estimatedBudgetByCurrency, 'No project budgets yet')}</div>
-            <span className="text-xs text-slate-500 font-medium mt-auto">Estimated budget set during project creation</span>
+            <div className={`dashboard-kpi__value whitespace-nowrap text-xl font-semibold tracking-tight mt-1 mb-2 ${hasEstimatedBudget ? 'text-slate-900' : 'text-slate-500'}`}>{projectDataUnavailable ? 'Unavailable' : formatTotals(estimatedBudgetByCurrency, String.fromCharCode(0x2014))}</div>
+            <span className="text-xs text-slate-500 font-medium mt-auto">{hasEstimatedBudget ? 'Estimated project budget' : 'No estimate added yet'}</span>
           </div>
 
           <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
             <KpiLabel icon={BadgeDollarSign} colorClass="bg-slate-100 text-slate-700">Approved Project Cost</KpiLabel>
-            <div className={`dashboard-kpi__value text-xl font-semibold tracking-tight mt-1 mb-2 ${hasApprovedCost ? 'text-slate-900' : 'text-slate-500'}`}>{projectDataUnavailable ? 'Unavailable' : formatTotals(approvedCostByCurrency, 'No approved project costs yet')}</div>
-            <span className="text-xs text-slate-500 font-medium mt-auto">Agreed contractor cost including approved changes</span>
+            <div className={`dashboard-kpi__value whitespace-nowrap text-xl font-semibold tracking-tight mt-1 mb-2 ${hasApprovedCost ? 'text-slate-900' : 'text-slate-500'}`}>{projectDataUnavailable ? 'Unavailable' : formatTotals(approvedCostByCurrency, String.fromCharCode(0x2014))}</div>
+            <span className="text-xs text-slate-500 font-medium mt-auto">{hasApprovedCost ? 'Approved contractor cost' : 'No approved cost yet'}</span>
           </div>
 
           <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
             <KpiLabel icon={CircleDollarSign} colorClass="bg-slate-100 text-slate-700">Total Paid</KpiLabel>
-            <div className={`dashboard-kpi__value text-xl font-semibold tracking-tight mt-1 mb-2 ${hasPaidAmount ? 'text-emerald-600' : 'text-slate-500'}`}>
+            <div className={`dashboard-kpi__value whitespace-nowrap text-xl font-semibold tracking-tight mt-1 mb-2 ${hasPaidAmount ? 'text-emerald-600' : 'text-slate-500'}`}>
               {financialPaid}
             </div>
             <span className={`text-xs font-medium mt-auto ${hasPaidAmount ? 'text-emerald-700' : 'text-slate-500'}`}>Total payments completed to date</span>
@@ -756,7 +756,7 @@ export function CustomerDashboardView({
 
           <div className="dashboard-kpi min-w-0 min-h-[120px] bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 hover:shadow-xs" style={{ padding: '24px' }}>
             <KpiLabel icon={CreditCard} colorClass="bg-slate-100 text-slate-700">Outstanding Amount</KpiLabel>
-            <div className={`dashboard-kpi__value text-xl font-semibold tracking-tight mt-1 mb-2 ${hasOutstandingAmount ? 'text-amber-700' : 'text-slate-500'}`}>
+            <div className={`dashboard-kpi__value whitespace-nowrap text-xl font-semibold tracking-tight mt-1 mb-2 ${hasOutstandingAmount ? 'text-amber-700' : 'text-slate-500'}`}>
               {financialOutstanding}
             </div>
             <span className={`text-xs font-medium mt-auto ${hasOutstandingAmount ? 'text-amber-700' : 'text-slate-500'}`}>Remaining amount due for approval or payment</span>

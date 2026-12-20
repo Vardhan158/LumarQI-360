@@ -142,7 +142,7 @@ export function LandingPage() {
   }, [location.search]);
 
   return (
-    <div className="w-full min-h-[calc(100vh-64px)] bg-white text-slate-900 font-[Poppins] flex flex-col selection:bg-blue-600 selection:text-white relative overflow-x-hidden">
+    <div className="w-full min-h-[calc(100vh-64px)] bg-white text-slate-900 font-sans flex flex-col selection:bg-blue-600 selection:text-white relative overflow-x-hidden">
 
       {/* BAND 1: HERO SECTION (Full-Width White Background Band) */}
       <section className="w-full bg-white py-8 sm:py-12 border-b border-slate-100">
