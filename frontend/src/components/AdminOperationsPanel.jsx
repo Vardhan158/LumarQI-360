@@ -85,7 +85,8 @@ export function AdminOperationsPanel({ onNavigate }) {
   const degC = (totalC / totalUsers) * 360;
   const degA = degC + (totalA / totalUsers) * 360;
   const degCo = degA + (totalCo / totalUsers) * 360;
-  const conicGradient = `conic-gradient(#2563eb 0deg ${degC}deg, #10b981 ${degC}deg ${degA}deg, #f59e0b ${degA}deg ${degCo}deg, #6366f1 ${degCo}deg 360deg)`;
+  // Distinct color palette with zero color collision: Blue, Violet, Amber, Cyan
+  const conicGradient = `conic-gradient(#2563eb 0deg ${degC}deg, #8b5cf6 ${degC}deg ${degA}deg, #f59e0b ${degA}deg ${degCo}deg, #06b6d4 ${degCo}deg 360deg)`;
 
   const trendData = useMemo(() => [
     { month: 'Jul', val: '₹2.4Cr', pct: 30 },
@@ -410,7 +411,7 @@ export function AdminOperationsPanel({ onNavigate }) {
           </div>
         </div>
 
-        {/* Dynamic Donut Chart matching KPI counts */}
+        {/* Dynamic Donut Chart with Distinct Color Palette (Blue, Violet, Amber, Cyan) */}
         <div className="col-span-12 lg:col-span-4 bg-white p-5 border border-slate-200 shadow-xs rounded-xl flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:border-blue-300 hover:ring-2 hover:ring-blue-100/50 hover:shadow-md" style={{ borderRadius: '12px' }}>
           <div className="flex items-center justify-between mb-3">
             <h4 className="text-xs font-semibold text-slate-900 flex items-center gap-1.5"><PieChart size={15} className="text-indigo-600" /> User Role Distribution</h4>
@@ -418,7 +419,7 @@ export function AdminOperationsPanel({ onNavigate }) {
           </div>
           <div className="flex items-center justify-between px-2 py-2">
             <div className="relative w-24 h-24 rounded-full flex items-center justify-center shadow-inner" style={{ background: conicGradient }}>
-              <div className="w-14 h-14 bg-white rounded-full flex flex-col items-center justify-center text-center">
+              <div className="w-14 h-14 bg-white rounded-full flex flex-col items-center justify-center text-center shadow-xs">
                 <span className="text-xs font-bold text-slate-900 leading-tight tabular-nums">{totalUsers}</span>
                 <span className="text-[9px] text-slate-500 uppercase tracking-wider leading-none">Users</span>
               </div>
@@ -428,13 +429,13 @@ export function AdminOperationsPanel({ onNavigate }) {
                 <span className="w-2.5 h-2.5 rounded-full bg-blue-600" /> Customers ({pctC}%)
               </div>
               <div className="flex items-center gap-2 cursor-pointer hover:text-slate-900" onMouseEnter={() => setActiveTooltip('role-arch')} onMouseLeave={() => setActiveTooltip(null)}>
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Architects ({pctA}%)
+                <span className="w-2.5 h-2.5 rounded-full bg-violet-500" /> Architects ({pctA}%)
               </div>
               <div className="flex items-center gap-2 cursor-pointer hover:text-slate-900" onMouseEnter={() => setActiveTooltip('role-contr')} onMouseLeave={() => setActiveTooltip(null)}>
                 <span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Contractors ({pctCo}%)
               </div>
               <div className="flex items-center gap-2 cursor-pointer hover:text-slate-900" onMouseEnter={() => setActiveTooltip('role-other')} onMouseLeave={() => setActiveTooltip(null)}>
-                <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" /> Others ({pctOthers}%)
+                <span className="w-2.5 h-2.5 rounded-full bg-cyan-500" /> Others ({pctOthers}%)
               </div>
             </div>
           </div>
