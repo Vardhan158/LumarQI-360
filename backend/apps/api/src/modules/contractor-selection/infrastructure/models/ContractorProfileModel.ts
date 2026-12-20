@@ -43,6 +43,8 @@ export interface ContractorProfileDocument extends Document {
   };
   credentialStatus: 'draft' | 'pending_verification' | 'under_review' | 'verified' | 'needs_revision' | 'rejected' | 'suspended';
   rejectionReason?: string;
+  reviewedBy?: string;
+  reviewedAt?: Date;
   status: 'pending' | 'verified' | 'rejected' | 'suspended';
   createdAt: Date;
   updatedAt: Date;
@@ -131,6 +133,8 @@ const contractorProfileSchema = new Schema<ContractorProfileDocument>(
       index: true,
     },
     rejectionReason: { type: String },
+    reviewedBy: { type: String },
+    reviewedAt: { type: Date },
     status: {
       type: String,
       enum: ['pending', 'verified', 'rejected', 'suspended'],

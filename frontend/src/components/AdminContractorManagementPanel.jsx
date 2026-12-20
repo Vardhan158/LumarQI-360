@@ -847,6 +847,33 @@ export function AdminContractorManagementPanel() {
 
                   <div className="space-y-3 pt-3 border-t border-slate-200">
                     <h4 className="text-xs font-semibold text-slate-900 uppercase tracking-wider">Credential Verification &amp; Approval</h4>
+
+                    {selectedContractor.credentialStatus === 'rejected' && (
+                      <div className="bg-rose-50 border border-rose-200 rounded-lg p-3 space-y-1.5 text-xs text-rose-900">
+                        <div className="font-semibold flex items-center gap-1.5 text-rose-800">
+                          <XCircle size={15} /> Credentials Rejected
+                        </div>
+                        {selectedContractor.rejectionReason && (
+                          <div>
+                            <span className="font-medium text-slate-700">Rejection Reason:</span>{' '}
+                            <span className="text-slate-900 font-medium">"{selectedContractor.rejectionReason}"</span>
+                          </div>
+                        )}
+                        {selectedContractor.rejectedBy && (
+                          <div>
+                            <span className="font-medium text-slate-700">Rejected By:</span>{' '}
+                            <span className="text-slate-900 font-medium">{selectedContractor.rejectedBy}</span>
+                          </div>
+                        )}
+                        {selectedContractor.rejectedAt && (
+                          <div>
+                            <span className="font-medium text-slate-700">Rejection Timestamp:</span>{' '}
+                            <span className="text-slate-900 font-medium">{new Date(selectedContractor.rejectedAt).toLocaleString()}</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
                     <div className="flex gap-2">
                       <Button
                         type="button"

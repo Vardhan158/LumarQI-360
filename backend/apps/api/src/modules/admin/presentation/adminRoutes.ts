@@ -597,6 +597,10 @@ adminRouter.get('/contractors', requireAdmin, async (_req: Request, res: Respons
       });
     }
 
+    const reviewerIds = [...new Set(profiles.map((p) => p.reviewedBy).filter(Boolean))];
+    const reviewers = reviewerIds.length ? await User.find({ _id: { $in: reviewerIds } }).select('name email').lean() : [];
+    const reviewerMap = new Map(reviewers.map((r) => [String(r._id), r.name]));
+
     const data = contractors.map((contr) => {
       const contrIdStr = contr._id.toString();
       const profile = profileMap.get(contrIdStr) || {};
@@ -612,6 +616,8 @@ adminRouter.get('/contractors', requireAdmin, async (_req: Request, res: Respons
       const workforceCapacity = profile.workforceCapacity || 0;
 
       const isIncomplete = documents.length === 0 || !profile.companyName || !profile.companyRegistrationNumber || !profile.contractorLicenseNumber || specializations.length === 0 || serviceRegions.length === 0;
+
+      const rejectedBy = profile.reviewedBy ? (reviewerMap.get(String(profile.reviewedBy)) || profile.reviewedBy) : null;
 
       return {
         id: contrIdStr,
@@ -632,6 +638,9 @@ adminRouter.get('/contractors', requireAdmin, async (_req: Request, res: Respons
         credentialStatus,
         insuranceVerified: profile.insuranceVerified ?? false,
         licenseNumber,
+        rejectionReason: profile.rejectionReason || null,
+        rejectedBy,
+        rejectedAt: profile.reviewedAt || null,
         isIncomplete,
         documents,
       };
@@ -742,10 +751,19 @@ adminRouter.post('/contractors/:contractorUserId/verify', requireAdmin, async (r
     const { contractorUserId } = req.params;
     const { status } = req.body || {}; // 'verified' | 'rejected'
     const reason = String(req.body?.reason || req.body?.rejectionReason || '').trim();
+    const adminId = String(res.locals.subject || 'admin');
 
     const user = await User.findById(contractorUserId);
     if (!user) {
       res.status(404).json({ error: 'Contractor user not found.' });
+      return;
+    }
+
+    const profile = await ContractorProfileModel.findOne({ contractorUserId });
+
+    // Duplicate rejection prevention
+    if (status === 'rejected' && profile?.credentialStatus === 'rejected' && profile?.rejectionReason === reason) {
+      res.status(400).json({ error: 'This contractor credential has already been rejected with the same rejection reason.' });
       return;
     }
 
@@ -765,10 +783,11 @@ adminRouter.post('/contractors/:contractorUserId/verify', requireAdmin, async (r
     user.isVerified = status === 'verified';
     await user.save();
 
-    const profile = await ContractorProfileModel.findOne({ contractorUserId });
     if (profile) {
       profile.credentialStatus = status === 'verified' ? 'verified' : 'rejected';
       profile.status = status === 'verified' ? 'verified' : 'rejected';
+      profile.reviewedBy = adminId;
+      profile.reviewedAt = new Date();
       if (status === 'rejected') {
         profile.rejectionReason = reason;
       } else {

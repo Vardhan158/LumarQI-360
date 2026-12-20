@@ -81,6 +81,8 @@ const contractorProfileSchema = new Schema({
         index: true,
     },
     rejectionReason: { type: String },
+    reviewedBy: { type: String },
+    reviewedAt: { type: Date },
     status: {
         type: String,
         enum: ['pending', 'verified', 'rejected', 'suspended'],
