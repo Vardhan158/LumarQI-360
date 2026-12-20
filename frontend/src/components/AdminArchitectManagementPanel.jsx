@@ -1,16 +1,31 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, RefreshCw, Search, UserPlus, X, CheckCircle2, XCircle } from 'lucide-react';
 import { selectionService } from '../services/selectionService';
-import { Card } from './Card';
 import { confirmAdminAction } from '../utils/adminConfirmation';
 import { Button } from './Button';
 import { InputField } from './InputField';
-import { Compass, Search, ShieldCheck, UserPlus, RefreshCw, CheckCircle2, XCircle } from 'lucide-react';
+
+const PAGE_SIZE = 10;
+const dateLabel = (value) => value ? new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
+
+function StatusBadge({ children, tone = 'neutral' }) {
+  const tones = {
+    positive: 'bg-emerald-50 text-emerald-700',
+    warning: 'bg-amber-50 text-amber-800',
+    negative: 'bg-rose-50 text-rose-700',
+    neutral: 'bg-slate-100 text-slate-600',
+    blue: 'bg-blue-50 text-blue-700',
+  };
+  return <span className={`inline-flex rounded-md px-2 py-0.5 text-[11px] font-medium ${tones[tone]}`}>{children}</span>;
+}
 
 export function AdminArchitectManagementPanel() {
   const [architects, setArchitects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [verificationFilter, setVerificationFilter] = useState('');
+  const [page, setPage] = useState(1);
   const [selectedArchitect, setSelectedArchitect] = useState(null);
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [inviteForm, setInviteForm] = useState({
@@ -34,7 +49,9 @@ export function AdminArchitectManagementPanel() {
     setErrorMsg('');
     try {
       const res = await selectionService.adminListArchitects();
-      setArchitects(res.architects || []);
+      const rows = res.architects || [];
+      setArchitects(rows);
+      setSelectedArchitect((current) => current ? rows.find((item) => item.id === current.id) || null : null);
     } catch (err) {
       setErrorMsg(err.message || 'Failed to load architect management directory.');
     } finally {
@@ -42,9 +59,25 @@ export function AdminArchitectManagementPanel() {
     }
   }, []);
 
-  useEffect(() => {
-    loadArchitects();
-  }, [loadArchitects]);
+  useEffect(() => { loadArchitects(); }, [loadArchitects]);
+
+  const filteredArchitects = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return architects.filter((arch) => {
+      const matchesSearch = !query || [arch.name, arch.email, arch.firmName, arch.registrationNumber]
+        .some((value) => String(value || '').toLowerCase().includes(query));
+      const matchesStatus = !statusFilter || (arch.status || 'active') === statusFilter;
+      const matchesVerification = !verificationFilter || (arch.credentialStatus || 'pending') === verificationFilter;
+      return matchesSearch && matchesStatus && matchesVerification;
+    });
+  }, [architects, searchQuery, statusFilter, verificationFilter]);
+
+  const pageCount = Math.max(1, Math.ceil(filteredArchitects.length / PAGE_SIZE));
+  const visibleArchitects = filteredArchitects.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const firstResult = filteredArchitects.length ? (page - 1) * PAGE_SIZE + 1 : 0;
+  const lastResult = Math.min(page * PAGE_SIZE, filteredArchitects.length);
+
+  useEffect(() => { setPage(1); }, [searchQuery, statusFilter, verificationFilter]);
 
   const handleInviteArchitect = async (e) => {
     e.preventDefault();
@@ -105,19 +138,23 @@ export function AdminArchitectManagementPanel() {
     try {
       const endpoint = actionType === 'suspend' ? `/admin/users/${userId}/suspend` : `/admin/users/${userId}/reactivate`;
       const token = localStorage.getItem('auth_token');
-      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1'}${endpoint}`, {
+      const csrfToken = decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] || '');
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1'}${endpoint}`, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
         },
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Failed to update account status.');
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Failed to update account status.');
+      const nextStatus = actionType === 'suspend' ? 'suspended' : 'active';
       setFeedback(data.message || `Architect account ${actionType}ed successfully.`);
       await loadArchitects();
       if (selectedArchitect && selectedArchitect.id === userId) {
-        setSelectedArchitect((prev) => ({ ...prev, status: actionType === 'suspend' ? 'suspended' : 'active' }));
+        setSelectedArchitect((prev) => ({ ...prev, status: nextStatus }));
       }
     } catch (err) {
       setErrorMsg(err.message || 'Could not update account status.');
@@ -126,66 +163,42 @@ export function AdminArchitectManagementPanel() {
     }
   };
 
-  const filteredArchitects = architects.filter((arch) => {
-    const matchesSearch =
-      !searchQuery ||
-      arch.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      arch.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      arch.firmName?.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus = !statusFilter || arch.credentialStatus === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
+  const openArchitect = (arch) => setSelectedArchitect(arch);
 
   return (
-    <div className="space-y-6 font-sans" data-testid="admin-architect-management">
-      <div className="flex items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-        <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-blue-700 block mb-1">
-            Build360 Administrator · Architect Management
-          </span>
-          <h1 className="text-2xl font-black text-slate-900 leading-tight">
-            Registered Architects Directory ({architects.length})
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Add, verify, approve, invite, suspend, and manage professional architects, credentials, licenses, capacity, and availability.
-          </p>
-        </div>
+    <div className="space-y-5 font-sans" data-testid="admin-architect-management">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold text-slate-900">Architects</h1>
         <div className="flex gap-2">
-          <Button variant="outline" size="small" loading={loading} onClick={loadArchitects} className="flex items-center gap-1.5">
+          <Button variant="outline" size="small" loading={loading} onClick={loadArchitects} className="flex items-center gap-1.5" style={{ borderRadius: '6px' }}>
             <RefreshCw size={14} /> Refresh
           </Button>
-          <Button variant="primary" size="small" onClick={() => setShowInviteModal(true)} className="flex items-center gap-1.5">
-            <UserPlus size={14} /> Invite Architect
+          <Button variant="primary" size="small" onClick={() => setShowInviteModal(true)} className="flex items-center gap-1.5" style={{ borderRadius: '6px' }}>
+            <UserPlus size={14} /> Add Architect
           </Button>
         </div>
       </div>
 
-      {feedback && (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold rounded-xl" role="status">
-          ✅ {feedback}
-        </div>
-      )}
-      {errorMsg && (
-        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold rounded-xl" role="alert">
-          ⚠️ {errorMsg}
-        </div>
-      )}
+      {feedback && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800" style={{ borderRadius: '6px' }} role="status">{feedback}</div>}
+      {errorMsg && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800" style={{ borderRadius: '6px' }} role="alert">{errorMsg}</div>}
 
       {/* Invite Modal */}
       {showInviteModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-slate-200">
+        <div className="fixed inset-0 z-50 bg-slate-950/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-lg w-full p-6 space-y-4 shadow-xl border border-slate-200" style={{ borderRadius: '8px' }}>
             <div className="flex justify-between items-center border-b border-slate-200 pb-3">
-              <h3 className="text-base font-extrabold text-slate-900">Provision &amp; Invite New Architect</h3>
+              <h3 className="text-sm font-semibold text-slate-900">Add &amp; Invite Architect</h3>
               <button type="button" onClick={() => setShowInviteModal(false)} className="text-slate-400 hover:text-slate-600 font-bold text-lg cursor-pointer">×</button>
             </div>
-            <form onSubmit={handleInviteArchitect} className="space-y-3">
+            <form onSubmit={handleInviteArchitect} className="space-y-3 text-xs">
               <InputField
                 label="Full Name"
                 placeholder="e.g., Ar. Ananya Rao"
                 value={inviteForm.name}
                 onChange={(e) => setInviteForm((p) => ({ ...p, name: e.target.value }))}
                 required
+                inputClassName="h-[42px]"
+                style={{ borderRadius: '6px' }}
               />
               <InputField
                 label="Email Address"
@@ -194,6 +207,8 @@ export function AdminArchitectManagementPanel() {
                 value={inviteForm.email}
                 onChange={(e) => setInviteForm((p) => ({ ...p, email: e.target.value }))}
                 required
+                inputClassName="h-[42px]"
+                style={{ borderRadius: '6px' }}
               />
               <InputField
                 label="Mobile Number"
@@ -201,6 +216,8 @@ export function AdminArchitectManagementPanel() {
                 value={inviteForm.phone}
                 onChange={(e) => setInviteForm((p) => ({ ...p, phone: e.target.value }))}
                 required
+                inputClassName="h-[42px]"
+                style={{ borderRadius: '6px' }}
               />
               <div className="grid grid-cols-2 gap-3">
                 <InputField
@@ -208,6 +225,8 @@ export function AdminArchitectManagementPanel() {
                   value={inviteForm.qualification}
                   onChange={(e) => setInviteForm((p) => ({ ...p, qualification: e.target.value }))}
                   required
+                  inputClassName="h-[42px]"
+                  style={{ borderRadius: '6px' }}
                 />
                 <InputField
                   label="Years Experience"
@@ -215,6 +234,8 @@ export function AdminArchitectManagementPanel() {
                   value={inviteForm.experience}
                   onChange={(e) => setInviteForm((p) => ({ ...p, experience: e.target.value }))}
                   required
+                  inputClassName="h-[42px]"
+                  style={{ borderRadius: '6px' }}
                 />
               </div>
               <InputField
@@ -223,25 +244,31 @@ export function AdminArchitectManagementPanel() {
                 value={inviteForm.registrationNumber}
                 onChange={(e) => setInviteForm((p) => ({ ...p, registrationNumber: e.target.value }))}
                 required
+                inputClassName="h-[42px]"
+                style={{ borderRadius: '6px' }}
               />
-              <InputField label="Professional licence credential URL (HTTPS)" type="url" value={inviteForm.credentialUrl} onChange={(e) => setInviteForm((p) => ({ ...p, credentialUrl: e.target.value }))} required helperText="Add a link to the supporting licence document for administrator review before activation." />
+              <InputField label="Credential URL (HTTPS)" type="url" value={inviteForm.credentialUrl} onChange={(e) => setInviteForm((p) => ({ ...p, credentialUrl: e.target.value }))} required helperText="Supporting licence document URL." inputClassName="h-[42px]" style={{ borderRadius: '6px' }} />
               <div className="grid grid-cols-2 gap-3">
                 <InputField
-                  label="Firm / Company Name"
+                  label="Firm Name"
                   value={inviteForm.firmName}
                   onChange={(e) => setInviteForm((p) => ({ ...p, firmName: e.target.value }))}
                   required
+                  inputClassName="h-[42px]"
+                  style={{ borderRadius: '6px' }}
                 />
                 <InputField
-                  label="Service Location / City"
+                  label="City / Location"
                   value={inviteForm.location}
                   onChange={(e) => setInviteForm((p) => ({ ...p, location: e.target.value }))}
                   required
+                  inputClassName="h-[42px]"
+                  style={{ borderRadius: '6px' }}
                 />
               </div>
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
-                <Button type="button" variant="outline" onClick={() => setShowInviteModal(false)}>Cancel</Button>
-                <Button type="submit" variant="primary" loading={busyId === 'invite'}>Send Invitation &amp; Provision</Button>
+                <Button type="button" variant="outline" size="small" onClick={() => setShowInviteModal(false)} style={{ borderRadius: '6px' }}>Cancel</Button>
+                <Button type="submit" variant="primary" size="small" loading={busyId === 'invite'} style={{ borderRadius: '6px' }}>Send Invitation</Button>
               </div>
             </form>
           </div>
@@ -249,157 +276,179 @@ export function AdminArchitectManagementPanel() {
       )}
 
       {/* Filter & Search Bar */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-1 items-center gap-3 min-w-[280px]">
-          <Search size={18} className="text-slate-400 shrink-0" />
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="flex min-w-60 flex-1 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 focus-within:border-emerald-700" style={{ borderRadius: '6px' }}>
+          <Search size={16} className="shrink-0 text-slate-400" />
+          <span className="sr-only">Search architects</span>
           <input
-            type="text"
-            className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
-            placeholder="Search by architect name, email, or firm..."
+            type="search"
+            className="w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
+            placeholder="Search name, firm, registration no."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
-        </div>
-        <div className="flex items-center gap-3 shrink-0">
-          <select
-            className="input-control select-control text-xs py-2 px-3"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            <option value="">All Verification Statuses</option>
-            <option value="verified">Verified</option>
-            <option value="pending">Pending</option>
-            <option value="rejected">Rejected</option>
-          </select>
-        </div>
+        </label>
+        <label className="sr-only" htmlFor="architect-status-filter">Account status</label>
+        <select id="architect-status-filter" className="input-control select-control min-w-36 px-3 py-2 text-sm" style={{ borderRadius: '6px' }} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+          <option value="">All account statuses</option>
+          <option value="active">Active</option>
+          <option value="suspended">Suspended</option>
+        </select>
+        <label className="sr-only" htmlFor="architect-verification-filter">Verification status</label>
+        <select id="architect-verification-filter" className="input-control select-control min-w-36 px-3 py-2 text-sm" style={{ borderRadius: '6px' }} value={verificationFilter} onChange={(e) => setVerificationFilter(e.target.value)}>
+          <option value="">All verification</option>
+          <option value="verified">Verified</option>
+          <option value="pending">Pending</option>
+          <option value="rejected">Rejected</option>
+        </select>
       </div>
 
-      {/* Architect List & Profile Inspector */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-3">
-          {loading ? (
-            <div className="p-8 text-center text-xs text-slate-500">Loading registered architects...</div>
-          ) : filteredArchitects.length === 0 ? (
-            <div className="p-8 text-center text-xs text-slate-500">No architects match the filter criteria.</div>
-          ) : (
-            filteredArchitects.map((arch) => {
-              const isSelected = selectedArchitect?.id === arch.id;
-              return (
-                <div
+      {/* Compact Data Table */}
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white" style={{ borderRadius: '8px' }}>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[1000px] border-collapse text-left text-sm">
+            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600">
+              <tr>
+                <th scope="col" className="px-4 py-3">Name</th>
+                <th scope="col" className="px-4 py-3">Firm</th>
+                <th scope="col" className="px-4 py-3">Registration Number</th>
+                <th scope="col" className="px-4 py-3">Experience</th>
+                <th scope="col" className="px-4 py-3">License Expiry</th>
+                <th scope="col" className="px-4 py-3">Verification</th>
+                <th scope="col" className="px-4 py-3">Account Status</th>
+                <th scope="col" className="px-4 py-3">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {loading ? (
+                <tr><td colSpan="8" className="px-4 py-10 text-center text-sm text-slate-500">Loading architects…</td></tr>
+              ) : visibleArchitects.length === 0 ? (
+                <tr><td colSpan="8" className="px-4 py-10 text-center text-sm text-slate-500">No architects match these filters.</td></tr>
+              ) : visibleArchitects.map((arch) => (
+                <tr
                   key={arch.id}
-                  onClick={() => setSelectedArchitect(arch)}
-                  className={`p-4 bg-white rounded-xl border transition-all cursor-pointer shadow-xs ${
-                    isSelected ? 'border-blue-600 ring-2 ring-blue-100 bg-blue-50/20' : 'border-slate-200 hover:border-slate-300'
-                  }`}
+                  className="cursor-pointer text-slate-700 hover:bg-slate-50 focus-within:bg-slate-50"
+                  onClick={() => openArchitect(arch)}
+                  onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openArchitect(arch); } }}
+                  tabIndex={0}
+                  aria-label={`View ${arch.name}'s profile`}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h3 className="text-sm font-extrabold text-slate-900">{arch.name}</h3>
-                      <p className="text-xs text-slate-500">{arch.firmName} · {arch.email} · {arch.phone || 'No phone'}</p>
-                      <div className="text-[11px] text-slate-600 mt-1">
-                        Reg No: <strong>{arch.registrationNumber}</strong> · Exp: {arch.registrationExpiry} · {arch.experience} yrs exp
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className={`status-pill ${arch.credentialStatus === 'verified' ? 'pill-green' : 'pill-amber'}`}>
-                        {arch.credentialStatus}
-                      </span>
-                      <span className={`status-pill ${arch.status === 'suspended' ? 'pill-red' : 'pill-blue'}`}>
-                        {arch.status || 'active'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })
-          )}
+                  <td className="px-4 py-3 font-medium text-slate-900">
+                    <div>{arch.name}</div>
+                    <div className="text-slate-500 text-[11px]">{arch.email}</div>
+                  </td>
+                  <td className="px-4 py-3 text-slate-600">{arch.firmName || '—'}</td>
+                  <td className="px-4 py-3 font-mono text-xs">{arch.registrationNumber || '—'}</td>
+                  <td className="px-4 py-3 tabular-nums">{arch.experience} yrs</td>
+                  <td className="px-4 py-3 text-slate-600">{arch.registrationExpiry || '—'}</td>
+                  <td className="px-4 py-3"><StatusBadge tone={arch.credentialStatus === 'verified' ? 'positive' : arch.credentialStatus === 'rejected' ? 'negative' : 'warning'}>{arch.credentialStatus || 'pending'}</StatusBadge></td>
+                  <td className="px-4 py-3"><StatusBadge tone={arch.status === 'suspended' ? 'negative' : 'positive'}>{arch.status || 'active'}</StatusBadge></td>
+                  <td className="px-4 py-3"><button type="button" className="text-xs font-medium text-emerald-800 underline-offset-2 hover:underline" onClick={(event) => { event.stopPropagation(); openArchitect(arch); }}>View</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
 
-        {/* Selected Architect Profile & Verification Inspector */}
-        <div>
-          <Card title="Architect Professional Profile">
-            {!selectedArchitect ? (
-              <div className="text-center py-8 text-xs text-slate-400">
-                Select an architect from the directory to inspect qualifications, professional registration, firm details, credentials, and verification status.
-              </div>
-            ) : (
-              <div className="space-y-4 text-xs text-slate-700">
-                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                  <div className="font-extrabold text-slate-900 text-sm">{selectedArchitect.name}</div>
-                  <div><strong>Firm / Organization:</strong> {selectedArchitect.firmName}</div>
-                  <div><strong>Email:</strong> {selectedArchitect.email}</div>
-                  <div><strong>Phone:</strong> {selectedArchitect.phone || '—'}</div>
-                  <div><strong>Qualification:</strong> {selectedArchitect.qualification}</div>
-                  <div><strong>Experience:</strong> {selectedArchitect.experience} Years</div>
-                  <div><strong>Specialization:</strong> {(selectedArchitect.specializations || []).join(', ')}</div>
-                  <div><strong>Registration Number:</strong> {selectedArchitect.registrationNumber}</div>
-                  <div><strong>Registration Expiry:</strong> {selectedArchitect.registrationExpiry}</div>
-                  <div><strong>Location:</strong> {selectedArchitect.location}</div>
-                  <div><strong>Availability Status:</strong> <span className="status-pill pill-green text-capitalize">{selectedArchitect.availabilityStatus}</span></div>
-                  <div><strong>Max Project Capacity:</strong> {selectedArchitect.maxCapacity} Projects</div>
-                </div>
-
-                {/* Verification & Approval Actions */}
-                <div className="space-y-2 pt-2 border-t border-slate-200">
-                  <h4 className="font-extrabold text-slate-900">Credential Verification &amp; Approval</h4>
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="small"
-                      loading={busyId === selectedArchitect.id}
-                      disabled={selectedArchitect.credentialStatus === 'verified'}
-                      onClick={() => handleVerifyArchitect(selectedArchitect.id, 'verified')}
-                      className="flex-1"
-                    >
-                      <CheckCircle2 size={14} /> Approve &amp; Verify
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="danger"
-                      size="small"
-                      loading={busyId === selectedArchitect.id}
-                      disabled={selectedArchitect.credentialStatus === 'rejected'}
-                      onClick={() => handleVerifyArchitect(selectedArchitect.id, 'rejected')}
-                      className="flex-1"
-                    >
-                      <XCircle size={14} /> Reject Credentials
-                    </Button>
-                  </div>
-                </div>
-
-                {/* Account Status Actions */}
-                <div className="pt-3 border-t border-slate-200 space-y-2">
-                  <h4 className="font-extrabold text-slate-900">Account Management</h4>
-                  {selectedArchitect.status === 'suspended' ? (
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="small"
-                      loading={busyId === selectedArchitect.id}
-                      onClick={() => handleAccountAction(selectedArchitect.id, 'reactivate')}
-                      className="w-full"
-                    >
-                      Reactivate Architect Account
-                    </Button>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="danger"
-                      size="small"
-                      loading={busyId === selectedArchitect.id}
-                      onClick={() => handleAccountAction(selectedArchitect.id, 'suspend')}
-                      className="w-full"
-                    >
-                      Suspend Account &amp; Revoke Sessions
-                    </Button>
-                  )}
-                </div>
-              </div>
-            )}
-          </Card>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-xs text-slate-500">
+          <span>Showing {firstResult}–{lastResult} of {filteredArchitects.length}</span>
+          <div className="flex items-center gap-2">
+            <button type="button" className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1.5 text-slate-700 disabled:cursor-not-allowed disabled:opacity-40" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))} style={{ borderRadius: '6px' }}>
+              <ChevronLeft size={14} /> Previous
+            </button>
+            <span className="min-w-16 text-center tabular-nums">Page {page} of {pageCount}</span>
+            <button type="button" className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1.5 text-slate-700 disabled:cursor-not-allowed disabled:opacity-40" disabled={page >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))} style={{ borderRadius: '6px' }}>
+              Next <ChevronRight size={14} />
+            </button>
+          </div>
         </div>
       </div>
+
+      {/* Architect Profile Drawer */}
+      {selectedArchitect && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/30" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedArchitect(null); }}>
+          <aside className="flex h-full w-full max-w-xl flex-col overflow-y-auto border-l border-slate-200 bg-white shadow-xl" role="dialog" aria-modal="true" aria-labelledby="architect-drawer-title">
+            <div className="flex items-start justify-between border-b border-slate-200 px-5 py-4">
+              <div>
+                <h2 id="architect-drawer-title" className="text-lg font-semibold text-slate-900">Architect profile</h2>
+                <p className="mt-0.5 text-sm text-slate-500">{selectedArchitect.name || 'Architect'}</p>
+              </div>
+              <button type="button" className="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900" aria-label="Close architect profile" onClick={() => setSelectedArchitect(null)}><X size={18} /></button>
+            </div>
+
+            <div className="flex-1 space-y-6 px-5 py-5">
+              <dl className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+                <div><dt className="text-xs text-slate-500">Name</dt><dd className="mt-1 text-sm font-medium text-slate-900">{selectedArchitect.name || '—'}</dd></div>
+                <div><dt className="text-xs text-slate-500">Email</dt><dd className="mt-1 break-all text-sm text-slate-800">{selectedArchitect.email || '—'}</dd></div>
+                <div><dt className="text-xs text-slate-500">Mobile</dt><dd className="mt-1 text-sm text-slate-800">{selectedArchitect.phone || '—'}</dd></div>
+                <div><dt className="text-xs text-slate-500">Firm Name</dt><dd className="mt-1 text-sm text-slate-800">{selectedArchitect.firmName || '—'}</dd></div>
+                <div><dt className="text-xs text-slate-500">Registration Number</dt><dd className="mt-1 font-mono text-xs text-slate-800">{selectedArchitect.registrationNumber || '—'}</dd></div>
+                <div><dt className="text-xs text-slate-500">License Expiry</dt><dd className="mt-1 text-sm text-slate-800">{selectedArchitect.registrationExpiry || '—'}</dd></div>
+                <div><dt className="text-xs text-slate-500">Experience</dt><dd className="mt-1 text-sm text-slate-800">{selectedArchitect.experience} Years</dd></div>
+                <div><dt className="text-xs text-slate-500">Qualification</dt><dd className="mt-1 text-sm text-slate-800">{selectedArchitect.qualification || '—'}</dd></div>
+                <div><dt className="text-xs text-slate-500">Verification Status</dt><dd className="mt-1"><StatusBadge tone={selectedArchitect.credentialStatus === 'verified' ? 'positive' : selectedArchitect.credentialStatus === 'rejected' ? 'negative' : 'warning'}>{selectedArchitect.credentialStatus || 'pending'}</StatusBadge></dd></div>
+                <div><dt className="text-xs text-slate-500">Account Status</dt><dd className="mt-1"><StatusBadge tone={selectedArchitect.status === 'suspended' ? 'negative' : 'positive'}>{selectedArchitect.status || 'active'}</StatusBadge></dd></div>
+              </dl>
+
+              <div className="space-y-3 pt-3 border-t border-slate-200">
+                <h4 className="text-xs font-semibold text-slate-900 uppercase tracking-wider">Credential Verification &amp; Approval</h4>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="small"
+                    loading={busyId === selectedArchitect.id}
+                    disabled={selectedArchitect.credentialStatus === 'verified'}
+                    onClick={() => handleVerifyArchitect(selectedArchitect.id, 'verified')}
+                    style={{ borderRadius: '6px' }}
+                    className="flex-1"
+                  >
+                    <CheckCircle2 size={14} className="mr-1" /> Approve &amp; Verify
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="danger"
+                    size="small"
+                    loading={busyId === selectedArchitect.id}
+                    disabled={selectedArchitect.credentialStatus === 'rejected'}
+                    onClick={() => handleVerifyArchitect(selectedArchitect.id, 'rejected')}
+                    style={{ borderRadius: '6px' }}
+                    className="flex-1"
+                  >
+                    <XCircle size={14} className="mr-1" /> Reject Credentials
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            <div className="border-t border-slate-200 px-5 py-4">
+              {selectedArchitect.status === 'suspended' ? (
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="small"
+                  loading={busyId === selectedArchitect.id}
+                  onClick={() => handleAccountAction(selectedArchitect.id, 'reactivate')}
+                  style={{ borderRadius: '6px' }}
+                >
+                  Reactivate architect account
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="danger"
+                  size="small"
+                  loading={busyId === selectedArchitect.id}
+                  onClick={() => handleAccountAction(selectedArchitect.id, 'suspend')}
+                  style={{ borderRadius: '6px' }}
+                >
+                  Suspend architect account
+                </Button>
+              )}
+            </div>
+          </aside>
+        </div>
+      )}
     </div>
   );
 }
