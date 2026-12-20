@@ -42,6 +42,15 @@ export function AuthLayout({ title, subtitle, children, headerAction, cardClassN
               </div>
             </div>
           </div>
+
+          <div className="relative z-10 mt-auto border-t border-slate-700/80 pt-4">
+            <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Built for accountable delivery</p>
+            <div className="flex flex-wrap gap-2 text-[10px] font-medium text-slate-300">
+              <span className="rounded-full border border-slate-700 px-2.5 py-1">Role-based workspaces</span>
+              <span className="rounded-full border border-slate-700 px-2.5 py-1">Credential review</span>
+              <span className="rounded-full border border-slate-700 px-2.5 py-1">Admin audit history</span>
+            </div>
+          </div>
         </div>
 
         {/* Right Form Panel */}
