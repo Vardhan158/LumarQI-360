@@ -20,7 +20,7 @@ export function Navbar() {
             </div>
             <span className="font-black text-base sm:text-lg text-[#0F172A]">
               <span>LumarQ<span className="tracking-normal">I</span></span>
-              <span className="text-[#1D4ED8] font-black">Build360</span>
+              <span className="ml-1 text-[#1D4ED8] font-black">Build360</span>
             </span>
           </Link>
           <div className="flex items-center gap-4 text-xs font-semibold">

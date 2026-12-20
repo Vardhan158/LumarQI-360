@@ -84,7 +84,7 @@ function AppRoutes() {
           isAuthenticated ? (
             <Navigate to="/dashboard" replace />
           ) : (
-            <main className="flex-1 w-full mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-64px)] py-10 px-4 sm:px-6 lg:px-8">
+            <main className="flex-1 w-full mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-64px)] py-6 px-4 sm:px-6 lg:px-8">
               <LoginPage
                 onSwitchToRegister={() => navigate('/register')}
                 onForgotPassword={() => navigate('/forgot-password')}
