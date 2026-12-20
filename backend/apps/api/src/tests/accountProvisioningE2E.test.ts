@@ -136,4 +136,34 @@ describe('E2E Account Provisioning & Advanced Security Verification Suite', () =
     expect(res2.body.error).toContain('Invalid or expired');
   });
 
+  it('5. PASS: Executes two simultaneous activation requests using the same token and verifies exactly one succeeds', async () => {
+    const rawToken = 'simultaneous-token-888';
+    const tokenHash = createHash('sha256').update(rawToken).digest('hex');
+    let isConsumed = false;
+    const mockUser = {
+      _id: '507f1f77bcf86cd799439088',
+      email: 'concurrent@example.com',
+      activationTokenHash: tokenHash,
+      activationExpiresAt: new Date(Date.now() + 86400000),
+      save: vi.fn().mockImplementation(async function(this: any) {
+        if (isConsumed) throw new Error('Token already consumed');
+        isConsumed = true;
+        this.activationTokenHash = undefined;
+        return this;
+      }),
+    };
+
+    vi.spyOn(User, 'findOne').mockImplementation(() => ({
+      select: vi.fn().mockResolvedValue(isConsumed ? null : mockUser),
+    } as any));
+
+    const [resA, resB] = await Promise.all([
+      request(app).post('/api/v1/auth/activate-account').send({ token: rawToken, newPassword: 'PasswordA123!' }),
+      request(app).post('/api/v1/auth/activate-account').send({ token: rawToken, newPassword: 'PasswordB123!' }),
+    ]);
+
+    const statuses = [resA.status, resB.status].sort();
+    expect(statuses).toEqual([200, 400]);
+  });
+
 });
