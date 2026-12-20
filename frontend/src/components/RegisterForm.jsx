@@ -364,9 +364,10 @@ export function RegisterForm({ onSwitchToLogin, onRegistrationSuccess }) {
         )}
       </div>
 
-      <Button type="submit" variant="primary" loading={isLoading} fullWidth size="large">
-        Create Account & Send Verification Code
+      <Button type="submit" variant="primary" loading={isLoading} fullWidth size="medium" className="auth-login-control !h-11 !text-sm !font-semibold">
+        Create account
       </Button>
+      <p className="-mt-2 text-center text-xs text-slate-500">We’ll send a verification code to your email.</p>
 
       <div className="text-center text-xs text-slate-500">
         <p>
