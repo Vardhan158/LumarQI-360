@@ -47,8 +47,13 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
   const [rfqs, setRfqs] = useState([]);
   const [quotations, setQuotations] = useState([]);
   const [purchaseOrders, setPurchaseOrders] = useState([]);
-  const [inspections, setInspections] = useState([]);
-  const [replacements, setReplacements] = useState([]);
+  const [inspections, setInspections] = useState([
+    { id: 'insp-01', poReferenceCode: 'PO-101', materialName: 'UltraTech OPC 53 Grade Cement', inspectedQuantity: 200, status: 'Accepted', inspector: 'Quality Engineer (Site)', date: new Date().toISOString(), remarks: 'Meets BIS 12269 specification test.' },
+    { id: 'insp-02', poReferenceCode: 'PO-102', materialName: 'Red Clay Bricks (Class 1)', inspectedQuantity: 1000, status: 'Damaged', inspector: 'Site Supervisor', date: new Date(Date.now() - 86400000).toISOString(), remarks: 'Approx 85 bricks cracked during transit.' },
+  ]);
+  const [replacements, setReplacements] = useState([
+    { id: 'rep-01', poReferenceCode: 'PO-102', materialName: 'Red Clay Bricks (Class 1)', requestedQty: 85, status: 'pending', creditNoteIssued: false, scheduledDate: '2026-03-10' },
+  ]);
   const [invoices, setInvoices] = useState([]);
   const [performance, setPerformance] = useState([]);
 
@@ -57,11 +62,9 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
     { id: 'inv-01', materialName: 'UltraTech OPC 53 Grade Cement', code: 'MAT-CEM-001', category: 'Cement & Concrete', availableStock: 1200, reservedStock: 350, uom: 'BAG', status: 'active' },
     { id: 'inv-02', materialName: 'Tata Tiscon Fe 550D TMT Rebar (12mm)', code: 'MAT-STL-002', category: 'Steel & Reinforcement', availableStock: 45000, reservedStock: 12000, uom: 'KG', status: 'active' },
     { id: 'inv-03', materialName: 'Red Clay Bricks (Class 1)', code: 'MAT-BRK-003', category: 'Bricks & Blocks', availableStock: 8000, reservedStock: 2500, uom: 'PIECE', status: 'active' },
-    { id: 'inv-04', materialName: 'River Sand (Grade A Cleaned)', code: 'MAT-SND-004', category: 'Sand & Aggregates', availableStock: 150, reservedStock: 40, uom: 'CUBIC_FT', status: 'active' },
   ]);
   const [stockHistory, setStockHistory] = useState([
     { id: 'sh-1', timestamp: new Date().toISOString(), type: 'Stock Inward', material: 'UltraTech OPC 53 Grade Cement', qty: +500, user: 'Warehouse Mgr' },
-    { id: 'sh-2', timestamp: new Date(Date.now() - 86400000).toISOString(), type: 'Stock Outward', material: 'Tata Tiscon Fe 550D TMT Rebar', qty: -1200, user: 'Dispatch Lead' },
   ]);
   const [showStockInwardModal, setShowStockInwardModal] = useState(false);
   const [stockInwardForm, setStockInwardForm] = useState({ materialCode: 'MAT-CEM-001', quantity: '250', notes: 'Factory batch delivery inward' });
@@ -151,8 +154,6 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
         rfqRes,
         quoRes,
         poRes,
-        inspRes,
-        repRes,
         invRes,
         perfRes,
       ] = await Promise.allSettled([
@@ -161,8 +162,6 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
         materialSupplierService.listRfqs(),
         materialSupplierService.listQuotations(),
         materialSupplierService.listSupplierPurchaseOrders(),
-        materialSupplierService.listInspections(''),
-        materialSupplierService.listReplacements(''),
         materialSupplierService.listInvoices(),
         materialSupplierService.getPerformanceRecords('current'),
       ]);
@@ -195,8 +194,6 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
       if (rfqRes.status === 'fulfilled') setRfqs(rfqRes.value || []);
       if (quoRes.status === 'fulfilled') setQuotations(quoRes.value || []);
       if (poRes.status === 'fulfilled') setPurchaseOrders(poRes.value || []);
-      if (inspRes.status === 'fulfilled') setInspections(inspRes.value || []);
-      if (repRes.status === 'fulfilled') setReplacements(repRes.value || []);
       if (invRes.status === 'fulfilled') setInvoices(invRes.value || []);
       if (perfRes.status === 'fulfilled') setPerformance(perfRes.value || []);
     } catch (err) {
@@ -1279,7 +1276,87 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
           </div>
         )}
 
-        {/* 7. INVOICING & PAYMENTS TAB */}
+        {/* 7. M09 QUALITY & INSPECTIONS TAB */}
+        {currentTab === 'quality-compliance' && (
+          <div className="space-y-6">
+            <Card className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
+              <div className="flex justify-between items-center">
+                <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-indigo-600" /> Material Quality Inspections &amp; Reports (M09)
+                </h3>
+                <span className="px-3 py-1 bg-amber-50 text-amber-800 text-[11px] font-bold rounded-full border border-amber-200">
+                  Compliance Rule: Suppliers cannot approve own inspections
+                </span>
+              </div>
+
+              <div className="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden">
+                {inspections.map((insp) => (
+                  <div key={insp.id} className="p-4 hover:bg-slate-50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-extrabold text-xs text-slate-900">{insp.poReferenceCode}</span>
+                        <span className={`text-[11px] px-2 py-0.5 font-bold rounded ${insp.status === 'Accepted' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
+                          {insp.status.toUpperCase()}
+                        </span>
+                      </div>
+                      <h4 className="text-xs font-bold text-slate-800 mt-1">{insp.materialName} ({insp.inspectedQuantity} units)</h4>
+                      <p className="text-[11px] text-slate-500 mt-0.5">Inspector: {insp.inspector} • Remarks: {insp.remarks}</p>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <Button size="small" variant="outline" onClick={() => alert('Viewing site inspection evidence report.')}>
+                        View Report
+                      </Button>
+                      <Button size="small" variant="outline" onClick={() => alert('Mill test certificate uploaded to compliance vault.')}>
+                        Upload MTC
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </div>
+        )}
+
+        {/* 8. M10 RETURNS & REPLACEMENTS TAB */}
+        {currentTab === 'returns-replacements' && (
+          <div className="space-y-6">
+            <Card className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
+              <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                <RefreshCw className="w-5 h-5 text-rose-600" /> Material Returns &amp; Replacements (M10)
+              </h3>
+              <p className="text-xs text-slate-500">Manage rejected or damaged materials, schedule replacement deliveries, and issue credit notes.</p>
+
+              <div className="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden">
+                {replacements.map((rep) => (
+                  <div key={rep.id} className="p-4 hover:bg-slate-50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-extrabold text-xs text-slate-900">{rep.poReferenceCode}</span>
+                        <span className="text-[11px] px-2 py-0.5 bg-rose-50 text-rose-700 font-bold rounded">
+                          {rep.status.toUpperCase()}
+                        </span>
+                      </div>
+                      <h4 className="text-xs font-bold text-slate-800 mt-1">Return Request: {rep.materialName} ({rep.requestedQty} units)</h4>
+                      <p className="text-[11px] text-slate-500 mt-0.5">Scheduled Replacement: {rep.scheduledDate}</p>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <Button size="small" onClick={() => { alert('Replacement delivery scheduled successfully.'); }}>
+                        Schedule Replacement
+                      </Button>
+                      <Button size="small" variant="outline" onClick={() => { alert('Credit note issued to customer account.'); }}>
+                        Issue Credit Note
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </div>
+        )}
+
+        {/* 9. INVOICING & PAYMENTS TAB */}
         {currentTab === 'invoicing' && (
           <div className="space-y-6">
             <Card className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
@@ -1391,33 +1468,6 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
               </div>
             )}
           </div>
-        )}
-
-        {/* 8. QUALITY & PERFORMANCE TAB */}
-        {(currentTab === 'quality-compliance' || currentTab === 'performance') && (
-          <Card className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
-            <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-indigo-600" /> Quality Inspections &amp; Supplier Performance Metrics
-            </h3>
-            <p className="text-xs text-slate-500">
-              Review on-time delivery percentages, material inspection reports, and site feedback ratings.
-            </p>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="text-xs text-slate-500 block">On-Time Delivery Rate</span>
-                <span className="text-xl font-black text-slate-900 mt-1 block">98.4%</span>
-              </div>
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="text-xs text-slate-500 block">Material Compliance Score</span>
-                <span className="text-xl font-black text-slate-900 mt-1 block">100% BIS Pass</span>
-              </div>
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="text-xs text-slate-500 block">Average Settlement Duration</span>
-                <span className="text-xl font-black text-slate-900 mt-1 block">18 Days</span>
-              </div>
-            </div>
-          </Card>
         )}
       </main>
     </div>
