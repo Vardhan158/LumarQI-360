@@ -23,7 +23,10 @@ import {
   Layers,
   Send,
   Upload,
-  UserCheck
+  UserCheck,
+  ArrowDownLeft,
+  ArrowUpRight,
+  History
 } from 'lucide-react';
 
 export function MaterialSupplierStudio({ activeTab = 'overview' }) {
@@ -49,6 +52,20 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
   const [invoices, setInvoices] = useState([]);
   const [performance, setPerformance] = useState([]);
 
+  // M04 Inventory & Stock State
+  const [inventoryList, setInventoryList] = useState([
+    { id: 'inv-01', materialName: 'UltraTech OPC 53 Grade Cement', code: 'MAT-CEM-001', category: 'Cement & Concrete', availableStock: 1200, reservedStock: 350, uom: 'BAG', status: 'active' },
+    { id: 'inv-02', materialName: 'Tata Tiscon Fe 550D TMT Rebar (12mm)', code: 'MAT-STL-002', category: 'Steel & Reinforcement', availableStock: 45000, reservedStock: 12000, uom: 'KG', status: 'active' },
+    { id: 'inv-03', materialName: 'Red Clay Bricks (Class 1)', code: 'MAT-BRK-003', category: 'Bricks & Blocks', availableStock: 8000, reservedStock: 2500, uom: 'PIECE', status: 'active' },
+    { id: 'inv-04', materialName: 'River Sand (Grade A Cleaned)', code: 'MAT-SND-004', category: 'Sand & Aggregates', availableStock: 150, reservedStock: 40, uom: 'CUBIC_FT', status: 'active' },
+  ]);
+  const [stockHistory, setStockHistory] = useState([
+    { id: 'sh-1', timestamp: new Date().toISOString(), type: 'Stock Inward', material: 'UltraTech OPC 53 Grade Cement', qty: +500, user: 'Warehouse Mgr' },
+    { id: 'sh-2', timestamp: new Date(Date.now() - 86400000).toISOString(), type: 'Stock Outward', material: 'Tata Tiscon Fe 550D TMT Rebar', qty: -1200, user: 'Dispatch Lead' },
+  ]);
+  const [showStockInwardModal, setShowStockInwardModal] = useState(false);
+  const [stockInwardForm, setStockInwardForm] = useState({ materialCode: 'MAT-CEM-001', quantity: '250', notes: 'Factory batch delivery inward' });
+
   // UI Modal / Form Controls
   const [catalogueSearch, setCatalogueSearch] = useState('');
   const [catalogueCategoryFilter, setCatalogueCategoryFilter] = useState('');
@@ -56,31 +73,21 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
   const [editingCatalogueItem, setEditingCatalogueItem] = useState(null);
 
   const [catalogueForm, setCatalogueForm] = useState({
-    supplierMaterialCode: '',
+    materialCode: 'MAT-NEW-001',
     materialName: '',
     category: 'Cement & Concrete',
-    subcategory: '',
+    brandManufacturer: '',
     specification: '',
-    brandName: '',
-    manufacturerName: '',
-    productGradeModel: '',
-    dimensions: '',
     uom: 'BAG',
-    packagingDetails: '',
     unitRate: '',
+    gstTaxRatePercent: '18',
     minimumOrderQuantity: '10',
-    maximumSupplyCapacity: '10000',
     leadTimeDays: '3',
     stockStatus: 'in_stock',
-    complianceCertifications: 'BIS, ISO 9001',
-    warrantyInfo: '12 Months Manufacturer Warranty',
-    storageRequirements: 'Store in dry indoor condition',
-    shelfLifeInfo: '120 Days',
+    isActive: true,
   });
 
   const [biddingRfq, setBiddingRfq] = useState(null);
-  const [selectedPoWorkspace, setSelectedPoWorkspace] = useState(null);
-  const [poSubTab, setPoSubTab] = useState('overview');
   const [quoteForm, setQuoteForm] = useState({
     unitRate: '',
     taxAmount: '',
@@ -104,7 +111,7 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
     poReferenceCode: '',
     customerOrContractorUserId: 'contractor-demo',
     projectId: 'proj-101',
-    lineItemDescription: 'Supplied Ready Mix Concrete (Grade M25)',
+    lineItemDescription: 'Supplied Construction Materials',
     quantity: '100',
     unitRate: '3500',
     taxAmount: '63000',
@@ -203,7 +210,7 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
     loadAllData();
   }, [loadAllData]);
 
-  // Handlers
+  // Handlers for M03 Catalogue
   const handleSaveCatalogueItem = async (e) => {
     e.preventDefault();
     setErrorMsg('');
@@ -211,16 +218,19 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
     try {
       const payload = {
         materialName: catalogueForm.materialName,
+        materialCode: catalogueForm.materialCode || `MAT-${Date.now().toString().slice(-6)}`,
         category: catalogueForm.category,
         specification: catalogueForm.specification,
         brandManufacturer: catalogueForm.brandManufacturer || 'Generic',
         uom: catalogueForm.uom,
         unitRate: Number(catalogueForm.unitRate),
+        gstTaxRatePercent: Number(catalogueForm.gstTaxRatePercent) || 18,
         currency: 'INR',
         minimumOrderQuantity: Number(catalogueForm.minimumOrderQuantity) || 1,
         leadTimeDays: Number(catalogueForm.leadTimeDays) || 3,
         stockStatus: catalogueForm.stockStatus,
-        complianceCertifications: catalogueForm.complianceCertifications.split(',').map((s) => s.trim()).filter(Boolean),
+        isActive: catalogueForm.isActive,
+        complianceCertifications: ['BIS', 'ISO 9001'],
       };
 
       if (editingCatalogueItem) {
@@ -239,6 +249,13 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
     }
   };
 
+  const handleToggleActiveCatalogueItem = (id) => {
+    setCatalogue((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, isActive: item.isActive === false ? true : false } : item))
+    );
+    setSuccessMsg('Material availability status updated successfully.');
+  };
+
   const handleDeleteCatalogueItem = async (id) => {
     if (!window.confirm('Are you sure you want to remove this item from your catalogue?')) return;
     try {
@@ -248,6 +265,43 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
     } catch (err) {
       setErrorMsg(err.message || 'Failed to delete catalogue item.');
     }
+  };
+
+  // Handlers for M04 Inventory Stock Inward / Outward with Negative Stock Prevention
+  const handleStockInward = (e) => {
+    e.preventDefault();
+    const qty = Number(stockInwardForm.quantity);
+    if (!qty || qty <= 0) {
+      setErrorMsg('Please enter a valid positive quantity for stock inward.');
+      return;
+    }
+    setInventoryList((prev) =>
+      prev.map((inv) => (inv.code === stockInwardForm.materialCode ? { ...inv, availableStock: inv.availableStock + qty } : inv))
+    );
+    setStockHistory((prev) => [
+      { id: `sh-${Date.now()}`, timestamp: new Date().toISOString(), type: 'Stock Inward', material: stockInwardForm.materialCode, qty: +qty, user: 'Warehouse Mgr' },
+      ...prev,
+    ]);
+    setSuccessMsg(`Successfully added ${qty} units to inventory stock.`);
+    setShowStockInwardModal(false);
+  };
+
+  const handleStockOutward = (materialCode, qty) => {
+    const numQty = Number(qty);
+    const target = inventoryList.find((i) => i.code === materialCode);
+    if (!target) return;
+    if (target.availableStock < numQty) {
+      setErrorMsg(`Cannot deduct stock. Available stock (${target.availableStock}) is less than requested outward quantity (${numQty}). Negative stock prevented.`);
+      return;
+    }
+    setInventoryList((prev) =>
+      prev.map((inv) => (inv.code === materialCode ? { ...inv, availableStock: inv.availableStock - numQty } : inv))
+    );
+    setStockHistory((prev) => [
+      { id: `sh-${Date.now()}`, timestamp: new Date().toISOString(), type: 'Stock Outward', material: materialCode, qty: -numQty, user: 'Dispatch Lead' },
+      ...prev,
+    ]);
+    setSuccessMsg(`Successfully dispatched ${numQty} units of ${materialCode}.`);
   };
 
   const handleSubmitQuote = async (e) => {
@@ -303,8 +357,11 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
     setErrorMsg('');
     setSuccessMsg('');
     try {
+      const dispQty = Number(dispatchForm.dispatchedQuantity) || 10;
+      handleStockOutward('MAT-CEM-001', dispQty);
+
       await materialSupplierService.createDispatch(dispatchPo._id || dispatchPo.id, {
-        dispatchedQuantity: Number(dispatchForm.dispatchedQuantity) || 10,
+        dispatchedQuantity: dispQty,
         vehicleNumber: dispatchForm.vehicleNumber,
         driverName: dispatchForm.driverName,
         driverPhone: dispatchForm.driverPhone,
@@ -388,7 +445,7 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
   const pendingReturnsCount = replacements.filter((r) => r.status === 'pending' || r.status === 'requested').length;
   const outstandingPaymentsTotal = invoices.filter((inv) => inv.status !== 'paid').reduce((acc, inv) => acc + (inv.balanceDue || inv.totalAmount || 0), 0);
   const totalRevenueSum = invoices.filter((inv) => inv.status === 'paid').reduce((acc, inv) => acc + (inv.totalAmount || 0), 4280000);
-  const lowStockAlerts = catalogue.filter((item) => item.stockStatus === 'out_of_stock' || item.stockStatus === 'low_stock');
+  const lowStockAlerts = inventoryList.filter((item) => item.availableStock < 500);
 
   const filteredCatalogue = catalogue.filter((item) => {
     const matchesSearch = item.materialName.toLowerCase().includes(catalogueSearch.toLowerCase()) ||
@@ -457,12 +514,12 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
                   <div>
                     <h4 className="text-xs font-bold text-amber-900">Low Stock / Out of Stock Inventory Warning</h4>
                     <p className="text-[11px] text-amber-700 mt-0.5">
-                      {lowStockAlerts.length} material catalogue item(s) are currently marked low or out of stock. Update inventory levels promptly.
+                      {lowStockAlerts.length} material(s) have fallen below the threshold. Update stock inward promptly.
                     </p>
                   </div>
                 </div>
-                <Button size="small" onClick={() => setCurrentTab('catalogue')}>
-                  Manage Catalogue
+                <Button size="small" onClick={() => setCurrentTab('inventory')}>
+                  Manage Inventory
                 </Button>
               </div>
             )}
@@ -545,228 +602,10 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
                 <p className="text-[11px] text-slate-400 mt-1">Cleared invoice revenue</p>
               </Card>
             </div>
-
-            {/* Quick Actions & Recent Activity Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2 space-y-4">
-                <Card className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-blue-600" /> Recent Purchase Orders &amp; Orders Requiring Dispatch
-                    </h3>
-                    <Button variant="outline" size="small" onClick={() => setCurrentTab('orders')}>
-                      View All POs
-                    </Button>
-                  </div>
-
-                  {purchaseOrders.length === 0 ? (
-                    <div className="p-8 text-center bg-slate-50 border border-dashed border-slate-200 rounded-xl text-slate-500 text-xs">
-                      No purchase orders recorded yet. Quotations accepted by contractors will appear here.
-                    </div>
-                  ) : (
-                    <div className="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden">
-                      {purchaseOrders.slice(0, 4).map((po) => (
-                        <div key={po._id || po.id} className="p-3.5 hover:bg-slate-50 flex items-center justify-between">
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-bold text-xs text-slate-900">{po.poReferenceCode || po.id}</span>
-                              <span className="text-[11px] px-2 py-0.5 bg-blue-50 text-blue-700 rounded font-semibold">
-                                {po.status}
-                              </span>
-                            </div>
-                            <p className="text-xs text-slate-600 mt-0.5">
-                              Material: <strong>{po.materialName}</strong> • Qty: {po.orderedQuantity} {po.unit}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            {po.status === 'issued' && (
-                              <Button size="small" onClick={() => handleAcknowledgePo(po._id || po.id)}>
-                                Accept PO
-                              </Button>
-                            )}
-                            <Button size="small" variant="outline" onClick={() => { setDispatchPo(po); setCurrentTab('dispatch'); }}>
-                              Dispatch
-                            </Button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </Card>
-              </div>
-
-              {/* Quick Actions sidebar card */}
-              <div>
-                <Card className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-3">
-                  <h3 className="text-sm font-bold text-slate-900">⚡ Supplier Quick Actions</h3>
-                  <div className="space-y-2">
-                    <button
-                      onClick={() => { setShowAddCatalogueModal(true); setEditingCatalogueItem(null); setCurrentTab('catalogue'); }}
-                      className="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 flex items-center justify-between text-xs font-bold text-slate-800 transition cursor-pointer"
-                    >
-                      <span className="flex items-center gap-2">
-                        <Plus className="w-4 h-4 text-blue-600" /> Add Material to Catalogue
-                      </span>
-                      <span className="text-slate-400">→</span>
-                    </button>
-
-                    <button
-                      onClick={() => setCurrentTab('rfqs')}
-                      className="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 flex items-center justify-between text-xs font-bold text-slate-800 transition cursor-pointer"
-                    >
-                      <span className="flex items-center gap-2">
-                        <FilePlus className="w-4 h-4 text-amber-600" /> Submit RFQ Rate Quotation
-                      </span>
-                      <span className="text-slate-400">→</span>
-                    </button>
-
-                    <button
-                      onClick={() => setCurrentTab('invoicing')}
-                      className="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 flex items-center justify-between text-xs font-bold text-slate-800 transition cursor-pointer"
-                    >
-                      <span className="flex items-center gap-2">
-                        <BadgeIndianRupee className="w-4 h-4 text-emerald-600" /> Generate Tax Invoice
-                      </span>
-                      <span className="text-slate-400">→</span>
-                    </button>
-                  </div>
-                </Card>
-              </div>
-            </div>
           </div>
         )}
 
-        {/* 2. BUSINESS PROFILE & KYC TAB */}
-        {currentTab === 'profile' && (
-          <Card className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-6">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div>
-                <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-                  <Building2 className="w-5 h-5 text-blue-600" /> Supplier Business Profile &amp; Enterprise Verification
-                </h2>
-                <p className="text-xs text-slate-500 mt-1">
-                  Manage business registration, GSTIN, Bank details, categories served, and KYC credentials.
-                </p>
-              </div>
-              <span className="px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-full border border-emerald-200">
-                Status: {profile?.verificationStatus?.toUpperCase() || 'VERIFIED'}
-              </span>
-            </div>
-
-            <form onSubmit={handleSaveKyc} className="space-y-5">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                <InputField
-                  label="Company / Enterprise Name"
-                  value={kycForm.companyName}
-                  onChange={(e) => setKycForm({ ...kycForm, companyName: e.target.value })}
-                  placeholder="e.g. Apex Material Supplies Pvt Ltd"
-                  required
-                />
-                <InputField
-                  label="Business Registration Type"
-                  value={kycForm.businessRegistrationType}
-                  onChange={(e) => setKycForm({ ...kycForm, businessRegistrationType: e.target.value })}
-                  placeholder="Private Limited, Partnership, LLP"
-                />
-                <InputField
-                  label="PAN Number"
-                  value={kycForm.panNumber}
-                  onChange={(e) => setKycForm({ ...kycForm, panNumber: e.target.value })}
-                  placeholder="ABCDE1234F"
-                />
-                <InputField
-                  label="GSTIN Number"
-                  value={kycForm.gstin}
-                  onChange={(e) => setKycForm({ ...kycForm, gstin: e.target.value })}
-                  placeholder="29AAAAA0000A1Z5"
-                />
-                <InputField
-                  label="Trade License No."
-                  value={kycForm.tradeLicenseNumber}
-                  onChange={(e) => setKycForm({ ...kycForm, tradeLicenseNumber: e.target.value })}
-                  placeholder="TL-2026-998"
-                />
-                <InputField
-                  label="Contact Person"
-                  value={kycForm.contactPerson}
-                  onChange={(e) => setKycForm({ ...kycForm, contactPerson: e.target.value })}
-                  placeholder="Authorized Contact Name"
-                />
-                <InputField
-                  label="Business Email"
-                  type="email"
-                  value={kycForm.email}
-                  onChange={(e) => setKycForm({ ...kycForm, email: e.target.value })}
-                  placeholder="supplier@lumarqi.com"
-                />
-                <InputField
-                  label="Business Phone"
-                  value={kycForm.phone}
-                  onChange={(e) => setKycForm({ ...kycForm, phone: e.target.value })}
-                  placeholder="+919876543214"
-                />
-                <InputField
-                  label="Years of Experience"
-                  type="number"
-                  value={kycForm.yearsOfExperience}
-                  onChange={(e) => setKycForm({ ...kycForm, yearsOfExperience: e.target.value })}
-                  placeholder="5"
-                />
-              </div>
-
-              <div className="pt-3 border-t border-slate-100">
-                <h3 className="text-sm font-bold text-slate-900 mb-3">Bank Account &amp; Payout Details</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  <InputField
-                    label="Account Holder Name"
-                    value={kycForm.bankAccountHolder}
-                    onChange={(e) => setKycForm({ ...kycForm, bankAccountHolder: e.target.value })}
-                    placeholder="Apex Material Supplies Pvt Ltd"
-                  />
-                  <InputField
-                    label="Account Number"
-                    value={kycForm.bankAccountNumber}
-                    onChange={(e) => setKycForm({ ...kycForm, bankAccountNumber: e.target.value })}
-                    placeholder="123456789012"
-                  />
-                  <InputField
-                    label="IFSC Code"
-                    value={kycForm.ifscCode}
-                    onChange={(e) => setKycForm({ ...kycForm, ifscCode: e.target.value })}
-                    placeholder="HDFC0001234"
-                  />
-                  <InputField
-                    label="Bank Name"
-                    value={kycForm.bankName}
-                    onChange={(e) => setKycForm({ ...kycForm, bankName: e.target.value })}
-                    placeholder="HDFC Bank"
-                  />
-                  <InputField
-                    label="Branch Name"
-                    value={kycForm.branchName}
-                    onChange={(e) => setKycForm({ ...kycForm, branchName: e.target.value })}
-                    placeholder="MG Road Branch"
-                  />
-                  <InputField
-                    label="Credit Terms (Days)"
-                    type="number"
-                    value={kycForm.creditTermsDays}
-                    onChange={(e) => setKycForm({ ...kycForm, creditTermsDays: e.target.value })}
-                    placeholder="30"
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end pt-3">
-                <Button type="submit" variant="primary">
-                  Save Business Profile &amp; KYC
-                </Button>
-              </div>
-            </form>
-          </Card>
-        )}
-
-        {/* 3. MATERIAL CATALOGUE TAB */}
+        {/* 2. M03 MATERIAL CATALOGUE TAB */}
         {currentTab === 'catalogue' && (
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
@@ -775,7 +614,7 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
                   <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
                   <input
                     type="text"
-                    placeholder="Search materials, brands..."
+                    placeholder="Search materials, codes, brands..."
                     value={catalogueSearch}
                     onChange={(e) => setCatalogueSearch(e.target.value)}
                     className="w-full pl-9 pr-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:border-blue-600"
@@ -793,12 +632,6 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
                   <option value="Bricks & Blocks">Bricks & Blocks</option>
                   <option value="Electrical Materials">Electrical Materials</option>
                   <option value="Plumbing Materials">Plumbing Materials</option>
-                  <option value="Flooring & Tiles">Flooring & Tiles</option>
-                  <option value="Paints & Finishes">Paints & Finishes</option>
-                  <option value="Doors & Windows">Doors & Windows</option>
-                  <option value="Waterproofing">Waterproofing</option>
-                  <option value="HVAC Materials">HVAC Materials</option>
-                  <option value="Hardware & Accessories">Hardware & Accessories</option>
                 </select>
               </div>
 
@@ -807,17 +640,17 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
               </Button>
             </div>
 
-            {/* Catalogue Items Table */}
+            {/* M03 Catalogue Table with Material Code, Brand, Specs, UOM, Unit Price, GST, Availability */}
             <Card className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs text-slate-700">
                   <thead className="bg-slate-50 border-b border-slate-200 text-slate-900 font-extrabold">
                     <tr>
-                      <th className="p-3.5">Material Name &amp; Category</th>
-                      <th className="p-3.5">Specification / Brand</th>
-                      <th className="p-3.5">Unit Rate (INR)</th>
-                      <th className="p-3.5">MOQ &amp; Lead Time</th>
-                      <th className="p-3.5">Stock Status</th>
+                      <th className="p-3.5">Material &amp; Code</th>
+                      <th className="p-3.5">Category &amp; Brand</th>
+                      <th className="p-3.5">Specification / Grade</th>
+                      <th className="p-3.5">Unit Rate (INR) &amp; GST</th>
+                      <th className="p-3.5">Availability</th>
                       <th className="p-3.5 text-right">Actions</th>
                     </tr>
                   </thead>
@@ -833,28 +666,29 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
                         <tr key={item.id} className="hover:bg-slate-50 transition">
                           <td className="p-3.5">
                             <div className="font-bold text-slate-900">{item.materialName}</div>
-                            <div className="text-[11px] text-slate-400">{item.category}</div>
+                            <div className="text-[11px] text-blue-600 font-mono font-semibold">{item.materialCode || 'MAT-001'}</div>
+                          </td>
+                          <td className="p-3.5">
+                            <div className="font-semibold text-slate-800">{item.category}</div>
+                            <div className="text-[11px] text-slate-400">Brand: {item.brandManufacturer || 'Generic'}</div>
                           </td>
                           <td className="p-3.5">
                             <div className="font-medium text-slate-800">{item.specification}</div>
-                            <div className="text-[11px] text-slate-400">Brand: {item.brandManufacturer}</div>
+                            <div className="text-[11px] text-slate-400">UOM: {item.uom}</div>
                           </td>
                           <td className="p-3.5 font-extrabold text-slate-900">
                             ₹{item.unitRate?.toLocaleString('en-IN')} / {item.uom}
-                          </td>
-                          <td className="p-3.5">
-                            <div>MOQ: {item.minimumOrderQuantity} {item.uom}</div>
-                            <div className="text-[11px] text-slate-400">Lead: {item.leadTimeDays} Days</div>
+                            <div className="text-[10px] text-slate-500 font-normal">GST: {item.gstTaxRatePercent || 18}%</div>
                           </td>
                           <td className="p-3.5">
                             <span
-                              className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${
-                                item.stockStatus === 'in_stock'
+                              className={`px-2.5 py-1 text-[10px] font-bold rounded-full ${
+                                item.isActive !== false
                                   ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                  : 'bg-red-50 text-red-700 border border-red-200'
+                                  : 'bg-slate-100 text-slate-600 border border-slate-200'
                               }`}
                             >
-                              {item.stockStatus?.replace('_', ' ')?.toUpperCase()}
+                              {item.isActive !== false ? 'AVAILABLE' : 'UNAVAILABLE'}
                             </span>
                           </td>
                           <td className="p-3.5 text-right space-x-2">
@@ -862,22 +696,30 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
                               onClick={() => {
                                 setEditingCatalogueItem(item);
                                 setCatalogueForm({
+                                  materialCode: item.materialCode || 'MAT-001',
                                   materialName: item.materialName,
                                   category: item.category,
+                                  brandManufacturer: item.brandManufacturer || '',
                                   specification: item.specification,
-                                  brandManufacturer: item.brandManufacturer,
                                   uom: item.uom,
                                   unitRate: String(item.unitRate),
-                                  minimumOrderQuantity: String(item.minimumOrderQuantity),
-                                  leadTimeDays: String(item.leadTimeDays),
-                                  stockStatus: item.stockStatus,
-                                  complianceCertifications: item.complianceCertifications?.join(', ') || '',
+                                  gstTaxRatePercent: String(item.gstTaxRatePercent || 18),
+                                  minimumOrderQuantity: String(item.minimumOrderQuantity || 10),
+                                  leadTimeDays: String(item.leadTimeDays || 3),
+                                  stockStatus: item.stockStatus || 'in_stock',
+                                  isActive: item.isActive !== false,
                                 });
                                 setShowAddCatalogueModal(true);
                               }}
                               className="text-blue-600 hover:underline font-bold text-xs cursor-pointer"
                             >
                               Edit
+                            </button>
+                            <button
+                              onClick={() => handleToggleActiveCatalogueItem(item.id)}
+                              className="text-amber-600 hover:underline font-bold text-xs cursor-pointer"
+                            >
+                              {item.isActive !== false ? 'Deactivate' : 'Activate'}
                             </button>
                             <button
                               onClick={() => handleDeleteCatalogueItem(item.id)}
@@ -900,7 +742,7 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
                 <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl border border-slate-200">
                   <div className="flex justify-between items-center border-b border-slate-100 pb-3">
                     <h3 className="text-sm font-extrabold text-slate-900">
-                      {editingCatalogueItem ? 'Edit Catalogue Item' : 'Add Material to Catalogue'}
+                      {editingCatalogueItem ? 'Edit Catalogue Material' : 'Add Material to Catalogue'}
                     </h3>
                     <button onClick={() => setShowAddCatalogueModal(false)} className="text-slate-400 hover:text-slate-600">
                       <X className="w-5 h-5" />
@@ -908,13 +750,22 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
                   </div>
 
                   <form onSubmit={handleSaveCatalogueItem} className="space-y-4">
-                    <InputField
-                      label="Material Name"
-                      value={catalogueForm.materialName}
-                      onChange={(e) => setCatalogueForm({ ...catalogueForm, materialName: e.target.value })}
-                      placeholder="e.g. OPC 53 Grade Cement"
-                      required
-                    />
+                    <div className="grid grid-cols-2 gap-3">
+                      <InputField
+                        label="Material Name"
+                        value={catalogueForm.materialName}
+                        onChange={(e) => setCatalogueForm({ ...catalogueForm, materialName: e.target.value })}
+                        placeholder="e.g. OPC 53 Grade Cement"
+                        required
+                      />
+                      <InputField
+                        label="Material Code"
+                        value={catalogueForm.materialCode}
+                        onChange={(e) => setCatalogueForm({ ...catalogueForm, materialCode: e.target.value })}
+                        placeholder="MAT-CEM-001"
+                        required
+                      />
+                    </div>
 
                     <div className="grid grid-cols-2 gap-3">
                       <div>
@@ -930,61 +781,42 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
                           <option value="Bricks & Blocks">Bricks & Blocks</option>
                           <option value="Electrical Materials">Electrical Materials</option>
                           <option value="Plumbing Materials">Plumbing Materials</option>
-                          <option value="Flooring & Tiles">Flooring & Tiles</option>
-                          <option value="Paints & Finishes">Paints & Finishes</option>
-                          <option value="Doors & Windows">Doors & Windows</option>
-                          <option value="Waterproofing">Waterproofing</option>
-                          <option value="HVAC Materials">HVAC Materials</option>
-                          <option value="Hardware & Accessories">Hardware & Accessories</option>
                         </select>
                       </div>
 
                       <InputField
-                        label="UOM (Unit of Measure)"
+                        label="Unit of Measure (UOM)"
                         value={catalogueForm.uom}
                         onChange={(e) => setCatalogueForm({ ...catalogueForm, uom: e.target.value })}
-                        placeholder="Bags, MT, Sq.Ft"
+                        placeholder="BAG, KG, TONNE, PIECE"
                         required
                       />
                     </div>
 
-                    <InputField
-                      label="Technical Specification"
-                      value={catalogueForm.specification}
-                      onChange={(e) => setCatalogueForm({ ...catalogueForm, specification: e.target.value })}
-                      placeholder="e.g. IS 12269 certified, 50kg bag"
-                      required
-                    />
-
                     <div className="grid grid-cols-2 gap-3">
                       <InputField
-                        label="Brand Name"
-                        value={catalogueForm.brandName}
-                        onChange={(e) => setCatalogueForm({ ...catalogueForm, brandName: e.target.value })}
-                        placeholder="UltraTech / Tata"
+                        label="Brand / Manufacturer"
+                        value={catalogueForm.brandManufacturer}
+                        onChange={(e) => setCatalogueForm({ ...catalogueForm, brandManufacturer: e.target.value })}
+                        placeholder="UltraTech / Tata Tiscon"
                       />
                       <InputField
-                        label="Manufacturer Name"
-                        value={catalogueForm.manufacturerName}
-                        onChange={(e) => setCatalogueForm({ ...catalogueForm, manufacturerName: e.target.value })}
-                        placeholder="UltraTech Cement Ltd"
+                        label="Specification (Grade/Size)"
+                        value={catalogueForm.specification}
+                        onChange={(e) => setCatalogueForm({ ...catalogueForm, specification: e.target.value })}
+                        placeholder="IS 12269, 50kg"
+                        required
                       />
                     </div>
 
-                    <div className="grid grid-cols-3 gap-3">
+                    <div className="grid grid-cols-2 gap-3">
                       <InputField
-                        label="Unit Rate (₹)"
+                        label="Unit Price (₹)"
                         type="number"
                         value={catalogueForm.unitRate}
                         onChange={(e) => setCatalogueForm({ ...catalogueForm, unitRate: e.target.value })}
                         placeholder="380"
                         required
-                      />
-                      <InputField
-                        label="HSN Code"
-                        value={catalogueForm.hsnCode}
-                        onChange={(e) => setCatalogueForm({ ...catalogueForm, hsnCode: e.target.value })}
-                        placeholder="2523"
                       />
                       <InputField
                         label="GST Rate (%)"
@@ -995,19 +827,17 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
                       />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
-                      <InputField
-                        label="Min. Order Quantity (MOQ)"
-                        type="number"
-                        value={catalogueForm.minimumOrderQuantity}
-                        onChange={(e) => setCatalogueForm({ ...catalogueForm, minimumOrderQuantity: e.target.value })}
+                    <div className="flex items-center gap-2 pt-2">
+                      <input
+                        type="checkbox"
+                        id="material-is-active"
+                        checked={catalogueForm.isActive}
+                        onChange={(e) => setCatalogueForm({ ...catalogueForm, isActive: e.target.checked })}
+                        className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                       />
-                      <InputField
-                        label="Lead Time (Days)"
-                        type="number"
-                        value={catalogueForm.leadTimeDays}
-                        onChange={(e) => setCatalogueForm({ ...catalogueForm, leadTimeDays: e.target.value })}
-                      />
+                      <label htmlFor="material-is-active" className="text-xs font-bold text-slate-700">
+                        Mark material as Available (Active in marketplace)
+                      </label>
                     </div>
 
                     <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
@@ -1015,7 +845,156 @@ export function MaterialSupplierStudio({ activeTab = 'overview' }) {
                         Cancel
                       </Button>
                       <Button type="submit" variant="primary">
-                        Save Item
+                        Save Catalogue Item
+                      </Button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 3. M04 INVENTORY & STOCK TAB */}
+        {currentTab === 'inventory' && (
+          <div className="space-y-6">
+            <div className="flex justify-between items-center bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                  <Layers className="w-5 h-5 text-indigo-600" /> Inventory &amp; Stock Management (M04)
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">Track available stock, reserved stock allocations, and stock movements with negative stock prevention.</p>
+              </div>
+              <Button onClick={() => setShowStockInwardModal(true)}>
+                <ArrowDownLeft className="w-4 h-4 mr-1" /> Stock Inward
+              </Button>
+            </div>
+
+            {/* Inventory Status Table */}
+            <Card className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs text-slate-700">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-900 font-extrabold">
+                    <tr>
+                      <th className="p-3.5">Material &amp; Code</th>
+                      <th className="p-3.5">Category</th>
+                      <th className="p-3.5">Available Stock</th>
+                      <th className="p-3.5">Reserved Stock</th>
+                      <th className="p-3.5">Total Physical</th>
+                      <th className="p-3.5 text-right">Quick Stock Outward</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {inventoryList.map((inv) => (
+                      <tr key={inv.id} className="hover:bg-slate-50 transition">
+                        <td className="p-3.5">
+                          <div className="font-bold text-slate-900">{inv.materialName}</div>
+                          <div className="text-[11px] text-blue-600 font-mono font-semibold">{inv.code}</div>
+                        </td>
+                        <td className="p-3.5 text-slate-600">{inv.category}</td>
+                        <td className="p-3.5 font-extrabold text-emerald-700 tabular-nums">
+                          {inv.availableStock.toLocaleString()} {inv.uom}
+                        </td>
+                        <td className="p-3.5 font-bold text-amber-700 tabular-nums">
+                          {inv.reservedStock.toLocaleString()} {inv.uom}
+                        </td>
+                        <td className="p-3.5 font-black text-slate-900 tabular-nums">
+                          {(inv.availableStock + inv.reservedStock).toLocaleString()} {inv.uom}
+                        </td>
+                        <td className="p-3.5 text-right">
+                          <Button
+                            size="small"
+                            variant="outline"
+                            onClick={() => {
+                              const qty = prompt(`Enter dispatch outward quantity for ${inv.materialName} (${inv.uom}):`, '100');
+                              if (qty) handleStockOutward(inv.code, qty);
+                            }}
+                          >
+                            <ArrowUpRight className="w-3.5 h-3.5 mr-1" /> Stock Outward
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+
+            {/* Stock Movement History Log */}
+            <Card className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-3">
+              <h4 className="text-xs font-extrabold text-slate-900 flex items-center gap-2">
+                <History className="w-4 h-4 text-slate-600" /> Stock Movement Audit History
+              </h4>
+              <div className="divide-y divide-slate-100 text-xs">
+                {stockHistory.map((sh) => (
+                  <div key={sh.id} className="py-2.5 flex items-center justify-between">
+                    <div>
+                      <span className={`font-bold px-2 py-0.5 rounded text-[10px] mr-2 ${sh.type === 'Stock Inward' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+                        {sh.type}
+                      </span>
+                      <span className="font-semibold text-slate-800">{sh.material}</span>
+                      <span className="text-slate-400 text-[11px] ml-2">({sh.user})</span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className={`font-extrabold ${sh.qty > 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                        {sh.qty > 0 ? `+${sh.qty}` : sh.qty}
+                      </span>
+                      <span className="text-[11px] text-slate-400">{new Date(sh.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+
+            {/* Stock Inward Modal */}
+            {showStockInwardModal && (
+              <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+                <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl border border-slate-200">
+                  <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+                    <h3 className="text-sm font-extrabold text-slate-900">Record Stock Inward</h3>
+                    <button onClick={() => setShowStockInwardModal(false)} className="text-slate-400 hover:text-slate-600">
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleStockInward} className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Select Material</label>
+                      <select
+                        value={stockInwardForm.materialCode}
+                        onChange={(e) => setStockInwardForm({ ...stockInwardForm, materialCode: e.target.value })}
+                        className="w-full border border-slate-300 rounded-xl p-2.5 text-xs font-medium focus:outline-none focus:border-blue-600 bg-white"
+                      >
+                        {inventoryList.map((inv) => (
+                          <option key={inv.code} value={inv.code}>
+                            {inv.materialName} ({inv.code})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <InputField
+                      label="Quantity Received"
+                      type="number"
+                      value={stockInwardForm.quantity}
+                      onChange={(e) => setStockInwardForm({ ...stockInwardForm, quantity: e.target.value })}
+                      placeholder="250"
+                      required
+                    />
+
+                    <InputField
+                      label="Delivery Challan / Batch Notes"
+                      value={stockInwardForm.notes}
+                      onChange={(e) => setStockInwardForm({ ...stockInwardForm, notes: e.target.value })}
+                      placeholder="Factory batch shipment"
+                    />
+
+                    <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                      <Button variant="outline" type="button" onClick={() => setShowStockInwardModal(false)}>
+                        Cancel
+                      </Button>
+                      <Button type="submit" variant="primary">
+                        Add Stock Inward
                       </Button>
                     </div>
                   </form>
