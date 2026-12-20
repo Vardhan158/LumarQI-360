@@ -983,7 +983,7 @@ export function RoleWorkspace({ role }) {
                           type="button"
                           onClick={() => { setSection(item.id); setMobileSidebarOpen(false); }}
                           title={adminSidebarCollapsed ? item.label : undefined}
-                          className={`w-full flex items-center ${adminSidebarCollapsed ? 'justify-center px-2' : 'gap-3 px-3'} py-2.5 rounded-xl font-semibold text-xs cursor-pointer ${
+                          className={`w-full flex items-center text-left ${adminSidebarCollapsed ? 'justify-center px-2' : 'justify-start gap-3 px-3'} py-2.5 rounded-xl font-semibold text-xs cursor-pointer ${
                             isActive
                               ? 'bg-blue-50 text-blue-700'
                               : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
